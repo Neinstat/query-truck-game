@@ -953,14 +953,9 @@ export class TruckGame {
         this.customers.set(customer, model);
       }
     }
-    // Patience runs out while waiting in line (not while walking off, and not while time is stopped).
-    for (const customer of [...this.queue.line]) {
-      if (this.ghost) continue;
-      customer.waited += gameMinutes;
-      if (customer.waited >= PATIENCE_MINUTES) {
-        this.queue.giveUp(customer);
-        this.bridge.emit('gaveUp', customer.orderId);
-      }
+    // Patience starts when the customer reaches the window (owner, 28 Nov 2026: it was already 3/4 gone on arrival).
+    if (!this.ghost) {
+      for (const customer of this.queue.tickPatience(gameMinutes, PATIENCE_MINUTES)) this.bridge.emit('gaveUp', customer.orderId);
     }
     for (const gone of this.queue.update(seconds)) {
       const model = this.customers.get(gone);
