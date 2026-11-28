@@ -738,6 +738,55 @@ export function buildCustomer(kind: CustomerLook, seed = 1): CustomerModel {
 }
 
 /**
+ * The player (9.15): somebody who has just left an office job: a plain jacket over a white shirt, jeans-dark
+ * trousers, tidy short hair. Seen in the story's character card and as the face-on figure in the truck lot.
+ */
+export function buildPlayer(): THREE.Group {
+  const look: Look = {
+    height: 1,
+    width: 1,
+    skin: 'skin3',
+    hair: 'ink',
+    hairStyle: 'short',
+    hat: 'ink',
+    eyes: 'plain',
+    top: 'jacket',
+    outer: 'teal',
+    inner: 'white',
+    lower: 'trousers',
+    legs: 'inkSoft',
+    shoes: 'ink',
+    extras: ['brows'],
+  };
+  const { root } = buildPerson(look);
+  root.position.y = 0;
+  return root;
+}
+
+/** The man who sells the second-hand truck (9.15): a green work shirt and a cap, always smiling. */
+export function buildSeller(): THREE.Group {
+  const look: Look = {
+    height: 1.04,
+    width: 1.1,
+    skin: 'skin1',
+    hair: 'inkSoft',
+    hairStyle: 'cap',
+    hat: 'grassDark',
+    eyes: 'wide',
+    top: 'tee',
+    outer: 'grass',
+    inner: 'white',
+    lower: 'trousers',
+    legs: 'inkSoft',
+    shoes: 'ink',
+    extras: ['moustache'],
+  };
+  const { root } = buildPerson(look);
+  root.position.y = 0;
+  return root;
+}
+
+/**
  * The Manager (GAME_DESIGN.md §3): a low-poly person in a dark suit with a white shirt and a red
  * tie, glasses and neat hair, holding a report tablet. Faces −z like the customers.
  */

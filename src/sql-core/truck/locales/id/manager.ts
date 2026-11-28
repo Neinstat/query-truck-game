@@ -6,7 +6,7 @@ export const MANAGER_CASE_ID: LevelText = {
   title: 'Angka. Sekarang.',
   dialogue: [
     '*Tok tok.*',
-    'Query Truck Co., manajer wilayah. Saya tidak suka basa-basi.',
+    'Query Truck Co., manajer wilayah. Saya tidak suka basa-basi, {name}.',
     'Tiga angka sebelum saya pergi: berapa pesanan hari ini, berapa pendapatan hari ini, dan channel terbaik kita bulan lalu.',
     'Satu pertanyaan sekali jalan. Tunjukkan barisnya — saya tidak percaya perasaan.',
   ],
@@ -64,7 +64,7 @@ export const MANAGER_CASE_ID: LevelText = {
 export const MANAGER_INTRO_ID: ManagerIntro = {
   lines: [
     '*Tok tok.*',
-    'Query Truck Co., manajer wilayah. Saya tidak suka basa-basi.',
+    'Query Truck Co., manajer wilayah. Saya tidak suka basa-basi, {name}.',
     'Tiga angka sebelum saya pergi: berapa pesanan hari ini, berapa pendapatan hari ini, dan channel terbaik kita bulan lalu.',
   ],
   replies: [

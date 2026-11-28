@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ui, useLang, type UiText } from '../i18n';
 import { orderLine } from '../sql-core/truck/orders';
 import { TruckBridge, type LensCard } from '../game/truck/bridge';
@@ -37,6 +37,7 @@ import { coinsForOrder } from '../sql-core/truck/shop';
 import { sound } from '../audio/sound';
 import { isFreeMode, isWeekStart, weekOfDay } from '../sql-core/truck/weeks';
 import { skipTitleNextLoad } from './useTruckShift';
+import { saveName } from './playerName';
 import { TouchControls, TouchLayoutEditor } from './TouchControls';
 import { AboutScreen, isTouchOnly, PhoneNotice, SettingsScreen } from './InfoScreens';
 import { BadgesScreen } from './BadgesScreen';
@@ -229,7 +230,6 @@ export function TruckApp() {
   /** Looking at the wall clock: a pop-up with the time. */
   const [lookClock, setLookClock] = useState(false);
   useEffect(() => bridge.on('lookClock', setLookClock), [bridge]);
-  const onFilmShot = useCallback((shot: string | null) => bridge.emit('filmShot', shot), [bridge]);
   // The title screen shows the truck from outside.
   useEffect(() => bridge.emit('showcase', screen === 'title'), [bridge, screen, ready]);
   useSound(bridge, { knocking, consoleOpen, dayDone, lens, paused: menuOpen });
@@ -603,7 +603,7 @@ export function TruckApp() {
         {introOpen && screen === 'title' && (
           <StartFlow
             t={t}
-            onShot={onFilmShot}
+            onNamed={saveName}
             onChoose={(d) => {
               chooseDifficulty(d);
               setIntroOpen(false);
