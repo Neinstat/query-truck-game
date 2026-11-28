@@ -7,6 +7,7 @@ import type { Lang } from '../sql-core/feedback';
 import type { Level } from '../sql-core/levels';
 import { stationTables, tablesInQuery } from '../sql-core/stations';
 import { isFreeMode, isWeekStart, weekOfDay } from '../sql-core/truck/weeks';
+import { loadName, withName } from './playerName';
 import { managerCaseFor, managerCaseIdFor, managerIntroFor } from '../sql-core/truck/manager';
 import { OBJECT_STATION, objectForOrder, type TruckObjectId } from '../sql-core/truck/objects';
 import { CLOSING, missOrder, moodFor, newDay, parseDayLog, saleSql, serveOrder, TIPS, type DayLog } from '../sql-core/truck/day';
@@ -552,7 +553,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
         {managerTalk && (
           <TalkBox
             speaker={t.managerName}
-            {...talkScript(managerIntroFor(lang, managerCaseIdFor(managerWeek, day.date, managerDay)))}
+            {...talkScript(managerIntroFor(lang, managerCaseIdFor(managerWeek, day.date, managerDay)), loadName())}
             onDone={() => {
               setManagerTalk(false);
               setManagerOpen(true);
@@ -572,9 +573,9 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   };
 }
 
-const talkScript = (intro: ReturnType<typeof managerIntroFor>) => ({
-  lines: intro.lines,
-  replies: intro.replies,
+const talkScript = (intro: ReturnType<typeof managerIntroFor>, name: string) => ({
+  lines: intro.lines.map((l) => withName(l, name)),
+  replies: intro.replies.map((r) => ({ ...r, answer: withName(r.answer, name) })),
   openLabel: intro.open,
 });
 

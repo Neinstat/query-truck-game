@@ -1,4 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { Lang } from '../sql-core/feedback';
+import { CharacterPreview } from './CharacterPreview';
+import { LotScene } from './LotScene';
+import { cleanName, MAX_NAME } from './playerName';
 import type { UiText } from '../i18n';
 import { DIFFICULTIES, type Difficulty } from '../sql-core/truck/difficulty';
 
@@ -113,54 +117,92 @@ export function DifficultyPicker({
   );
 }
 
-/** The film shot behind each backstory page: the truck, the places, the window, the roof. */
-const BACKSTORY_SHOTS = ['truck', 'place', 'inside', 'manager'];
+/** How long each story message stays alone before the next one appears (ms). */
+const MESSAGE_MS = 2600;
 
-/** A new player's first start: a short, skippable backstory, then the difficulty choice. */
+/**
+ * A new player's first start (9.15, owner's design): no game behind it, only a story that arrives message by
+ * message like a chat, next to the player's character, and a name to enter before the last step. Then the
+ * difficulty choice. The name is what The Manager and the other people in the story call the player.
+ */
 export function StartFlow({
   t,
+  lang,
   onChoose,
-  onShot,
+  onNamed,
 }: {
   t: UiText;
+  lang: Lang;
   onChoose: (d: Difficulty) => void;
-  /** Which shot of the title film to show behind the card (null: the whole film). */
-  onShot: (shot: string | null) => void;
+  /** The player typed a name and went on. */
+  onNamed: (name: string) => void;
 }) {
-  const [page, setPage] = useState<number | null>(0);
-  const pages = t.backstory;
+  const messages = t.backstory;
+  const [shown, setShown] = useState(1);
+  const [name, setName] = useState('');
+  const [stage, setStage] = useState<'story' | 'lot' | 'difficulty'>('story');
+  const chat = useRef<HTMLDivElement>(null);
+  const finished = shown >= messages.length;
+
   useEffect(() => {
-    onShot(page === null ? 'truck' : (BACKSTORY_SHOTS[page] ?? null));
-    return () => onShot(null);
-  }, [page, onShot]);
+    if (finished) return;
+    const timer = setTimeout(() => setShown((n) => n + 1), MESSAGE_MS);
+    return () => clearTimeout(timer);
+  }, [shown, finished]);
   useEffect(() => {
-    if (page === null) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        setPage(page + 1 >= pages.length ? null : page + 1);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [page, pages.length]);
-  if (page === null) return <DifficultyPicker t={t} current={null} onChoose={onChoose} />;
-  const card = pages[page];
+    chat.current?.scrollTo({ top: chat.current.scrollHeight, behavior: 'smooth' });
+  }, [shown]);
+
+  if (stage === 'lot') return <LotScene t={t} lang={lang} name={cleanName(name)} onDone={() => setStage('difficulty')} />;
+  if (stage === 'difficulty') return <DifficultyPicker t={t} current={null} onChoose={onChoose} />;
+  const ready = cleanName(name) !== '';
+  const go = () => {
+    if (!ready) return;
+    onNamed(cleanName(name));
+    setStage('lot');
+  };
   return (
-    <div className="menu-screen menu-screen-film" role="dialog" aria-label={card.title}>
-      <div className="title-card backstory-card">
-        <p className="week-card-kicker">{t.backstoryStep(page + 1, pages.length)}</p>
-        <h2 className="pause-title">
-          <span aria-hidden="true">{card.icon}</span> {card.title}
-        </h2>
-        <p className="backstory-text">{card.text}</p>
-        <button className="menu-button menu-button-main" onClick={() => setPage(page + 1 >= pages.length ? null : page + 1)} autoFocus>
-          {page + 1 >= pages.length ? t.backstoryDone : t.backstoryNext}
-        </button>
-        <button className="link-button" onClick={() => setPage(null)}>
-          {t.backstorySkip}
-        </button>
+    <div className="story-screen" role="dialog" aria-label={t.storyTitle}>
+      <div className="story-chat" ref={chat} onClick={() => !finished && setShown((n) => n + 1)}>
+        {messages.slice(0, shown).map((m, i) => (
+          <div key={i} className="story-bubble">
+            <p className="story-bubble-title">
+              <span aria-hidden="true">{m.icon}</span> {m.title}
+            </p>
+            <p>{m.text}</p>
+          </div>
+        ))}
+        {finished ? (
+          <form
+            className="story-name"
+            onSubmit={(e) => {
+              e.preventDefault();
+              go();
+            }}
+          >
+            <label>
+              {t.storyNameLabel}
+              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_NAME} placeholder={t.storyNamePlaceholder} autoFocus autoComplete="nickname" />
+            </label>
+            <button type="submit" className="menu-button menu-button-main" disabled={!ready}>
+              {t.storyContinue}
+            </button>
+          </form>
+        ) : (
+          <div className="story-actions">
+            <button type="button" className="menu-button" onClick={() => setShown((n) => n + 1)}>
+              {t.backstoryNext}
+            </button>
+            <button type="button" className="link-button" onClick={() => setShown(messages.length)}>
+              {t.backstorySkip}
+            </button>
+          </div>
+        )}
       </div>
+      <aside className="story-card">
+        <CharacterPreview label={t.storyYou} />
+        <p className="story-card-name">{cleanName(name) || t.storyYou}</p>
+      </aside>
     </div>
   );
 }

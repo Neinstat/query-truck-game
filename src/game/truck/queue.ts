@@ -69,6 +69,19 @@ export class TruckQueue {
     return served;
   }
 
+  /**
+   * Patience only runs at the window (owner, 28 Nov 2026): the customer at the front spends `minutes`; nobody
+   * walking in or queueing behind them does. Returns who ran out of patience and walked off.
+   */
+  tickPatience(minutes: number, limit: number): QueueCustomer[] {
+    const front = this.front();
+    if (!front) return [];
+    front.waited += minutes;
+    if (front.waited < limit) return [];
+    this.giveUp(front);
+    return [front];
+  }
+
   /** A customer who waited too long leaves the line (from any spot) and walks back. */
   giveUp(customer: QueueCustomer): void {
     const index = this.line.indexOf(customer);

@@ -97,7 +97,7 @@ export function TitleScreen(props: {
   setLang: (l: Lang) => void;
   t: UiText;
 }) {
-  const { dayNumber, practice, place, clock, worldReady, dataReady, dataError, onStart, onSettings, lang, setLang, t } = props;
+  const { dayNumber, practice, clock, worldReady, dataReady, dataError, onStart, onSettings, lang, setLang, t } = props;
   const ready = worldReady && dataReady;
   // The old code (7.3 easter egg): typed on the title screen.
   useEffect(() => {
@@ -114,14 +114,11 @@ export function TitleScreen(props: {
   return (
     <div className="menu-screen title-screen">
       <div className="title-card">
-        <Logo className="title-logo" />
-        <p className="title-tagline">{t.titleTagline}</p>
-        <p className="title-place">
-          <span>
-            <span aria-hidden="true">{place.icon}</span> {t.todayAt} <strong>{place.name[lang]}</strong>
-          </span>
-          <span className="title-place-blurb">{place.blurb[lang]}</span>
-        </p>
+        <div className="title-head">
+          <Logo className="title-logo" />
+          <p className="title-tagline">{t.titleTagline}</p>
+        </div>
+        <div className="title-actions">
         {ready ? (
           <button className="menu-button menu-button-main" onClick={onStart} autoFocus>
             {practice ? t.titlePractice(dayNumber) : started ? t.titleContinue(dayNumber) : t.titleStart(dayNumber)}
@@ -136,6 +133,7 @@ export function TitleScreen(props: {
           {t.settingsButton}
         </button>
         <LangSwitch lang={lang} setLang={setLang} t={t} />
+        </div>
         <button className="title-duck" onClick={() => findEgg('duck')} aria-label="🦆" title="🦆">
           🦆
         </button>

@@ -686,9 +686,9 @@ export function dailyIntro(c: DailyCase, lang: Lang): ManagerIntro {
 }
 
 const EN_INTRO: ManagerIntro = {
-  lines: ['*Knock knock.*', "Query Truck Co., regional manager. I don't do small talk.", ''],
+  lines: ['*Knock knock.*', "Query Truck Co., regional manager. I don't do small talk, {name}.", ''],
   replies: [
-    { label: 'Right away.', answer: "Good. One question at a time. Show me the rows — I don't trust feelings." },
+    { label: 'Right away.', answer: "Good, {name}. One question at a time. Show me the rows — I don't trust feelings." },
     {
       label: 'Can I finish with this customer first?',
       answer: "No. Numbers first. Your customer's clock is stopped anyway — mine isn't.",
@@ -698,7 +698,7 @@ const EN_INTRO: ManagerIntro = {
 };
 
 const ID_INTRO: ManagerIntro = {
-  lines: ['*Tok tok.*', 'Query Truck Co., manajer wilayah. Saya tidak suka basa-basi.', ''],
+  lines: ['*Tok tok.*', 'Query Truck Co., manajer wilayah. Saya tidak suka basa-basi, {name}.', ''],
   replies: [
     { label: 'Siap, sekarang juga.', answer: 'Bagus. Satu pertanyaan sekali jalan. Tunjukkan barisnya — saya tidak percaya perasaan.' },
     { label: 'Boleh saya selesaikan pelanggan ini dulu?', answer: 'Tidak. Angka dulu. Jam pelangganmu toh sedang berhenti — jam saya tidak.' },

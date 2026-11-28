@@ -5,9 +5,9 @@
  */
 import type { StationId } from '../stations';
 
-export type TruckObjectId = 'tablet' | 'fridge' | 'stock-shelves' | 'menu-board' | 'recipe-shelf' | 'back-door' | 'guide-book' | 'radio' | 'phone' | 'calendar' | 'badge-board';
+export type TruckObjectId = 'tablet' | 'fridge' | 'stock-shelves' | 'menu-board' | 'recipe-shelf' | 'back-door' | 'guide-book' | 'radio' | 'phone' | 'calendar' | 'badge-board' | 'database';
 
-export const TRUCK_OBJECTS: readonly TruckObjectId[] = ['tablet', 'fridge', 'stock-shelves', 'menu-board', 'recipe-shelf', 'back-door', 'guide-book', 'radio', 'phone', 'calendar', 'badge-board'];
+export const TRUCK_OBJECTS: readonly TruckObjectId[] = ['tablet', 'fridge', 'stock-shelves', 'menu-board', 'recipe-shelf', 'back-door', 'guide-book', 'radio', 'phone', 'calendar', 'badge-board', 'database'];
 
 /** The tables an object shows when the player looks around with it (null: nothing to query). */
 export const OBJECT_STATION: Record<TruckObjectId, StationId | null> = {
@@ -30,6 +30,8 @@ export const OBJECT_STATION: Record<TruckObjectId, StationId | null> = {
   phone: null,
   calendar: null,
   'badge-board': null,
+  // The computer on the front counter (9.14): opens the database browser, every table in one place.
+  database: null,
 };
 
 /**

@@ -51,6 +51,7 @@ export const GUIDE: readonly GuidePage[] = [
       { icon: '🖱', name: 'Mouse', text: 'Look around. Aim the dot in the middle at something.' },
       { icon: '👆', name: 'E or click', text: 'Use what the dot points at: the tablet, the fridge, a door…' },
       { icon: '🔍', name: 'L', text: 'Turn the Data Lens on or off.' },
+      { icon: '🗄', name: 'B', text: 'Open the database: every table, its columns and its rows.' },
       { icon: '⏸', name: 'Esc', text: 'Pause the game and open the menu (Data Lens, language, this guide…). Enter carries on.' },
     ],
   },
@@ -131,6 +132,13 @@ export const GUIDE: readonly GuidePage[] = [
         text: 'Aim at it and press E to change the station: Lo-fi, Café Bossa, Pixel Pop, or off. It remembers your choice.',
       },
       {
+        icon: '🖥️',
+        object: 'database',
+        name: 'Computer — the database',
+        where: 'Front counter, right of the tablet',
+        text: 'Aim at it and press E (or press B while the Data Lens is on) to open the database: every table in one place. Pick a table to see its columns and types, then read its rows by hand or run your own query. It is read-only, so you cannot break anything. Use it whenever you are not sure what is in the data.',
+      },
+      {
         icon: '☎️',
         object: 'phone',
         name: 'Phone — the truck shop',
@@ -161,7 +169,7 @@ export const GUIDE: readonly GuidePage[] = [
     paragraphs: [
       'Press L (or the 🔍 button) and the truck turns into a blueprint: every object shows a card with its tables, how many rows they have, and a few sample rows.',
       'Tables the current order needs are starred ★, so the lens also shows you where to look.',
-      'Aim at an object: its card lights up. Press E to open its tables and look inside. Press L again to go back.',
+      'Aim at an object: its card lights up. Press E to open its tables and look inside. Press B to open the whole database (the computer on the front counter does the same). Press L again to go back.',
     ],
   },
   {

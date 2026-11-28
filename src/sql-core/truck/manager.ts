@@ -26,7 +26,7 @@ export type ManagerIntro = {
 export const MANAGER_INTRO: ManagerIntro = {
   lines: [
     '*Knock knock.*',
-    "Query Truck Co., regional manager. I don't do small talk.",
+    "Query Truck Co., regional manager. I don't do small talk, {name}.",
     'Three numbers before I leave: how many orders today, how much revenue today, and our best channel last month.',
   ],
   replies: [
@@ -96,7 +96,7 @@ export async function buildManagerCase(db: CafeDatabase, date: string): Promise<
     station: 'back-office',
     dialogue: [
       '*Knock knock.*',
-      "Query Truck Co., regional manager. I don't do small talk.",
+      "Query Truck Co., regional manager. I don't do small talk, {name}.",
       'Three numbers before I leave: how many orders today, how much revenue today, and our best channel last month.',
       "One question at a time. Show me the rows — I don't trust feelings.",
     ],

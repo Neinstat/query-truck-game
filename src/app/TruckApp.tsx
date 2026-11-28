@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ui, useLang, type UiText } from '../i18n';
 import { orderLine } from '../sql-core/truck/orders';
 import { TruckBridge, type LensCard } from '../game/truck/bridge';
@@ -8,7 +8,7 @@ import { placeOnScreen } from './overlayLayout';
 import { loadBonus } from './devBonus';
 import { mouseLossMeansPause } from './pauseRules';
 import { Coach } from './Coach';
-import { DatabaseMenu } from './DatabaseMenu';
+import { DatabaseBrowser } from './DatabaseBrowser';
 import { Objectives } from './Objectives';
 import { RewardPop } from './RewardPop';
 import { servedReward } from './objectives';
@@ -37,7 +37,8 @@ import { coinsForOrder } from '../sql-core/truck/shop';
 import { sound } from '../audio/sound';
 import { isFreeMode, isWeekStart, weekOfDay } from '../sql-core/truck/weeks';
 import { skipTitleNextLoad } from './useTruckShift';
-import { TouchControls } from './TouchControls';
+import { saveName } from './playerName';
+import { TouchControls, TouchLayoutEditor } from './TouchControls';
 import { AboutScreen, isTouchOnly, PhoneNotice, SettingsScreen } from './InfoScreens';
 import { BadgesScreen } from './BadgesScreen';
 import { useEggs, useEggToast } from './eggs';
@@ -120,15 +121,24 @@ export function TruckApp() {
   const [badgesOpen, setBadgesOpen] = useState(false);
   /** The Data Lens database menu (D while the lens is on). */
   const [dbMenuOpen, setDbMenuOpen] = useState(false);
+  /** The table the database opens on (when opened from the lens or an object), if any. */
+  const [dbStart, setDbStart] = useState<string | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const touchMode = useMemo(isTouchOnly, []);
   const [phoneNotice, setPhoneNotice] = useState(touchMode);
+  /** Phones: goals and tips sit behind a "!" button instead of covering the view. */
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [layoutEditor, setLayoutEditor] = useState(false);
+  useEffect(() => {
+    document.body.classList.toggle('touch-ui', touchMode);
+    return () => document.body.classList.remove('touch-ui');
+  }, [touchMode]);
   useEffect(() => bridge.emit('touch', touchMode), [bridge, touchMode, ready]);
   const eggs = useEggs();
   const [eggToast, closeEggToast] = useEggToast();
   const menuOpen = introOpen || difficultyOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk;
-  const { front, order, answerWhere, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, overlays, devServe, openTable } =
+  const { front, order, answerWhere, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, overlays, devServe } =
     useTruckShift(bridge, lang, t, menuOpen, difficulty ?? 'grow');
   /** The day number shown: today's, or the day a practice run comes from. */
   const dayNumber = practice ? practice.from : past.length + 1;
@@ -220,7 +230,6 @@ export function TruckApp() {
   /** Looking at the wall clock: a pop-up with the time. */
   const [lookClock, setLookClock] = useState(false);
   useEffect(() => bridge.on('lookClock', setLookClock), [bridge]);
-  const onFilmShot = useCallback((shot: string | null) => bridge.emit('filmShot', shot), [bridge]);
   // The title screen shows the truck from outside.
   useEffect(() => bridge.emit('showcase', screen === 'title'), [bridge, screen, ready]);
   useSound(bridge, { knocking, consoleOpen, dayDone, lens, paused: menuOpen });
@@ -295,6 +304,7 @@ export function TruckApp() {
         if (id === 'phone') setShopOpen(true);
         else if (id === 'calendar') setDaysOpen(true);
         else if (id === 'badge-board') setBadgesOpen(true);
+        else if (id === 'database') setDbMenuOpen(true);
       }),
     [bridge],
   );
@@ -321,7 +331,7 @@ export function TruckApp() {
         return;
       }
       if (difficultyOpen || shopOpen || dbMenuOpen) return; // their own keys (Esc closes them)
-      if (e.code === 'KeyD' && !e.repeat && lens && screen === 'playing' && !consoleOpen && !dayDone && !menuOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.code === 'KeyB' && !e.repeat && screen === 'playing' && !consoleOpen && !dayDone && !menuOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         setDbMenuOpen(true);
         return;
@@ -505,7 +515,23 @@ export function TruckApp() {
             {answerWhere && <p className="order-bubble-hint">👉 {t.truckAnswerAt(answerWhere)}</p>}
           </div>
         )}
-        {ready && !dayDone && !menuOpen && !consoleOpen && !lens && practice === null && (
+        {touchMode && ready && !dayDone && !menuOpen && !consoleOpen && !lens && screen === 'playing' && (
+          <>
+            <button className={coachNow && !infoOpen ? 'info-fab info-fab-pulse' : 'info-fab'} onClick={() => setInfoOpen((o) => !o)} aria-label={t.touchInfo} aria-expanded={infoOpen}>
+              {infoOpen ? '✕' : '!'}
+            </button>
+            {infoOpen && (
+              <div className="info-sheet" role="dialog" aria-label={t.touchInfo}>
+                {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
+                {practice === null && <Objectives day={day} orders={orders} frontId={front?.orderId ?? null} lang={lang} t={t} />}
+                <button className="info-sheet-close" onClick={() => setInfoOpen(false)}>
+                  {t.touchInfoClose}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+        {!touchMode && ready && !dayDone && !menuOpen && !consoleOpen && !lens && practice === null && (
           <Objectives day={day} orders={orders} frontId={front?.orderId ?? null} lang={lang} t={t} />
         )}
         {ready && practice === null && (
@@ -519,7 +545,7 @@ export function TruckApp() {
             text={{ xp: t.rewardXp, coins: t.rewardCoins, levelUp: t.levelUpPop }}
           />
         )}
-        {coachNow && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
+        {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
         {overlays}
         {devOpen && (
           <DevPanel
@@ -577,7 +603,8 @@ export function TruckApp() {
         {introOpen && screen === 'title' && (
           <StartFlow
             t={t}
-            onShot={onFilmShot}
+            onNamed={saveName}
+            lang={lang}
             onChoose={(d) => {
               chooseDifficulty(d);
               setIntroOpen(false);
@@ -589,25 +616,25 @@ export function TruckApp() {
         {shopOpen && (
           <ShopScreen shop={shop} balance={balance} lang={lang} t={t} onBuy={purchase} onEquip={putOn} onClose={() => closeToTruck(() => setShopOpen(false))} />
         )}
-        {dbMenuOpen && (
-          <DatabaseMenu
-            tables={ALL_TABLES}
-            summaries={summaries}
-            needed={orderTables}
+        {dbMenuOpen && db && (
+          <DatabaseBrowser
+            db={db}
+            lang={lang}
             t={t}
-            onOpen={(object, table) => {
-              setDbMenuOpen(false);
-              setLens(false);
-              openTable(object, table);
+            needed={orderTables}
+            initial={dbStart}
+            onClose={() => {
+              setDbStart(undefined);
+              closeToTruck(() => setDbMenuOpen(false));
             }}
-            onClose={() => closeToTruck(() => setDbMenuOpen(false))}
           />
         )}
         {badgesOpen && <BadgesScreen input={{ past, shop, eggs }} xp={xp} lang={lang} t={t} onClose={() => closeToTruck(() => setBadgesOpen(false))} />}
         {touchMode && screen === 'playing' && !menuOpen && !consoleOpen && !devOpen && (
           <TouchControls bridge={bridge} t={t} canvasParent={parentRef.current} onLens={() => setLens((on) => !on)} />
         )}
-        {settingsOpen && <SettingsScreen lang={lang} setLang={setLang} t={t} onClose={() => setSettingsOpen(false)} onDifficulty={difficulty === null ? undefined : () => setDifficultyOpen(true)} onAbout={() => setAboutOpen(true)} />}
+        {settingsOpen && <SettingsScreen lang={lang} setLang={setLang} t={t} onClose={() => setSettingsOpen(false)} onDifficulty={difficulty === null ? undefined : () => setDifficultyOpen(true)} onAbout={() => setAboutOpen(true)} onTouchLayout={touchMode ? () => setLayoutEditor(true) : undefined} />}
+        {layoutEditor && <TouchLayoutEditor t={t} onClose={() => setLayoutEditor(false)} />}
         {aboutOpen && <AboutScreen lang={lang} t={t} onClose={() => setAboutOpen(false)} />}
         {phoneNotice && <PhoneNotice t={t} onDismiss={() => setPhoneNotice(false)} />}
         {eggToast && (

@@ -15,7 +15,7 @@ export const COACH_ID: Record<CoachStepId, CoachText> = {
   lens: {
     icon: '🔍',
     title: 'Bingung tabel mana?',
-    text: 'Tekan L untuk menyalakan Data Lens: tiap benda menampilkan tabelnya dan beberapa barisnya, dan tabel yang dibutuhkan pesanan ini diberi bintang ★. Tekan L lagi untuk kembali.',
+    text: 'Tekan L untuk menyalakan Data Lens: tiap benda menampilkan tabelnya dan beberapa barisnya, dan tabel yang dibutuhkan pesanan ini diberi bintang ★. Tekan B untuk membuka seluruh database: semua tabel, kolom, dan barisnya. Tekan L lagi untuk kembali.',
   },
   rewards: {
     icon: '⭐',

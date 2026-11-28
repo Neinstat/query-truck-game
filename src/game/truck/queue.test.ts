@@ -115,4 +115,17 @@ describe('a planned day', () => {
       }
     }
   });
+
+  it('only the customer at the window loses patience, and only from the moment they get there', () => {
+    const q = new TruckQueue();
+    joinAll(q, ['a', 'b']);
+    expect(q.tickPatience(30, 60)).toEqual([]);
+    expect(q.line.map((c) => c.waited)).toEqual([0, 0]);
+    settle(q);
+    q.tickPatience(30, 60);
+    expect(q.line.map((c) => c.waited)).toEqual([30, 0]);
+    const gone = q.tickPatience(30, 60);
+    expect(gone.map((c) => c.orderId)).toEqual(['a']);
+    expect(q.line.map((c) => c.orderId)).toEqual(['b']);
+  });
 });
