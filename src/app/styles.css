@@ -4227,3 +4227,13 @@ a.menu-button { text-align: center; text-decoration: none; }
   .close-button { width: 44px; height: 44px; }
   .block { padding: 0.45rem 0.7rem; }
 }
+
+/* Title screen (28 Nov 2026): no "today at" line; on a phone held sideways the logo sits left and the buttons right. */
+.title-head, .title-actions { display: contents; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .title-screen .title-card { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 12px 24px; width: min(94vw, 46rem); }
+  .title-screen .title-head { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .title-screen .title-actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+  .title-screen .title-logo { width: min(17rem, 100%); max-height: none; }
+  .title-screen .title-duck { position: absolute; right: 8px; bottom: 6px; }
+}
