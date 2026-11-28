@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import type { Lang } from '../sql-core/feedback';
 import { CharacterPreview } from './CharacterPreview';
+import { LotScene } from './LotScene';
 import { cleanName, MAX_NAME } from './playerName';
 import type { UiText } from '../i18n';
 import { DIFFICULTIES, type Difficulty } from '../sql-core/truck/difficulty';
@@ -125,10 +127,12 @@ const MESSAGE_MS = 2600;
  */
 export function StartFlow({
   t,
+  lang,
   onChoose,
   onNamed,
 }: {
   t: UiText;
+  lang: Lang;
   onChoose: (d: Difficulty) => void;
   /** The player typed a name and went on. */
   onNamed: (name: string) => void;
@@ -136,7 +140,7 @@ export function StartFlow({
   const messages = t.backstory;
   const [shown, setShown] = useState(1);
   const [name, setName] = useState('');
-  const [stage, setStage] = useState<'story' | 'difficulty'>('story');
+  const [stage, setStage] = useState<'story' | 'lot' | 'difficulty'>('story');
   const chat = useRef<HTMLDivElement>(null);
   const finished = shown >= messages.length;
 
@@ -149,12 +153,13 @@ export function StartFlow({
     chat.current?.scrollTo({ top: chat.current.scrollHeight, behavior: 'smooth' });
   }, [shown]);
 
+  if (stage === 'lot') return <LotScene t={t} lang={lang} name={cleanName(name)} onDone={() => setStage('difficulty')} />;
   if (stage === 'difficulty') return <DifficultyPicker t={t} current={null} onChoose={onChoose} />;
   const ready = cleanName(name) !== '';
   const go = () => {
     if (!ready) return;
     onNamed(cleanName(name));
-    setStage('difficulty');
+    setStage('lot');
   };
   return (
     <div className="story-screen" role="dialog" aria-label={t.storyTitle}>

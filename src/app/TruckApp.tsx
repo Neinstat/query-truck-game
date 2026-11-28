@@ -604,6 +604,7 @@ export function TruckApp() {
           <StartFlow
             t={t}
             onNamed={saveName}
+            lang={lang}
             onChoose={(d) => {
               chooseDifficulty(d);
               setIntroOpen(false);

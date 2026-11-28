@@ -10,7 +10,7 @@ const RADIUS = 56; // in CSS pixels at scale 1; the stick is scaled by the layou
  * object in the middle of the view, and a lens button (the menu button is the one in the corner). Everything else (the
  * tablet, word blocks, the on-screen keyboard) already works by touch.
  */
-export function TouchControls({ bridge, t, canvasParent, onLens }: { bridge: TruckBridge; t: UiText; canvasParent: HTMLElement | null; onLens: () => void }) {
+export function TouchControls({ bridge, t, canvasParent, onLens }: { bridge: TruckBridge; t: UiText; canvasParent: HTMLElement | null; onLens?: () => void }) {
   const look = useRef<{ id: number; x: number; y: number } | null>(null);
   const stick = useRef<{ id: number; x: number; y: number } | null>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
@@ -85,9 +85,11 @@ export function TouchControls({ bridge, t, canvasParent, onLens }: { bridge: Tru
       <button className="touch-button touch-use" style={controlStyle(layout, 'use')} onClick={() => bridge.emit('touchUse', true)}>
         {t.touchUse}
       </button>
-      <button className="touch-button touch-lens" style={controlStyle(layout, 'lens')} onClick={onLens} aria-label={t.touchLens}>
-        🔍
-      </button>
+      {onLens && (
+        <button className="touch-button touch-lens" style={controlStyle(layout, 'lens')} onClick={onLens} aria-label={t.touchLens}>
+          🔍
+        </button>
+      )}
     </div>
   );
 }
