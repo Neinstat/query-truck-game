@@ -37,7 +37,7 @@ import { coinsForOrder } from '../sql-core/truck/shop';
 import { sound } from '../audio/sound';
 import { isFreeMode, isWeekStart, weekOfDay } from '../sql-core/truck/weeks';
 import { skipTitleNextLoad } from './useTruckShift';
-import { TouchControls } from './TouchControls';
+import { TouchControls, TouchLayoutEditor } from './TouchControls';
 import { AboutScreen, isTouchOnly, PhoneNotice, SettingsScreen } from './InfoScreens';
 import { BadgesScreen } from './BadgesScreen';
 import { useEggs, useEggToast } from './eggs';
@@ -124,6 +124,13 @@ export function TruckApp() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const touchMode = useMemo(isTouchOnly, []);
   const [phoneNotice, setPhoneNotice] = useState(touchMode);
+  /** Phones: goals and tips sit behind a "!" button instead of covering the view. */
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [layoutEditor, setLayoutEditor] = useState(false);
+  useEffect(() => {
+    document.body.classList.toggle('touch-ui', touchMode);
+    return () => document.body.classList.remove('touch-ui');
+  }, [touchMode]);
   useEffect(() => bridge.emit('touch', touchMode), [bridge, touchMode, ready]);
   const eggs = useEggs();
   const [eggToast, closeEggToast] = useEggToast();
@@ -505,7 +512,23 @@ export function TruckApp() {
             {answerWhere && <p className="order-bubble-hint">👉 {t.truckAnswerAt(answerWhere)}</p>}
           </div>
         )}
-        {ready && !dayDone && !menuOpen && !consoleOpen && !lens && practice === null && (
+        {touchMode && ready && !dayDone && !menuOpen && !consoleOpen && !lens && screen === 'playing' && (
+          <>
+            <button className={coachNow && !infoOpen ? 'info-fab info-fab-pulse' : 'info-fab'} onClick={() => setInfoOpen((o) => !o)} aria-label={t.touchInfo} aria-expanded={infoOpen}>
+              {infoOpen ? '✕' : '!'}
+            </button>
+            {infoOpen && (
+              <div className="info-sheet" role="dialog" aria-label={t.touchInfo}>
+                {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
+                {practice === null && <Objectives day={day} orders={orders} frontId={front?.orderId ?? null} lang={lang} t={t} />}
+                <button className="info-sheet-close" onClick={() => setInfoOpen(false)}>
+                  {t.touchInfoClose}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+        {!touchMode && ready && !dayDone && !menuOpen && !consoleOpen && !lens && practice === null && (
           <Objectives day={day} orders={orders} frontId={front?.orderId ?? null} lang={lang} t={t} />
         )}
         {ready && practice === null && (
@@ -519,7 +542,7 @@ export function TruckApp() {
             text={{ xp: t.rewardXp, coins: t.rewardCoins, levelUp: t.levelUpPop }}
           />
         )}
-        {coachNow && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
+        {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
         {overlays}
         {devOpen && (
           <DevPanel
@@ -607,7 +630,8 @@ export function TruckApp() {
         {touchMode && screen === 'playing' && !menuOpen && !consoleOpen && !devOpen && (
           <TouchControls bridge={bridge} t={t} canvasParent={parentRef.current} onLens={() => setLens((on) => !on)} />
         )}
-        {settingsOpen && <SettingsScreen lang={lang} setLang={setLang} t={t} onClose={() => setSettingsOpen(false)} onDifficulty={difficulty === null ? undefined : () => setDifficultyOpen(true)} onAbout={() => setAboutOpen(true)} />}
+        {settingsOpen && <SettingsScreen lang={lang} setLang={setLang} t={t} onClose={() => setSettingsOpen(false)} onDifficulty={difficulty === null ? undefined : () => setDifficultyOpen(true)} onAbout={() => setAboutOpen(true)} onTouchLayout={touchMode ? () => setLayoutEditor(true) : undefined} />}
+        {layoutEditor && <TouchLayoutEditor t={t} onClose={() => setLayoutEditor(false)} />}
         {aboutOpen && <AboutScreen lang={lang} t={t} onClose={() => setAboutOpen(false)} />}
         {phoneNotice && <PhoneNotice t={t} onDismiss={() => setPhoneNotice(false)} />}
         {eggToast && (

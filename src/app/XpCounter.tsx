@@ -99,7 +99,7 @@ export function XpCounter({
 
   return (
     <>
-      <div className="hud-xp" style={{ top: 126 + slot * 40 }} title={label} aria-label={`${label}: ${shown}`}>
+      <div className="hud-xp" data-slot={slot} style={{ top: 126 + slot * 40 }} title={label} aria-label={`${label}: ${shown}`}>
         <span ref={iconRef} key={bump} className={bump > 0 ? 'hud-xp-star hud-xp-bump' : 'hud-xp-star'} aria-hidden="true">
           {icon}
         </span>

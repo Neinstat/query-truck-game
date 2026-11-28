@@ -23,10 +23,11 @@ export function BlockInput({ blocks, onChange, t }: Props) {
   const [gap, setGap] = useState<number | null>(null);
   const answerRef = useRef<HTMLDivElement>(null);
   // The whole answer box is the drop target; the gap is worked out from the pointer position.
-  const gapAt = (e: React.DragEvent) => {
+  const gapAtPoint = (x: number, y: number) => {
     const cards = answerRef.current?.querySelectorAll(".block-placed") ?? [];
-    return nearestGap(Array.from(cards, (c) => c.getBoundingClientRect()), e.clientX, e.clientY);
+    return nearestGap(Array.from(cards, (c) => c.getBoundingClientRect()), x, y);
   };
+  const gapAt = (e: React.DragEvent) => gapAtPoint(e.clientX, e.clientY);
   const drop = (e: React.DragEvent) => {
     e.preventDefault();
     const at = gapAt(e);
@@ -41,6 +42,54 @@ export function BlockInput({ blocks, onChange, t }: Props) {
   };
   const gapProps = (at: number) => ({
     className: gap === at ? "block-gap block-gap-on" : "block-gap",
+  });
+
+  // Touch and pen drag (HTML drag-and-drop never fires on touch): a floating copy follows the finger.
+  const [ghost, setGhost] = useState<{ block: number; x: number; y: number } | null>(null);
+  const touch = useRef<{ id: number; block: number; x: number; y: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const insideAnswer = (x: number, y: number) => {
+    const r = answerRef.current?.getBoundingClientRect();
+    return !!r && x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12;
+  };
+  const touchProps = (block: number) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse") return;
+      touch.current = { id: e.pointerId, block, x: e.clientX, y: e.clientY, moved: false };
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const d = touch.current;
+      if (!d || d.id !== e.pointerId) return;
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+      if (!d.moved) e.currentTarget.setPointerCapture(e.pointerId);
+      d.moved = true;
+      setGhost({ block, x: e.clientX, y: e.clientY });
+      setGap(insideAnswer(e.clientX, e.clientY) ? gapAtPoint(e.clientX, e.clientY) : null);
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      const d = touch.current;
+      if (!d || d.id !== e.pointerId) return;
+      touch.current = null;
+      if (!d.moved) return;
+      suppressClick.current = true;
+      setTimeout(() => (suppressClick.current = false), 400);
+      setGhost(null);
+      setGap(null);
+      if (insideAnswer(e.clientX, e.clientY)) update(dropBlock(placed, block, gapAtPoint(e.clientX, e.clientY)));
+      else if (placed.includes(block)) update(placed.filter((b) => b !== block));
+    },
+    onPointerCancel: () => {
+      touch.current = null;
+      setGhost(null);
+      setGap(null);
+    },
+    onClickCapture: (e: React.MouseEvent) => {
+      if (suppressClick.current) {
+        suppressClick.current = false;
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    },
   });
 
   function update(next: number[]) {
@@ -73,6 +122,7 @@ export function BlockInput({ blocks, onChange, t }: Props) {
             <button
               className="block block-placed"
               draggable
+              {...touchProps(blockIndex)}
               onDragStart={(e) => dragStart(e, blockIndex)}
               onDragEnd={() => setGap(null)}
               onClick={() => update(placed.filter((_, p) => p !== position))}
@@ -95,6 +145,7 @@ export function BlockInput({ blocks, onChange, t }: Props) {
               className="block"
               disabled={used}
               draggable={!used}
+              {...touchProps(i)}
               onDragStart={(e) => dragStart(e, i)}
               onClick={() => update([...placed, i])}
             >
@@ -112,6 +163,11 @@ export function BlockInput({ blocks, onChange, t }: Props) {
           </button>
         )}
       </div>
+      {ghost && (
+        <span className="block block-ghost" style={{ left: ghost.x, top: ghost.y }}>
+          {blocks[ghost.block]}
+        </span>
+      )}
     </div>
   );
 }

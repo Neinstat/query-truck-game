@@ -3692,11 +3692,11 @@ a.menu-button { text-align: center; text-decoration: none; }
 
 /* Touch controls (8.1b) */
 .touch-layer { position: absolute; inset: 0; z-index: 30; pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; }
-.touch-stick { pointer-events: auto; position: absolute; left: max(24px, env(safe-area-inset-left)); bottom: 14px; width: 112px; height: 112px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); border: 3px solid rgba(255, 255, 255, 0.5); display: flex; align-items: center; justify-content: center; touch-action: none; }
-.touch-knob { width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 255, 255, 0.75); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
-.touch-button { pointer-events: auto; position: absolute; border: 3px solid #4a2412; border-radius: 16px; background: #f2c14e; color: #4a2412; font: 700 1.1rem inherit; font-family: inherit; box-shadow: 0 4px 0 #2f150a; touch-action: manipulation; }
-.touch-use { right: max(24px, env(safe-area-inset-right)); bottom: 36px; width: 104px; height: 64px; }
-.touch-lens { right: max(24px, env(safe-area-inset-right)); bottom: 120px; width: 56px; height: 52px; }
+.touch-stick { pointer-events: auto; position: absolute; width: calc(112px * var(--tc-scale, 1)); height: calc(112px * var(--tc-scale, 1)); transform: translate(-50%, -50%); border-radius: 50%; background: rgba(255, 255, 255, 0.18); border: 3px solid rgba(255, 255, 255, 0.5); display: flex; align-items: center; justify-content: center; touch-action: none; }
+.touch-knob { width: calc(56px * var(--tc-scale, 1)); height: calc(56px * var(--tc-scale, 1)); border-radius: 50%; background: rgba(255, 255, 255, 0.75); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+.touch-button { pointer-events: auto; position: absolute; border: 3px solid #4a2412; border-radius: 16px; background: #f2c14e; color: #4a2412; font-weight: 700; font-size: 1.1rem; font-family: inherit; box-shadow: 0 4px 0 #2f150a; touch-action: manipulation; }
+.touch-use { width: calc(104px * var(--tc-scale, 1)); height: calc(64px * var(--tc-scale, 1)); transform: translate(-50%, -50%); }
+.touch-lens { width: calc(56px * var(--tc-scale, 1)); height: calc(52px * var(--tc-scale, 1)); transform: translate(-50%, -50%); }
 @media (max-height: 520px) {
   .title-card { padding: 0.8rem 1rem; gap: 6px; }
   .title-card .menu-button { padding: 0.4rem 0.8rem; font-size: 1rem; }
@@ -4185,4 +4185,45 @@ a.menu-button { text-align: center; text-decoration: none; }
   .title-card .pause-title { font-size: 1.4rem; }
   .backstory-text { font-size: 0.95rem; line-height: 1.35; }
   .difficulty-card { padding: 0.9rem 1.2rem; }
+}
+
+/* Touch drag for word cards: the cards must not scroll the page, and a copy follows the finger. */
+.block { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.block-ghost { position: fixed; z-index: 1000; transform: translate(-50%, -120%); pointer-events: none; opacity: 0.92; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4); }
+
+/* Touch layout editor (opened from Settings on a phone or tablet). */
+.touch-editor { position: fixed; inset: 0; z-index: 2000; background: rgba(20, 14, 12, 0.94); touch-action: none; user-select: none; -webkit-user-select: none; }
+.touch-edit-item { pointer-events: auto; cursor: grab; display: flex; align-items: center; justify-content: center; outline: 3px dashed #f2b84b; outline-offset: 4px; }
+.touch-editor-panel { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; max-width: min(24rem, 60%); padding: 0.8rem 1rem; border-radius: 12px; background: rgba(43, 29, 25, 0.95); color: #fff6e3; text-align: center; font-size: 0.9rem; }
+.touch-editor-panel label { display: flex; gap: 8px; align-items: center; }
+.touch-editor-buttons { display: flex; gap: 8px; }
+.touch-editor-buttons .menu-button { padding: 0.4rem 0.9rem; font-size: 1rem; }
+
+/* Phone HUD (owner, 28 Nov 2026: too crowded on a phone). Goals and tips hide behind a "!" button; the cards shrink. */
+.info-fab { position: absolute; top: 14px; right: 7.2rem; z-index: 21; width: 2.6rem; height: 2.6rem; border: 2px solid #25304f; border-radius: 50%; background: #f2c14e; color: #25304f; font-weight: 800; font-size: 1.4rem; line-height: 1; font-family: inherit; box-shadow: 3px 3px 0 #25304f; touch-action: manipulation; }
+.info-fab-pulse { animation: info-pulse 1.4s ease-in-out infinite; }
+@keyframes info-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+.info-sheet { position: absolute; z-index: 25; top: 4.2rem; left: 50%; transform: translateX(-50%); width: min(34rem, 92%); max-height: calc(100% - 5rem); overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; border-radius: 12px; background: rgba(20, 14, 12, 0.92); -webkit-overflow-scrolling: touch; pointer-events: auto; }
+.info-sheet .coach, .info-sheet .objectives { position: static; transform: none; width: auto; max-height: none; pointer-events: auto; }
+.info-sheet-close { align-self: flex-end; padding: 0.3rem 0.8rem; border: 2px solid #f2b84b; border-radius: 8px; background: transparent; color: #f2b84b; font-weight: 700; font-size: 0.9rem; font-family: inherit; }
+.touch-ui .hud-clock { top: 6px; left: 6px; min-width: 0; padding: 0.3rem 0.5rem; box-shadow: 2px 2px 0 #25304f; }
+.touch-ui .hud-clock-time { font-size: 1.15rem; }
+.touch-ui .hud-clock-icon { font-size: 1rem; }
+.touch-ui .hud-clock-bar { margin: 0.25rem 0; }
+.touch-ui .hud-clock-bottom { font-size: 0.68rem; }
+.touch-ui .hud-clock-place { display: none; }
+.touch-ui .hud-menu { top: 6px; right: 6px; padding: 0.3rem 0.6rem; }
+.touch-ui .info-fab { top: 6px; right: 6.2rem; width: 2.3rem; height: 2.3rem; }
+.touch-ui .hud-dev { top: 48px; right: 6px; }
+.touch-ui .hud-xp { left: 6px; padding: 0.1rem 0.5rem; font-size: 0.8rem; box-shadow: 2px 2px 0 #25304f; top: 74px !important; }
+.touch-ui .hud-xp[data-slot='1'] { top: 104px !important; }
+
+/* A phone held sideways: the tablet (SQL console) uses the whole screen with tighter spacing. */
+@media (max-height: 520px) and (pointer: coarse) {
+  .console-overlay { padding: 0; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+  .console-panel { width: 100%; min-height: 100%; padding: 8px 12px 16px; border: none; border-radius: 0; font-size: 0.92rem; }
+  .console-panel-header { margin-bottom: 6px; }
+  .console-panel-title { font-size: 1.05rem; }
+  .close-button { width: 44px; height: 44px; }
+  .block { padding: 0.45rem 0.7rem; }
 }
