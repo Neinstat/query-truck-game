@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { dropBlock } from "./blockMoves";
+import { useRef, useState } from "react";
+import { dropBlock, nearestGap } from "./blockMoves";
 import type { UiText } from "../i18n";
 
 type Props = {
@@ -21,8 +21,15 @@ export function BlockInput({ blocks, onChange, t }: Props) {
 
   // Drag and drop (9.5): a gap lights up while a card is dragged over it; clicking still works.
   const [gap, setGap] = useState<number | null>(null);
-  const drop = (e: React.DragEvent, at: number) => {
+  const answerRef = useRef<HTMLDivElement>(null);
+  // The whole answer box is the drop target; the gap is worked out from the pointer position.
+  const gapAt = (e: React.DragEvent) => {
+    const cards = answerRef.current?.querySelectorAll(".block-placed") ?? [];
+    return nearestGap(Array.from(cards, (c) => c.getBoundingClientRect()), e.clientX, e.clientY);
+  };
+  const drop = (e: React.DragEvent) => {
     e.preventDefault();
+    const at = gapAt(e);
     setGap(null);
     const block = Number(e.dataTransfer.getData("text/plain"));
     if (Number.isInteger(block) && block >= 0 && block < blocks.length)
@@ -34,12 +41,6 @@ export function BlockInput({ blocks, onChange, t }: Props) {
   };
   const gapProps = (at: number) => ({
     className: gap === at ? "block-gap block-gap-on" : "block-gap",
-    onDragOver: (e: React.DragEvent) => {
-      e.preventDefault();
-      setGap(at);
-    },
-    onDragLeave: () => setGap((g) => (g === at ? null : g)),
-    onDrop: (e: React.DragEvent) => drop(e, at),
   });
 
   function update(next: number[]) {
@@ -52,8 +53,16 @@ export function BlockInput({ blocks, onChange, t }: Props) {
       <div
         className="block-answer"
         aria-label={t.blocksAnswer}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => drop(e, placed.length)}
+        ref={answerRef}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          setGap(gapAt(e));
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setGap(null);
+        }}
+        onDrop={drop}
       >
         {placed.length === 0 && (
           <span className="block-placeholder">{t.blocksEmpty}</span>
@@ -65,6 +74,7 @@ export function BlockInput({ blocks, onChange, t }: Props) {
               className="block block-placed"
               draggable
               onDragStart={(e) => dragStart(e, blockIndex)}
+              onDragEnd={() => setGap(null)}
               onClick={() => update(placed.filter((_, p) => p !== position))}
             >
               {blocks[blockIndex]}

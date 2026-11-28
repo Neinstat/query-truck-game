@@ -11,3 +11,27 @@ export function dropBlock(placed: readonly number[], block: number, gap: number)
   const at = Math.max(0, Math.min(rest.length, from !== -1 && from < gap ? gap - 1 : gap));
   return [...rest.slice(0, at), block, ...rest.slice(at)];
 }
+
+export type Box = { left: number; right: number; top: number; bottom: number };
+
+/**
+ * The gap nearest to the pointer, so a card can be dropped anywhere in the answer box, on a card or between
+ * rows, not only on a thin gap. `boxes` are the placed cards in order; the result is a gap index (0 = before the first).
+ */
+export function nearestGap(boxes: readonly Box[], x: number, y: number): number {
+  if (boxes.length === 0) return 0;
+  let best = 0;
+  let bestDist = Infinity;
+  boxes.forEach((b, i) => {
+    const dx = x < b.left ? b.left - x : x > b.right ? x - b.right : 0;
+    const dy = y < b.top ? b.top - y : y > b.bottom ? y - b.bottom : 0;
+    // Rows matter more than columns: weigh vertical distance double.
+    const d = dx * dx + 4 * dy * dy;
+    if (d < bestDist) {
+      bestDist = d;
+      best = i;
+    }
+  });
+  const b = boxes[best];
+  return x < (b.left + b.right) / 2 ? best : best + 1;
+}

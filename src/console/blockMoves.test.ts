@@ -16,3 +16,24 @@ describe('dropBlock', () => {
     expect(dropBlock([], 4, 9)).toEqual([4]);
   });
 });
+
+import { nearestGap } from "./blockMoves";
+describe("nearestGap", () => {
+  const row = [
+    { left: 0, right: 40, top: 0, bottom: 30 },
+    { left: 50, right: 90, top: 0, bottom: 30 },
+    { left: 0, right: 40, top: 40, bottom: 70 },
+  ];
+  it("is 0 with no cards", () => expect(nearestGap([], 5, 5)).toBe(0));
+  it("splits a card in halves", () => {
+    expect(nearestGap(row, 10, 10)).toBe(0);
+    expect(nearestGap(row, 35, 10)).toBe(1);
+    expect(nearestGap(row, 60, 10)).toBe(1);
+    expect(nearestGap(row, 85, 10)).toBe(2);
+  });
+  it("works between rows and outside the cards", () => {
+    expect(nearestGap(row, 10, 38)).toBe(2);
+    expect(nearestGap(row, 300, 10)).toBe(2);
+    expect(nearestGap(row, 300, 60)).toBe(3);
+  });
+});
