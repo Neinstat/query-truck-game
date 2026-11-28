@@ -4036,67 +4036,34 @@ a.menu-button { text-align: center; text-decoration: none; }
   background: rgba(37, 48, 79, 0.88);
   overflow-y: auto;
 }
-.map-card {
-  width: min(36rem, 100%);
-  padding: 1.1rem 1.4rem;
-  border: 2px solid #25304f;
-  border-radius: 8px;
-  background: #f4ead5;
-  color: #25304f;
-  box-shadow: 4px 4px 0 #e4573d;
-  text-align: center;
-}
-.map-hint {
-  margin: 0.2rem 0 0.8rem;
-  font-size: 0.9rem;
-}
-.map-places {
-  display: grid;
-  gap: 0.45rem;
-  margin: 0 0 0.9rem;
-  padding: 0;
-  list-style: none;
-  text-align: left;
-}
-.map-place {
-  display: grid;
-  grid-template-columns: 2rem 1fr auto;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  padding: 0.5rem 0.7rem;
-  border: 2px solid #25304f;
-  border-radius: 8px;
-  background: #fffaf0;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.map-place.picked {
-  background: #ffe9a8;
-  box-shadow: 3px 3px 0 #25304f;
-}
-.map-place.locked {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.map-place-icon {
-  font-size: 1.5rem;
-  text-align: center;
-}
-.map-place-text {
-  display: grid;
-  font-size: 0.85rem;
-}
-.map-place-pay {
-  display: grid;
-  justify-items: end;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-.map-place-pay em {
-  font-style: normal;
-  color: #e4573d;
+.map-view { width: min(64rem, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 0.5rem; color: #fff6e3; }
+.map-header { text-align: center; }
+.map-header .week-card-kicker { margin: 0; color: #f2b84b; }
+.map-title { margin: 0; font-size: 1.5rem; }
+.map-board { --map-h: 62vh; position: relative; width: min(100%, calc(var(--map-h) * 1.6)); margin: 0 auto; aspect-ratio: 16 / 10; border: 3px solid #25304f; border-radius: 10px; overflow: hidden; background: #8fbf6a; box-shadow: 4px 4px 0 #e4573d; }
+.map-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-pin { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0.25rem 0.5rem; border: 2px solid #25304f; border-radius: 10px; background: #fffaf0; color: #25304f; font: inherit; font-size: 0.78rem; font-weight: 700; text-align: center; max-width: 9rem; cursor: pointer; box-shadow: 2px 2px 0 #25304f; touch-action: manipulation; }
+.map-pin-icon { font-size: 1.6rem; line-height: 1; }
+.map-pin-name { line-height: 1.15; }
+.map-pin.picked { background: #ffe9a8; z-index: 2; outline: 3px solid #e4573d; }
+.map-pin.locked { opacity: 0.6; cursor: not-allowed; filter: grayscale(0.5); }
+.map-pin-lock { font-size: 0.68rem; font-weight: 600; }
+.map-home { cursor: default; background: #d9efe4; }
+.map-here { padding: 0 0.35rem; border-radius: 999px; background: #e4573d; color: #fffaf0; font-size: 0.68rem; }
+.map-detail { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 0.9rem; border: 2px solid #25304f; border-radius: 10px; background: #f4ead5; color: #25304f; }
+.map-detail-text { display: grid; gap: 2px; font-size: 0.9rem; }
+.map-detail-pay em { font-style: normal; color: #e4573d; font-weight: 700; }
+.map-detail .week-card-go { flex-shrink: 0; margin: 0; }
+@media (max-height: 520px) {
+  .map-screen { padding: 0.4rem; }
+  .map-view { display: grid; grid-template-columns: minmax(0, 1fr) 12.5rem; grid-template-rows: auto 1fr; gap: 0.3rem 0.6rem; align-items: center; width: 100%; }
+  .map-title { font-size: 1.05rem; }
+  .map-header { grid-column: 1 / -1; display: flex; gap: 0.6rem; justify-content: center; align-items: baseline; }
+  .map-board { --map-h: 74vh; }
+  .map-pin { font-size: 0.62rem; padding: 0.12rem 0.3rem; max-width: 6.5rem; }
+  .map-pin-icon { font-size: 1.1rem; }
+  .map-detail { flex-direction: column; align-items: stretch; padding: 0.5rem 0.6rem; }
+  .map-detail .week-card-go { width: 100%; }
 }
 .hud-home {
   position: absolute;
