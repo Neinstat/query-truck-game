@@ -4134,3 +4134,55 @@ a.menu-button { text-align: center; text-decoration: none; }
   justify-content: center;
   gap: 0.6rem;
 }
+
+/* ── Phones (owner, 28 Nov 2026): the handbook could not be scrolled in landscape ──────────
+   The game view blocks touch gestures (touch-action: none), so menus on top of it must allow
+   scrolling again, and the grid row must be allowed to shrink so the page scrolls inside it. */
+.menu-screen,
+.menu-screen * {
+  touch-action: pan-x pan-y;
+}
+.guide-book {
+  max-height: calc(100% - 0.5rem);
+}
+.guide-body {
+  flex: 1 1 auto;
+  grid-template-rows: minmax(0, 1fr);
+}
+.guide-page,
+.guide-tabs {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+/* Short screens (a phone on its side): a slimmer, matching handbook that fits. */
+@media (max-height: 520px) {
+  .guide-screen { padding: 6px; }
+  .guide-header { padding: 0.5rem 0.8rem 0.35rem 1.2rem; }
+  .guide-header h2 { font-size: 1.3rem; }
+  .guide-tape { top: -12px; font-size: 1rem; padding: 0.15rem 0.9rem; }
+  .guide-book .close-button { width: 2rem; height: 2rem; }
+  .guide-body { grid-template-columns: 9.5rem 1fr; }
+  .guide-tabs { gap: 4px; padding: 0.5rem 0 0.5rem 0.5rem; }
+  .guide-tab { padding: 0.35rem 0.5rem; font-size: 0.85rem; }
+  .guide-page { padding: 0.7rem 1rem 0.6rem 2.2rem; font-size: 0.95rem; line-height: 1.6rem; }
+  .guide-page h3 { font-size: 1.3rem; line-height: 1.6rem; }
+  .guide-note { width: min(18rem, 92%); }
+  .guide-book .nav-button { padding: 0.35rem 0.9rem; font-size: 0.95rem; }
+}
+
+/* Short screens: every wooden card stays inside the screen and scrolls if it must. */
+@media (max-height: 520px) {
+  .menu-screen { padding: 8px; }
+  .title-card {
+    max-height: calc(100% - 4px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.9rem 1.2rem;
+    gap: 8px;
+  }
+  .title-card .pause-title { font-size: 1.4rem; }
+  .backstory-text { font-size: 0.95rem; line-height: 1.35; }
+  .difficulty-card { padding: 0.9rem 1.2rem; }
+}
