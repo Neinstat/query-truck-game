@@ -25,8 +25,8 @@ export function nearestGap(boxes: readonly Box[], x: number, y: number): number 
   boxes.forEach((b, i) => {
     const dx = x < b.left ? b.left - x : x > b.right ? x - b.right : 0;
     const dy = y < b.top ? b.top - y : y > b.bottom ? y - b.bottom : 0;
-    // Rows matter more than columns: weigh vertical distance double.
-    const d = dx * dx + 4 * dy * dy;
+    // Pick the row first (vertical distance), then the nearest card inside that row.
+    const d = dy * 1e6 + dx;
     if (d < bestDist) {
       bestDist = d;
       best = i;
