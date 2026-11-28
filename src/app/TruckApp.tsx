@@ -8,7 +8,7 @@ import { placeOnScreen } from './overlayLayout';
 import { loadBonus } from './devBonus';
 import { mouseLossMeansPause } from './pauseRules';
 import { Coach } from './Coach';
-import { DatabaseMenu } from './DatabaseMenu';
+import { DatabaseBrowser } from './DatabaseBrowser';
 import { Objectives } from './Objectives';
 import { RewardPop } from './RewardPop';
 import { servedReward } from './objectives';
@@ -120,6 +120,8 @@ export function TruckApp() {
   const [badgesOpen, setBadgesOpen] = useState(false);
   /** The Data Lens database menu (D while the lens is on). */
   const [dbMenuOpen, setDbMenuOpen] = useState(false);
+  /** The table the database opens on (when opened from the lens or an object), if any. */
+  const [dbStart, setDbStart] = useState<string | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const touchMode = useMemo(isTouchOnly, []);
@@ -135,7 +137,7 @@ export function TruckApp() {
   const eggs = useEggs();
   const [eggToast, closeEggToast] = useEggToast();
   const menuOpen = introOpen || difficultyOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk;
-  const { front, order, answerWhere, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, overlays, devServe, openTable } =
+  const { front, order, answerWhere, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, overlays, devServe } =
     useTruckShift(bridge, lang, t, menuOpen, difficulty ?? 'grow');
   /** The day number shown: today's, or the day a practice run comes from. */
   const dayNumber = practice ? practice.from : past.length + 1;
@@ -302,6 +304,7 @@ export function TruckApp() {
         if (id === 'phone') setShopOpen(true);
         else if (id === 'calendar') setDaysOpen(true);
         else if (id === 'badge-board') setBadgesOpen(true);
+        else if (id === 'database') setDbMenuOpen(true);
       }),
     [bridge],
   );
@@ -328,7 +331,7 @@ export function TruckApp() {
         return;
       }
       if (difficultyOpen || shopOpen || dbMenuOpen) return; // their own keys (Esc closes them)
-      if (e.code === 'KeyD' && !e.repeat && lens && screen === 'playing' && !consoleOpen && !dayDone && !menuOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.code === 'KeyB' && !e.repeat && screen === 'playing' && !consoleOpen && !dayDone && !menuOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         setDbMenuOpen(true);
         return;
@@ -612,18 +615,17 @@ export function TruckApp() {
         {shopOpen && (
           <ShopScreen shop={shop} balance={balance} lang={lang} t={t} onBuy={purchase} onEquip={putOn} onClose={() => closeToTruck(() => setShopOpen(false))} />
         )}
-        {dbMenuOpen && (
-          <DatabaseMenu
-            tables={ALL_TABLES}
-            summaries={summaries}
-            needed={orderTables}
+        {dbMenuOpen && db && (
+          <DatabaseBrowser
+            db={db}
+            lang={lang}
             t={t}
-            onOpen={(object, table) => {
-              setDbMenuOpen(false);
-              setLens(false);
-              openTable(object, table);
+            needed={orderTables}
+            initial={dbStart}
+            onClose={() => {
+              setDbStart(undefined);
+              closeToTruck(() => setDbMenuOpen(false));
             }}
-            onClose={() => closeToTruck(() => setDbMenuOpen(false))}
           />
         )}
         {badgesOpen && <BadgesScreen input={{ past, shop, eggs }} xp={xp} lang={lang} t={t} onClose={() => closeToTruck(() => setBadgesOpen(false))} />}

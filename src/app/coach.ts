@@ -25,7 +25,7 @@ export const COACH: Record<CoachStepId, CoachText> = {
   lens: {
     icon: '🔍',
     title: 'Not sure which table?',
-    text: 'Press L to turn on the Data Lens: every object shows its tables and a few rows, and the tables this order needs are starred ★. Press L again to go back.',
+    text: 'Press L to turn on the Data Lens: every object shows its tables and a few rows, and the tables this order needs are starred ★. Press B to open the whole database: every table, its columns, and its rows. Press L again to go back.',
   },
   rewards: {
     icon: '⭐',

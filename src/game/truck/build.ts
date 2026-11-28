@@ -444,6 +444,19 @@ export function buildTruck(): THREE.Group {
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) block(phone, 'paper', [-0.07 + c * 0.05, 0.06, -0.09 + r * 0.045, -0.04 + c * 0.05, 0.068, -0.056 + r * 0.045]);
   g.add(phone);
 
+  // The computer (9.14): a small monitor on a stand, a keyboard in front, a screen showing tiny tables.
+  const dbx = LAYOUT.database;
+  const computer = new THREE.Group();
+  computer.position.set((dbx.min.x + dbx.max.x) / 2, dbx.min.y, (dbx.min.z + dbx.max.z) / 2);
+  computer.rotation.y = 0.12;
+  block(computer, 'ink', [-0.12, 0, -0.06, 0.12, 0.02, 0.06]);
+  block(computer, 'inkSoft', [-0.02, 0.02, -0.02, 0.02, 0.1, 0.02]);
+  block(computer, 'ink', [-0.19, 0.1, -0.03, 0.19, 0.3, 0.015]);
+  block(computer, 'teal', [-0.17, 0.12, -0.034, 0.17, 0.28, -0.03]);
+  for (let r = 0; r < 3; r++) block(computer, 'white', [-0.14, 0.15 + r * 0.045, -0.038, 0.1 - r * 0.03, 0.17 + r * 0.045, -0.034]);
+  block(computer, 'paper', [-0.16, 0, 0.07, 0.16, 0.012, 0.12]);
+  g.add(computer);
+
   // The wall calendar: a white sheet with a red header and a grid of days.
   const cl = LAYOUT.calendar;
   const calendar = new THREE.Group();

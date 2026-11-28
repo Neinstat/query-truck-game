@@ -26,6 +26,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
       { icon: '🖱', name: 'Mouse', text: 'Melihat sekeliling. Arahkan titik di tengah layar ke sebuah benda.' },
       { icon: '👆', name: 'E atau klik', text: 'Memakai benda yang ditunjuk titik itu: tablet, kulkas, pintu…' },
       { icon: '🔍', name: 'L', text: 'Menyalakan atau mematikan Data Lens.' },
+      { icon: '🗄', name: 'B', text: 'Membuka database: semua tabel, kolom, dan isinya.' },
       { icon: '⏸', name: 'Esc', text: 'Menjeda permainan dan membuka menu (Data Lens, bahasa, panduan ini…). Enter untuk lanjut.' },
     ],
   },
@@ -106,6 +107,13 @@ export const GUIDE_ID: readonly GuidePage[] = [
         text: 'Bidik lalu tekan E untuk ganti stasiun: Lo-fi, Café Bossa, Pixel Pop, atau mati. Pilihanmu diingat.',
       },
       {
+        icon: '🖥️',
+        object: 'database',
+        name: 'Komputer — database',
+        where: 'Meja depan, di kanan tablet',
+        text: 'Bidik lalu tekan E (atau tekan B saat Data Lens menyala) untuk membuka database: semua tabel di satu tempat. Pilih sebuah tabel untuk melihat kolom dan tipenya, lalu baca barisnya secara manual atau jalankan query sendiri. Hanya bisa dibaca, jadi tidak ada yang bisa kamu rusak. Pakai kapan saja kamu tidak yakin isi datanya.',
+      },
+      {
         icon: '☎️',
         object: 'phone',
         name: 'Telepon — toko truk',
@@ -136,7 +144,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
     paragraphs: [
       'Tekan L (atau tombol 🔍) dan truck berubah menjadi cetak biru: setiap benda menampilkan kartu berisi tabelnya, berapa barisnya, dan beberapa contoh baris.',
       'Tabel yang dibutuhkan pesanan saat ini diberi bintang ★, jadi lensa ini juga menunjukkan ke mana harus mencari.',
-      'Bidik sebuah benda: kartunya menyala. Tekan E untuk membuka tabelnya dan melihat isinya. Tekan L lagi untuk kembali.',
+      'Bidik sebuah benda: kartunya menyala. Tekan E untuk membuka tabelnya dan melihat isinya. Tekan B untuk membuka seluruh database (komputer di meja depan melakukan hal yang sama). Tekan L lagi untuk kembali.',
     ],
   },
   {
