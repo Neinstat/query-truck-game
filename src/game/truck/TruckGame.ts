@@ -183,6 +183,7 @@ export class TruckGame {
   private setDoor: (open: number, knockTime?: number) => void = () => {};
   private manager!: THREE.Group;
   private truckGroup!: THREE.Group;
+  private placeGroup!: THREE.Group;
   private lamps: THREE.PointLight[] = [];
   private exteriorGroup!: THREE.Group;
   private managerDone = false;
@@ -287,9 +288,7 @@ export class TruckGame {
     this.manager.visible = false;
     this.place = start.place ?? 'park';
     this.dineIn = new DineIn(this.place);
-    const place = buildPlace(this.place);
-    this.setSky = place.userData.setSky as typeof this.setSky;
-    this.updatePlace = place.userData.update as typeof this.updatePlace;
+    const place = this.makePlace();
     this.makeTruck();
     this.scene.add(place, this.manager, this.rain.group);
     for (const group of [place, this.manager]) group.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -310,6 +309,7 @@ export class TruckGame {
       }),
       bridge.on('door', (open) => (this.doorTarget = open ? 1 : 0)),
       bridge.on('look', (look) => this.rebuildTruck(look)),
+      bridge.on('place', (id) => this.changePlace(id)),
       bridge.on('tour', (object) => this.setTour(object)),
       bridge.on('snapshotRequest', () => this.bridge.emit('snapshots', this.snapshots())),
       // Back to playing from a menu: capture the mouse again (called from a click, so allowed).
@@ -1088,6 +1088,37 @@ export class TruckGame {
       this.lastCards = key;
       this.bridge.emit('lensCards', cards);
     }
+  }
+
+  /** The place around the truck (the park, the harbour…), for `this.place`. */
+  private makePlace(): THREE.Group {
+    const place = buildPlace(this.place);
+    this.setSky = place.userData.setSky as typeof this.setSky;
+    this.updatePlace = place.userData.update as typeof this.updatePlace;
+    this.placeGroup = place;
+    return place;
+  }
+
+  /** Park somewhere else (9.22): swap the place in the same page. Only used on the morning map, before anyone is queuing. */
+  private changePlace(id: PlaceId): void {
+    if (id === this.place) return;
+    this.scene.remove(this.placeGroup);
+    this.placeGroup.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.geometry) mesh.geometry.dispose();
+    });
+    this.place = id;
+    this.dineIn = new DineIn(id);
+    const place = this.makePlace();
+    this.scene.add(place);
+    place.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    this.lastSkyMinute = -1;
+    this.applySky();
   }
 
   /** The truck's inside and outside, built from the current look (also called again when an upgrade is bought). */

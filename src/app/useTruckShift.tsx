@@ -226,6 +226,16 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     [practice],
   );
   const [day, setDay] = useState<DayLog>(progressOnLoad.day);
+  /** Park at a place today (9.22): saved and shown at once; the game builds the place in the same page, with no reload. */
+  const setParking = useCallback(
+    (place: PlaceId) =>
+      setDay((d) => {
+        const next = { ...d, place };
+        save(next);
+        return next;
+      }),
+    [save],
+  );
   // The Manager's case follows the week (6.7): the day number is past days + 1 (a practice run keeps its own).
   const managerDayNumber = practice ? practice.from : past.length + 1;
   const { week: managerWeek, dayInWeek: weekDay } = weekOfDay(managerDayNumber);
@@ -538,6 +548,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   ) : null;
 
   return {
+    setParking,
     front,
     order: order as TruckOrder | undefined,
     /** Where to answer the current order, as a phrase ("at the fridge"). */

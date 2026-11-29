@@ -14,7 +14,7 @@ import { RewardPop } from './RewardPop';
 import { servedReward } from './objectives';
 import { coachStep, loadCoach, saveCoach, stepsDone, type CoachStepId } from './coach';
 import { onboardingPending, setOnboardingPending, startAction } from './onboarding';
-import { chooseParking, endPractice, restartDay, skipToDay, SKIP_TITLE_KEY, startNextDay, startNextWeek, startPractice, useTruckShift, readLoading } from './useTruckShift';
+import { endPractice, restartDay, skipToDay, SKIP_TITLE_KEY, startNextDay, startNextWeek, startPractice, useTruckShift, readLoading } from './useTruckShift';
 import { DaysScreen } from './DaysScreen';
 import { Guide, LoadingScreen, PauseMenu, TitleScreen, TruckTour } from './Menus';
 import { guideFor } from './guide';
@@ -91,6 +91,8 @@ export function TruckApp() {
     return () => observer.disconnect();
   }, []);
   const [screen, setScreen] = useState<Screen>(() => (skipTitleOnce() ? 'playing' : 'title'));
+  /** The drive to a place chosen on the map (9.22): a short pixel cinematic over the swap, with no reload. */
+  const [travel, setTravel] = useState<string | null>(null);
   /** What this page load is for (a new day, a new place): the loading screen shows a cinematic for it. */
   const [loadingKind] = useState(readLoading);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -144,11 +146,23 @@ export function TruckApp() {
   const eggs = useEggs();
   const [eggToast, closeEggToast] = useEggToast();
   const menuOpen = introOpen || difficultyOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk;
-  const { front, order, answerWhere, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, overlays, devServe } =
+  const { setParking, front, order, answerWhere, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, overlays, devServe } =
     useTruckShift(bridge, lang, t, menuOpen, difficulty ?? 'grow');
   /** The day number shown: today's, or the day a practice run comes from. */
   const dayNumber = practice ? practice.from : past.length + 1;
   const { week, dayInWeek } = weekOfDay(dayNumber);
+  const goToPlace = (id: PlaceId) => {
+    setTravel(id);
+    window.setTimeout(() => {
+      setParking(id);
+      bridge.emit('place', id);
+    }, 450);
+    window.setTimeout(() => {
+      setMapOpen(false);
+      setTravel(null);
+      bridge.emit('lock', true);
+    }, 2300);
+  };
   // XP: the stars of all finished days plus today's; a practice run pays nothing (7.1).
   const [bonus, setBonus] = useState(loadBonus);
   const xp = totalXp(past) + (practice ? 0 : dayXp(day)) + bonus.xp;
@@ -460,7 +474,7 @@ export function TruckApp() {
           </p>
         )}
         {mapOpen && screen === 'playing' && ready && dataReady && (
-          <MapScreen goalText={goalText} date={day.date} dayNumber={dayNumber} suggested={placeForDay(dayNumber).id} lang={lang} t={t} onChoose={(id) => chooseParking(day, id)} />
+          <MapScreen goalText={goalText} date={day.date} dayNumber={dayNumber} suggested={placeForDay(dayNumber).id} lang={lang} t={t} onChoose={goToPlace} />
         )}
         {homeAsk && (
           <div className="home-ask wood-panel" role="dialog" aria-label={t.goHome}>
@@ -501,6 +515,7 @@ export function TruckApp() {
           />
         )}
         {loadingKind && screen === 'playing' && (!ready || !dataReady) && <TravelLoading kind={loadingKind} lang={lang} t={t} />}
+        {travel && <TravelLoading kind={{ kind: 'park', place: travel }} lang={lang} t={t} />}
         {tripOpen && <HomeTrip t={t} nextDay={dayNumber + 1} goalText={goalText} onDone={() => startNextDay(past, day)} />}
         {ready && !consoleOpen && !menuOpen && lens && (
           <>
