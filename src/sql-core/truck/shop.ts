@@ -15,7 +15,7 @@ export const coinsForCase = (stars: number): number => stars * 20;
 
 /** A busier place pays more coins per order (9.6, `map.ts`). */
 export const dayCoins = (log: DayLog): number =>
-  log.served.reduce((sum, s) => sum + Math.round(coinsForOrder(s.stars, s.tip) * placePay(log.place)), 0) + (log.manager ? coinsForCase(log.manager.stars) : 0);
+  log.served.reduce((sum, s) => sum + Math.round(coinsForOrder(s.stars, s.tip) * placePay(log.place, log.date)), 0) + (log.manager ? coinsForCase(log.manager.stars) : 0);
 
 /**
  * Day bonuses (9.19, so there is always a reason to play one more day). Worked out from the logs like every

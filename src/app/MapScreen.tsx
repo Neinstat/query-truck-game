@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { HomeScene, MiniTruck } from './HomeTrip';
 import type { UiText } from '../i18n';
 import type { Lang } from '../sql-core/feedback';
-import { BUSY_LABEL, isUnlocked, payLabel, PLACE_RULES } from '../sql-core/truck/map';
+import { BUSY_LABEL, dailyEvent, isUnlocked, payLabel, PLACE_RULES } from '../sql-core/truck/map';
 import { PLACES, type PlaceId } from '../sql-core/truck/places';
 
 /**
@@ -36,6 +36,7 @@ const at = (id: keyof typeof MAP_SPOTS) => ({ x: MAP_SPOTS[id].x, y: MAP_SPOTS[i
  */
 export function MapScreen({
   dayNumber,
+  date,
   goalText = null,
   suggested,
   lang,
@@ -43,6 +44,8 @@ export function MapScreen({
   onChoose,
 }: {
   dayNumber: number;
+  /** Today's date: a town event is picked from it (9.19). */
+  date: string;
   /** The next upgrade to save for (9.19). */
   goalText?: string | null;
   /** The place the fixed rotation would have picked: preselected. */
@@ -54,6 +57,8 @@ export function MapScreen({
   const [picked, setPicked] = useState<PlaceId>(isUnlocked(suggested, dayNumber) ? suggested : 'park');
   const place = PLACES.find((p) => p.id === picked)!;
   const rule = PLACE_RULES[picked];
+  const event = dailyEvent(date);
+  const eventPlace = event && isUnlocked(event.place, dayNumber) ? PLACES.find((p) => p.id === event.place)! : null;
   const from = at('home');
   const to = at(picked);
   return (
@@ -66,6 +71,7 @@ export function MapScreen({
         <header className="map-header">
           <p className="week-card-kicker">{t.mapKicker}</p>
           <h2 className="map-title">{t.mapTitle}</h2>
+          {event && eventPlace && <p className="map-event">🎉 {t.eventToday(event.name[lang], eventPlace.name[lang], payLabel(event.place, date))}</p>}
           {goalText && <p className="map-goal">🎯 {goalText}</p>}
         </header>
         <div className="map-board">
@@ -105,6 +111,7 @@ export function MapScreen({
                 onClick={() => open && setPicked(p.id)}
               >
                 <span className="map-pin-icon" aria-hidden="true">{open ? p.icon : '🔒'}</span>
+                {open && event?.place === p.id && <span className="map-pin-event" title={event.name[lang]}>🎉</span>}
                 <span className="map-pin-name">{p.name[lang]}</span>
                 {!open && <span className="map-pin-lock">{t.mapLocked(PLACE_RULES[p.id].unlockDay)}</span>}
               </button>
@@ -118,7 +125,7 @@ export function MapScreen({
             </strong>
             <span>{place.blurb[lang]}</span>
             <span className="map-detail-pay">
-              <em>{BUSY_LABEL[rule.busy][lang]}</em> · {t.mapPay(payLabel(picked))}
+              <em>{BUSY_LABEL[rule.busy][lang]}</em> · {t.mapPay(payLabel(picked, date))}
             </span>
           </div>
           <button type="button" className="week-card-go" onClick={() => onChoose(picked)} autoFocus>

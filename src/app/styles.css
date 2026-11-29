@@ -4335,3 +4335,7 @@ a.menu-button { text-align: center; text-decoration: none; }
 .trip-goal { display: block; margin-top: 0.4rem; font-size: 1rem; font-weight: 600; opacity: 0.9; }
 .map-goal { margin: 0.1rem 0 0; font-size: 0.85rem; font-weight: 700; color: #25304f; }
 .trip-text { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0 1rem; }
+.map-event { margin: 0.2rem 0 0; font-size: 0.9rem; font-weight: 800; color: #a83b2a; }
+.map-pin-event { position: absolute; top: -10px; right: -8px; font-size: 1.1rem; filter: drop-shadow(0 1px 0 #fffaf0); animation: pin-bounce 1.2s ease-in-out infinite alternate; }
+@keyframes pin-bounce { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .map-pin-event { animation: none; } }

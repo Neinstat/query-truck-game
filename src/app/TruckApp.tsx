@@ -446,7 +446,7 @@ export function TruckApp() {
           </p>
         )}
         {mapOpen && screen === 'playing' && ready && dataReady && (
-          <MapScreen goalText={goalText} dayNumber={dayNumber} suggested={placeForDay(dayNumber).id} lang={lang} t={t} onChoose={(id) => chooseParking(day, id)} />
+          <MapScreen goalText={goalText} date={day.date} dayNumber={dayNumber} suggested={placeForDay(dayNumber).id} lang={lang} t={t} onChoose={(id) => chooseParking(day, id)} />
         )}
         {homeAsk && (
           <div className="home-ask" role="dialog" aria-label={t.goHome}>
