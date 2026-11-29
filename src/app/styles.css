@@ -4448,3 +4448,15 @@ a.menu-button { text-align: center; text-decoration: none; }
 .px-bar span { display: block; height: 100%; width: 40%; background: repeating-linear-gradient(90deg, #b1532f 0 8px, #d9783d 8px 16px); animation: px-bar 1.4s steps(10) infinite; }
 @keyframes px-bar { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 @media (prefers-reduced-motion: reduce) { .loading-screen .px-truck-driving, .px-bar span { animation: none; } .loading-screen .px-truck-driving { left: 40%; } }
+
+/* The SQL console and the database sit in a wooden frame too (9.22); the work area inside stays paper, so code stays easy to read. */
+.console-overlay { background: rgba(43, 29, 25, 0.62); }
+.console-panel { border: 4px solid #4a2412; border-radius: 18px; background: #f6ecd6; box-shadow: 0 0 0 5px #a85d30, 0 0 0 8px #4a2412, 0 14px 30px rgba(10, 8, 20, 0.5); }
+.console-panel-header { margin: -16px -20px 14px; padding: 0.6rem 1.2rem; border-radius: 14px 14px 0 0; color: #fff3dc; background: linear-gradient(180deg, #b96a3a 0%, #a35a2e 55%, #8c4a25 100%); box-shadow: inset 0 -3px 0 rgba(40, 15, 5, 0.35); }
+.console-panel-title { margin: 0; font-family: 'Pixelify Sans', monospace; color: #ffe7a0; }
+.console-panel-header .close-button { border: 3px solid #4a2412; background: #e4573d; color: #fff3dc; }
+.dbb { background: #efe3c8; }
+.dbb-side { background: linear-gradient(180deg, #b96a3a 0%, #a35a2e 55%, #8c4a25 100%); border-right: 4px solid #4a2412; box-shadow: inset -3px 0 0 rgba(255, 200, 90, 0.35); }
+.dbb-title { font-family: 'Pixelify Sans', monospace; font-size: 1.3rem; color: #ffe7a0; }
+.dbb-open { border: 3px solid #4a2412; border-radius: 12px; background: linear-gradient(180deg, #ffe7a0, #f6b93b 55%, #d98a1c); box-shadow: 0 3px 0 #2f150a; }
+.dbb-close { border: 3px solid #4a2412; border-radius: 12px; background: linear-gradient(180deg, #d58c50, #a85d30); color: #fff3dc; box-shadow: 0 3px 0 #2f150a; }
