@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { DayBonus } from '../sql-core/truck/shop';
+import { PixelStreet } from './PixelStreet';
 import type { UiText } from '../i18n';
 import { runQuery, type CafeDatabase } from '../sql-core/db';
 import type { Lang } from '../sql-core/feedback';
@@ -73,7 +74,9 @@ export function DaySummary({
   const stars = day.served.reduce((sum, s) => sum + s.stars, 0);
 
   return (
-    <div className="day-summary" role="dialog" aria-label={t.summaryTitle(dateLabel)}>
+    <div className="day-summary-screen">
+      <PixelStreet tone="dusk" windowLit truck="parked" />
+    <div className="day-summary wood-panel" role="dialog" aria-label={t.summaryTitle(dateLabel)}>
       <p className="day-summary-title">🌇 {t.summaryTitle(dateLabel)} <span className="day-summary-week">· {weekLabel}</span></p>
       <dl className="day-summary-stats">
         <div>
@@ -165,7 +168,7 @@ export function DaySummary({
       </pre>
       {!practice && <p className="day-summary-next">{t.summaryNext}</p>}
       <div className="day-summary-buttons">
-        <button className="primary-button" onClick={onNewDay}>
+        <button className="wood-button" onClick={onNewDay}>
           {practice ? t.daysBack(dayAfter(past)) : t.newDay}
         </button>
         {onCredits && (
@@ -177,6 +180,7 @@ export function DaySummary({
           {practice ? t.practiceAgain : t.replayDay}
         </button>
       </div>
+    </div>
     </div>
   );
 }

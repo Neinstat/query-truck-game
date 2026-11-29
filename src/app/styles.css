@@ -4026,45 +4026,6 @@ a.menu-button { text-align: center; text-decoration: none; }
 }
 
 /* The morning map (9.6): at home, choosing where to park. */
-.map-screen {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: rgba(37, 48, 79, 0.88);
-  overflow-y: auto;
-}
-.map-view { width: min(64rem, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 0.5rem; color: #fff6e3; }
-.map-header { text-align: center; }
-.map-header .week-card-kicker { margin: 0; color: #f2b84b; }
-.map-title { margin: 0; font-size: 1.5rem; }
-.map-board { --map-h: 62vh; position: relative; width: min(100%, calc(var(--map-h) * 1.6)); margin: 0 auto; aspect-ratio: 16 / 10; border: 3px solid #25304f; border-radius: 10px; overflow: hidden; background: #8fbf6a; box-shadow: 4px 4px 0 #e4573d; }
-.map-art { position: absolute; inset: 0; width: 100%; height: 100%; }
-.map-pin { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0.25rem 0.5rem; border: 2px solid #25304f; border-radius: 10px; background: #fffaf0; color: #25304f; font: inherit; font-size: 0.78rem; font-weight: 700; text-align: center; max-width: 9rem; cursor: pointer; box-shadow: 2px 2px 0 #25304f; touch-action: manipulation; }
-.map-pin-icon { font-size: 1.6rem; line-height: 1; }
-.map-pin-name { line-height: 1.15; }
-.map-pin.picked { background: #ffe9a8; z-index: 2; outline: 3px solid #e4573d; }
-.map-pin.locked { opacity: 0.6; cursor: not-allowed; filter: grayscale(0.5); }
-.map-pin-lock { font-size: 0.68rem; font-weight: 600; }
-.map-home { cursor: default; background: #d9efe4; }
-.map-here { padding: 0 0.35rem; border-radius: 999px; background: #e4573d; color: #fffaf0; font-size: 0.68rem; }
-.map-detail { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 0.9rem; border: 2px solid #25304f; border-radius: 10px; background: #f4ead5; color: #25304f; }
-.map-detail-text { display: grid; gap: 2px; font-size: 0.9rem; }
-.map-detail-pay em { font-style: normal; color: #e4573d; font-weight: 700; }
-.map-detail .week-card-go { flex-shrink: 0; margin: 0; }
-@media (max-height: 520px) {
-  .map-screen { padding: 0.4rem; }
-  .map-view { display: grid; grid-template-columns: minmax(0, 1fr) 12.5rem; grid-template-rows: auto 1fr; gap: 0.3rem 0.6rem; align-items: center; width: 100%; }
-  .map-title { font-size: 1.05rem; }
-  .map-header { grid-column: 1 / -1; display: flex; gap: 0.6rem; justify-content: center; align-items: baseline; }
-  .map-board { --map-h: 74vh; }
-  .map-pin { font-size: 0.62rem; padding: 0.12rem 0.3rem; max-width: 6.5rem; }
-  .map-pin-icon { font-size: 1.1rem; }
-  .map-detail { flex-direction: column; align-items: stretch; padding: 0.5rem 0.6rem; }
-  .map-detail .week-card-go { width: 100%; }
-}
 .hud-home {
   position: absolute;
   top: 14px;
@@ -4301,28 +4262,6 @@ a.menu-button { text-align: center; text-decoration: none; }
   .story-hint { display: none; }
 }
 
-/* ── The trip home and the morning at home (9.17) ─────────────────────────────────────── */
-.home-trip { position: absolute; inset: 0; z-index: 60; background: #1c2440; overflow: hidden; }
-.home-art { position: absolute; inset: 0; width: 100%; height: 100%; transition: filter 0.8s; }
-.trip-truck.driving { animation: trip-drive 4.2s ease-in-out forwards; }
-.trip-truck.parked { transform: translate(78px, 79px); }
-@keyframes trip-drive { from { transform: translate(-40px, 79px); } to { transform: translate(78px, 79px); } }
-.home-trip.reduced .trip-truck.driving { animation-duration: 0.7s; }
-.trip-text { position: absolute; left: 0; right: 0; top: 7%; margin: 0; text-align: center; color: #fff6e3; z-index: 1; font-size: 1.4rem; font-weight: 700; text-shadow: 0 2px 0 #25304f; }
-.trip-fade { position: absolute; inset: 0; background: #0b0f1d; opacity: 0; pointer-events: none; transition: opacity 0.9s; }
-.home-trip.phase-sleep .trip-fade { opacity: 0.55; }
-.home-trip.phase-sleep .trip-text { animation: trip-zzz 1.4s ease-in-out infinite alternate; }
-@keyframes trip-zzz { from { opacity: 0.6; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .trip-truck.driving, .home-trip.phase-sleep .trip-text { animation: none; } .trip-truck.driving { transform: translate(78px, 79px); } }
-
-/* The morning map is drawn at home: a house and the truck outside, the map spread on the table. */
-.map-screen .home-art { z-index: 0; }
-.map-screen { background: #9fd8f0; }
-.map-screen .map-view { position: relative; z-index: 1; }
-.map-screen .map-view { color: #25304f; }
-.map-screen .map-header .week-card-kicker { color: #c45a3c; }
-.map-screen .map-header { background: rgba(255, 250, 240, 0.85); border-radius: 10px; padding: 0.3rem 0.8rem; }
-
 /* Shop tabs and "you can afford this" (9.18) */
 .shop-tabs { display: flex; gap: 0.4rem; margin: 0.2rem 0 0.6rem; }
 .shop-tab { position: relative; flex: 1; padding: 0.45rem 0.6rem; border: 2px solid #25304f; border-radius: 8px; background: #f4ead5; color: #25304f; font: inherit; font-weight: 700; cursor: pointer; }
@@ -4332,10 +4271,157 @@ a.menu-button { text-align: center; text-decoration: none; }
 
 /* The next goal, in the summary, while sleeping and on the morning map (9.19) */
 .day-summary-goal { margin: 0.5rem 0 0; padding: 0.4rem 0.7rem; border: 2px dashed #c58a1f; border-radius: 8px; background: #fff3cf; font-weight: 700; }
-.trip-goal { display: block; margin-top: 0.4rem; font-size: 1rem; font-weight: 600; opacity: 0.9; }
-.map-goal { margin: 0.1rem 0 0; font-size: 0.85rem; font-weight: 700; color: #25304f; }
-.trip-text { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0 1rem; }
-.map-event { margin: 0.2rem 0 0; font-size: 0.9rem; font-weight: 800; color: #a83b2a; }
-.map-pin-event { position: absolute; top: -10px; right: -8px; font-size: 1.1rem; filter: drop-shadow(0 1px 0 #fffaf0); animation: pin-bounce 1.2s ease-in-out infinite alternate; }
-@keyframes pin-bounce { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+
+
+/* ═══ One style for everything (9.20, owner's rule): pixel art for pictures and animations (the opening story's
+   look), wooden brown boards for panels (the title card's look). ═══════════════════════════════════════════ */
+
+/* A wooden panel, the same board as the title card. */
+.wood-panel {
+  --wood-dark: #4a2412;
+  --wood: #a85d30;
+  --wood-light: #c97f45;
+  --gold-hi: #ffe7a0;
+  --gold: #f6b93b;
+  --cream: #fff3dc;
+  position: relative;
+  border: 4px solid var(--wood-dark);
+  border-radius: 18px;
+  color: var(--cream);
+  font-family: 'Fredoka', system-ui, sans-serif;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 58px, rgba(58, 24, 8, 0.45) 58px 60px, rgba(255, 210, 160, 0.12) 60px 61px, transparent 61px 62px),
+    repeating-linear-gradient(92deg, rgba(255, 220, 180, 0.05) 0 3px, transparent 3px 11px, rgba(60, 25, 10, 0.06) 11px 13px, transparent 13px 29px),
+    linear-gradient(180deg, #b96a3a 0%, #a35a2e 55%, #8c4a25 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 214, 160, 0.45), inset 0 -4px 0 rgba(40, 15, 5, 0.35), 0 6px 0 #2f150a, 0 14px 26px rgba(10, 8, 20, 0.4);
+}
+.wood-panel::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 2px solid rgba(255, 200, 90, 0.7);
+  border-radius: 12px;
+  pointer-events: none;
+}
+.wood-panel > * { position: relative; }
+.wood-panel h2, .wood-panel strong { color: var(--gold-hi); text-shadow: 0 2px 0 var(--wood-dark); }
+
+/* A wooden button; the main one is gold. */
+.wood-button {
+  padding: 0.6rem 1.1rem;
+  border: 3px solid #4a2412;
+  border-radius: 14px;
+  font: inherit;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: #4a2412;
+  background: linear-gradient(180deg, #ffe7a0 0%, #f6b93b 55%, #d98a1c 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 0 rgba(120, 60, 10, 0.35), 0 4px 0 #2f150a;
+  cursor: pointer;
+}
+.wood-button:hover, .wood-button:focus-visible { filter: brightness(1.07); }
+.wood-button:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 1px 0 #2f150a; }
+
+/* The story's pixel dialogue box (cream, hard border, hard shadow), for captions on pixel pictures. */
+.px-box { padding: 0.7rem 1.1rem; background: #fff6e3; color: #2b1d19; border: 4px solid #2b1d19; box-shadow: inset -4px -4px 0 #ecc995, inset 4px 4px 0 #ffffff, 6px 6px 0 rgba(43, 29, 25, 0.5); font-family: 'Pixelify Sans', var(--code), monospace; text-align: center; }
+.px-box p { margin: 0; }
+.px-box-line { font-size: 1.35rem; font-weight: 700; }
+.px-box-sub { margin-top: 0.3rem !important; font-size: 1rem; color: #6e4430; }
+.px-box-goal { color: #7c3424; font-weight: 700; }
+
+/* A pixel picture that fills the screen like a cover image, and the truck sprite on its road. */
+.px-stage { position: absolute; left: 50%; top: 50%; width: max(100%, 177.78vh); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); }
+.px-street, .px-truck, .map-pixels { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.px-street { position: absolute; inset: 0; width: 100%; height: 100%; }
+.px-truck { position: absolute; left: var(--park-x); transform: translateY(-100%); }
+.px-truck-driving { animation: px-drive 4.2s steps(34) forwards; }
+@keyframes px-drive { from { left: -30%; } to { left: var(--park-x); } }
+
+/* The trip home. */
+.home-trip { position: absolute; inset: 0; z-index: 60; overflow: hidden; background: #2b1d19; }
+.trip-fade { position: absolute; inset: 0; background: #0b0f1d; opacity: 0; pointer-events: none; transition: opacity 0.9s steps(6); }
+.home-trip.phase-sleep .trip-fade { opacity: 0.5; }
+.trip-text { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); width: min(40rem, calc(100% - 2rem)); z-index: 2; }
+.trip-zzz { position: absolute; left: 38%; top: 46%; z-index: 1; font-family: 'Pixelify Sans', monospace; font-weight: 700; color: #fff6e3; text-shadow: 3px 3px 0 #2b1d19; }
+.trip-zzz span { position: absolute; font-size: 2.2rem; animation: px-zzz 2s steps(8) infinite; opacity: 0; }
+.trip-zzz span:nth-child(2) { font-size: 3rem; animation-delay: 0.6s; }
+.trip-zzz span:nth-child(3) { font-size: 3.8rem; animation-delay: 1.2s; }
+@keyframes px-zzz { 0% { transform: translate(0, 0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(30px, -70px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .px-truck-driving { animation-duration: 0.7s; } .trip-zzz span { animation: none; opacity: 1; } }
+
+/* The morning map, at home, on a wooden board. */
+.map-screen { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 0.8rem; overflow: hidden; background: #2b1d19; }
+.map-view { position: relative; width: min(64rem, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 0.6rem; }
+.map-header { padding: 0.4rem 1rem 0.55rem; text-align: center; }
+.map-header .week-card-kicker { margin: 0; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: #ffd98a; }
+.map-title { margin: 0; font-size: 1.5rem; }
+.map-event { margin: 0.15rem 0 0; font-size: 0.9rem; font-weight: 700; color: #ffd98a; }
+.map-goal { margin: 0.1rem 0 0; font-size: 0.85rem; font-weight: 600; color: #fff3dc; }
+.map-board { --map-h: 56vh; width: min(100%, calc(var(--map-h) * 1.6)); margin: 0 auto; padding: 10px; aspect-ratio: 16 / 10; box-sizing: content-box; }
+.map-board > .map-pixels { position: absolute; inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px); border: 3px solid #2b1d19; }
+.map-board::before { display: none; }
+.map-pins { position: absolute; inset: 10px; }
+.map-pin { position: absolute; width: 10%; height: 16%; transform: translate(-50%, -50%); padding: 0; border: 0; background: none; color: #2b1d19; font: inherit; cursor: pointer; touch-action: manipulation; }
+.map-pin.locked { cursor: not-allowed; }
+.map-pin-name { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 2px; padding: 0.05rem 0.4rem; white-space: nowrap; background: #fff6e3; border: 3px solid #2b1d19; box-shadow: 3px 3px 0 rgba(43, 29, 25, 0.5); font-family: 'Pixelify Sans', monospace; font-weight: 700; font-size: 0.8rem; }
+.map-pin.locked .map-pin-name { background: #d8d0c4; color: #6f6a66; font-size: 0.7rem; }
+.map-pin.picked { outline: 3px dashed #fff6e3; outline-offset: 2px; background: rgba(255, 246, 227, 0.22); }
+.map-pin.picked .map-pin-name { background: #f5cd78; }
+.map-pin:focus-visible { outline: 3px solid #fff6e3; }
+.map-home { cursor: default; }
+.map-here { position: absolute; left: 50%; top: -2px; transform: translate(-50%, -100%); padding: 0 0.4rem; white-space: nowrap; background: #b1532f; color: #fff6e3; border: 3px solid #2b1d19; font-family: 'Pixelify Sans', monospace; font-weight: 700; font-size: 0.7rem; }
+.map-pin-event { position: absolute; top: -8px; right: -6px; font-size: 1.2rem; animation: px-bob 1s steps(2) infinite; }
+@keyframes px-bob { 50% { transform: translateY(-3px); } }
+.map-detail { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 1rem; }
+.map-detail-text { display: grid; gap: 2px; font-size: 0.95rem; text-align: left; }
+.map-detail-pay em { font-style: normal; color: #ffd98a; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .map-pin-event { animation: none; } }
+@media (max-height: 520px) {
+  .map-view { display: grid; grid-template-columns: minmax(0, 1fr) 12.5rem; grid-template-rows: auto 1fr; gap: 0.3rem 0.6rem; align-items: center; width: 100%; }
+  .map-header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; justify-content: center; align-items: baseline; padding: 0.2rem 0.6rem; }
+  .map-title { font-size: 1.05rem; }
+  .map-board { --map-h: 72vh; }
+  .map-detail { flex-direction: column; align-items: stretch; padding: 0.5rem 0.6rem; }
+  .map-pin-name { font-size: 0.62rem; }
+}
+
+/* The end of the day: a pixel street at dusk with the truck home, and the day's numbers on a wooden board. */
+.day-summary-screen { position: absolute; inset: 0; z-index: 38; overflow: hidden; background: #2b1d19; }
+.day-summary.wood-panel { top: 50%; width: min(36rem, calc(100% - 2rem)); padding: 1rem 1.3rem 1.1rem; color: #fff3dc; box-shadow: inset 0 2px 0 rgba(255, 214, 160, 0.45), inset 0 -4px 0 rgba(40, 15, 5, 0.35), 0 8px 0 #2f150a, 0 18px 34px rgba(10, 8, 20, 0.5); }
+.day-summary.wood-panel .day-summary-title { font-family: 'Pixelify Sans', monospace; font-size: 1.4rem; color: #ffe7a0; text-shadow: 0 3px 0 #4a2412; }
+.day-summary.wood-panel .day-summary-week { color: #fff3dc; font-weight: 500; }
+.day-summary.wood-panel .day-summary-stats div { border: 3px solid #4a2412; border-radius: 10px; color: #4a2412; background: linear-gradient(180deg, #fbecc6, #efd59c); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), 0 3px 0 rgba(40, 15, 5, 0.45); }
+.day-summary.wood-panel .day-summary-label { color: #ffd98a; font-weight: 700; }
+.day-summary.wood-panel .day-summary-concepts li { color: #4a2412; border-color: rgba(74, 36, 18, 0.4); background: linear-gradient(180deg, #fbecc6, #efd59c); }
+.day-summary.wood-panel .day-summary-concepts { background: none; border: 0; }
+.day-summary.wood-panel .day-summary-sql { border: 3px solid #4a2412; border-radius: 10px; background: #2b1d19; color: #ecc995; }
+.day-summary.wood-panel .day-summary-next { color: #fff3dc; opacity: 0.9; }
+.day-summary.wood-panel .day-summary-goal { border: 3px solid #4a2412; border-radius: 10px; background: linear-gradient(180deg, #ffe7a0, #f6b93b); color: #4a2412; }
+.day-summary.wood-panel .link-button { color: #ffe7a0; }
+
+/* How to play: the handbook is a wooden board too (it used to be ruled paper). */
+.guide-screen { background: rgba(43, 29, 25, 0.62); }
+.guide-book { --wood-dark: #4a2412; border: 4px solid #4a2412 !important; border-radius: 18px !important; color: #fff3dc !important; font-family: 'Fredoka', system-ui, sans-serif; background:
+    repeating-linear-gradient(180deg, transparent 0 58px, rgba(58, 24, 8, 0.45) 58px 60px, rgba(255, 210, 160, 0.12) 60px 61px, transparent 61px 62px),
+    linear-gradient(180deg, #b96a3a 0%, #a35a2e 55%, #8c4a25 100%) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 214, 160, 0.45), inset 0 -4px 0 rgba(40, 15, 5, 0.35), 0 8px 0 #2f150a, 0 18px 34px rgba(10, 8, 20, 0.5) !important; }
+.guide-header h2 { color: #ffe7a0 !important; font-family: 'Pixelify Sans', monospace; text-shadow: 0 3px 0 #4a2412; }
+.guide-tape { background: #f6b93b !important; color: #4a2412 !important; border: 3px solid #4a2412; border-radius: 0 !important; transform: none !important; font-family: 'Pixelify Sans', monospace; box-shadow: 3px 3px 0 rgba(43, 29, 25, 0.5) !important; }
+.guide-tabs { background: none !important; }
+.guide-tab { --tab: #c97f45; border: 3px solid #4a2412 !important; border-radius: 12px 0 0 12px !important; background: linear-gradient(180deg, #d58c50 0%, #c97f45 45%, #a85d30 100%) !important; color: #fff3dc !important; text-shadow: 0 2px 0 rgba(40, 15, 5, 0.55); box-shadow: inset 0 2px 0 rgba(255, 220, 170, 0.5), 0 3px 0 #2f150a !important; }
+.guide-tab:hover { filter: brightness(1.08); }
+.guide-tab-on, .guide-tab-on:hover { background: linear-gradient(180deg, #ffe7a0 0%, #f6b93b 55%, #d98a1c 100%) !important; color: #4a2412 !important; text-shadow: none !important; }
+.guide-page { background: linear-gradient(180deg, #fbecc6, #efd59c) !important; color: #4a2412 !important; border: 3px solid #4a2412; border-radius: 12px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), 0 4px 0 rgba(40, 15, 5, 0.45); }
+.guide-page h3 { font-family: 'Pixelify Sans', monospace; color: #4a2412; }
+.guide-page mark { background: linear-gradient(180deg, transparent 55%, #f6b93b 55%) !important; color: inherit !important; }
+.guide-note { background: #fff6e3 !important; border: 3px solid #4a2412; border-radius: 0 !important; transform: none !important; box-shadow: 4px 4px 0 rgba(43, 29, 25, 0.45) !important; }
+.guide-book .nav-button { border: 3px solid #4a2412; border-radius: 12px; background: linear-gradient(180deg, #d58c50, #a85d30); color: #fff3dc; box-shadow: 0 3px 0 #2f150a; }
+.guide-book .nav-button-main { background: linear-gradient(180deg, #ffe7a0, #f6b93b 55%, #d98a1c); color: #4a2412; }
+.guide-book .close-button { border: 3px solid #4a2412; background: #e4573d; color: #fff3dc; }
+
+.guide-header { background: none !important; border-bottom: 3px solid rgba(74, 36, 18, 0.55) !important; }
+.guide-body { background: none !important; }
+.guide-page p, .guide-page li, .guide-page span, .guide-page strong { color: #4a2412; }
+.guide-page { background-image: none !important; background-color: #f6e2b0 !important; }
+.guide-entry { border-color: rgba(74, 36, 18, 0.35) !important; }
