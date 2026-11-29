@@ -4425,3 +4425,9 @@ a.menu-button { text-align: center; text-decoration: none; }
 .guide-page p, .guide-page li, .guide-page span, .guide-page strong { color: #4a2412; }
 .guide-page { background-image: none !important; background-color: #f6e2b0 !important; }
 .guide-entry { border-color: rgba(74, 36, 18, 0.35) !important; }
+.week-card.wood-panel .week-card-kicker { color: #ffd98a; }
+.week-card.wood-panel .week-card-name { font-family: 'Pixelify Sans', monospace; color: #ffe7a0; text-shadow: 0 3px 0 #4a2412; }
+.week-card.wood-panel .week-card-teaches { color: #ffe7a0; }
+.home-ask.wood-panel { padding: 1rem 1.2rem; font-size: 1rem; }
+.home-ask.wood-panel p { margin: 0 0 0.6rem; }
+.home-ask.wood-panel .link-button { padding: 0.45rem 0.8rem; border: 3px solid #4a2412; border-radius: 12px; background: linear-gradient(180deg, #d58c50, #a85d30); color: #fff3dc; text-decoration: none; font-weight: 600; box-shadow: 0 3px 0 #2f150a; }

@@ -460,10 +460,10 @@ export function TruckApp() {
           <MapScreen goalText={goalText} date={day.date} dayNumber={dayNumber} suggested={placeForDay(dayNumber).id} lang={lang} t={t} onChoose={(id) => chooseParking(day, id)} />
         )}
         {homeAsk && (
-          <div className="home-ask" role="dialog" aria-label={t.goHome}>
+          <div className="home-ask wood-panel" role="dialog" aria-label={t.goHome}>
             <p>{t.goHomeAsk(Math.max(0, day.orders.length - day.served.length - day.missed.length))}</p>
             <div className="home-ask-buttons">
-              <button className="primary-button" onClick={() => { setHomeAsk(false); goHome(); }}>{t.goHomeYes}</button>
+              <button className="wood-button" onClick={() => { setHomeAsk(false); goHome(); }}>{t.goHomeYes}</button>
               <button className="link-button" onClick={() => setHomeAsk(false)}>{t.goHomeNo}</button>
             </div>
           </div>

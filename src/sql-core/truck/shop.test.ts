@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newDay, serveOrder } from './day';
-import { bonusCoins, buy, dayBonuses, nextGoal, coinsForOrder, dayCoins, equip, newShop, parseShop, SHOP_ITEMS, SHOP_SLOTS, spent, totalCoins, truckLook } from './shop';
+import { SHOP_GROUPS, bonusCoins, buy, dayBonuses, nextGoal, coinsForOrder, dayCoins, equip, newShop, parseShop, SHOP_ITEMS, SHOP_SLOTS, spent, totalCoins, truckLook } from './shop';
 
 describe('coins', () => {
   it('pay 10 per star plus the tip, and 20 per star for a Manager case', () => {
@@ -87,5 +87,20 @@ describe('the next goal', () => {
   });
   it('is nothing once everything is owned', () => {
     expect(nextGoal({ ...newShop(), owned: SHOP_ITEMS.map((i) => i.id) }, 0)).toBeNull();
+  });
+});
+
+describe('shop tabs', () => {
+  it('show every slot exactly once, and every slot has a starting item and at least two upgrades', () => {
+    const shown = Object.values(SHOP_GROUPS).flat();
+    expect([...shown].sort()).toEqual([...SHOP_SLOTS].sort());
+    for (const slot of SHOP_SLOTS) {
+      const items = SHOP_ITEMS.filter((i) => i.slot === slot);
+      expect(items.filter((i) => i.start), slot).toHaveLength(1);
+      expect(items.filter((i) => !i.start).length, slot).toBeGreaterThanOrEqual(2);
+      // Within a slot the tiers grow in price.
+      const prices = ['floor', 'walls', 'lights', 'counters', 'storage', 'rug', 'decor', 'sink', 'fryer', 'cabinets', 'grinder', 'till', 'board', 'machine'].includes(slot) ? items.map((i) => i.price) : [];
+      expect(prices, slot).toEqual([...prices].sort((a, b) => a - b));
+    }
   });
 });

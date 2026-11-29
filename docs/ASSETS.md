@@ -29,3 +29,6 @@ with their source and licence. Earlier 2D art lives only in git history (see `do
 | Title screen, pause menu, how-to-play guide (HTML) | 🟨 Style chosen | |
 
 Legend: 🟥 placeholder · 🟨 style chosen, may be polished · 🟩 final · ⬜ not made yet
+
+- **Dirt textures** (`src/game/truck/textures.ts`, 9.20): painted at start-up from layered noise, our own work (no files, no licence). Final art could replace them with photographed or hand-painted textures.
+- **Pixel street, truck sprite and map** (`src/app/pixel/town.ts`, 9.20): drawn from rectangles in the story's palette, our own work.
