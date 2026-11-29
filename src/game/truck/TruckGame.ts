@@ -23,7 +23,7 @@ import { filmAt, shotSpan } from './cinematic';
 import { buildCustomer, buildManager, buildTruck, type CustomerModel } from './build';
 import { buildPlace } from './scenery';
 import { buildExterior } from './exterior';
-import { setTruckLook } from './look';
+import { setTruckLook, type TruckLookInput } from './look';
 import { Rain } from './rain';
 import { hashString, planShowers, rainAt, type Shower } from './weather';
 import type { PlaceId } from '../../sql-core/truck/places';
@@ -180,6 +180,8 @@ export class TruckGame {
   private setWallClock: (minutes: number) => void = () => {};
   private setDoor: (open: number, knockTime?: number) => void = () => {};
   private manager!: THREE.Group;
+  private truckGroup!: THREE.Group;
+  private exteriorGroup!: THREE.Group;
   private managerDone = false;
   private knocking = false;
   private doorTarget = 0;
@@ -224,7 +226,7 @@ export class TruckGame {
       /** Make it rain today whatever the day's weather (`?rain` in the address, for testing). */
       forceRain?: boolean;
       /** What the player's upgrades make the truck look like (7.2). */
-      look?: { paint?: string; awning?: string; machine?: 0 | 1 | 2; plants?: 0 | 1 | 2 };
+      look?: TruckLookInput;
     },
   ) {
     setTruckLook(start.look);
@@ -260,10 +262,6 @@ export class TruckGame {
     this.scene.add(fill);
     this.inside.position.set(0, TRUCK.height - 0.15, 0);
     this.scene.add(this.inside);
-    const truck = buildTruck();
-    this.setWallClock = truck.userData.setClock as (minutes: number) => void;
-    this.setWallClock(this.clock);
-    this.setDoor = truck.userData.setDoor as (open: number, knockTime?: number) => void;
     // The Manager waits on the step outside the back door, facing in (−x); seen when it opens.
     this.manager = buildManager();
     this.manager.position.set(TRUCK.length / 2 + 0.42, 0, 0.05);
@@ -274,10 +272,8 @@ export class TruckGame {
     const place = buildPlace(this.place);
     this.setSky = place.userData.setSky as typeof this.setSky;
     this.updatePlace = place.userData.update as typeof this.updatePlace;
-    const exterior = buildExterior();
-    this.steam = (exterior.userData.steam as THREE.Object3D[]) ?? [];
-    this.setOpenSign = (exterior.userData.setOpen as (open: boolean) => void) ?? (() => {});
-    this.scene.add(truck, exterior, place, this.manager, this.rain.group);
+    this.makeTruck();
+    this.scene.add(place, this.manager, this.rain.group);
     this.applySky();
 
     this.observer = new ResizeObserver(() => this.resize());
@@ -294,6 +290,7 @@ export class TruckGame {
         this.lensOn = on;
       }),
       bridge.on('door', (open) => (this.doorTarget = open ? 1 : 0)),
+      bridge.on('look', (look) => this.rebuildTruck(look)),
       bridge.on('tour', (object) => this.setTour(object)),
       bridge.on('snapshotRequest', () => this.bridge.emit('snapshots', this.snapshots())),
       // Back to playing from a menu: capture the mouse again (called from a click, so allowed).
@@ -1065,6 +1062,34 @@ export class TruckGame {
       this.lastCards = key;
       this.bridge.emit('lensCards', cards);
     }
+  }
+
+  /** The truck's inside and outside, built from the current look (also called again when an upgrade is bought). */
+  private makeTruck(): void {
+    const truck = buildTruck();
+    this.setWallClock = truck.userData.setClock as (minutes: number) => void;
+    this.setWallClock(this.clock);
+    this.setDoor = truck.userData.setDoor as (open: number, knockTime?: number) => void;
+    const exterior = buildExterior();
+    this.steam = (exterior.userData.steam as THREE.Object3D[]) ?? [];
+    this.setOpenSign = (exterior.userData.setOpen as (open: boolean) => void) ?? (() => {});
+    this.truckGroup = truck;
+    this.exteriorGroup = exterior;
+    this.scene.add(truck, exterior);
+  }
+
+  /** An upgrade was bought or put on (9.20): build the truck again in place, with no reload. */
+  private rebuildTruck(look: TruckLookInput): void {
+    setTruckLook(look);
+    for (const group of [this.truckGroup, this.exteriorGroup]) {
+      this.scene.remove(group);
+      group.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+      });
+    }
+    this.makeTruck();
+    this.setOpenSign(this.signOpen);
   }
 
   destroy(): void {

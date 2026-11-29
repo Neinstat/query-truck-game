@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ui, useLang, type UiText } from '../i18n';
 import { orderLine } from '../sql-core/truck/orders';
 import { TruckBridge, type LensCard } from '../game/truck/bridge';
 import { STATIONS } from '../sql-core/stations';
 import { DataLens, useTableSummaries } from './DataLens';
 import { placeOnScreen } from './overlayLayout';
-import { loadBonus } from './devBonus';
+import { loadBonus, saveBonus } from './devBonus';
 import { mouseLossMeansPause } from './pauseRules';
 import { Coach } from './Coach';
 import { DatabaseBrowser } from './DatabaseBrowser';
@@ -31,13 +31,13 @@ import { HomeTrip } from './HomeTrip';
 import { CLOSING, formatClock, OPENING } from '../sql-core/truck/day';
 import { XpCounter } from './XpCounter';
 import { ShopScreen } from './ShopScreen';
-import { NEW_ITEM_KEY, useShop } from './useShop';
+import { useShop } from './useShop';
 import { bonusCoins, dayBonuses, dayCoins, itemName, nextGoal, shopItem, totalCoins } from '../sql-core/truck/shop';
 import { totalXp, dayXp, levelFor } from '../sql-core/truck/xp';
 import { coinsForOrder } from '../sql-core/truck/shop';
 import { sound } from '../audio/sound';
 import { isFreeMode, isWeekStart, weekOfDay } from '../sql-core/truck/weeks';
-import { skipTitleNextLoad } from './useTruckShift';
+import {  } from './useTruckShift';
 import { saveName } from './playerName';
 import { TouchControls, TouchLayoutEditor } from './TouchControls';
 import { AboutScreen, isTouchOnly, PhoneNotice, SettingsScreen } from './InfoScreens';
@@ -147,24 +147,35 @@ export function TruckApp() {
   const dayNumber = practice ? practice.from : past.length + 1;
   const { week, dayInWeek } = weekOfDay(dayNumber);
   // XP: the stars of all finished days plus today's; a practice run pays nothing (7.1).
-  const [bonus] = useState(loadBonus);
+  const [bonus, setBonus] = useState(loadBonus);
   const xp = totalXp(past) + (practice ? 0 : dayXp(day)) + bonus.xp;
   // Coins: like XP, worked out from the days (practice pays nothing); the shop's purchases are saved.
   const earned = totalCoins(past) + (practice ? 0 : dayCoins(day) + bonusCoins(past, day)) + bonus.coins;
-  const { shop, balance, look, purchase, putOn } = useShop(earned, skipTitleNextLoad);
+  // A new thing in the shop is on the truck at once: rebuild it in the game, play the till bell, say what is new.
+  const [newItem, setNewItem] = useState<ReturnType<typeof shopItem> | null>(null);
+  const onShopChange = useCallback(
+    (look: Parameters<typeof bridge.emit<'look'>>[1], what: 'buy' | 'equip' | 'all', id?: string) => {
+      bridge.emit('look', look);
+      sound.play(what === 'buy' ? 'buy' : what === 'all' ? 'cheat' : 'equip');
+      if (what === 'buy' && id) setNewItem(shopItem(id) ?? null);
+    },
+    [bridge],
+  );
+  const { shop, balance, look, purchase, putOn, ownAll } = useShop(earned, onShopChange);
+  useEffect(() => {
+    if (!newItem) return;
+    const timer = window.setTimeout(() => setNewItem(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [newItem]);
+  /** Developer gifts of coins and XP: kept apart, and shown at once. */
+  const giveBonus = (b: { xp: number; coins: number }) => {
+    saveBonus(b);
+    setBonus(b);
+    sound.play('cheat');
+  };
   // The next upgrade to save for, as a line of words (9.19): shown on the summary, while sleeping and on the morning map.
   const goal = nextGoal(shop, balance);
   const goalText = goal ? (goal.missing === 0 ? t.goalReady(itemName(goal.item, lang)) : t.goalMissing(itemName(goal.item, lang), goal.missing)) : null;
-  // The page that follows a purchase says what is new.
-  const [newItem] = useState(() => {
-    try {
-      const id = sessionStorage.getItem(NEW_ITEM_KEY);
-      sessionStorage.removeItem(NEW_ITEM_KEY);
-      return id ? shopItem(id) ?? null : null;
-    } catch {
-      return null;
-    }
-  });
   const free = isFreeMode(dayNumber);
   const freeDay = dayNumber - 30;
   // A new week's first morning, before anything has happened: show the week card (not on reloads
@@ -568,6 +579,8 @@ export function TruckApp() {
             onNextDay={() => startNextDay(past, day)}
             onNextWeek={() => startNextWeek(past, day)}
             onSkipTo={(n) => skipToDay(past, day, n)}
+            onGift={giveBonus}
+            onOwnAll={ownAll}
             onClose={() => {
               setDevOpen(false);
               bridge.emit('dev', { cmd: 'panel', open: false });

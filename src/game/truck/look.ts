@@ -15,7 +15,9 @@ export const DEFAULT_LOOK: TruckLook = { counters: 1, storage: 1, rug: 1, decor:
 let current: TruckLook = DEFAULT_LOOK;
 
 /** Colours arrive as plain names from the shop: an unknown name keeps the default. */
-export const setTruckLook = (look: { counters?: 0 | 1 | 2; storage?: 0 | 1 | 2; rug?: 0 | 1 | 2 | 3; decor?: 0 | 1 | 2 | 3; floor?: 0 | 1 | 2 | 3; walls?: 0 | 1 | 2; lights?: 0 | 1 | 2; paint?: string; awning?: string; machine?: 0 | 1 | 2; plants?: 0 | 1 | 2; till?: 0 | 1 | 2; board?: 0 | 1 | 2 | 3 } | undefined): void => {
+export type TruckLookInput = { counters?: 0 | 1 | 2; storage?: 0 | 1 | 2; rug?: 0 | 1 | 2 | 3; decor?: 0 | 1 | 2 | 3; floor?: 0 | 1 | 2 | 3; walls?: 0 | 1 | 2; lights?: 0 | 1 | 2; paint?: string; awning?: string; machine?: 0 | 1 | 2; plants?: 0 | 1 | 2; till?: 0 | 1 | 2; board?: 0 | 1 | 2 | 3 };
+
+export const setTruckLook = (look: TruckLookInput | undefined): void => {
   const ink = (name: string | undefined, fallback: Ink): Ink => (name && name in RISO ? (name as Ink) : fallback);
   current = {
     counters: look?.counters ?? DEFAULT_LOOK.counters,

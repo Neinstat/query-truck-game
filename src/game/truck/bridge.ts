@@ -37,6 +37,8 @@
  *   app → game   'dev'     a developer command (the developer panel, DevPanel.tsx)
  *   game → app   'devStats' what the game is doing, twice a second while the panel asks for it
  */
+import type { TruckLookInput } from './look';
+
 import type { InteractableId } from './world';
 
 export type FrontCustomer = { orderId: string };
@@ -108,6 +110,8 @@ type TruckEvents = {
   touchUse: true;
   lockFailed: true;
   tour: InteractableId | null;
+  /** An upgrade was bought or put on: build the truck again with this look (9.20). */
+  look: TruckLookInput;
   snapshotRequest: true;
   snapshots: Record<string, string>;
   arrive: true;

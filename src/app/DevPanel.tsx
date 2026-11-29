@@ -19,11 +19,9 @@ import { masteryFrom } from '../sql-core/truck/repetition';
 import { CONCEPTS } from '../sql-core/truck/concepts';
 import { PLACES, type Place } from '../sql-core/truck/places';
 import { sound } from '../audio/sound';
-import { loadBonus, saveBonus } from './devBonus';
+import { loadBonus } from './devBonus';
 import { EGGS } from '../sql-core/truck/eggs';
-import { SHOP_ITEMS } from '../sql-core/truck/shop';
-import { loadEggs } from './eggs';
-import { skipTitleNextLoad } from './useTruckShift';
+import { findEgg } from './eggs';
 import { ANALYSIS_DAY } from '../sql-core/truck/badges';
 
 const DEV_KEY = 'query-truck.dev';
@@ -55,10 +53,14 @@ type Props = {
   onNextDay: () => void;
   onNextWeek: () => void;
   onSkipTo: (day: number) => void;
+  /** Gifts of coins and XP, shown at once (no reload). */
+  onGift: (b: { xp: number; coins: number }) => void;
+  /** Own every shop item at once. */
+  onOwnAll: () => void;
   onClose: () => void;
 };
 
-export function DevPanel({ bridge, day, past, place, hasOrder, onServe, onRestart, onNextDay, onNextWeek, onSkipTo, onClose }: Props) {
+export function DevPanel({ bridge, day, past, place, hasOrder, onServe, onRestart, onNextDay, onNextWeek, onSkipTo, onGift, onOwnAll, onClose }: Props) {
   const [stats, setStats] = useState<DevStats | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [tab, setTab] = useState<'play' | 'cheats' | 'state' | 'perf'>('play');
@@ -83,30 +85,9 @@ export function DevPanel({ bridge, day, past, place, hasOrder, onServe, onRestar
     window.location.href = url.toString();
   };
   const [bonus] = useState(loadBonus);
-  const reload = () => {
-    skipTitleNextLoad();
-    window.location.reload();
-  };
-  const gift = (b: { xp: number; coins: number }) => {
-    saveBonus(b);
-    reload();
-  };
-  const unlockShop = () => {
-    try {
-      const shop = JSON.parse(localStorage.getItem('query-truck.shop') ?? '{}') as { owned?: string[]; equipped?: Record<string, string> };
-      localStorage.setItem('query-truck.shop', JSON.stringify({ owned: SHOP_ITEMS.map((i) => i.id), equipped: shop.equipped ?? {} }));
-    } catch {
-      // Without storage nothing is kept.
-    }
-    reload();
-  };
   const findEggs = () => {
-    try {
-      localStorage.setItem('query-truck.eggs', JSON.stringify([...new Set([...loadEggs(), ...EGGS.map((e) => e.id)])]));
-    } catch {
-      // Without storage nothing is kept.
-    }
-    reload();
+    for (const egg of EGGS) findEgg(egg.id);
+    sound.play('cheat');
   };
   const memory = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
 
@@ -225,11 +206,11 @@ export function DevPanel({ bridge, day, past, place, hasOrder, onServe, onRestar
 
       {tab === 'cheats' && (
         <div className="dev-body">
-          <p className="dev-note">Gifts for testing. They do not touch the real rules, are saved apart, and go away with *Reset all progress*. The page reloads after each.</p>
+          <p className="dev-note">Gifts for testing. They do not touch the real rules, are saved apart, and go away with *Reset all progress*.</p>
           <h4>Coins · {bonus.coins} given</h4>
           <div className="dev-row">
             {[100, 500, 2000].map((n) => (
-              <button key={n} onClick={() => gift({ ...bonus, coins: bonus.coins + n })}>
+              <button key={n} onClick={() => onGift({ ...bonus, coins: bonus.coins + n })}>
                 +{n} 🪙
               </button>
             ))}
@@ -237,15 +218,15 @@ export function DevPanel({ bridge, day, past, place, hasOrder, onServe, onRestar
           <h4>XP · {bonus.xp} given</h4>
           <div className="dev-row">
             {[10, 50, 250].map((n) => (
-              <button key={n} onClick={() => gift({ ...bonus, xp: bonus.xp + n })}>
+              <button key={n} onClick={() => onGift({ ...bonus, xp: bonus.xp + n })}>
                 +{n} ⭐
               </button>
             ))}
-            <button onClick={() => gift({ xp: 0, coins: 0 })}>Take back all gifts</button>
+            <button onClick={() => onGift({ xp: 0, coins: 0 })}>Take back all gifts</button>
           </div>
           <h4>Shop, badges and secrets</h4>
           <div className="dev-row">
-            <button onClick={unlockShop}>Own every shop item</button>
+            <button onClick={onOwnAll}>Own every shop item</button>
             <button onClick={findEggs}>Find every easter egg</button>
           </div>
           <h4>Jump in the story</h4>
