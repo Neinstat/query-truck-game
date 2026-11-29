@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Lang } from '../sql-core/feedback';
-import { CharacterPreview } from './CharacterPreview';
-import { LotScene } from './LotScene';
-import { cleanName, MAX_NAME } from './playerName';
+import { StoryScreen } from './StoryScreen';
 import type { UiText } from '../i18n';
 import { DIFFICULTIES, type Difficulty } from '../sql-core/truck/difficulty';
 
@@ -117,13 +115,9 @@ export function DifficultyPicker({
   );
 }
 
-/** How long each story message stays alone before the next one appears (ms). */
-const MESSAGE_MS = 2600;
-
 /**
- * A new player's first start (9.15, owner's design): no game behind it, only a story that arrives message by
- * message like a chat, next to the player's character, and a name to enter before the last step. Then the
- * difficulty choice. The name is what The Manager and the other people in the story call the player.
+ * A new player's first start: the opening story (StoryScreen, 9.16), which asks for the player's name on the
+ * way, then the difficulty choice.
  */
 export function StartFlow({
   t,
@@ -137,72 +131,7 @@ export function StartFlow({
   /** The player typed a name and went on. */
   onNamed: (name: string) => void;
 }) {
-  const messages = t.backstory;
-  const [shown, setShown] = useState(1);
-  const [name, setName] = useState('');
-  const [stage, setStage] = useState<'story' | 'lot' | 'difficulty'>('story');
-  const chat = useRef<HTMLDivElement>(null);
-  const finished = shown >= messages.length;
-
-  useEffect(() => {
-    if (finished) return;
-    const timer = setTimeout(() => setShown((n) => n + 1), MESSAGE_MS);
-    return () => clearTimeout(timer);
-  }, [shown, finished]);
-  useEffect(() => {
-    chat.current?.scrollTo({ top: chat.current.scrollHeight, behavior: 'smooth' });
-  }, [shown]);
-
-  if (stage === 'lot') return <LotScene t={t} lang={lang} name={cleanName(name)} onDone={() => setStage('difficulty')} />;
+  const [stage, setStage] = useState<'story' | 'difficulty'>('story');
   if (stage === 'difficulty') return <DifficultyPicker t={t} current={null} onChoose={onChoose} />;
-  const ready = cleanName(name) !== '';
-  const go = () => {
-    if (!ready) return;
-    onNamed(cleanName(name));
-    setStage('lot');
-  };
-  return (
-    <div className="story-screen" role="dialog" aria-label={t.storyTitle}>
-      <div className="story-chat" ref={chat} onClick={() => !finished && setShown((n) => n + 1)}>
-        {messages.slice(0, shown).map((m, i) => (
-          <div key={i} className="story-bubble">
-            <p className="story-bubble-title">
-              <span aria-hidden="true">{m.icon}</span> {m.title}
-            </p>
-            <p>{m.text}</p>
-          </div>
-        ))}
-        {finished ? (
-          <form
-            className="story-name"
-            onSubmit={(e) => {
-              e.preventDefault();
-              go();
-            }}
-          >
-            <label>
-              {t.storyNameLabel}
-              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_NAME} placeholder={t.storyNamePlaceholder} autoFocus autoComplete="nickname" />
-            </label>
-            <button type="submit" className="menu-button menu-button-main" disabled={!ready}>
-              {t.storyContinue}
-            </button>
-          </form>
-        ) : (
-          <div className="story-actions">
-            <button type="button" className="menu-button" onClick={() => setShown((n) => n + 1)}>
-              {t.backstoryNext}
-            </button>
-            <button type="button" className="link-button" onClick={() => setShown(messages.length)}>
-              {t.backstorySkip}
-            </button>
-          </div>
-        )}
-      </div>
-      <aside className="story-card">
-        <CharacterPreview label={t.storyYou} />
-        <p className="story-card-name">{cleanName(name) || t.storyYou}</p>
-      </aside>
-    </div>
-  );
+  return <StoryScreen t={t} lang={lang} onNamed={onNamed} onDone={() => setStage('difficulty')} />;
 }
