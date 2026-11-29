@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * painted at start-up from layered noise (our own, no files, no licence): stains, grease, drips, scuffs and rust.
  * Without a browser (tests) the textures stay empty, so models can still be built.
  */
-export type DirtKind = 'floor' | 'wall' | 'wallLow' | 'counter' | 'rust' | 'tilesTerracotta' | 'marble' | 'subway';
+export type DirtKind = 'floor' | 'wall' | 'wallLow' | 'counter' | 'rust' | 'tilesTerracotta' | 'marble' | 'subway' | 'bodyDirt';
 
 const SIZE = 384;
 
@@ -117,6 +117,17 @@ function dirtyShade(kind: DirtKind, u: number, v: number): Rgb {
       const streak = clamp01((noise(u * 30, v * 2, 30, 171) - 0.66) * 5) * 0.4;
       return mix(c, [110, 70, 40], streak);
     }
+    case 'bodyDirt': {
+      // Road dust climbing from the bottom (v = 0 is the bottom of a panel), rain streaks, rust spots and bird marks.
+      let c: Rgb = mix([236, 230, 214], [214, 206, 184], big);
+      const dust = clamp01(1 - v * 2.2 + (fine - 0.5) * 0.7);
+      c = mix(c, [150, 126, 96], dust * 0.85);
+      const streak = clamp01((noise(u * 34, v * 1.5, 34, 181) - 0.6) * 5) * clamp01(v * 1.4);
+      c = mix(c, [168, 156, 130], streak * 0.6);
+      const rust = clamp01((noise(u * 22, v * 22, 22, 191) - 0.84) * 9) * clamp01(1 - v * 1.5);
+      c = mix(c, [150, 80, 40], rust * 0.8);
+      return c;
+    }
     default:
       return [128, 128, 128];
   }
@@ -148,6 +159,8 @@ function cleanShade(kind: DirtKind, u: number, v: number): Rgb {
       return mix([40, 140, 128], [34, 122, 112], fine);
     case 'counter':
       return mix([150, 104, 66], [170, 120, 78], fbm(u * 0.4, v * 10, 5, 3, 111));
+    case 'bodyDirt':
+      return mix([246, 242, 230], [238, 232, 216], fine);
     default:
       return mix([226, 218, 192], [210, 200, 172], fine);
   }
