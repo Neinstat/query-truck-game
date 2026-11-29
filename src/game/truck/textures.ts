@@ -5,9 +5,9 @@ import * as THREE from 'three';
  * painted at start-up from layered noise (our own, no files, no licence): stains, grease, drips, scuffs and rust.
  * Without a browser (tests) the textures stay empty, so models can still be built.
  */
-export type DirtKind = 'floor' | 'wall' | 'wallLow' | 'counter' | 'rust';
+export type DirtKind = 'floor' | 'wall' | 'wallLow' | 'counter' | 'rust' | 'tilesTerracotta' | 'marble' | 'subway';
 
-const SIZE = 256;
+const SIZE = 384;
 
 function hash(x: number, y: number, seed: number): number {
   let h = (x * 374761393 + y * 668265263 + seed * 2147483647) | 0;
@@ -49,7 +49,7 @@ const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 /** The colour of one pixel of a dirt texture. u and v run 0 to 1 and the texture tiles. */
-function shade(kind: DirtKind, u: number, v: number): Rgb {
+function dirtyShade(kind: DirtKind, u: number, v: number): Rgb {
   const big = fbm(u, v, 3, 4, 3);
   const fine = fbm(u, v, 16, 3, 9);
   switch (kind) {
@@ -117,7 +117,92 @@ function shade(kind: DirtKind, u: number, v: number): Rgb {
       const streak = clamp01((noise(u * 30, v * 2, 30, 171) - 0.66) * 5) * 0.4;
       return mix(c, [110, 70, 40], streak);
     }
+    default:
+      return [128, 128, 128];
   }
+}
+
+
+/** How dirty a spot is: a slow, large pattern with a few filthy places, some middling ones and some nearly clean ones. */
+function dirtiness(u: number, v: number): number {
+  const m = fbm(u, v, 2, 3, 500);
+  const t = clamp01((m - 0.36) / 0.3);
+  return 0.1 + 0.9 * t * t * (3 - 2 * t);
+}
+
+/** The same surface freshly cleaned: warm, even and a little glossy. */
+function cleanShade(kind: DirtKind, u: number, v: number): Rgb {
+  const fine = fbm(u, v, 12, 2, 7);
+  switch (kind) {
+    case 'floor': {
+      const plank = Math.floor(v * 6);
+      const tone = 0.92 + hash(plank, 1, 4) * 0.16;
+      let c = mix([168, 118, 74], [190, 138, 88], fbm(u * 0.5, v, 6, 3, 21)) as Rgb;
+      c = [c[0] * tone, c[1] * tone, c[2] * tone];
+      const seam = Math.abs((v * 6) % 1 - 0.5) > 0.485 ? 1 : 0;
+      return mix(c, [96, 64, 40], seam * 0.7);
+    }
+    case 'wall':
+      return mix([238, 226, 190], [228, 212, 172], fine);
+    case 'wallLow':
+      return mix([40, 140, 128], [34, 122, 112], fine);
+    case 'counter':
+      return mix([150, 104, 66], [170, 120, 78], fbm(u * 0.4, v * 10, 5, 3, 111));
+    default:
+      return mix([226, 218, 192], [210, 200, 172], fine);
+  }
+}
+
+/** Fresh tiles and stone (no dirt): grout lines, a little variation and a soft gloss. */
+function cleanTile(kind: DirtKind, u: number, v: number): Rgb | null {
+  const fine = fbm(u, v, 20, 2, 12);
+  if (kind === 'tilesTerracotta') {
+    const n = 6;
+    const i = Math.floor(u * n);
+    const j = Math.floor(v * n);
+    const fu = (u * n) % 1;
+    const fv = (v * n) % 1;
+    const grout = fu < 0.03 || fu > 0.97 || fv < 0.03 || fv > 0.97;
+    if (grout) return [112, 96, 78];
+    const base: Rgb = (i + j) % 2 ? [196, 104, 64] : [240, 226, 192];
+    const t = 0.94 + hash(i, j, 3) * 0.1 + (fine - 0.5) * 0.08;
+    const gloss = clamp01(1 - Math.hypot(fu - 0.3, fv - 0.3) * 2.2) * 0.16;
+    return mix([base[0] * t, base[1] * t, base[2] * t], [255, 250, 240], gloss);
+  }
+  if (kind === 'marble') {
+    const n = 3;
+    const fu = (u * n) % 1;
+    const fv = (v * n) % 1;
+    if (fu < 0.012 || fu > 0.988 || fv < 0.012 || fv > 0.988) return [150, 150, 152];
+    const vein = 1 - Math.abs(fbm(u * 1.5 + v * 0.8, v * 1.5 - u * 0.4, 3, 5, 600) - 0.5) * 2;
+    const veins = clamp01((vein - 0.82) * 5);
+    const cloud = fbm(u, v, 4, 3, 610);
+    let c: Rgb = mix([246, 243, 236], [226, 224, 220], cloud);
+    c = mix(c, [120, 124, 132], veins * 0.7);
+    return mix(c, [255, 255, 255], clamp01(1 - Math.hypot(fu - 0.35, fv - 0.35) * 2) * 0.2);
+  }
+  if (kind === 'subway') {
+    const cols = 4;
+    const rows = 8;
+    const row = Math.floor(v * rows);
+    const uu = u * cols + (row % 2 ? 0.5 : 0);
+    const fu = uu % 1;
+    const fv = (v * rows) % 1;
+    if (fu < 0.04 || fu > 0.96 || fv < 0.06 || fv > 0.94) return [150, 160, 166];
+    const t = 0.95 + hash(Math.floor(uu), row, 5) * 0.08;
+    const bevel = fv < 0.2 ? 1.06 : fv > 0.8 ? 0.9 : 1;
+    const gloss = clamp01(1 - fv * 3) * 0.2;
+    return mix([236 * t * bevel, 242 * t * bevel, 244 * t * bevel], [255, 255, 255], gloss);
+  }
+  return null;
+}
+
+function shade(kind: DirtKind, u: number, v: number): Rgb {
+  const tile = cleanTile(kind, u, v);
+  if (tile) return tile;
+  const dirty = dirtyShade(kind, u, v);
+  const d = dirtiness(u, v);
+  return mix(cleanShade(kind, u, v), dirty, d);
 }
 
 const cache = new Map<DirtKind, THREE.Texture>();

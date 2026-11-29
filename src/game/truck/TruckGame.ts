@@ -107,6 +107,8 @@ export class TruckGame {
   private readonly look = new LookPass();
   private readonly ambient = new THREE.AmbientLight(0xffffff, 0.8 * Math.PI);
   private readonly sun = new THREE.DirectionalLight(0xffffff, 0.4 * Math.PI);
+  /** Sky above, warm ground below: shading that follows the surface instead of one flat light. */
+  private readonly hemi = new THREE.HemisphereLight(0xcfe6ff, 0xb08a64, 0.3 * Math.PI);
   /** A warm light inside the truck that comes on as it gets dark. */
   private readonly inside = new THREE.PointLight(0xffd9a0, 0, 7, 1.2);
   private setSky: (sky: ReturnType<typeof skyAt>) => void = () => {};
@@ -181,6 +183,7 @@ export class TruckGame {
   private setDoor: (open: number, knockTime?: number) => void = () => {};
   private manager!: THREE.Group;
   private truckGroup!: THREE.Group;
+  private lamps: THREE.PointLight[] = [];
   private exteriorGroup!: THREE.Group;
   private managerDone = false;
   private knocking = false;
@@ -241,6 +244,9 @@ export class TruckGame {
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
     this.renderer.domElement.className = 'truck-canvas';
+    // Real shadows from the sun (9.21, owner: the game looked flat): the truck, the place and the people cast and receive them.
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     // Count every pass of a frame together (the developer panel shows draw calls).
     this.renderer.info.autoReset = false;
     parent.appendChild(this.renderer.domElement);
@@ -250,7 +256,19 @@ export class TruckGame {
     // Neutral light so every colour stays itself at full light; the sky (sky.ts) changes the
     // light's colour and strength over the day. (Three.js lights are physical: × π gives a
     // surface its own colour at full light.)
-    this.scene.add(this.ambient, this.sun);
+    this.scene.add(this.ambient, this.sun, this.hemi);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    const cam = this.sun.shadow.camera;
+    cam.left = -11;
+    cam.right = 11;
+    cam.top = 11;
+    cam.bottom = -11;
+    cam.near = 1;
+    cam.far = 45;
+    this.sun.shadow.bias = -0.0006;
+    this.sun.shadow.normalBias = 0.03;
+    this.sun.shadow.radius = 3;
     // The fade veil rides in front of the camera (so the camera joins the scene).
     this.veil.position.z = -0.1;
     this.veil.renderOrder = 999;
@@ -274,6 +292,7 @@ export class TruckGame {
     this.updatePlace = place.userData.update as typeof this.updatePlace;
     this.makeTruck();
     this.scene.add(place, this.manager, this.rain.group);
+    for (const group of [place, this.manager]) group.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     this.applySky();
 
     this.observer = new ResizeObserver(() => this.resize());
@@ -596,12 +615,18 @@ export class TruckGame {
     const fog = this.scene.fog as THREE.Fog;
     fog.near = 18 - wet * 10;
     fog.far = 80 - wet * 35;
-    this.ambient.intensity = (sky.ambient * (1 - wet * 0.2) + this.flashLight * 0.9) * Math.PI;
+    // Less flat fill, more direct light: surfaces facing the sun are bright, the rest fall into shade.
+    this.ambient.intensity = (sky.ambient * 0.5 * (1 - wet * 0.2) + this.flashLight * 0.9) * Math.PI;
+    this.hemi.color.set(sky.sky);
+    this.hemi.intensity = sky.ambient * 0.38 * Math.PI;
     this.sun.color.set(sky.sunColour);
-    this.sun.intensity = sky.sunLight * (1 - wet * 0.6) * Math.PI;
+    this.sun.intensity = sky.sunLight * 1.9 * (1 - wet * 0.6) * Math.PI;
     const up = (Math.max(sky.elevation, 5) * Math.PI) / 180;
     this.sun.position.set(sky.across * 10, Math.sin(up) * 10, -Math.cos(up) * 10);
-    this.inside.intensity = Math.max(sky.lamps, wet * 0.5) * 1.6 * Math.PI;
+    // The lamps hang where their bulbs are (build.ts): each one glows warmer as it gets dark or rains.
+    const dark = Math.max(sky.lamps, wet * 0.5);
+    this.inside.intensity = dark * 0.5 * Math.PI;
+    for (const lamp of this.lamps) lamp.intensity = ((lamp.userData.base as number) ?? 1) * (0.35 + 0.65 * dark) * Math.PI;
     this.setSky(sky);
   }
 
@@ -947,6 +972,7 @@ export class TruckGame {
         // The order decides who comes: a low-poly person, a 2D cartoon or a brick toy.
         const model = buildCustomer(order.look, hashString(order.id));
         this.scene.add(model.root);
+        model.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
         this.customers.set(customer, model);
       }
     }
@@ -1076,6 +1102,18 @@ export class TruckGame {
     this.truckGroup = truck;
     this.exteriorGroup = exterior;
     this.scene.add(truck, exterior);
+    this.lamps = [];
+    for (const group of [truck, exterior]) {
+      group.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+        const light = o as THREE.PointLight;
+        if (light.isPointLight && light.userData.lamp) this.lamps.push(light);
+      });
+    }
+    this.lastSkyMinute = -1;
   }
 
   /** An upgrade was bought or put on (9.20): build the truck again in place, with no reload. */
