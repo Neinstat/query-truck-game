@@ -19,6 +19,9 @@ import logoUrl from '../../assets/query-truck-logo.webp';
 /** Where the artwork sits in the logo picture (the rest is empty space), in pixels. */
 export const LOGO_CROP = { x: 140, y: 51, w: 1492, h: 784 } as const;
 
+/** Height of the roof sign's top edge (frame included) above the truck floor (used by the garage's ceiling). */
+export const SIGN_TOP = TRUCK.height + 0.85 + (3.1 * LOGO_CROP.h) / LOGO_CROP.w + 2 * 0.14 + 0.07;
+
 const HX = TRUCK.length / 2;
 const HZ = TRUCK.depth / 2;
 const H = TRUCK.height;
