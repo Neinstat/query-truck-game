@@ -4398,7 +4398,7 @@ a.menu-button { text-align: center; text-decoration: none; }
 .day-summary.wood-panel .day-summary-sql { border: 3px solid #4a2412; border-radius: 10px; background: #2b1d19; color: #ecc995; }
 .day-summary.wood-panel .day-summary-next { color: #fff3dc; opacity: 0.9; }
 .day-summary.wood-panel .day-summary-goal { border: 3px solid #4a2412; border-radius: 10px; background: linear-gradient(180deg, #ffe7a0, #f6b93b); color: #4a2412; }
-.day-summary.wood-panel .link-button { color: #ffe7a0; }
+.day-summary.wood-panel .link-button { padding: 0.45rem 0.8rem; border: 3px solid #4a2412; border-radius: 12px; background: linear-gradient(180deg, #d58c50, #a85d30); color: #fff3dc; text-decoration: none; font-family: 'Fredoka', system-ui, sans-serif; font-weight: 600; box-shadow: 0 3px 0 #2f150a; }
 
 /* How to play: the handbook is a wooden board too (it used to be ruled paper). */
 .guide-screen { background: rgba(43, 29, 25, 0.62); }

@@ -25,7 +25,7 @@ describe('the shop', () => {
   it('starts plain: the starting items are owned and on the truck, and cost nothing', () => {
     const shop = newShop();
     expect(spent(shop)).toBe(0);
-    expect(truckLook(shop)).toEqual({ counters: 0, storage: 0, rug: 0, decor: 0, floor: 0, walls: 0, lights: 0, paint: 'paperShade', awning: 'paperShade', machine: 0, plants: 0, till: 0, board: 0 });
+    expect(truckLook(shop)).toEqual({ sink: 0, fryer: 0, cabinets: 0, grinder: 0, counters: 0, storage: 0, rug: 0, decor: 0, floor: 0, walls: 0, lights: 0, paint: 'paperShade', awning: 'paperShade', machine: 0, plants: 0, till: 0, board: 0 });
     for (const slot of SHOP_SLOTS) expect(SHOP_ITEMS.filter((i) => i.slot === slot && i.start)).toHaveLength(1);
   });
 

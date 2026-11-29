@@ -56,15 +56,16 @@ export function nextGoal(shop: ShopState, balance: number): { item: ShopItem; mi
   return best ? { item: best, missing: Math.max(0, best.price - balance) } : null;
 }
 
-export type ShopSlot = 'floor' | 'walls' | 'lights' | 'counters' | 'storage' | 'rug' | 'decor' | 'till' | 'board' | 'machine' | 'paint' | 'awning' | 'plants';
+export type ShopSlot = 'sink' | 'fryer' | 'cabinets' | 'grinder' | 'floor' | 'walls' | 'lights' | 'counters' | 'storage' | 'rug' | 'decor' | 'till' | 'board' | 'machine' | 'paint' | 'awning' | 'plants';
 /** The inside first (9.17: it starts grimy), then the till and the menu board (9.7), the machine and the looks. */
-export const SHOP_SLOTS: readonly ShopSlot[] = ['floor', 'walls', 'lights', 'counters', 'storage', 'rug', 'decor', 'till', 'board', 'machine', 'paint', 'awning', 'plants'];
+export const SHOP_SLOTS: readonly ShopSlot[] = ['floor', 'walls', 'lights', 'counters', 'rug', 'decor', 'sink', 'fryer', 'cabinets', 'storage', 'till', 'board', 'machine', 'grinder', 'paint', 'awning', 'plants'];
 
 /** The shop's three tabs (9.18): the inside first, because that is where the player spends the day. */
-export type ShopGroup = 'inside' | 'equipment' | 'outside';
+export type ShopGroup = 'inside' | 'kitchen' | 'equipment' | 'outside';
 export const SHOP_GROUPS: Record<ShopGroup, readonly ShopSlot[]> = {
-  inside: ['floor', 'walls', 'lights', 'counters', 'storage', 'rug', 'decor'],
-  equipment: ['till', 'board', 'machine'],
+  inside: ['floor', 'walls', 'lights', 'counters', 'rug', 'decor'],
+  kitchen: ['sink', 'fryer', 'cabinets', 'storage'],
+  equipment: ['till', 'board', 'machine', 'grinder'],
   outside: ['paint', 'awning', 'plants'],
 };
 
@@ -82,6 +83,42 @@ export type ShopItem = {
 };
 
 export const SHOP_ITEMS: readonly ShopItem[] = [
+  { id: 'sink-rusty', slot: 'sink', value: '0', price: 0, start: true,
+    name: { en: 'Rusty basin', id: 'Bak karat' },
+    text: { en: 'A chipped basin with a dripping tap and a bucket under it.', id: 'Bak gompal dengan keran menetes dan ember di bawahnya.' } },
+  { id: 'sink-steel', slot: 'sink', value: '1', price: 250,
+    name: { en: 'Steel sink', id: 'Bak cuci baja' },
+    text: { en: 'A proper steel sink with a mixer tap, for the cups and the pots.', id: 'Bak cuci baja yang layak dengan keran, untuk gelas dan panci.' } },
+  { id: 'sink-double', slot: 'sink', value: '2', price: 700,
+    name: { en: 'Double sink with sprayer', id: 'Bak cuci ganda dengan semprotan' },
+    text: { en: 'Two basins, a draining board, a gooseneck tap and a spray hose.', id: 'Dua bak, rak tiris, keran leher angsa, dan selang semprot.' } },
+  { id: 'fryer-pan', slot: 'fryer', value: '0', price: 0, start: true,
+    name: { en: 'Pan on a camping hob', id: 'Wajan di atas kompor kemah' },
+    text: { en: 'One blackened pan on a gas ring. Snacks take a while.', id: 'Satu wajan hitam di atas kompor gas. Camilan lama jadinya.' } },
+  { id: 'fryer-single', slot: 'fryer', value: '1', price: 450,
+    name: { en: 'Deep fryer', id: 'Penggorengan listrik' },
+    text: { en: 'A steel deep fryer with a basket and a lid.', id: 'Penggorengan baja dengan keranjang dan tutup.' } },
+  { id: 'fryer-twin', slot: 'fryer', value: '2', price: 1100,
+    name: { en: 'Twin fryer with hood', id: 'Penggorengan ganda dengan tudung asap' },
+    text: { en: 'Two baskets, a hot-plate and an extractor hood above.', id: 'Dua keranjang, pemanas, dan tudung penyedot asap di atasnya.' } },
+  { id: 'cabinets-none', slot: 'cabinets', value: '0', price: 0, start: true,
+    name: { en: 'No wall cabinets', id: 'Tanpa lemari gantung' },
+    text: { en: 'Everything is crammed on the shelves and the floor.', id: 'Semuanya dijejalkan di rak dan lantai.' } },
+  { id: 'cabinets-one', slot: 'cabinets', value: '1', price: 200,
+    name: { en: 'Hanging cabinet', id: 'Lemari gantung' },
+    text: { en: 'A long cabinet high on the wall: stock up, out of the way.', id: 'Lemari panjang di dinding atas: stok tersimpan, tidak menghalangi.' } },
+  { id: 'cabinets-two', slot: 'cabinets', value: '2', price: 600,
+    name: { en: 'Glass-door cabinets', id: 'Lemari gantung berpintu kaca' },
+    text: { en: 'Two cabinets with glass doors and tidy rows inside.', id: 'Dua lemari berpintu kaca dengan barisan yang rapi di dalamnya.' } },
+  { id: 'grinder-hand', slot: 'grinder', value: '0', price: 0, start: true,
+    name: { en: 'Hand grinder', id: 'Penggiling tangan' },
+    text: { en: 'A wooden box with a crank. Your arm does the work.', id: 'Kotak kayu dengan engkol. Tanganmu yang bekerja.' } },
+  { id: 'grinder-electric', slot: 'grinder', value: '1', price: 300,
+    name: { en: 'Electric grinder', id: 'Penggiling listrik' },
+    text: { en: 'A hopper of beans and a button.', id: 'Wadah biji kopi dan satu tombol.' } },
+  { id: 'grinder-pro', slot: 'grinder', value: '2', price: 850,
+    name: { en: 'Pro grinder', id: 'Penggiling profesional' },
+    text: { en: 'A big hopper, a dosing display and a steel body.', id: 'Wadah besar, layar takaran, dan bodi baja.' } },
   { id: 'counters-worn', slot: 'counters', value: '0', price: 0, start: true,
     name: { en: 'Worn counter tops', id: 'Meja yang aus' },
     text: { en: 'Dark with old coffee rings and chipped corners.', id: 'Gelap, penuh bekas cangkir kopi dan sudut yang gompal.' } },
@@ -158,10 +195,10 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     name: { en: 'Paper notes', id: 'Catatan kertas' },
     text: { en: 'Orders are scribbled on a pad. It still works.', id: 'Pesanan dicoret di buku catatan. Masih jalan.' } },
   { id: 'till-tablet', slot: 'till', value: '1', price: 400,
-    name: { en: 'Tablet', id: 'Tablet' },
+    name: { en: 'Order tablet', id: 'Tablet pesanan' },
     text: { en: 'A tablet on a stand: tidy orders and a proper screen.', id: 'Tablet di standnya: pesanan rapi dan layar yang layak.' } },
   { id: 'till-computer', slot: 'till', value: '2', price: 1200,
-    name: { en: 'Computer', id: 'Komputer' },
+    name: { en: 'Order computer', id: 'Komputer pesanan' },
     text: { en: 'A real monitor and keyboard for the serious analyst.', id: 'Monitor dan keyboard sungguhan untuk analis serius.' } },
   { id: 'board-worn', slot: 'board', value: '0', price: 0, start: true,
     name: { en: 'Worn menu board', id: 'Papan menu lusuh' },
@@ -277,11 +314,11 @@ export function equip(shop: ShopState, id: string): ShopState {
 }
 
 /** What the 3D truck shows (game/truck/look.ts reads this). */
-export type TruckLook = { counters: 0 | 1 | 2; storage: 0 | 1 | 2; rug: 0 | 1 | 2 | 3; decor: 0 | 1 | 2 | 3; floor: 0 | 1 | 2 | 3; walls: 0 | 1 | 2; lights: 0 | 1 | 2; paint: string; awning: string; machine: 0 | 1 | 2; plants: 0 | 1 | 2; till: 0 | 1 | 2; board: 0 | 1 | 2 | 3 };
+export type TruckLook = { sink: 0 | 1 | 2; fryer: 0 | 1 | 2; cabinets: 0 | 1 | 2; grinder: 0 | 1 | 2; counters: 0 | 1 | 2; storage: 0 | 1 | 2; rug: 0 | 1 | 2 | 3; decor: 0 | 1 | 2 | 3; floor: 0 | 1 | 2 | 3; walls: 0 | 1 | 2; lights: 0 | 1 | 2; paint: string; awning: string; machine: 0 | 1 | 2; plants: 0 | 1 | 2; till: 0 | 1 | 2; board: 0 | 1 | 2 | 3 };
 
 export function truckLook(shop: ShopState): TruckLook {
   const value = (slot: ShopSlot) => shopItem(shop.equipped[slot])!.value;
-  return { counters: Number(value('counters')) as 0 | 1 | 2, storage: Number(value('storage')) as 0 | 1 | 2, rug: Number(value('rug')) as 0 | 1 | 2 | 3, decor: Number(value('decor')) as 0 | 1 | 2 | 3, floor: Number(value('floor')) as 0 | 1 | 2 | 3, walls: Number(value('walls')) as 0 | 1 | 2, lights: Number(value('lights')) as 0 | 1 | 2, paint: value('paint'), awning: value('awning'), machine: Number(value('machine')) as 0 | 1 | 2, plants: Number(value('plants')) as 0 | 1 | 2,
+  return { sink: Number(value('sink')) as 0 | 1 | 2, fryer: Number(value('fryer')) as 0 | 1 | 2, cabinets: Number(value('cabinets')) as 0 | 1 | 2, grinder: Number(value('grinder')) as 0 | 1 | 2, counters: Number(value('counters')) as 0 | 1 | 2, storage: Number(value('storage')) as 0 | 1 | 2, rug: Number(value('rug')) as 0 | 1 | 2 | 3, decor: Number(value('decor')) as 0 | 1 | 2 | 3, floor: Number(value('floor')) as 0 | 1 | 2 | 3, walls: Number(value('walls')) as 0 | 1 | 2, lights: Number(value('lights')) as 0 | 1 | 2, paint: value('paint'), awning: value('awning'), machine: Number(value('machine')) as 0 | 1 | 2, plants: Number(value('plants')) as 0 | 1 | 2,
     till: Number(value('till')) as 0 | 1 | 2,
     board: Number(value('board')) as 0 | 1 | 2 | 3,
   };

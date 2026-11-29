@@ -49,7 +49,7 @@ export const GUIDE: readonly GuidePage[] = [
     items: [
       { icon: '⌨️', name: 'W A S D / arrows', text: 'Walk around inside the truck.' },
       { icon: '🖱', name: 'Mouse', text: 'Look around. Aim the dot in the middle at something.' },
-      { icon: '👆', name: 'E or click', text: 'Use what the dot points at: the tablet, the fridge, a door…' },
+      { icon: '👆', name: 'E or click', text: 'Use what the dot points at: the order station, the fridge, a door…' },
       { icon: '🔍', name: 'L', text: 'Turn the Data Lens on or off.' },
       { icon: '🗄', name: 'B', text: 'Open the database: every table, its columns and its rows.' },
       { icon: '⏸', name: 'Esc', text: 'Pause the game and open the menu (Data Lens, language, this guide…). Enter carries on.' },
@@ -68,7 +68,7 @@ export const GUIDE: readonly GuidePage[] = [
       {
         icon: '📱',
         object: 'tablet',
-        name: 'Tablet — the till',
+        name: 'Order station — the till',
         where: 'Front counter, right of the serving window',
         tables: ['menu_items', 'sales', 'customers'],
         text: 'Where you answer most customers. It sees the menu (names, categories, prices, and whether each item is available today), every sale the truck has ever made, and the customers with a loyalty card.',
@@ -135,7 +135,7 @@ export const GUIDE: readonly GuidePage[] = [
         icon: '🖥️',
         object: 'database',
         name: 'Computer — the database',
-        where: 'Front counter, right of the tablet',
+        where: 'Front counter, right of the order station',
         text: 'Aim at it and press E (or press B while the Data Lens is on) to open the database: every table in one place. Pick a table to see its columns and types, then read its rows by hand or run your own query. It is read-only, so you cannot break anything. Use it whenever you are not sure what is in the data.',
       },
       {
@@ -143,7 +143,7 @@ export const GUIDE: readonly GuidePage[] = [
         object: 'phone',
         name: 'Phone — the truck shop',
         where: 'Back counter, right of the guide book',
-        text: 'Aim at it and press E to order upgrades for the truck with your coins: a better menu board, a tablet, plants and more.',
+        text: 'Aim at it and press E to order upgrades for the truck with your coins: a better menu board, a new till, plants and more.',
       },
       {
         icon: '📅',

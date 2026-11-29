@@ -24,7 +24,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
     items: [
       { icon: '⌨️', name: 'W A S D / panah', text: 'Berjalan di dalam truck.' },
       { icon: '🖱', name: 'Mouse', text: 'Melihat sekeliling. Arahkan titik di tengah layar ke sebuah benda.' },
-      { icon: '👆', name: 'E atau klik', text: 'Memakai benda yang ditunjuk titik itu: tablet, kulkas, pintu…' },
+      { icon: '👆', name: 'E atau klik', text: 'Memakai benda yang ditunjuk titik itu: stasiun pesanan, kulkas, pintu…' },
       { icon: '🔍', name: 'L', text: 'Menyalakan atau mematikan Data Lens.' },
       { icon: '🗄', name: 'B', text: 'Membuka database: semua tabel, kolom, dan isinya.' },
       { icon: '⏸', name: 'Esc', text: 'Menjeda permainan dan membuka menu (Data Lens, bahasa, panduan ini…). Enter untuk lanjut.' },
@@ -43,7 +43,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
       {
         icon: '📱',
         object: 'tablet',
-        name: 'Tablet — mesin kasir',
+        name: 'Stasiun pesanan — mesin kasir',
         where: 'Meja depan, di kanan jendela layanan',
         tables: ['menu_items', 'sales', 'customers'],
         text: 'Tempat kamu menjawab sebagian besar pelanggan. Tablet melihat menu (nama, kategori, harga, dan apakah menu itu tersedia hari ini), semua penjualan yang pernah dibuat truck, dan pelanggan yang punya kartu member.',
@@ -110,7 +110,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
         icon: '🖥️',
         object: 'database',
         name: 'Komputer — database',
-        where: 'Meja depan, di kanan tablet',
+        where: 'Meja depan, di kanan stasiun pesanan',
         text: 'Bidik lalu tekan E (atau tekan B saat Data Lens menyala) untuk membuka database: semua tabel di satu tempat. Pilih sebuah tabel untuk melihat kolom dan tipenya, lalu baca barisnya secara manual atau jalankan query sendiri. Hanya bisa dibaca, jadi tidak ada yang bisa kamu rusak. Pakai kapan saja kamu tidak yakin isi datanya.',
       },
       {
@@ -118,7 +118,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
         object: 'phone',
         name: 'Telepon — toko truk',
         where: 'Meja belakang, di kanan buku panduan',
-        text: 'Bidik lalu tekan E untuk memesan upgrade truk dengan koinmu: papan menu yang lebih bagus, tablet, tanaman, dan lainnya.',
+        text: 'Bidik lalu tekan E untuk memesan upgrade truk dengan koinmu: papan menu yang lebih bagus, kasir baru, tanaman, dan lainnya.',
       },
       {
         icon: '📅',

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { Ink } from '../art/riso';
 import { inkColour } from './colour';
 import { truckLook } from './look';
+import { dirtyBlock } from './textures';
 import { CLOCK3D, LAYOUT, TRUCK, type Box3 } from './world';
 
 const materials = new Map<Ink, THREE.MeshLambertMaterial>();
@@ -33,32 +34,245 @@ const T = 0.08; // wall thickness
 // ── The truck ─────────────────────────────────────────────────────────────────────────
 
 /**
- * The espresso machine on the back counter, by upgrade tier (7.2): 0 an old dented one, 1 the
- * red one with its pressure gauge, 2 a modern chrome one with two group heads and a display.
+ * The espresso machine on the back counter, a different machine at every tier (7.2, redrawn in 9.20 so the shape
+ * changes, not only the colour): 0 a dented old lever machine with a copper boiler and a leaking tray, 1 a red
+ * semi-automatic one with a dome boiler, a gauge and a cup rail, 2 a big chrome two-group machine with a display,
+ * a steam wand, a hot-water tap and cups warming on top.
  */
 function espressoMachine(g: THREE.Group, c: Box3): void {
   const tier = truckLook().machine;
-  const body = tier === 0 ? 'woodDark' : tier === 1 ? 'red' : 'white';
-  block(g, body, [c.min.x, c.min.y, c.min.z, c.max.x, c.max.y - 0.08, c.max.z]);
-  block(g, tier === 2 ? 'tealLight' : 'paperShade', [c.min.x + 0.04, c.max.y - 0.08, c.min.z + 0.04, c.max.x - 0.04, c.max.y, c.max.z - 0.04]);
+  const cx = (c.min.x + c.max.x) / 2;
+  const cylinder = (ink: Ink, r: number, h: number, x: number, y: number, z: number, axis: 'y' | 'x' | 'z' = 'y', seg = 12) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat(ink));
+    if (axis === 'x') m.rotation.z = Math.PI / 2;
+    if (axis === 'z') m.rotation.x = Math.PI / 2;
+    m.position.set(x, y, z);
+    g.add(m);
+    return m;
+  };
   if (tier === 0) {
-    // A dent in the side and a patch of rust-coloured tape.
-    block(g, 'redDark', [c.min.x + 0.05, c.min.y + 0.3, c.min.z - 0.012, c.min.x + 0.2, c.min.y + 0.4, c.min.z]);
-    block(g, 'inkSoft', [c.max.x - 0.2, c.max.y - 0.3, c.min.z - 0.01, c.max.x - 0.05, c.max.y - 0.2, c.min.z]);
+    // A squat, dented box, with a copper boiler lying on top, a lever and a drip tray that leaks.
+    block(g, 'inkSoft', [c.min.x + 0.04, c.min.y + 0.06, c.min.z + 0.05, c.max.x - 0.1, c.min.y + 0.36, c.max.z - 0.1]);
+    block(g, 'redDark', [c.min.x + 0.08, c.min.y + 0.14, c.min.z + 0.03, c.min.x + 0.22, c.min.y + 0.26, c.min.z + 0.05]);
+    block(g, 'ink', [c.max.x - 0.24, c.min.y + 0.2, c.min.z + 0.03, c.max.x - 0.12, c.min.y + 0.24, c.min.z + 0.05]);
+    cylinder('wood', 0.1, 0.4, cx - 0.03, c.min.y + 0.47, (c.min.z + c.max.z) / 2, 'x');
+    cylinder('mustardDark', 0.025, 0.42, cx - 0.03, c.min.y + 0.58, (c.min.z + c.max.z) / 2, 'x', 6);
+    const lever = block(g, 'ink', [-0.012, 0, -0.012, 0.012, 0.3, 0.012]);
+    lever.position.set(c.max.x - 0.14, c.min.y + 0.4, c.min.z + 0.12);
+    lever.rotation.z = -0.5;
+    block(g, 'ink', [c.max.x - 0.2, c.min.y + 0.66, c.min.z + 0.1, c.max.x - 0.1, c.min.y + 0.7, c.min.z + 0.14]);
+    block(g, 'concrete', [c.min.x + 0.1, c.min.y, c.min.z + 0.01, c.max.x - 0.14, c.min.y + 0.05, c.min.z + 0.16]);
+    block(g, 'ink', [c.min.x + 0.26, c.min.y + 0.06, c.min.z + 0.01, c.min.x + 0.32, c.min.y + 0.2, c.min.z + 0.05]);
+    block(g, 'wood', [c.min.x + 0.24, c.min.y + 0.05, c.min.z + 0.02, c.min.x + 0.34, c.min.y + 0.056, c.min.z + 0.14]);
+  } else if (tier === 1) {
+    // A red box with a rounded dome boiler, a pressure gauge, one group head with its handle, and a cup rail.
+    block(g, 'red', [c.min.x, c.min.y + 0.04, c.min.z + 0.02, c.max.x, c.min.y + 0.4, c.max.z - 0.02]);
+    block(g, 'paperShade', [c.min.x + 0.04, c.min.y, c.min.z + 0.0, c.max.x - 0.04, c.min.y + 0.04, c.min.z + 0.2]);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('redDark'));
+    dome.scale.set(1.35, 1, 0.9);
+    dome.position.set(cx, c.min.y + 0.4, (c.min.z + c.max.z) / 2 + 0.02);
+    g.add(dome);
+    cylinder('white', 0.055, 0.02, cx, c.min.y + 0.31, c.min.z + 0.005, 'z');
+    block(g, 'ink', [cx - 0.012, c.min.y + 0.3, c.min.z - 0.008, cx + 0.012, c.min.y + 0.32, c.min.z]);
+    cylinder('inkSoft', 0.055, 0.06, cx, c.min.y + 0.17, c.min.z - 0.01, 'y', 10);
+    block(g, 'ink', [cx - 0.015, c.min.y + 0.16, c.min.z - 0.17, cx + 0.015, c.min.y + 0.2, c.min.z - 0.03]);
+    block(g, 'white', [c.min.x + 0.06, c.min.y + 0.52, c.min.z + 0.06, c.max.x - 0.06, c.min.y + 0.535, c.max.z - 0.1]);
+    for (const x of [cx - 0.12, cx + 0.04]) block(g, 'tealLight', [x, c.min.y + 0.535, c.min.z + 0.1, x + 0.07, c.min.y + 0.6, c.min.z + 0.17]);
+    block(g, 'ink', [c.max.x - 0.03, c.min.y + 0.1, c.min.z + 0.08, c.max.x + 0.04, c.min.y + 0.14, c.min.z + 0.12]);
   } else {
-    const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 12), mat(tier === 2 ? 'mustard' : 'white'));
-    gauge.rotation.x = Math.PI / 2;
-    gauge.position.set((c.min.x + c.max.x) / 2, c.max.y - 0.2, c.min.z - 0.005);
-    g.add(gauge);
+    // Chrome: a wide body with two group heads, a display, a steam wand, a water tap, and cups warming on top.
+    block(g, 'white', [c.min.x - 0.03, c.min.y + 0.04, c.min.z, c.max.x + 0.03, c.min.y + 0.46, c.max.z - 0.01]);
+    block(g, 'concrete', [c.min.x - 0.02, c.min.y + 0.4, c.min.z - 0.01, c.max.x + 0.02, c.min.y + 0.45, c.min.z + 0.01]);
+    block(g, 'inkSoft', [c.min.x - 0.02, c.min.y, c.min.z - 0.02, c.max.x + 0.02, c.min.y + 0.04, c.min.z + 0.22]);
+    block(g, 'ink', [c.min.x + 0.08, c.min.y + 0.3, c.min.z - 0.012, c.max.x - 0.08, c.min.y + 0.37, c.min.z]);
+    block(g, 'tealLight', [c.min.x + 0.1, c.min.y + 0.32, c.min.z - 0.018, c.min.x + 0.3, c.min.y + 0.35, c.min.z - 0.012]);
+    block(g, 'mustard', [c.max.x - 0.18, c.min.y + 0.32, c.min.z - 0.018, c.max.x - 0.12, c.min.y + 0.35, c.min.z - 0.012]);
+    for (const x of [c.min.x + 0.16, c.max.x - 0.16]) {
+      cylinder('concrete', 0.05, 0.07, x, c.min.y + 0.2, c.min.z - 0.01, 'y', 10);
+      block(g, 'ink', [x - 0.014, c.min.y + 0.18, c.min.z - 0.19, x + 0.014, c.min.y + 0.215, c.min.z - 0.04]);
+      block(g, 'white', [x - 0.04, c.min.y + 0.06, c.min.z - 0.1, x + 0.04, c.min.y + 0.12, c.min.z - 0.02]);
+    }
+    block(g, 'ink', [c.max.x + 0.035, c.min.y + 0.1, c.min.z + 0.1, c.max.x + 0.1, c.min.y + 0.4, c.min.z + 0.13]);
+    block(g, 'concrete', [c.max.x + 0.04, c.min.y + 0.08, c.min.z + 0.095, c.max.x + 0.095, c.min.y + 0.12, c.min.z + 0.2]);
+    block(g, 'white', [c.min.x - 0.01, c.min.y + 0.46, c.min.z + 0.05, c.max.x + 0.01, c.min.y + 0.48, c.max.z - 0.08]);
+    block(g, 'concrete', [c.min.x - 0.012, c.min.y + 0.55, c.min.z + 0.05, c.max.x + 0.01, c.min.y + 0.565, c.min.z + 0.07]);
+    for (let i = 0; i < 4; i++) block(g, 'white', [c.min.x + 0.07 + i * 0.14, c.min.y + 0.48, c.min.z + 0.09, c.min.x + 0.14 + i * 0.14, c.min.y + 0.55, c.min.z + 0.16]);
   }
-  if (tier === 2) {
-    // A glowing display strip and a steam wand.
-    block(g, 'tealLight', [c.min.x + 0.12, c.max.y - 0.3, c.min.z - 0.012, c.max.x - 0.12, c.max.y - 0.26, c.min.z]);
-    block(g, 'inkSoft', [c.max.x - 0.03, c.min.y + 0.1, c.min.z + 0.1, c.max.x + 0.02, c.max.y - 0.2, c.min.z + 0.14]);
+}
+
+/**
+ * The kitchen (9.20, owner: it is a food and drink truck, so it needs a sink and a fryer): a sink unit at the front
+ * right, a fryer unit at the back right, and wall cabinets hung high on the back wall instead of tall shelves.
+ * Every one has three tiers that change the shape, not only the colour.
+ */
+const KX1 = 1.9;
+const KX2 = HX - 0.05;
+
+function cabinetBody(g: THREE.Group, z1: number, z2: number, doorZ: number, top = 0.91): void {
+  block(g, 'wood', [KX1, 0, z1, KX2, top, z2]);
+  block(g, 'woodDark', [KX1, 0, z1 < 0 ? z2 - 0.001 : z1 - 0.001, KX2, 0.08, z1 < 0 ? z2 + 0.012 : z1]);
+  for (const [a, b] of [[KX1 + 0.06, KX1 + 0.5], [KX1 + 0.56, KX1 + 1.0]]) {
+    block(g, 'woodDark', [a, 0.14, doorZ < 0 ? doorZ : doorZ - 0.012, b, top - 0.07, doorZ < 0 ? doorZ + 0.012 : doorZ]);
+    block(g, 'mustard', [a + 0.36, 0.4, doorZ < 0 ? doorZ + 0.014 : doorZ - 0.026, a + 0.4, 0.54, doorZ < 0 ? doorZ + 0.026 : doorZ - 0.014]);
   }
-  for (const x of [c.min.x + 0.15, c.max.x - 0.15]) {
-    block(g, 'ink', [x - 0.05, c.min.y + 0.16, c.min.z - 0.06, x + 0.05, c.min.y + 0.22, c.min.z]);
-    block(g, 'white', [x - 0.04, c.min.y, c.min.z - 0.05, x + 0.04, c.min.y + 0.08, c.min.z + 0.03]);
+}
+
+function sink(g: THREE.Group): void {
+  const tier = truckLook().sink;
+  const z1 = -HZ;
+  const z2 = -HZ + 0.5;
+  cabinetBody(g, z1, z2, z2, 0.74);
+  const top: Ink = tier === 0 ? 'woodDark' : 'white';
+  // The top with the basin(s) cut out: pieces round each hole.
+  const holes: [number, number][] = tier === 2 ? [[KX1 + 0.1, KX1 + 0.5], [KX1 + 0.56, KX1 + 0.96]] : [[KX1 + 0.15, KX1 + 0.75]];
+  const hz1 = z1 + 0.1;
+  const hz2 = z2 - 0.12;
+  let x = KX1;
+  for (const [a, b] of holes) {
+    block(g, top, [x, 0.74, z1, a, 0.95, z2]);
+    block(g, top, [a, 0.74, z1, b, 0.95, hz1]);
+    block(g, top, [a, 0.74, hz2, b, 0.95, z2]);
+    // The basin's floor: rusty enamel, or steel, with a plug hole.
+    if (tier === 0) dirtyBlock(g, 'rust', [a, 0.7, hz1, b, 0.78, hz2], 0.6, 0x9a6a40);
+    else block(g, 'concrete', [a, 0.7, hz1, b, 0.78, hz2]);
+    block(g, 'ink', [(a + b) / 2 - 0.03, 0.78, (hz1 + hz2) / 2 - 0.03, (a + b) / 2 + 0.03, 0.785, (hz1 + hz2) / 2 + 0.03]);
+    x = b;
+  }
+  block(g, top, [x, 0.74, z1, KX2, 0.95, z2]);
+  const tapX = tier === 2 ? KX1 + 0.53 : KX1 + 0.45;
+  const tapZ = z1 + 0.06;
+  const pipe = (r: number, h: number, px: number, py: number, pz: number, ink: Ink) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 8), mat(ink));
+    m.position.set(px, py, pz);
+    g.add(m);
+  };
+  if (tier === 0) {
+    // A bent tap with a drip, and a sponge on the edge.
+    pipe(0.022, 0.26, tapX, 1.08, tapZ, 'concrete');
+    block(g, 'concrete', [tapX - 0.02, 1.2, tapZ, tapX + 0.02, 1.24, tapZ + 0.18]);
+    block(g, 'tealLight', [tapX - 0.006, 1.1, tapZ + 0.17, tapX + 0.006, 1.16, tapZ + 0.18]);
+    block(g, 'mustard', [KX1 + 0.85, 0.95, z1 + 0.12, KX1 + 0.97, 0.99, z1 + 0.22]);
+    block(g, 'redDark', [tapX - 0.05, 1.12, tapZ - 0.03, tapX + 0.05, 1.15, tapZ + 0.03]);
+  } else if (tier === 1) {
+    pipe(0.025, 0.3, tapX, 1.1, tapZ, 'white');
+    block(g, 'white', [tapX - 0.025, 1.22, tapZ - 0.02, tapX + 0.025, 1.27, tapZ + 0.2]);
+    block(g, 'red', [tapX + 0.05, 0.98, tapZ - 0.015, tapX + 0.1, 1.02, tapZ + 0.015]);
+    block(g, 'tealLight', [tapX - 0.1, 0.98, tapZ - 0.015, tapX - 0.05, 1.02, tapZ + 0.015]);
+    block(g, 'tealLight', [KX1, 0.95, z1 + 0.001, KX2, 1.3, z1 + 0.012]);
+  } else {
+    // A tall gooseneck, a spray hose on its hook, a draining board with grooves and a soap bottle.
+    pipe(0.022, 0.5, tapX, 1.2, tapZ, 'white');
+    block(g, 'white', [tapX - 0.02, 1.43, tapZ, tapX + 0.02, 1.47, tapZ + 0.22]);
+    block(g, 'white', [tapX - 0.02, 1.34, tapZ + 0.2, tapX + 0.02, 1.43, tapZ + 0.24]);
+    block(g, 'ink', [tapX + 0.07, 1.0, tapZ - 0.02, tapX + 0.09, 1.28, tapZ]);
+    block(g, 'red', [tapX + 0.065, 1.28, tapZ - 0.03, tapX + 0.095, 1.285, tapZ + 0.0]);
+    block(g, 'red', [tapX + 0.065, 1.285, tapZ - 0.03, tapX + 0.095, 1.29, tapZ + 0.0]);
+    for (let i = 0; i < 6; i++) block(g, 'concrete', [KX1 + 1.0 - 0.0, 0.95, z1 + 0.06 + i * 0.07, KX2 - 0.0, 0.956, z1 + 0.075 + i * 0.07]);
+    block(g, 'pink', [KX1 + 0.04, 0.95, z2 - 0.14, KX1 + 0.1, 1.08, z2 - 0.08]);
+    block(g, 'tealLight', [KX1, 0.95, z1 + 0.001, KX2, 1.26, z1 + 0.012]);
+    block(g, 'tealDark', [KX1, 1.26, z1 + 0.001, KX2, 1.3, z1 + 0.02]);
+  }
+}
+
+function fryer(g: THREE.Group): void {
+  const tier = truckLook().fryer;
+  const z1 = HZ - 0.5;
+  const z2 = HZ;
+  cabinetBody(g, z1, z2, z1);
+  block(g, tier === 0 ? 'woodDark' : 'concrete', [KX1, 0.91, z1, KX2, 0.95, z2]);
+  const cyl = (ink: Ink, r: number, h: number, px: number, py: number, pz: number, seg = 12) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat(ink));
+    m.position.set(px, py, pz);
+    g.add(m);
+  };
+  const cz = (z1 + z2) / 2 + 0.03;
+  if (tier === 0) {
+    // A camping hob with a blackened pan, a gas bottle and a wooden spoon.
+    block(g, 'inkSoft', [KX1 + 0.25, 0.95, cz - 0.17, KX1 + 0.75, 1.0, cz + 0.17]);
+    cyl('ink', 0.13, 0.06, KX1 + 0.5, 1.05, cz);
+    block(g, 'ink', [KX1 + 0.62, 1.04, cz - 0.015, KX1 + 0.95, 1.07, cz + 0.015]);
+    cyl('grime', 0.11, 0.01, KX1 + 0.5, 1.085, cz);
+    cyl('red', 0.07, 0.24, KX1 + 0.88, 1.07, z2 - 0.1);
+    block(g, 'wood', [KX1 + 0.2, 1.0, cz + 0.12, KX1 + 0.23, 1.2, cz + 0.15]);
+  } else {
+    const units: [number, number][] = tier === 1 ? [[KX1 + 0.12, KX1 + 0.62]] : [[KX1 + 0.06, KX1 + 0.5], [KX1 + 0.56, KX1 + 1.0]];
+    for (const [a, b] of units) {
+      block(g, 'concrete', [a, 0.95, z1 + 0.06, b, 1.22, z2 - 0.06]);
+      block(g, 'inkSoft', [a - 0.01, 1.22, z1 + 0.05, b + 0.01, 1.26, z2 - 0.05]);
+      block(g, 'ink', [a + 0.08, 1.16, z1 + 0.04, b - 0.08, 1.19, z1 + 0.06]);
+      block(g, 'ink', [(a + b) / 2 - 0.012, 1.0, z1 - 0.09, (a + b) / 2 + 0.012, 1.04, z1 + 0.06]);
+      block(g, 'ink', [(a + b) / 2 - 0.05, 0.98, z1 - 0.13, (a + b) / 2 + 0.05, 1.06, z1 - 0.09]);
+      block(g, 'red', [a + 0.03, 1.02, z1 + 0.04, a + 0.07, 1.1, z1 + 0.06]);
+      block(g, 'tealLight', [b - 0.07, 1.02, z1 + 0.04, b - 0.03, 1.1, z1 + 0.06]);
+    }
+    if (tier === 2) {
+      // The extractor hood: a sloping steel hood with a duct up to the ceiling and a light strip under it.
+      block(g, 'concrete', [KX1 + 0.02, 1.6, z1 + 0.1, KX2 - 0.02, 1.9, z2 - 0.08]);
+      block(g, 'white', [KX1 + 0.0, 1.5, z1 + 0.06, KX2 - 0.0, 1.6, z2 - 0.08]);
+      block(g, 'concrete', [KX1 + 0.4, 1.9, z2 - 0.34, KX1 + 0.7, H, z2 - 0.1]);
+      block(g, 'mustard', [KX1 + 0.1, 1.49, z1 + 0.1, KX2 - 0.1, 1.5, z1 + 0.16]);
+    }
+  }
+}
+
+function wallCabinets(g: THREE.Group): void {
+  const tier = truckLook().cabinets;
+  if (tier === 0) return;
+  const spans: [number, number][] = tier === 1 ? [[-2.3, -0.25]] : [[-2.4, -0.25], [0.25, 2.4]];
+  const z1 = HZ - 0.3;
+  for (const [a, b] of spans) {
+    block(g, 'wood', [a, 2.1, z1, b, 2.38, HZ - 0.004]);
+    const doors = Math.round((b - a) / 0.5);
+    const w = (b - a) / doors;
+    for (let i = 0; i < doors; i++) {
+      const x1 = a + i * w + 0.03;
+      const x2 = a + (i + 1) * w - 0.03;
+      if (tier === 2) {
+        block(g, 'woodDark', [x1, 2.13, z1 - 0.012, x2, 2.35, z1]);
+        block(g, 'tealLight', [x1 + 0.03, 2.16, z1 - 0.016, x2 - 0.03, 2.32, z1 - 0.012]);
+        // Rows of tins and jars seen through the glass.
+        for (let k = 0; k < 3; k++) block(g, (['red', 'mustard', 'teal'] as const)[(i + k) % 3], [x1 + 0.06 + k * 0.1, 2.17, z1 + 0.02, x1 + 0.12 + k * 0.1, 2.27 + (k % 2) * 0.03, z1 + 0.09]);
+      } else {
+        block(g, 'woodDark', [x1, 2.13, z1 - 0.012, x2, 2.35, z1]);
+      }
+      block(g, 'mustard', [x2 - 0.05, 2.14, z1 - 0.026, x2 - 0.03, 2.22, z1 - 0.014]);
+    }
+  }
+}
+
+/** The coffee grinder beside the machine (9.20): a hand grinder, an electric one, or a pro one. */
+function grinder(g: THREE.Group): void {
+  const tier = truckLook().grinder;
+  const x = -1.43;
+  const z = HZ - 0.22;
+  const cyl = (ink: Ink, r0: number, r1: number, h: number, y: number, seg = 10) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, h, seg), mat(ink));
+    m.position.set(x, y + h / 2, z);
+    g.add(m);
+  };
+  const y0 = 0.95;
+  if (tier === 0) {
+    block(g, 'wood', [x - 0.1, y0, z - 0.1, x + 0.1, y0 + 0.2, z + 0.1]);
+    block(g, 'woodDark', [x - 0.07, y0 + 0.04, z - 0.105, x + 0.07, y0 + 0.1, z - 0.1]);
+    block(g, 'ink', [x - 0.08, y0 + 0.2, z - 0.08, x + 0.08, y0 + 0.215, z + 0.08]);
+    block(g, 'ink', [x - 0.012, y0 + 0.215, z - 0.012, x + 0.012, y0 + 0.33, z + 0.012]);
+    block(g, 'ink', [x - 0.012, y0 + 0.33, z - 0.012, x + 0.13, y0 + 0.345, z + 0.012]);
+    block(g, 'red', [x + 0.12, y0 + 0.345, z - 0.02, x + 0.145, y0 + 0.4, z + 0.02]);
+  } else if (tier === 1) {
+    block(g, 'inkSoft', [x - 0.1, y0, z - 0.1, x + 0.1, y0 + 0.05, z + 0.1]);
+    block(g, 'ink', [x - 0.07, y0 + 0.05, z - 0.08, x + 0.07, y0 + 0.3, z + 0.08]);
+    cyl('tealLight', 0.05, 0.1, 0.17, y0 + 0.3);
+    cyl('woodDark', 0.1, 0.1, 0.02, y0 + 0.47);
+    block(g, 'red', [x - 0.02, y0 + 0.18, z - 0.088, x + 0.02, y0 + 0.22, z - 0.08]);
+    block(g, 'white', [x - 0.05, y0 + 0.07, z - 0.12, x + 0.05, y0 + 0.1, z - 0.08]);
+  } else {
+    block(g, 'concrete', [x - 0.11, y0, z - 0.11, x + 0.11, y0 + 0.06, z + 0.11]);
+    block(g, 'white', [x - 0.085, y0 + 0.06, z - 0.09, x + 0.085, y0 + 0.34, z + 0.09]);
+    block(g, 'ink', [x - 0.06, y0 + 0.24, z - 0.095, x + 0.06, y0 + 0.31, z - 0.09]);
+    block(g, 'tealLight', [x - 0.05, y0 + 0.26, z - 0.1, x + 0.01, y0 + 0.29, z - 0.095]);
+    cyl('tealLight', 0.07, 0.115, 0.22, y0 + 0.34, 12);
+    cyl('woodDark', 0.115, 0.115, 0.03, y0 + 0.56, 12);
+    block(g, 'concrete', [x - 0.03, y0 + 0.08, z - 0.14, x + 0.03, y0 + 0.2, z - 0.09]);
   }
 }
 
@@ -215,18 +429,18 @@ function cockpit(g: THREE.Group): void {
 const WALL_UP: Record<number, Ink> = { 0: 'paperShade', 1: 'paper', 2: 'paper' };
 const WALL_LO: Record<number, Ink> = { 0: 'tealDark', 1: 'teal', 2: 'white' };
 
+/** A wall piece: plain paint, or on stained walls (walls tier 0) a painted dirt texture. */
+function wallPiece(g: THREE.Group, which: 'up' | 'lo', b: [number, number, number, number, number, number]): void {
+  const tier = truckLook().walls;
+  if (tier === 0) dirtyBlock(g, which === 'up' ? 'wall' : 'wallLow', b, 1.6, which === 'up' ? 0xc9b68a : 0x1c6b63);
+  else block(g, which === 'up' ? WALL_UP[tier] : WALL_LO[tier], b);
+}
+
 function floor(g: THREE.Group): void {
   const tier = truckLook().floor;
   if (tier === 0) {
-    // Dark, sticky boards with stains, a spill and crumbs.
-    block(g, 'woodDark', [-HX, -0.1, -HZ, HX, 0, HZ]);
-    for (let x = -HX + 0.413; x < HX - 0.1; x += 0.4) block(g, 'grime', [x, 0, -HZ, x + 0.03, 0.003, HZ]);
-    const stains: [number, number, number, number, Ink, number][] = [
-      [-2.4, -0.7, 0.9, 0.5, 'grime', 0.005], [-0.6, 0.3, 0.6, 0.7, 'grime', 0.0045], [1.4, -0.5, 0.8, 0.45, 'grime', 0.005],
-      [2.3, 0.5, 0.5, 0.5, 'grime', 0.0045], [-1.8, 0.6, 0.35, 0.3, 'grimeLight', 0.0055], [0.4, -0.2, 0.3, 0.25, 'grimeLight', 0.0055],
-    ];
-    for (const [x, z, w, d, ink, y] of stains) block(g, ink, [x, 0.0025, z, x + w, y, z + d]);
-    for (const [x, z] of [[-2.9, 0.2], [-1.2, -0.4], [0.9, 0.7], [2.6, -0.8], [1.9, 0.2], [-0.2, 0.85]]) block(g, 'grimeLight', [x, 0.0025, z, x + 0.07, 0.007, z + 0.06]);
+    // Dark, sticky, stained boards: a painted dirt texture, not shapes (9.20).
+    dirtyBlock(g, 'floor', [-HX, -0.1, -HZ, HX, 0, HZ], 2.4);
     return;
   }
   if (tier === 1) {
@@ -250,21 +464,6 @@ function floor(g: THREE.Group): void {
     block(g, 'mustard', [-HX + 0.05, 0.004, -HZ + 0.07, HX - 0.05, 0.008, -HZ + 0.11]);
     block(g, 'mustard', [-HX + 0.05, 0.004, HZ - 0.09, HX - 0.05, 0.008, HZ - 0.05]);
   }
-}
-
-/** Damp patches and greasy smudges on the stained walls (walls tier 0), set a hair off the plaster. */
-function wallGrime(g: THREE.Group): void {
-  if (truckLook().walls !== 0) return;
-  // Back wall (inner face at z = HZ), front wall right of the window (inner face at z = −HZ), left end wall.
-  const patches: [number, number, number, number, number, number, Ink][] = [
-    [1.25, 1.9, HZ - 0.006, 1.75, 2.3, HZ, 'grimeLight'],
-    [-2.7, 1.9, HZ - 0.006, -2.3, 2.3, HZ, 'grimeLight'],
-    [2.0, 1.2, HZ - 0.006, 2.5, 1.5, HZ, 'grime'],
-    [1.8, 1.5, -HZ, 2.35, 2.25, -HZ + 0.006, 'grime'],
-    [-2.8, 1.3, -HZ, -2.4, 1.7, -HZ + 0.006, 'grime'],
-    [-2.0, 2.0, -HZ, -1.6, 2.3, -HZ + 0.006, 'grimeLight'],
-  ];
-  for (const [x1, y1, z1, x2, y2, z2, ink] of patches) block(g, ink, [x1, y1, z1, x2, y2, z2]);
 }
 
 /** The ceiling lights (9.17): bare bulbs, shaded lamps, or shaded lamps plus a string of bulbs. */
@@ -382,16 +581,14 @@ function decor(g: THREE.Group): void {
 /** Counter tops (9.18): worn and ringed with old coffee, the original white, or marble-look with a mustard edge. */
 function counterTop(g: THREE.Group, b: Box3, frontOverhang: number): void {
   const tier = truckLook().counters;
-  const ink: Ink = tier === 0 ? 'woodDark' : tier === 1 ? 'white' : 'tealLight';
-  block(g, ink, [b.min.x - 0.02, b.max.y - 0.04, b.min.z - frontOverhang, b.max.x + 0.02, b.max.y, b.max.z + (frontOverhang === 0.05 ? 0.03 : 0)]);
+  const box: [number, number, number, number, number, number] = [b.min.x - 0.02, b.max.y - 0.04, b.min.z - frontOverhang, b.max.x + 0.02, b.max.y, b.max.z + (frontOverhang === 0.05 ? 0.03 : 0)];
   if (tier === 0) {
-    // Coffee rings and a chipped corner (stains set on top, clear of what stands there).
-    for (const [x, z] of [[-0.45, 0.45], [0.95, 0.4], [-1.0, 0.3]]) {
-      const zz = b.min.z < 0 ? b.min.z + 0.12 + (z - 0.3) * 0.1 : b.max.z - 0.3 + (z - 0.3) * 0.2;
-      block(g, 'grime', [x, b.max.y, zz, x + 0.12, b.max.y + 0.003, zz + 0.12]);
-      block(g, 'woodDark', [x + 0.025, b.max.y + 0.003, zz + 0.025, x + 0.095, b.max.y + 0.005, zz + 0.095]);
-    }
-  } else if (tier === 2) {
+    // Old wood with coffee rings, burns and chips: a painted texture.
+    dirtyBlock(g, 'counter', box, 1.1);
+    return;
+  }
+  block(g, tier === 1 ? 'white' : 'tealLight', box);
+  if (tier === 2) {
     // Mint stone with a mustard strip along the edge facing the player.
     const z0 = b.min.z < 0 ? b.min.z - frontOverhang : b.min.z - 0.03;
     block(g, 'mustard', [b.min.x - 0.02, b.max.y - 0.04, z0 - 0.012, b.max.x + 0.02, b.max.y, z0]);
@@ -406,19 +603,18 @@ function details(g: THREE.Group): void {
   rug(g);
   decor(g);
   ceilingLights(g);
-  wallGrime(g);
   // A rail of utensils on the back wall, left of the clock.
   block(g, 'inkSoft', [-2.0, 1.72, HZ - 0.05, -1.4, 1.74, HZ - 0.03]);
   const utensils: [number, Ink, number][] = [[-1.92, 'wood', 0.3], [-1.78, 'inkSoft', 0.34], [-1.64, 'redDark', 0.26], [-1.5, 'teal', 0.3]];
   for (const [x, ink, len] of utensils) block(g, ink, [x - 0.02, 1.72 - len, HZ - 0.06, x + 0.02, 1.72, HZ - 0.04]);
   // Fire extinguisher by the door, and a mop and bucket.
   const ext = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.4, 10), mat('red'));
-  ext.position.set(HX - 0.12, 0.75, 0.8);
+  ext.position.set(HX - 0.12, 0.75, 0.62);
   g.add(ext);
-  block(g, 'ink', [HX - 0.16, 0.95, 0.77, HX - 0.08, 1.0, 0.83]);
-  block(g, 'tealLight', [HX - 0.3, 0, -0.95, HX - 0.1, 0.25, -0.75]);
-  block(g, 'wood', [HX - 0.21, 0.25, -0.86, HX - 0.19, 1.3, -0.84]);
-  block(g, 'paperShade', [HX - 0.27, 1.2, -0.9, HX - 0.13, 1.3, -0.8]);
+  block(g, 'ink', [HX - 0.16, 0.95, 0.59, HX - 0.08, 1.0, 0.65]);
+  block(g, 'tealLight', [HX - 0.3, 0, -0.69, HX - 0.1, 0.25, -0.52]);
+  block(g, 'wood', [HX - 0.21, 0.25, -0.62, HX - 0.19, 1.3, -0.6]);
+  block(g, 'paperShade', [HX - 0.27, 1.2, -0.67, HX - 0.13, 1.3, -0.55]);
   // Crates under the back counter.
   const bc = LAYOUT.backCounter;
   for (const [x, ink] of [[-0.9, 'wood'], [0.2, 'woodDark'], [1.3, 'wood']] as const) {
@@ -430,8 +626,6 @@ function details(g: THREE.Group): void {
 export function buildTruck(): THREE.Group {
   const g = new THREE.Group();
   const w = LAYOUT.window;
-  const UP = WALL_UP[truckLook().walls];
-  const LO = WALL_LO[truckLook().walls];
 
   // Floor and ceiling.
   floor(g);
@@ -439,10 +633,10 @@ export function buildTruck(): THREE.Group {
   for (let x = -2; x <= 2; x += 2) block(g, 'mustard', [x - 0.3, H - 0.04, -0.1, x + 0.3, H, 0.1]);
 
   // Front wall with the serving window cut out.
-  block(g, UP, [-HX, 0, -HZ - T, w.min.x, H, -HZ]);
-  block(g, UP, [w.max.x, 0, -HZ - T, HX, H, -HZ]);
-  block(g, UP, [w.min.x, w.max.y, -HZ - T, w.max.x, H, -HZ]);
-  block(g, LO, [w.min.x, 0, -HZ - T, w.max.x, w.min.y, -HZ]);
+  wallPiece(g, 'up', [-HX, 0, -HZ - T, w.min.x, H, -HZ]);
+  wallPiece(g, 'up', [w.max.x, 0, -HZ - T, HX, H, -HZ]);
+  wallPiece(g, 'up', [w.min.x, w.max.y, -HZ - T, w.max.x, H, -HZ]);
+  wallPiece(g, 'lo', [w.min.x, 0, -HZ - T, w.max.x, w.min.y, -HZ]);
   // Window frame and rolled-up shutter. Each piece sticks 1 cm out into the opening, so its
   // inner face never lies in the same plane as the wall's cut edge (that flickered: z-fighting).
   block(g, 'ink', [w.min.x - 0.05, w.max.y - 0.01, -HZ - 0.02, w.max.x + 0.05, w.max.y + 0.12, -HZ + 0.02]);
@@ -459,16 +653,19 @@ export function buildTruck(): THREE.Group {
     [HX, -HZ, HX + T, dr.min.z],
     [HX, dr.max.z, HX + T, HZ],
   ] as const) {
-    block(g, UP, [x1, 0.9, z1, x2, H, z2]);
-    block(g, LO, [x1, 0, z1, x2, 0.9, z2]);
+    wallPiece(g, 'up', [x1, 0.9, z1, x2, H, z2]);
+    wallPiece(g, 'lo', [x1, 0, z1, x2, 0.9, z2]);
   }
-  block(g, UP, [HX, dr.max.y, dr.min.z, HX + T, H, dr.max.z]);
+  wallPiece(g, 'up', [HX, dr.max.y, dr.min.z, HX + T, H, dr.max.z]);
   // The cab opening on the left end: wall above it, and the cockpit beyond (9.8).
   const co = LAYOUT.cabOpening;
-  block(g, UP, [-HX - T, co.max.y, co.min.z, -HX, H, co.max.z]);
+  wallPiece(g, 'up', [-HX - T, co.max.y, co.min.z, -HX, H, co.max.z]);
   block(g, 'woodDark', [-HX - T - 0.02, co.max.y - 0.06, co.min.z - 0.04, -HX + 0.02, co.max.y, co.max.z + 0.04]);
   cockpit(g);
   details(g);
+  sink(g);
+  fryer(g);
+  wallCabinets(g);
   // A metal step outside the door, where the Manager stands.
   block(g, 'inkSoft', [HX + T, -0.08, -0.55, HX + 0.75, 0, 0.55]);
 
@@ -494,12 +691,10 @@ export function buildTruck(): THREE.Group {
   // Fridge full of bottles.
   const f = LAYOUT.fridge;
   const storage = truckLook().storage;
-  block(g, storage === 0 ? 'paperShade' : storage === 1 ? 'tealLight' : 'white', f);
+  if (storage === 0) dirtyBlock(g, 'rust', [f.min.x, f.min.y, f.min.z, f.max.x, f.max.y, f.max.z], 1.0, 0xc8b890);
+  else block(g, storage === 1 ? 'tealLight' : 'white', f);
   if (storage === 0) {
-    // Rust spots and a dent on the old fridge.
-    for (const [z1, z2, y1, y2] of [[f.min.z + 0.06, f.min.z + 0.2, 1.88, 1.98], [f.max.z - 0.2, f.max.z - 0.08, 0.04, 0.14], [f.min.z + 0.2, f.min.z + 0.32, 0.02, 0.1]] as const) {
-      block(g, 'woodDark', [f.max.x, y1, z1, f.max.x + 0.008, y2, z2]);
-    }
+    // (the rust is painted on the fridge's texture)
   } else if (storage === 2) {
     // A light strip along the top of the door.
     block(g, 'tealLight', [f.max.x, 1.9, f.min.z + 0.06, f.max.x + 0.012, 1.96, f.max.z - 0.06]);
@@ -547,6 +742,7 @@ export function buildTruck(): THREE.Group {
   counterTop(g, bc, 0.03);
   const c = LAYOUT.coffeeMachine;
   espressoMachine(g, c);
+  grinder(g);
   plants(g);
   menuBoard(g);
   const r = LAYOUT.recipeShelf;
