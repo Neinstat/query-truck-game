@@ -33,7 +33,7 @@ export const GUIDE: readonly GuidePage[] = [
     icon: '🚚',
     title: 'Your job',
     paragraphs: [
-      "You are the new hire at Query Truck, a coffee truck that parks somewhere new in the city every day: the park, a skatepark under the overpass, behind the school, the harbour pier, the town square. It's open from 10:00 to 17:00.",
+      "You run Query Truck, your grandpa's coffee truck, which parks somewhere new in the city every day: the park, a skatepark under the overpass, behind the school, the harbour pier, the town square. It's open from 10:00 to 17:00.",
       'Customers queue at the window. Each one asks something about the menu, the stock or the recipes. You find the answer with SQL — and the answer is their order.',
       'When your result is right, hand the order over. The truck records the sale in the sales table, so your own work becomes data.',
       'The clock stops while a console or this menu is open: writing SQL is never timed.',

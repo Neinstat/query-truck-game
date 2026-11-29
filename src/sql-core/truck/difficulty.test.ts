@@ -23,7 +23,7 @@ describe('difficulty', () => {
     expect(parseDifficulty(null)).toBeUndefined();
   });
 
-  it('has a name, audience and benefit in both languages, and a backstory of the same length', () => {
+  it('has a name, audience and benefit in both languages', () => {
     for (const d of DIFFICULTIES) {
       for (const lang of ['en', 'id'] as const) {
         const text = ui[lang].difficulties[d];
@@ -31,9 +31,6 @@ describe('difficulty', () => {
       }
       expect(ui.id.difficulties[d].name).not.toBe(ui.en.difficulties[d].name);
     }
-    expect(ui.id.backstory).toHaveLength(ui.en.backstory.length);
-    expect(ui.en.backstory.length).toBeGreaterThanOrEqual(3);
-    expect(ui.en.backstory.length).toBeLessThanOrEqual(5);
   });
 
   it('the write level starts from SELECT * FROM with free typing', () => {

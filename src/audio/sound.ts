@@ -36,7 +36,8 @@ export type SoundEffect =
   | 'lesson'
   | 'lens'
   | 'dayEnd'
-  | 'xp';
+  | 'xp'
+  | 'talk';
 
 const SETTINGS_KEY = 'query-truck.sound';
 
@@ -279,6 +280,10 @@ class SoundEngine {
         break;
       case 'click':
         this.tone(2200, t, 0.03, 0.05, 'square', 5000);
+        break;
+      case 'talk':
+        // The story's text blip (9.16): a soft, short retro tick while a line types out.
+        this.tone(520 + Math.random() * 90, t, 0.04, 0.025, 'square', 1800);
         break;
       case 'open':
         // The tablet wakes up.

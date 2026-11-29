@@ -738,48 +738,25 @@ export function buildCustomer(kind: CustomerLook, seed = 1): CustomerModel {
 }
 
 /**
- * The player (9.15): somebody who has just left an office job: a plain jacket over a white shirt, jeans-dark
- * trousers, tidy short hair. Seen in the story's character card and as the face-on figure in the truck lot.
+ * Grandpa (9.16): the owner of Query Truck for forty years, who gives it to the player. White hair at the sides,
+ * round glasses, a white moustache and a mustard cardigan. Matches his portrait in the story (app/pixel/portraits.ts).
  */
-export function buildPlayer(): THREE.Group {
+export function buildGrandpa(): THREE.Group {
   const look: Look = {
-    height: 1,
-    width: 1,
+    height: 0.96,
+    width: 1.08,
     skin: 'skin3',
-    hair: 'ink',
-    hairStyle: 'short',
+    hair: 'white',
+    hairStyle: 'sides',
     hat: 'ink',
-    eyes: 'plain',
-    top: 'jacket',
-    outer: 'teal',
+    eyes: 'glasses',
+    top: 'sweater',
+    outer: 'mustard',
     inner: 'white',
     lower: 'trousers',
-    legs: 'inkSoft',
+    legs: 'woodDark',
     shoes: 'ink',
-    extras: ['brows'],
-  };
-  const { root } = buildPerson(look);
-  root.position.y = 0;
-  return root;
-}
-
-/** The man who sells the second-hand truck (9.15): a green work shirt and a cap, always smiling. */
-export function buildSeller(): THREE.Group {
-  const look: Look = {
-    height: 1.04,
-    width: 1.1,
-    skin: 'skin1',
-    hair: 'inkSoft',
-    hairStyle: 'cap',
-    hat: 'grassDark',
-    eyes: 'wide',
-    top: 'tee',
-    outer: 'grass',
-    inner: 'white',
-    lower: 'trousers',
-    legs: 'inkSoft',
-    shoes: 'ink',
-    extras: ['moustache'],
+    extras: ['moustache', 'brows'],
   };
   const { root } = buildPerson(look);
   root.position.y = 0;
