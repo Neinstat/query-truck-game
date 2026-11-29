@@ -27,6 +27,7 @@ import { DevPanel, devAllowed } from './DevPanel';
 import { PLACES, placeForDay, type PlaceId } from '../sql-core/truck/places';
 import { needsMap } from '../sql-core/truck/map';
 import { MapScreen } from './MapScreen';
+import { HomeTrip } from './HomeTrip';
 import { CLOSING, formatClock, OPENING } from '../sql-core/truck/day';
 import { XpCounter } from './XpCounter';
 import { ShopScreen } from './ShopScreen';
@@ -112,6 +113,8 @@ export function TruckApp() {
   const mapChecked = useRef(false);
   /** Asking whether to close early ("go home"). */
   const [homeAsk, setHomeAsk] = useState(false);
+  /** The trip home and to bed at the end of a day (9.17), before the next day loads. */
+  const [tripOpen, setTripOpen] = useState(false);
   const weekCardChecked = useRef(false);
   const [difficulty, chooseDifficulty] = useDifficulty();
   /** A new player's backstory and difficulty choice (before the first day), and the picker in the pause menu. */
@@ -472,12 +475,13 @@ export function TruckApp() {
             lang={lang}
             t={t}
             practice={practice !== null}
-            onNewDay={() => (practice ? endPractice() : startNextDay(past, day))}
+            onNewDay={() => (practice ? endPractice() : setTripOpen(true))}
             badges={practice || !shut ? [] : newBadges(past, day, shop, eggs)}
             onCredits={!practice && dayNumber === ANALYSIS_DAY && day.manager ? () => setAboutOpen(true) : undefined}
             onReplay={() => (practice ? startPractice(past, today, practice.from, practice.mode) : restartDay(day))}
           />
         )}
+        {tripOpen && <HomeTrip t={t} nextDay={dayNumber + 1} onDone={() => startNextDay(past, day)} />}
         {ready && !consoleOpen && !menuOpen && lens && (
           <>
             <DataLens cards={lensCards} summaries={summaries} needed={orderTables} view={view} aimed={aimed as LensCard['object'] | null} t={t} />

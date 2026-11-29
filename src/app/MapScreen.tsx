@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { HomeScene, MiniTruck } from './HomeTrip';
 import type { UiText } from '../i18n';
 import type { Lang } from '../sql-core/feedback';
 import { BUSY_LABEL, isUnlocked, payLabel, PLACE_RULES } from '../sql-core/truck/map';
@@ -54,6 +55,10 @@ export function MapScreen({
   const to = at(picked);
   return (
     <div className="map-screen" role="dialog" aria-label={t.mapTitle}>
+      {/* The morning starts at home (9.17): the house and the truck outside, behind the map. */}
+      <HomeScene tone="morning" windowLit={false}>
+        <g transform="translate(78 79)"><MiniTruck lit={false} /></g>
+      </HomeScene>
       <div className="map-view">
         <header className="map-header">
           <p className="week-card-kicker">{t.mapKicker}</p>
