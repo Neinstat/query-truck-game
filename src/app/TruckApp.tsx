@@ -14,7 +14,7 @@ import { RewardPop } from './RewardPop';
 import { servedReward } from './objectives';
 import { coachStep, loadCoach, saveCoach, stepsDone, type CoachStepId } from './coach';
 import { onboardingPending, setOnboardingPending, startAction } from './onboarding';
-import { chooseParking, endPractice, restartDay, skipToDay, SKIP_TITLE_KEY, startNextDay, startNextWeek, startPractice, useTruckShift } from './useTruckShift';
+import { chooseParking, endPractice, restartDay, skipToDay, SKIP_TITLE_KEY, startNextDay, startNextWeek, startPractice, useTruckShift, readLoading } from './useTruckShift';
 import { DaysScreen } from './DaysScreen';
 import { Guide, LoadingScreen, PauseMenu, TitleScreen, TruckTour } from './Menus';
 import { guideFor } from './guide';
@@ -28,6 +28,7 @@ import { PLACES, placeForDay, type PlaceId } from '../sql-core/truck/places';
 import { needsMap } from '../sql-core/truck/map';
 import { MapScreen } from './MapScreen';
 import { HomeTrip } from './HomeTrip';
+import { TravelLoading } from './TravelLoading';
 import { CLOSING, formatClock, OPENING } from '../sql-core/truck/day';
 import { XpCounter } from './XpCounter';
 import { ShopScreen } from './ShopScreen';
@@ -90,6 +91,8 @@ export function TruckApp() {
     return () => observer.disconnect();
   }, []);
   const [screen, setScreen] = useState<Screen>(() => (skipTitleOnce() ? 'playing' : 'title'));
+  /** What this page load is for (a new day, a new place): the loading screen shows a cinematic for it. */
+  const [loadingKind] = useState(readLoading);
   const [guideOpen, setGuideOpen] = useState(false);
   /** The Days screen (from the pause menu): every day so far, and practice runs. */
   const [daysOpen, setDaysOpen] = useState(false);
@@ -497,6 +500,7 @@ export function TruckApp() {
             onReplay={() => (practice ? startPractice(past, today, practice.from, practice.mode) : restartDay(day))}
           />
         )}
+        {loadingKind && screen === 'playing' && (!ready || !dataReady) && <TravelLoading kind={loadingKind} lang={lang} t={t} />}
         {tripOpen && <HomeTrip t={t} nextDay={dayNumber + 1} goalText={goalText} onDone={() => startNextDay(past, day)} />}
         {ready && !consoleOpen && !menuOpen && lens && (
           <>
@@ -608,7 +612,7 @@ export function TruckApp() {
             t={t}
           />
         )}
-        {screen === 'playing' && (!ready || !dataReady) && <LoadingScreen t={t} />}
+        {screen === 'playing' && !loadingKind && (!ready || !dataReady) && <LoadingScreen t={t} />}
         {screen === 'paused' && tourStep === null && (
           <PauseMenu
             onResume={play}

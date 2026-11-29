@@ -219,6 +219,52 @@ function drawStop(c: Ctx, sprite: MapSprite, x: number, y: number, locked: boole
   }
 }
 
+
+/** The ground under each stop, so the map reads at a glance: a park lawn with a pond, a school yard with fence, a paved square, a skatepark slab, a harbour pier, a gravel drive at home. */
+function drawZone(c: Ctx, id: MapSprite, cx: number, cy: number, locked: boolean): void {
+  const z = (key: PaletteKey, x: number, y: number, w: number, h: number) => rect(c, locked ? 'X' : key, cx + x, cy + y, w, h);
+  switch (id) {
+    case 'home':
+      z('k', -17, -13, 34, 28);
+      z('4', -16, -12, 32, 26);
+      for (let i = 0; i < 40; i++) rect(c, i % 2 ? '5' : '3', cx - 16 + ((i * 7) % 31), cy - 12 + ((i * 11) % 25), 2, 1);
+      break;
+    case 'park':
+      z('k', -19, -15, 38, 32);
+      z('G', -18, -14, 36, 30);
+      z('l', -16, -12, 32, 26);
+      z('E', 6, 2, 11, 8);
+      z('e', 8, 4, 4, 1);
+      for (const [x, y] of [[-14, 6], [-10, 10], [-4, 11], [-15, -9]]) { z('B', x, y, 1, 1); z('Y', x + 1, y, 1, 1); }
+      break;
+    case 'school':
+      z('k', -19, -14, 38, 31);
+      z('x', -18, -13, 36, 29);
+      z('X', -18, -13, 36, 1);
+      for (let i = 0; i < 9; i++) z('k', -18 + i * 4, 15, 2, 1);
+      z('8', -16, 10, 12, 1);
+      z('8', -16, 6, 12, 1);
+      break;
+    case 'square':
+      z('k', -19, -14, 38, 31);
+      z('z', -18, -13, 36, 29);
+      for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) if ((i + j) % 2) z('X', -18 + i * 4, -13 + j * 4, 4, 4);
+      break;
+    case 'skatepark':
+      z('k', -19, -14, 38, 31);
+      z('X', -18, -13, 36, 29);
+      z('z', -18, 12, 36, 2);
+      z('Y', -14, 4, 8, 1);
+      z('t', 2, 8, 12, 1);
+      break;
+    case 'harbour':
+      z('k', -18, -2, 22, 14);
+      for (let i = 0; i < 7; i++) z(i % 2 ? '4' : '3', -17 + i * 3, -1, 3, 12);
+      z('1', -17, 11, 20, 1);
+      break;
+  }
+}
+
 export type MapPin = { id: MapSprite; x: number; y: number; locked: boolean };
 
 /** Draw the city: grass, a harbour, roads, trees, a picture for every stop, and the route to the chosen place. */
@@ -241,6 +287,7 @@ export function drawMap(canvas: HTMLCanvasElement, pins: readonly MapPin[], rout
     const y = 82 + rand() * 16;
     rect(c, 'e', x, y, 3, 1);
   }
+  for (const p of pins) drawZone(c, p.id, Math.round(p.x) + 8, Math.round(p.y) + 8, p.locked);
   const at = (p: { x: number; y: number }) => ({ x: Math.round(p.x), y: Math.round(p.y) });
   const road = (a: { x: number; y: number }, b: { x: number; y: number }) => {
     const A = at(a);
@@ -272,11 +319,12 @@ export function drawMap(canvas: HTMLCanvasElement, pins: readonly MapPin[], rout
     disc(c, 'G', x + 1, y + 3, 4);
     disc(c, 'l', x, y + 2, 2);
   }
-  for (const p of pins) drawStop(c, p.id, Math.round(p.x), Math.round(p.y), p.locked);
   if (routeTo) {
     const a = at({ x: from.x + 8, y: from.y + 8 });
     const b = at({ x: routeTo.x + 8, y: routeTo.y + 8 });
     const n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
-    for (let i = 0; i <= n; i += 4) rect(c, 'B', a.x + ((b.x - a.x) * i) / n - 1, a.y + ((b.y - a.y) * i) / n - 1, 3, 3);
+    for (let i = 0; i <= n; i += 4) if (i > 18 && n - i > 18) rect(c, 'B', a.x + ((b.x - a.x) * i) / n - 1, a.y + ((b.y - a.y) * i) / n - 1, 3, 3);
   }
+  // The route is drawn before the pictures, so it never runs over a stop.
+  for (const p of pins) drawStop(c, p.id, Math.round(p.x), Math.round(p.y), p.locked);
 }

@@ -4431,3 +4431,20 @@ a.menu-button { text-align: center; text-decoration: none; }
 .home-ask.wood-panel { padding: 1rem 1.2rem; font-size: 1rem; }
 .home-ask.wood-panel p { margin: 0 0 0.6rem; }
 .home-ask.wood-panel .link-button { padding: 0.45rem 0.8rem; border: 3px solid #4a2412; border-radius: 12px; background: linear-gradient(180deg, #d58c50, #a85d30); color: #fff3dc; text-decoration: none; font-weight: 600; box-shadow: 0 3px 0 #2f150a; }
+
+/* Handbook fixes (9.21): no ghost shadows on the lettering (it read as doubled text), no sideways scrolling. */
+.guide-header h2, .guide-tab, .guide-page h3, .guide-page h3 mark, .guide-tape { text-shadow: none !important; }
+.guide-tabs, .guide-page, .guide-body { overflow-x: hidden !important; }
+.guide-tabs { scrollbar-width: thin; }
+.guide-tab { max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+.guide-page { overflow-y: auto; overscroll-behavior: contain; scroll-behavior: auto; }
+
+/* The loading screen between days and places (9.21): a pixel street, never the inside of the truck. */
+.loading-screen { position: absolute; inset: 0; z-index: 80; overflow: hidden; background: #2b1d19; }
+.loading-screen .px-truck-driving { animation: px-drive-loop 3.2s steps(30) infinite; }
+@keyframes px-drive-loop { from { left: -30%; } to { left: 105%; } }
+.loading-box { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); width: min(34rem, calc(100% - 2rem)); display: grid; gap: 0.5rem; }
+.px-bar { height: 16px; border: 3px solid #2b1d19; background: #ecc995; overflow: hidden; }
+.px-bar span { display: block; height: 100%; width: 40%; background: repeating-linear-gradient(90deg, #b1532f 0 8px, #d9783d 8px 16px); animation: px-bar 1.4s steps(10) infinite; }
+@keyframes px-bar { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@media (prefers-reduced-motion: reduce) { .loading-screen .px-truck-driving, .px-bar span { animation: none; } .loading-screen .px-truck-driving { left: 40%; } }

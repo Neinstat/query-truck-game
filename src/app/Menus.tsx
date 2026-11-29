@@ -1,6 +1,6 @@
 import { findEgg } from './eggs';
 import { konamiStep } from '../sql-core/truck/eggs';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { UiText } from '../i18n';
 import { LANGS, type Lang } from '../sql-core/feedback';
 import { OPENING } from '../sql-core/truck/day';
@@ -224,6 +224,11 @@ export function Guide({
   const pages = guideFor(lang);
   const [index, setIndex] = useState(0);
   const page = pages[Math.min(index, pages.length - 1)];
+  const pageEl = useRef<HTMLElement>(null);
+  // A new page starts at its top, not wherever the last one was scrolled to.
+  useEffect(() => {
+    pageEl.current?.scrollTo({ top: 0 });
+  }, [index]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') setIndex((i) => Math.min(pages.length - 1, i + 1));
@@ -264,7 +269,7 @@ export function Guide({
               </button>
             ))}
           </nav>
-          <article className="guide-page">
+          <article className="guide-page" ref={pageEl}>
             <h3>
               <span aria-hidden="true">{page.icon}</span> <mark>{page.title}</mark>
             </h3>
