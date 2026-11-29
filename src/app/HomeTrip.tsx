@@ -79,13 +79,13 @@ export function HomeTrip({ t, nextDay, onDone }: { t: UiText; nextDay: number; o
           <MiniTruck lit={phase === 'drive'} />
         </g>
       </HomeScene>
+      <div className="trip-fade" />
       <p className="trip-text">
         {phase === 'drive' && t.tripDrive}
         {phase === 'arrive' && t.tripArrive}
         {phase === 'sleep' && <>💤 {t.tripSleep}</>}
         {phase === 'morning' && t.tripMorning(nextDay)}
       </p>
-      <div className="trip-fade" />
     </div>
   );
 }

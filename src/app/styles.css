@@ -4308,7 +4308,7 @@ a.menu-button { text-align: center; text-decoration: none; }
 .trip-truck.parked { transform: translate(78px, 79px); }
 @keyframes trip-drive { from { transform: translate(-40px, 79px); } to { transform: translate(78px, 79px); } }
 .home-trip.reduced .trip-truck.driving { animation-duration: 0.7s; }
-.trip-text { position: absolute; left: 0; right: 0; bottom: 12%; margin: 0; text-align: center; color: #fff6e3; font-size: 1.4rem; font-weight: 700; text-shadow: 0 2px 0 #25304f; }
+.trip-text { position: absolute; left: 0; right: 0; bottom: 5%; margin: 0; text-align: center; color: #fff6e3; z-index: 1; font-size: 1.4rem; font-weight: 700; text-shadow: 0 2px 0 #25304f; }
 .trip-fade { position: absolute; inset: 0; background: #0b0f1d; opacity: 0; pointer-events: none; transition: opacity 0.9s; }
 .home-trip.phase-sleep .trip-fade { opacity: 0.55; }
 .home-trip.phase-sleep .trip-text { animation: trip-zzz 1.4s ease-in-out infinite alternate; }
