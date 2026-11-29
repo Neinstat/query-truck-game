@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ui, useLang, type UiText } from '../i18n';
 import { orderLine } from '../sql-core/truck/orders';
 import { TruckBridge, type LensCard } from '../game/truck/bridge';
 import { STATIONS } from '../sql-core/stations';
 import { DataLens, useTableSummaries } from './DataLens';
 import { placeOnScreen } from './overlayLayout';
-import { loadBonus } from './devBonus';
+import { loadBonus, saveBonus } from './devBonus';
 import { mouseLossMeansPause } from './pauseRules';
 import { Coach } from './Coach';
 import { DatabaseBrowser } from './DatabaseBrowser';
@@ -14,7 +14,7 @@ import { RewardPop } from './RewardPop';
 import { servedReward } from './objectives';
 import { coachStep, loadCoach, saveCoach, stepsDone, type CoachStepId } from './coach';
 import { onboardingPending, setOnboardingPending, startAction } from './onboarding';
-import { chooseParking, endPractice, restartDay, skipToDay, SKIP_TITLE_KEY, startNextDay, startNextWeek, startPractice, useTruckShift } from './useTruckShift';
+import { endPractice, restartDay, skipToDay, SKIP_TITLE_KEY, startNextDay, startNextWeek, startPractice, useTruckShift, readLoading } from './useTruckShift';
 import { DaysScreen } from './DaysScreen';
 import { Guide, LoadingScreen, PauseMenu, TitleScreen, TruckTour } from './Menus';
 import { guideFor } from './guide';
@@ -27,16 +27,18 @@ import { DevPanel, devAllowed } from './DevPanel';
 import { PLACES, placeForDay, type PlaceId } from '../sql-core/truck/places';
 import { needsMap } from '../sql-core/truck/map';
 import { MapScreen } from './MapScreen';
+import { HomeTrip } from './HomeTrip';
+import { TravelLoading } from './TravelLoading';
 import { CLOSING, formatClock, OPENING } from '../sql-core/truck/day';
 import { XpCounter } from './XpCounter';
 import { ShopScreen } from './ShopScreen';
-import { NEW_ITEM_KEY, useShop } from './useShop';
-import { dayCoins, itemName, shopItem, totalCoins } from '../sql-core/truck/shop';
+import { useShop } from './useShop';
+import { bonusCoins, dayBonuses, dayCoins, itemName, nextGoal, shopItem, totalCoins } from '../sql-core/truck/shop';
 import { totalXp, dayXp, levelFor } from '../sql-core/truck/xp';
 import { coinsForOrder } from '../sql-core/truck/shop';
 import { sound } from '../audio/sound';
 import { isFreeMode, isWeekStart, weekOfDay } from '../sql-core/truck/weeks';
-import { skipTitleNextLoad } from './useTruckShift';
+import {  } from './useTruckShift';
 import { saveName } from './playerName';
 import { TouchControls, TouchLayoutEditor } from './TouchControls';
 import { AboutScreen, isTouchOnly, PhoneNotice, SettingsScreen } from './InfoScreens';
@@ -89,6 +91,10 @@ export function TruckApp() {
     return () => observer.disconnect();
   }, []);
   const [screen, setScreen] = useState<Screen>(() => (skipTitleOnce() ? 'playing' : 'title'));
+  /** The drive to a place chosen on the map (9.22): a short pixel cinematic over the swap, with no reload. */
+  const [travel, setTravel] = useState<string | null>(null);
+  /** What this page load is for (a new day, a new place): the loading screen shows a cinematic for it. */
+  const [loadingKind] = useState(readLoading);
   const [guideOpen, setGuideOpen] = useState(false);
   /** The Days screen (from the pause menu): every day so far, and practice runs. */
   const [daysOpen, setDaysOpen] = useState(false);
@@ -112,6 +118,8 @@ export function TruckApp() {
   const mapChecked = useRef(false);
   /** Asking whether to close early ("go home"). */
   const [homeAsk, setHomeAsk] = useState(false);
+  /** The trip home and to bed at the end of a day (9.17), before the next day loads. */
+  const [tripOpen, setTripOpen] = useState(false);
   const weekCardChecked = useRef(false);
   const [difficulty, chooseDifficulty] = useDifficulty();
   /** A new player's backstory and difficulty choice (before the first day), and the picker in the pause menu. */
@@ -138,27 +146,53 @@ export function TruckApp() {
   const eggs = useEggs();
   const [eggToast, closeEggToast] = useEggToast();
   const menuOpen = introOpen || difficultyOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk;
-  const { front, order, answerWhere, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, overlays, devServe } =
+  const { setParking, front, order, answerWhere, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, overlays, devServe } =
     useTruckShift(bridge, lang, t, menuOpen, difficulty ?? 'grow');
   /** The day number shown: today's, or the day a practice run comes from. */
   const dayNumber = practice ? practice.from : past.length + 1;
   const { week, dayInWeek } = weekOfDay(dayNumber);
+  const goToPlace = (id: PlaceId) => {
+    setTravel(id);
+    window.setTimeout(() => {
+      setParking(id);
+      bridge.emit('place', id);
+    }, 450);
+    window.setTimeout(() => {
+      setMapOpen(false);
+      setTravel(null);
+      bridge.emit('lock', true);
+    }, 2300);
+  };
   // XP: the stars of all finished days plus today's; a practice run pays nothing (7.1).
-  const [bonus] = useState(loadBonus);
+  const [bonus, setBonus] = useState(loadBonus);
   const xp = totalXp(past) + (practice ? 0 : dayXp(day)) + bonus.xp;
   // Coins: like XP, worked out from the days (practice pays nothing); the shop's purchases are saved.
-  const earned = totalCoins(past) + (practice ? 0 : dayCoins(day)) + bonus.coins;
-  const { shop, balance, look, purchase, putOn } = useShop(earned, skipTitleNextLoad);
-  // The page that follows a purchase says what is new.
-  const [newItem] = useState(() => {
-    try {
-      const id = sessionStorage.getItem(NEW_ITEM_KEY);
-      sessionStorage.removeItem(NEW_ITEM_KEY);
-      return id ? shopItem(id) ?? null : null;
-    } catch {
-      return null;
-    }
-  });
+  const earned = totalCoins(past) + (practice ? 0 : dayCoins(day) + bonusCoins(past, day)) + bonus.coins;
+  // A new thing in the shop is on the truck at once: rebuild it in the game, play the till bell, say what is new.
+  const [newItem, setNewItem] = useState<ReturnType<typeof shopItem> | null>(null);
+  const onShopChange = useCallback(
+    (look: Parameters<typeof bridge.emit<'look'>>[1], what: 'buy' | 'equip' | 'all', id?: string) => {
+      bridge.emit('look', look);
+      sound.play(what === 'buy' ? 'buy' : what === 'all' ? 'cheat' : 'equip');
+      if (what === 'buy' && id) setNewItem(shopItem(id) ?? null);
+    },
+    [bridge],
+  );
+  const { shop, balance, look, purchase, putOn, ownAll } = useShop(earned, onShopChange);
+  useEffect(() => {
+    if (!newItem) return;
+    const timer = window.setTimeout(() => setNewItem(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [newItem]);
+  /** Developer gifts of coins and XP: kept apart, and shown at once. */
+  const giveBonus = (b: { xp: number; coins: number }) => {
+    saveBonus(b);
+    setBonus(b);
+    sound.play('cheat');
+  };
+  // The next upgrade to save for, as a line of words (9.19): shown on the summary, while sleeping and on the morning map.
+  const goal = nextGoal(shop, balance);
+  const goalText = goal ? (goal.missing === 0 ? t.goalReady(itemName(goal.item, lang)) : t.goalMissing(itemName(goal.item, lang), goal.missing)) : null;
   const free = isFreeMode(dayNumber);
   const freeDay = dayNumber - 30;
   // A new week's first morning, before anything has happened: show the week card (not on reloads
@@ -440,13 +474,13 @@ export function TruckApp() {
           </p>
         )}
         {mapOpen && screen === 'playing' && ready && dataReady && (
-          <MapScreen dayNumber={dayNumber} suggested={placeForDay(dayNumber).id} lang={lang} t={t} onChoose={(id) => chooseParking(day, id)} />
+          <MapScreen goalText={goalText} date={day.date} dayNumber={dayNumber} suggested={placeForDay(dayNumber).id} lang={lang} t={t} onChoose={goToPlace} />
         )}
         {homeAsk && (
-          <div className="home-ask" role="dialog" aria-label={t.goHome}>
+          <div className="home-ask wood-panel" role="dialog" aria-label={t.goHome}>
             <p>{t.goHomeAsk(Math.max(0, day.orders.length - day.served.length - day.missed.length))}</p>
             <div className="home-ask-buttons">
-              <button className="primary-button" onClick={() => { setHomeAsk(false); goHome(); }}>{t.goHomeYes}</button>
+              <button className="wood-button" onClick={() => { setHomeAsk(false); goHome(); }}>{t.goHomeYes}</button>
               <button className="link-button" onClick={() => setHomeAsk(false)}>{t.goHomeNo}</button>
             </div>
           </div>
@@ -472,12 +506,17 @@ export function TruckApp() {
             lang={lang}
             t={t}
             practice={practice !== null}
-            onNewDay={() => (practice ? endPractice() : startNextDay(past, day))}
+            onNewDay={() => (practice ? endPractice() : setTripOpen(true))}
+            bonuses={practice ? [] : dayBonuses(past, day)}
+            goalText={goalText}
             badges={practice || !shut ? [] : newBadges(past, day, shop, eggs)}
             onCredits={!practice && dayNumber === ANALYSIS_DAY && day.manager ? () => setAboutOpen(true) : undefined}
             onReplay={() => (practice ? startPractice(past, today, practice.from, practice.mode) : restartDay(day))}
           />
         )}
+        {loadingKind && screen === 'playing' && (!ready || !dataReady) && <TravelLoading kind={loadingKind} lang={lang} t={t} />}
+        {travel && <TravelLoading kind={{ kind: 'park', place: travel }} lang={lang} t={t} />}
+        {tripOpen && <HomeTrip t={t} nextDay={dayNumber + 1} goalText={goalText} onDone={() => startNextDay(past, day)} />}
         {ready && !consoleOpen && !menuOpen && lens && (
           <>
             <DataLens cards={lensCards} summaries={summaries} needed={orderTables} view={view} aimed={aimed as LensCard['object'] | null} t={t} />
@@ -559,6 +598,8 @@ export function TruckApp() {
             onNextDay={() => startNextDay(past, day)}
             onNextWeek={() => startNextWeek(past, day)}
             onSkipTo={(n) => skipToDay(past, day, n)}
+            onGift={giveBonus}
+            onOwnAll={ownAll}
             onClose={() => {
               setDevOpen(false);
               bridge.emit('dev', { cmd: 'panel', open: false });
@@ -586,7 +627,7 @@ export function TruckApp() {
             t={t}
           />
         )}
-        {screen === 'playing' && (!ready || !dataReady) && <LoadingScreen t={t} />}
+        {screen === 'playing' && !loadingKind && (!ready || !dataReady) && <LoadingScreen t={t} />}
         {screen === 'paused' && tourStep === null && (
           <PauseMenu
             onResume={play}

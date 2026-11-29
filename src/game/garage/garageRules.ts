@@ -3,6 +3,7 @@
  * Pure numbers (tested); the picture is in GarageGame.ts. The truck stands at the origin as in the game
  * (cab at −x, serving window on the −z side).
  */
+import { SIGN_TOP } from '../truck/exterior';
 import { GROUND_Y, TRUCK } from '../truck/world';
 
 const HX = TRUCK.length / 2;
@@ -11,8 +12,13 @@ const HZ = TRUCK.depth / 2;
 export type Spot = { x: number; z: number };
 export type Focus = 'truck' | 'grandpa' | 'manager';
 
-/** The room: a closed garage a little bigger than the truck. */
-export const GARAGE = { minX: -HX - 4, maxX: HX + 2.8, minZ: -HZ - 6.4, maxZ: HZ + 1.6, height: 4.2 } as const;
+/**
+ * The truck's highest point above the garage floor: its roof sign (owner, 29 Nov 2026: the old 4.2 m ceiling was
+ * lower than the sign, so the truck went through it). A test keeps the room above it.
+ */
+export const TRUCK_TOP = SIGN_TOP - GROUND_Y;
+/** The room: a closed garage a little bigger than the truck, with a ceiling well above its roof sign. */
+export const GARAGE = { minX: -HX - 4, maxX: HX + 2.8, minZ: -HZ - 6.4, maxZ: HZ + 1.6, height: 6.2 } as const;
 /** The player stands still by the serving-window side, a few steps back. */
 export const GARAGE_CAMERA = { x: 0.4, y: GROUND_Y + 1.6, z: -HZ - 5.4 } as const;
 /** Grandpa stands by the cab end of the truck; The Manager by the workbench. */

@@ -130,9 +130,30 @@ export function endPractice(): void {
   window.location.reload();
 }
 
+/** What the page is loading for (9.21), so the loading screen can show a cinematic instead of the truck. */
+export const LOADING_KEY = 'query-truck.loading';
+export type LoadingKind = { kind: 'park'; place: string } | { kind: 'morning' } | { kind: 'again' };
+function markLoading(kind: LoadingKind): void {
+  try {
+    sessionStorage.setItem(LOADING_KEY, JSON.stringify(kind));
+  } catch {
+    // Without storage the page just loads without the cinematic.
+  }
+}
+export function readLoading(): LoadingKind | null {
+  try {
+    const raw = sessionStorage.getItem(LOADING_KEY);
+    sessionStorage.removeItem(LOADING_KEY);
+    return raw ? (JSON.parse(raw) as LoadingKind) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The map (9.6): park at the chosen place today. The page reloads so the world is built there. */
 export function chooseParking(day: DayLog, place: PlaceId): void {
   saveDay({ ...day, place });
+  markLoading({ kind: 'park', place });
   skipTitleNextLoad();
   window.location.reload();
 }
@@ -140,6 +161,7 @@ export function chooseParking(day: DayLog, place: PlaceId): void {
 /** Throw away today's progress and play the same day again (the page reloads to rebuild the data). */
 export function restartDay(day: DayLog): void {
   saveDay(newDay(day.date, day.orders));
+  markLoading({ kind: 'again' });
   skipTitleNextLoad();
   window.location.reload();
 }
@@ -149,6 +171,7 @@ export function startNextDay(past: readonly DayLog[], day: DayLog): void {
   const done = [...past, day];
   write(PAST_KEY, done);
   saveDay(nextDay(done));
+  markLoading({ kind: 'morning' });
   skipTitleNextLoad();
   window.location.reload();
 }
@@ -203,6 +226,16 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     [practice],
   );
   const [day, setDay] = useState<DayLog>(progressOnLoad.day);
+  /** Park at a place today (9.22): saved and shown at once; the game builds the place in the same page, with no reload. */
+  const setParking = useCallback(
+    (place: PlaceId) =>
+      setDay((d) => {
+        const next = { ...d, place };
+        save(next);
+        return next;
+      }),
+    [save],
+  );
   // The Manager's case follows the week (6.7): the day number is past days + 1 (a practice run keeps its own).
   const managerDayNumber = practice ? practice.from : past.length + 1;
   const { week: managerWeek, dayInWeek: weekDay } = weekOfDay(managerDayNumber);
@@ -515,6 +548,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   ) : null;
 
   return {
+    setParking,
     front,
     order: order as TruckOrder | undefined,
     /** Where to answer the current order, as a phrase ("at the fridge"). */

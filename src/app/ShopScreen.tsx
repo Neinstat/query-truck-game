@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { Lang } from '../sql-core/feedback';
-import { itemName, itemText, SHOP_ITEMS, SHOP_SLOTS, type ShopState } from '../sql-core/truck/shop';
+import { itemName, itemText, SHOP_GROUPS, SHOP_ITEMS, type ShopGroup, type ShopState } from '../sql-core/truck/shop';
 import type { UiText } from '../i18n';
 
 /**
@@ -24,6 +24,7 @@ export function ShopScreen({
   onEquip: (id: string) => void;
   onClose: () => void;
 }) {
+  const [group, setGroup] = useState<ShopGroup>('inside');
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -40,7 +41,18 @@ export function ShopScreen({
         <h2 className="pause-title">{t.shopTitle}</h2>
         <p className="pause-hint">{t.shopIntro}</p>
         <p className="shop-balance">🪙 {balance}</p>
-        {SHOP_SLOTS.map((slot) => (
+        <div className="shop-tabs" role="tablist">
+          {(Object.keys(SHOP_GROUPS) as ShopGroup[]).map((g) => {
+            const ready = SHOP_GROUPS[g].some((slot) => SHOP_ITEMS.some((i) => i.slot === slot && !shop.owned.includes(i.id) && i.price <= balance));
+            return (
+              <button key={g} role="tab" aria-selected={group === g} className={`shop-tab${group === g ? ' on' : ''}`} onClick={() => setGroup(g)}>
+                {t.shopGroups[g]}
+                {ready && <span className="shop-tab-dot" title={t.shopAffordable} />}
+              </button>
+            );
+          })}
+        </div>
+        {SHOP_GROUPS[group].map((slot) => (
           <section key={slot} className="shop-slot">
             <h3>{t.shopSlots[slot]}</h3>
             <div className="shop-items">
@@ -48,7 +60,7 @@ export function ShopScreen({
                 const owned = shop.owned.includes(item.id);
                 const on = shop.equipped[slot] === item.id;
                 return (
-                  <div key={item.id} className={`shop-item${on ? ' shop-item-on' : ''}`}>
+                  <div key={item.id} className={`shop-item${on ? ' shop-item-on' : ''}${!owned && item.price <= balance ? ' shop-item-can' : ''}`}>
                     <strong>{itemName(item, lang)}</strong>
                     <span>{itemText(item, lang)}</span>
                     {on ? (

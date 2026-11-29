@@ -124,14 +124,14 @@ export class GarageGame {
 
     // The roller door in front of the cab (the truck drives out this way), with a hazard stripe.
     const doorZ = 2.7;
-    block(g, 'inkSoft', [minX, GROUND_Y, -doorZ - 0.15, minX + 0.06, GROUND_Y + 3.35, doorZ + 0.15]);
-    for (let y = GROUND_Y + 0.12; y < GROUND_Y + 3.2; y += 0.24) block(g, 'concrete', [minX + 0.06, y, -doorZ, minX + 0.1, y + 0.18, doorZ]);
+    block(g, 'inkSoft', [minX, GROUND_Y, -doorZ - 0.15, minX + 0.06, GROUND_Y + 4.4, doorZ + 0.15]);
+    for (let y = GROUND_Y + 0.12; y < GROUND_Y + 4.25; y += 0.24) block(g, 'concrete', [minX + 0.06, y, -doorZ, minX + 0.1, y + 0.18, doorZ]);
     for (let z = -doorZ; z < doorZ; z += 0.5) block(g, 'mustard', [minX + 0.1, GROUND_Y + 0.02, z, minX + 0.12, GROUND_Y + 0.14, z + 0.25]);
     block(g, 'ink', [minX + 0.1, GROUND_Y + 0.02, -0.35, minX + 0.16, GROUND_Y + 0.1, 0.35]);
 
     // Back wall: the old sign, a pegboard of tools and shelves with paint cans and boxes.
     const since = sign('QUERY TRUCK · SINCE 1986', 4.2, 0.62, '#e4573d', '#fffaf0');
-    since.position.set(0, GROUND_Y + 3.35, maxZ - 0.01);
+    since.position.set(0, GROUND_Y + 4.3, maxZ - 0.01);
     since.rotation.y = Math.PI;
     g.add(since);
     block(g, 'woodDark', [-4.6, GROUND_Y + 1.2, maxZ - 0.06, -1.8, GROUND_Y + 2.5, maxZ]);

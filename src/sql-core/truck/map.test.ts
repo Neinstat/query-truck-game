@@ -41,3 +41,25 @@ describe('the map', () => {
     expect(dayCoins(base)).toBe(dayCoins({ ...base, place: 'park' }));
   });
 });
+
+describe('town events', () => {
+  const dates = Array.from({ length: 150 }, (_, i) => new Date(Date.UTC(2026, 11, 9 + i)).toISOString().slice(0, 10));
+  it('are the same every time for a date, on most days, at all five places over time', async () => {
+    const { dailyEvent } = await import('./map');
+    const events = dates.map((d) => dailyEvent(d));
+    expect(events.map((e) => e?.place)).toEqual(dates.map((d) => dailyEvent(d)?.place));
+    const some = events.filter((e) => e !== null).length;
+    expect(some).toBeGreaterThan(dates.length * 0.4);
+    expect(some).toBeLessThan(dates.length);
+    expect(new Set(events.filter(Boolean).map((e) => e!.place)).size).toBe(5);
+  });
+  it('add to the pay of that place on that date only', async () => {
+    const { dailyEvent, placePay, PLACE_RULES } = await import('./map');
+    const date = dates.find((d) => dailyEvent(d))!;
+    const event = dailyEvent(date)!;
+    expect(placePay(event.place, date)).toBeCloseTo(PLACE_RULES[event.place].pay + event.extra);
+    const other = (['park', 'skatepark', 'school', 'harbour', 'square'] as const).find((p) => p !== event.place)!;
+    expect(placePay(other, date)).toBe(PLACE_RULES[other].pay);
+    expect(placePay(event.place)).toBe(PLACE_RULES[event.place].pay);
+  });
+});

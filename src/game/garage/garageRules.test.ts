@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { TRUCK } from '../truck/world';
-import { GARAGE_CAMERA, GRANDPA_SPOT, inGarage, lookAngles, MANAGER_SPOT } from './garageRules';
+import { GARAGE, GARAGE_CAMERA, TRUCK_TOP, GRANDPA_SPOT, inGarage, lookAngles, MANAGER_SPOT } from './garageRules';
 
 describe('the garage', () => {
+  it('has a ceiling above the truck roof sign', () => {
+    expect(GARAGE.height).toBeGreaterThan(TRUCK_TOP + 0.3);
+  });
+
   it('has the player, Grandpa and The Manager inside, clear of the truck', () => {
     for (const p of [GARAGE_CAMERA, GRANDPA_SPOT, MANAGER_SPOT]) {
       expect(inGarage(p)).toBe(true);

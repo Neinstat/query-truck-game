@@ -17,14 +17,14 @@ export function WeekCard({ week, lang, t, onClose }: { week: number; lang: Lang;
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="week-card" role="dialog" aria-label={info.name}>
+    <div className="week-card wood-panel" role="dialog" aria-label={info.name}>
       <p className="week-card-kicker">{t.weekCardKicker(week)}</p>
       <h2 className="week-card-name">{info.name}</h2>
       <p className="week-card-label">{t.weekCardTeaches}</p>
       <p className="week-card-teaches">{info.teaches}</p>
       <p className="week-card-case">{info.managerCase ? `🚪 ${t.weekCardCase(info.managerCase)}` : t.weekCardNoCase}</p>
       {week >= LAST_WEEK && <p className="week-card-case">{t.weekCardFree}</p>}
-      <button type="button" className="week-card-go" onClick={onClose} autoFocus>
+      <button type="button" className="wood-button week-card-go" onClick={onClose} autoFocus>
         {t.weekCardGo}
       </button>
     </div>

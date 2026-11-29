@@ -23,7 +23,7 @@ import { filmAt, shotSpan } from './cinematic';
 import { buildCustomer, buildManager, buildTruck, type CustomerModel } from './build';
 import { buildPlace } from './scenery';
 import { buildExterior } from './exterior';
-import { setTruckLook } from './look';
+import { setTruckLook, type TruckLookInput } from './look';
 import { Rain } from './rain';
 import { hashString, planShowers, rainAt, type Shower } from './weather';
 import type { PlaceId } from '../../sql-core/truck/places';
@@ -107,6 +107,8 @@ export class TruckGame {
   private readonly look = new LookPass();
   private readonly ambient = new THREE.AmbientLight(0xffffff, 0.8 * Math.PI);
   private readonly sun = new THREE.DirectionalLight(0xffffff, 0.4 * Math.PI);
+  /** Sky above, warm ground below: shading that follows the surface instead of one flat light. */
+  private readonly hemi = new THREE.HemisphereLight(0xcfe6ff, 0xb08a64, 0.3 * Math.PI);
   /** A warm light inside the truck that comes on as it gets dark. */
   private readonly inside = new THREE.PointLight(0xffd9a0, 0, 7, 1.2);
   private setSky: (sky: ReturnType<typeof skyAt>) => void = () => {};
@@ -180,6 +182,10 @@ export class TruckGame {
   private setWallClock: (minutes: number) => void = () => {};
   private setDoor: (open: number, knockTime?: number) => void = () => {};
   private manager!: THREE.Group;
+  private truckGroup!: THREE.Group;
+  private placeGroup!: THREE.Group;
+  private lamps: THREE.PointLight[] = [];
+  private exteriorGroup!: THREE.Group;
   private managerDone = false;
   private knocking = false;
   private doorTarget = 0;
@@ -224,7 +230,7 @@ export class TruckGame {
       /** Make it rain today whatever the day's weather (`?rain` in the address, for testing). */
       forceRain?: boolean;
       /** What the player's upgrades make the truck look like (7.2). */
-      look?: { paint?: string; awning?: string; machine?: 0 | 1 | 2; plants?: 0 | 1 | 2 };
+      look?: TruckLookInput;
     },
   ) {
     setTruckLook(start.look);
@@ -239,6 +245,9 @@ export class TruckGame {
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
     this.renderer.domElement.className = 'truck-canvas';
+    // Real shadows from the sun (9.21, owner: the game looked flat): the truck, the place and the people cast and receive them.
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     // Count every pass of a frame together (the developer panel shows draw calls).
     this.renderer.info.autoReset = false;
     parent.appendChild(this.renderer.domElement);
@@ -248,7 +257,19 @@ export class TruckGame {
     // Neutral light so every colour stays itself at full light; the sky (sky.ts) changes the
     // light's colour and strength over the day. (Three.js lights are physical: × π gives a
     // surface its own colour at full light.)
-    this.scene.add(this.ambient, this.sun);
+    this.scene.add(this.ambient, this.sun, this.hemi);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    const cam = this.sun.shadow.camera;
+    cam.left = -11;
+    cam.right = 11;
+    cam.top = 11;
+    cam.bottom = -11;
+    cam.near = 1;
+    cam.far = 45;
+    this.sun.shadow.bias = -0.0006;
+    this.sun.shadow.normalBias = 0.03;
+    this.sun.shadow.radius = 3;
     // The fade veil rides in front of the camera (so the camera joins the scene).
     this.veil.position.z = -0.1;
     this.veil.renderOrder = 999;
@@ -260,10 +281,6 @@ export class TruckGame {
     this.scene.add(fill);
     this.inside.position.set(0, TRUCK.height - 0.15, 0);
     this.scene.add(this.inside);
-    const truck = buildTruck();
-    this.setWallClock = truck.userData.setClock as (minutes: number) => void;
-    this.setWallClock(this.clock);
-    this.setDoor = truck.userData.setDoor as (open: number, knockTime?: number) => void;
     // The Manager waits on the step outside the back door, facing in (−x); seen when it opens.
     this.manager = buildManager();
     this.manager.position.set(TRUCK.length / 2 + 0.42, 0, 0.05);
@@ -271,13 +288,10 @@ export class TruckGame {
     this.manager.visible = false;
     this.place = start.place ?? 'park';
     this.dineIn = new DineIn(this.place);
-    const place = buildPlace(this.place);
-    this.setSky = place.userData.setSky as typeof this.setSky;
-    this.updatePlace = place.userData.update as typeof this.updatePlace;
-    const exterior = buildExterior();
-    this.steam = (exterior.userData.steam as THREE.Object3D[]) ?? [];
-    this.setOpenSign = (exterior.userData.setOpen as (open: boolean) => void) ?? (() => {});
-    this.scene.add(truck, exterior, place, this.manager, this.rain.group);
+    const place = this.makePlace();
+    this.makeTruck();
+    this.scene.add(place, this.manager, this.rain.group);
+    for (const group of [place, this.manager]) group.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     this.applySky();
 
     this.observer = new ResizeObserver(() => this.resize());
@@ -294,6 +308,8 @@ export class TruckGame {
         this.lensOn = on;
       }),
       bridge.on('door', (open) => (this.doorTarget = open ? 1 : 0)),
+      bridge.on('look', (look) => this.rebuildTruck(look)),
+      bridge.on('place', (id) => this.changePlace(id)),
       bridge.on('tour', (object) => this.setTour(object)),
       bridge.on('snapshotRequest', () => this.bridge.emit('snapshots', this.snapshots())),
       // Back to playing from a menu: capture the mouse again (called from a click, so allowed).
@@ -599,12 +615,18 @@ export class TruckGame {
     const fog = this.scene.fog as THREE.Fog;
     fog.near = 18 - wet * 10;
     fog.far = 80 - wet * 35;
-    this.ambient.intensity = (sky.ambient * (1 - wet * 0.2) + this.flashLight * 0.9) * Math.PI;
+    // Less flat fill, more direct light: surfaces facing the sun are bright, the rest fall into shade.
+    this.ambient.intensity = (sky.ambient * 0.5 * (1 - wet * 0.2) + this.flashLight * 0.9) * Math.PI;
+    this.hemi.color.set(sky.sky);
+    this.hemi.intensity = sky.ambient * 0.38 * Math.PI;
     this.sun.color.set(sky.sunColour);
-    this.sun.intensity = sky.sunLight * (1 - wet * 0.6) * Math.PI;
+    this.sun.intensity = sky.sunLight * 1.9 * (1 - wet * 0.6) * Math.PI;
     const up = (Math.max(sky.elevation, 5) * Math.PI) / 180;
     this.sun.position.set(sky.across * 10, Math.sin(up) * 10, -Math.cos(up) * 10);
-    this.inside.intensity = Math.max(sky.lamps, wet * 0.5) * 1.6 * Math.PI;
+    // The lamps hang where their bulbs are (build.ts): each one glows warmer as it gets dark or rains.
+    const dark = Math.max(sky.lamps, wet * 0.5);
+    this.inside.intensity = dark * 0.5 * Math.PI;
+    for (const lamp of this.lamps) lamp.intensity = ((lamp.userData.base as number) ?? 1) * (0.35 + 0.65 * dark) * Math.PI;
     this.setSky(sky);
   }
 
@@ -950,6 +972,7 @@ export class TruckGame {
         // The order decides who comes: a low-poly person, a 2D cartoon or a brick toy.
         const model = buildCustomer(order.look, hashString(order.id));
         this.scene.add(model.root);
+        model.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
         this.customers.set(customer, model);
       }
     }
@@ -1065,6 +1088,77 @@ export class TruckGame {
       this.lastCards = key;
       this.bridge.emit('lensCards', cards);
     }
+  }
+
+  /** The place around the truck (the park, the harbour…), for `this.place`. */
+  private makePlace(): THREE.Group {
+    const place = buildPlace(this.place);
+    this.setSky = place.userData.setSky as typeof this.setSky;
+    this.updatePlace = place.userData.update as typeof this.updatePlace;
+    this.placeGroup = place;
+    return place;
+  }
+
+  /** Park somewhere else (9.22): swap the place in the same page. Only used on the morning map, before anyone is queuing. */
+  private changePlace(id: PlaceId): void {
+    if (id === this.place) return;
+    this.scene.remove(this.placeGroup);
+    this.placeGroup.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.geometry) mesh.geometry.dispose();
+    });
+    this.place = id;
+    this.dineIn = new DineIn(id);
+    const place = this.makePlace();
+    this.scene.add(place);
+    place.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    this.lastSkyMinute = -1;
+    this.applySky();
+  }
+
+  /** The truck's inside and outside, built from the current look (also called again when an upgrade is bought). */
+  private makeTruck(): void {
+    const truck = buildTruck();
+    this.setWallClock = truck.userData.setClock as (minutes: number) => void;
+    this.setWallClock(this.clock);
+    this.setDoor = truck.userData.setDoor as (open: number, knockTime?: number) => void;
+    const exterior = buildExterior();
+    this.steam = (exterior.userData.steam as THREE.Object3D[]) ?? [];
+    this.setOpenSign = (exterior.userData.setOpen as (open: boolean) => void) ?? (() => {});
+    this.truckGroup = truck;
+    this.exteriorGroup = exterior;
+    this.scene.add(truck, exterior);
+    this.lamps = [];
+    for (const group of [truck, exterior]) {
+      group.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+        const light = o as THREE.PointLight;
+        if (light.isPointLight && light.userData.lamp) this.lamps.push(light);
+      });
+    }
+    this.lastSkyMinute = -1;
+  }
+
+  /** An upgrade was bought or put on (9.20): build the truck again in place, with no reload. */
+  private rebuildTruck(look: TruckLookInput): void {
+    setTruckLook(look);
+    for (const group of [this.truckGroup, this.exteriorGroup]) {
+      this.scene.remove(group);
+      group.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+      });
+    }
+    this.makeTruck();
+    this.setOpenSign(this.signOpen);
   }
 
   destroy(): void {

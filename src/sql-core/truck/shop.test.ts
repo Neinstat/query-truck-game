@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newDay, serveOrder } from './day';
-import { buy, coinsForOrder, dayCoins, equip, newShop, parseShop, SHOP_ITEMS, SHOP_SLOTS, spent, totalCoins, truckLook } from './shop';
+import { SHOP_GROUPS, bonusCoins, buy, dayBonuses, nextGoal, coinsForOrder, dayCoins, equip, newShop, parseShop, SHOP_ITEMS, SHOP_SLOTS, spent, totalCoins, truckLook } from './shop';
 
 describe('coins', () => {
   it('pay 10 per star plus the tip, and 20 per star for a Manager case', () => {
@@ -10,7 +10,8 @@ describe('coins', () => {
     expect(dayCoins(day)).toBe(25);
     day = { ...day, manager: { stars: 3 } };
     expect(dayCoins(day)).toBe(85);
-    expect(totalCoins([day, day])).toBe(170);
+    // Both days are clean (every customer served): 85 + 30, then 85 + 30 + a 10-coin streak.
+    expect(totalCoins([day, day])).toBe(85 + 30 + 85 + 30 + 10);
   });
 
   it('never pay twice for the same order', () => {
@@ -24,7 +25,7 @@ describe('the shop', () => {
   it('starts plain: the starting items are owned and on the truck, and cost nothing', () => {
     const shop = newShop();
     expect(spent(shop)).toBe(0);
-    expect(truckLook(shop)).toEqual({ paint: 'paperShade', awning: 'paperShade', machine: 0, plants: 0, till: 0, board: 0 });
+    expect(truckLook(shop)).toEqual({ bodywork: 0, sink: 0, fryer: 0, cabinets: 0, grinder: 0, counters: 0, storage: 0, rug: 0, decor: 0, floor: 0, walls: 0, lights: 0, paint: 'paperShade', awning: 'paperShade', machine: 0, plants: 0, till: 0, board: 0 });
     for (const slot of SHOP_SLOTS) expect(SHOP_ITEMS.filter((i) => i.slot === slot && i.start)).toHaveLength(1);
   });
 
@@ -60,5 +61,46 @@ describe('the shop', () => {
     // An unowned item cannot be slipped in as equipped, and a wrong slot is ignored.
     const cheat = parseShop(JSON.stringify({ owned: ['ghost'], equipped: { paint: 'paint-lilac', awning: 'machine-good' } }));
     expect(cheat).toEqual(newShop());
+  });
+});
+
+describe('day bonuses', () => {
+  const clean = (stars: number) => serveOrder(serveOrder(newDay('2026-11-02', ['a', 'b']), { orderId: 'a', at: 620, tip: 0, stars }), { orderId: 'b', at: 700, tip: 0, stars });
+  it('pay a clean day, a streak of them and a sharp day, and only once per log', () => {
+    expect(dayBonuses([], clean(3)).map((b) => b.id)).toEqual(['clean', 'sharp']);
+    expect(dayBonuses([clean(1)], clean(1)).map((b) => [b.id, b.coins])).toEqual([['clean', 30], ['streak', 10]]);
+    expect(bonusCoins([clean(1), clean(1), clean(1), clean(1), clean(1), clean(1)], clean(1))).toBe(30 + 40);
+  });
+  it('pay nothing for a day with a missed customer, and a missed day breaks the streak', () => {
+    const missed = { ...serveOrder(newDay('2026-11-02', ['a', 'b']), { orderId: 'a', at: 620, tip: 0, stars: 3 }), missed: ['b'] };
+    expect(dayBonuses([], missed)).toEqual([]);
+    expect(dayBonuses([clean(1), missed], clean(1)).map((b) => b.id)).toEqual(['clean']);
+  });
+});
+
+describe('the next goal', () => {
+  it('is the cheapest upgrade not owned, with how many coins are missing', () => {
+    const goal = nextGoal(newShop(), 100)!;
+    expect(goal.item.price).toBe(Math.min(...SHOP_ITEMS.filter((i) => !i.start).map((i) => i.price)));
+    expect(goal.missing).toBe(Math.max(0, goal.item.price - 100));
+    expect(nextGoal(newShop(), 99999)!.missing).toBe(0);
+  });
+  it('is nothing once everything is owned', () => {
+    expect(nextGoal({ ...newShop(), owned: SHOP_ITEMS.map((i) => i.id) }, 0)).toBeNull();
+  });
+});
+
+describe('shop tabs', () => {
+  it('show every slot exactly once, and every slot has a starting item and at least two upgrades', () => {
+    const shown = Object.values(SHOP_GROUPS).flat();
+    expect([...shown].sort()).toEqual([...SHOP_SLOTS].sort());
+    for (const slot of SHOP_SLOTS) {
+      const items = SHOP_ITEMS.filter((i) => i.slot === slot);
+      expect(items.filter((i) => i.start), slot).toHaveLength(1);
+      expect(items.filter((i) => !i.start).length, slot).toBeGreaterThanOrEqual(2);
+      // Within a slot the tiers grow in price.
+      const prices = ['floor', 'walls', 'lights', 'counters', 'storage', 'rug', 'decor', 'sink', 'fryer', 'cabinets', 'grinder', 'till', 'board', 'machine', 'bodywork'].includes(slot) ? items.map((i) => i.price) : [];
+      expect(prices, slot).toEqual([...prices].sort((a, b) => a - b));
+    }
   });
 });

@@ -38,7 +38,7 @@ describe('no flickering faces (z-fighting)', () => {
 
   it('in the truck with every upgrade on', async () => {
     const { setTruckLook } = await import('./look');
-    setTruckLook({ paint: 'lilac', awning: 'pink', machine: 2, plants: 2 });
+    setTruckLook({ paint: 'lilac', awning: 'pink', machine: 2, plants: 2, floor: 3, walls: 2, lights: 2, counters: 2, storage: 2, rug: 3, decor: 3, sink: 2, fryer: 2, cabinets: 2, grinder: 2, bodywork: 2 });
     try {
       const { buildTruck } = await import('./build');
       const { buildExterior } = await import('./exterior');
@@ -49,6 +49,38 @@ describe('no flickering faces (z-fighting)', () => {
       setTruckLook(undefined);
     }
   });
+
+  it('in the truck as a new player gets it (grimy floor and walls, bare bulbs)', async () => {
+    const { setTruckLook } = await import('./look');
+    setTruckLook({ floor: 0, walls: 0, lights: 0, counters: 0, storage: 0, rug: 0, decor: 0, sink: 0, fryer: 0, cabinets: 0, grinder: 0 });
+    try {
+      const { buildTruck } = await import('./build');
+      const scene = new THREE.Scene();
+      scene.add(buildTruck());
+      expect(describeAll(visible(findOverlaps(scene)))).toEqual([]);
+    } finally {
+      setTruckLook(undefined);
+    }
+  });
+
+  // Every tier of the inside upgrades (9.18), one at a time against the plain defaults.
+  const INSIDE: [string, number[]][] = [['floor', [0, 1, 2, 3]], ['walls', [0, 1, 2]], ['lights', [0, 1, 2]], ['counters', [0, 1, 2]], ['storage', [0, 1, 2]], ['rug', [0, 1, 2, 3]], ['decor', [0, 1, 2, 3]], ['sink', [0, 1, 2]], ['fryer', [0, 1, 2]], ['cabinets', [0, 1, 2]], ['grinder', [0, 1, 2]], ['machine', [0, 1, 2]], ['bodywork', [0, 1, 2]]];
+  for (const [slot, tiers] of INSIDE) {
+    for (const tier of tiers) {
+      it(`inside: ${slot} tier ${tier}`, async () => {
+        const { setTruckLook } = await import('./look');
+        setTruckLook({ [slot]: tier } as never);
+        try {
+          const { buildTruck } = await import('./build');
+          const scene = new THREE.Scene();
+          scene.add(buildTruck());
+          expect(describeAll(visible(findOverlaps(scene)))).toEqual([]);
+        } finally {
+          setTruckLook(undefined);
+        }
+      });
+    }
+  }
 
   for (const place of PLACES) {
     it(`at ${place.id}`, async () => {

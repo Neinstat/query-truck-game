@@ -11,6 +11,7 @@
  */
 import * as THREE from 'three';
 import { block, mat } from './build';
+import { dirtyBlock } from './textures';
 import { GROUND_Y, LAYOUT, TRUCK } from './world';
 import { truckLook } from './look';
 import type { Ink } from '../art/riso';
@@ -18,6 +19,9 @@ import logoUrl from '../../assets/query-truck-logo.webp';
 
 /** Where the artwork sits in the logo picture (the rest is empty space), in pixels. */
 export const LOGO_CROP = { x: 140, y: 51, w: 1492, h: 784 } as const;
+
+/** Height of the roof sign's top edge (frame included) above the truck floor (used by the garage's ceiling). */
+export const SIGN_TOP = TRUCK.height + 0.85 + (3.1 * LOGO_CROP.h) / LOGO_CROP.w + 2 * 0.14 + 0.07;
 
 const HX = TRUCK.length / 2;
 const HZ = TRUCK.depth / 2;
@@ -97,6 +101,11 @@ function edge(g: THREE.Group, axis: 'x' | 'z', length: number, r: number, x: num
 
 export function buildExterior(): THREE.Group {
   const g = new THREE.Group();
+  /** A panel of body paint: dusty on a new truck (a painted dirt texture), plain white once washed (9.22). */
+  const paint = (parent: THREE.Group, b: [number, number, number, number, number, number]) => {
+    if (truckLook().bodywork === 0) dirtyBlock(parent, 'bodyDirt', b, 2.5, 0xe4dcc4);
+    else block(parent, 'white', b);
+  };
   const w = LAYOUT.window;
   const d = LAYOUT.door;
   const front = -HZ - T; // outside of the front (serving) wall
@@ -105,14 +114,14 @@ export function buildExterior(): THREE.Group {
 
   // ── The body ────────────────────────────────────────────────────────────────────────
   // White paint over the walls, with the window and the back door left open.
-  block(g, 'white', [-HX - T, 0, front - P, w.min.x - 0.05, H, front]);
-  block(g, 'white', [w.max.x + 0.05, 0, front - P, end, H, front]);
-  block(g, 'white', [w.min.x - 0.05, w.max.y + 0.12, front - P, w.max.x + 0.05, H, front]);
-  block(g, 'white', [w.min.x - 0.05, 0, front - P, w.max.x + 0.05, w.min.y - 0.04, front]);
-  block(g, 'white', [-HX - T, 0, back, end, H, back + P]);
-  block(g, 'white', [end, 0, -HZ - T, end + P, H, d.min.z]);
-  block(g, 'white', [end, 0, d.max.z, end + P, H, HZ + T]);
-  block(g, 'white', [end, d.max.y, d.min.z, end + P, H, d.max.z]);
+  paint(g, [-HX - T, 0, front - P, w.min.x - 0.05, H + 0.1, front]);
+  paint(g, [w.max.x + 0.05, 0, front - P, end, H + 0.1, front]);
+  paint(g, [w.min.x - 0.05, w.max.y + 0.12, front - P, w.max.x + 0.05, H + 0.1, front]);
+  paint(g, [w.min.x - 0.05, 0, front - P, w.max.x + 0.05, w.min.y - 0.04, front]);
+  paint(g, [-HX - T, 0, back, end, H + 0.1, back + P]);
+  paint(g, [end, 0, -HZ - T, end + P, H + 0.1, d.min.z]);
+  paint(g, [end, 0, d.max.z, end + P, H + 0.1, HZ + T]);
+  paint(g, [end, d.max.y, d.min.z, end + P, H + 0.1, d.max.z]);
   // The skirt under the floor, down towards the wheels (only round the outside: a solid slab
   // would fight with the floor inside).
   const proud = 0.006;
@@ -129,6 +138,7 @@ export function buildExterior(): THREE.Group {
   };
   band(truckLook().paint, BAND.bottom, BAND.top, 0.01);
   band('mustard', STRIPE.bottom, STRIPE.top, 0.01);
+  if (truckLook().bodywork === 2) band('concrete', STRIPE.top + 0.03, STRIPE.top + 0.05, 0.012);
   // The roof: a little wider than the body, with rounded edges and a vent.
   block(g, 'white', [-HX - T - 0.04, H + 0.1, front - P - 0.04, end + P + 0.04, H + 0.2, back + P + 0.04]);
   edge(g, 'x', 2 * HX + 2 * T + P + 0.08, 0.1, (end + P - HX - T) / 2, H + 0.15, front - P - 0.05);
@@ -158,8 +168,8 @@ export function buildExterior(): THREE.Group {
   const cabTop = H - 0.12;
   // A hollow shell, so the cockpit shows through the opening in the truck's left end wall (9.8):
   // the two sides, a low front under the windscreen, a strip over it, the roof and the underside.
-  block(g, 'white', [cabFront, BAND.bottom, -HZ - 0.02, cab, cabTop, -HZ + 0.04]);
-  block(g, 'white', [cabFront, BAND.bottom, HZ - 0.04, cab, cabTop, HZ + 0.02]);
+  paint(g, [cabFront, BAND.bottom, -HZ - 0.02, cab, cabTop, -HZ + 0.04]);
+  paint(g, [cabFront, BAND.bottom, HZ - 0.04, cab, cabTop, HZ + 0.02]);
   block(g, 'white', [cabFront, BAND.bottom, -HZ - 0.02, cabFront + 0.04, 1.03, HZ + 0.02]);
   block(g, 'white', [cabFront, 2.07, -HZ - 0.02, cabFront + 0.04, cabTop, HZ + 0.02]);
   block(g, 'white', [cabFront, cabTop - 0.06, -HZ - 0.02, cab, cabTop, HZ + 0.02]);
@@ -215,7 +225,6 @@ export function buildExterior(): THREE.Group {
   // Rear bumper and lights.
   block(g, 'inkSoft', [end + P + 0.01, GROUND_Y + 0.22, -HZ, end + 0.2, GROUND_Y + 0.4, -0.6]);
   block(g, 'inkSoft', [end + P + 0.01, GROUND_Y + 0.22, 0.6, end + 0.2, GROUND_Y + 0.4, HZ]);
-  for (const z of [-HZ + 0.15, HZ - 0.25]) block(g, 'red', [end + P, 0.8, z, end + P + 0.02, 1.1, z + 0.1]);
 
   // Four wheels: two under the cab, two near the back.
   for (const z of [-HZ - T - 0.14, HZ + T + 0.14]) {

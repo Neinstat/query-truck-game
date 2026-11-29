@@ -37,6 +37,9 @@ export type SoundEffect =
   | 'lens'
   | 'dayEnd'
   | 'xp'
+  | 'buy'
+  | 'cheat'
+  | 'equip'
   | 'talk';
 
 const SETTINGS_KEY = 'query-truck.sound';
@@ -315,6 +318,21 @@ class SoundEngine {
         // A tiny bright pling as a star lands on the XP counter.
         this.tone(1318.5, t, 0.18, 0.07, 'sine');
         this.tone(1975.5, t + 0.05, 0.25, 0.05, 'triangle');
+        break;
+      case 'buy':
+        // A till bell and coins: "ka-ching".
+        this.tone(1568, t, 0.5, 0.09, 'triangle');
+        this.tone(2093, t + 0.07, 0.7, 0.08, 'triangle');
+        this.noiseBurst(t, 0.12, 0.05, 'highpass', 6000, 1, true);
+        this.noiseBurst(t + 0.11, 0.18, 0.045, 'highpass', 7000, 1, true);
+        break;
+      case 'cheat':
+        // A cheeky rising arpeggio.
+        [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, t + i * 0.055, 0.22, 0.06, 'square'));
+        break;
+      case 'equip':
+        this.tone(660, t, 0.12, 0.07, 'triangle');
+        this.tone(880, t + 0.07, 0.18, 0.06, 'triangle');
         break;
       case 'dayEnd':
         [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, t + i * 0.12, 1.2, 0.08, 'triangle'));
