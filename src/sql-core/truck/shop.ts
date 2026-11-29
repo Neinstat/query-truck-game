@@ -19,9 +19,17 @@ export const dayCoins = (log: DayLog): number =>
 
 export const totalCoins = (logs: readonly DayLog[]): number => logs.reduce((sum, log) => sum + dayCoins(log), 0);
 
-export type ShopSlot = 'floor' | 'walls' | 'lights' | 'till' | 'board' | 'machine' | 'paint' | 'awning' | 'plants';
+export type ShopSlot = 'floor' | 'walls' | 'lights' | 'counters' | 'storage' | 'rug' | 'decor' | 'till' | 'board' | 'machine' | 'paint' | 'awning' | 'plants';
 /** The inside first (9.17: it starts grimy), then the till and the menu board (9.7), the machine and the looks. */
-export const SHOP_SLOTS: readonly ShopSlot[] = ['floor', 'walls', 'lights', 'till', 'board', 'machine', 'paint', 'awning', 'plants'];
+export const SHOP_SLOTS: readonly ShopSlot[] = ['floor', 'walls', 'lights', 'counters', 'storage', 'rug', 'decor', 'till', 'board', 'machine', 'paint', 'awning', 'plants'];
+
+/** The shop's three tabs (9.18): the inside first, because that is where the player spends the day. */
+export type ShopGroup = 'inside' | 'equipment' | 'outside';
+export const SHOP_GROUPS: Record<ShopGroup, readonly ShopSlot[]> = {
+  inside: ['floor', 'walls', 'lights', 'counters', 'storage', 'rug', 'decor'],
+  equipment: ['till', 'board', 'machine'],
+  outside: ['paint', 'awning', 'plants'],
+};
 
 export type ShopItem = {
   id: string;
@@ -37,6 +45,48 @@ export type ShopItem = {
 };
 
 export const SHOP_ITEMS: readonly ShopItem[] = [
+  { id: 'counters-worn', slot: 'counters', value: '0', price: 0, start: true,
+    name: { en: 'Worn counter tops', id: 'Meja yang aus' },
+    text: { en: 'Dark with old coffee rings and chipped corners.', id: 'Gelap, penuh bekas cangkir kopi dan sudut yang gompal.' } },
+  { id: 'counters-clean', slot: 'counters', value: '1', price: 250,
+    name: { en: 'White counter tops', id: 'Meja putih' },
+    text: { en: 'New white tops that shine under the lamps.', id: 'Permukaan putih baru yang berkilau di bawah lampu.' } },
+  { id: 'counters-marble', slot: 'counters', value: '2', price: 850,
+    name: { en: 'Marble-look counter tops', id: 'Meja motif marmer' },
+    text: { en: 'Mint stone tops with a mustard edge.', id: 'Permukaan batu mint dengan tepi mustard.' } },
+  { id: 'storage-rusty', slot: 'storage', value: '0', price: 0, start: true,
+    name: { en: 'Rusty fridge and bare shelves', id: 'Kulkas berkarat dan rak kosong' },
+    text: { en: 'Rust spots on the fridge and half-empty shelves.', id: 'Bercak karat di kulkas dan rak yang setengah kosong.' } },
+  { id: 'storage-tidy', slot: 'storage', value: '1', price: 300,
+    name: { en: 'Tidy fridge and shelves', id: 'Kulkas dan rak yang rapi' },
+    text: { en: 'Scrubbed, restocked and working properly.', id: 'Digosok, diisi ulang, dan berfungsi dengan baik.' } },
+  { id: 'storage-pro', slot: 'storage', value: '2', price: 950,
+    name: { en: 'Labelled stock room', id: 'Gudang berlabel' },
+    text: { en: 'A white fridge with a light strip and a label on every shelf.', id: 'Kulkas putih dengan lampu strip dan label di setiap rak.' } },
+  { id: 'rug-none', slot: 'rug', value: '0', price: 0, start: true,
+    name: { en: 'Bare floor', id: 'Lantai polos' },
+    text: { en: 'Nothing under your feet.', id: 'Tidak ada alas di bawah kaki.' } },
+  { id: 'rug-mat', slot: 'rug', value: '1', price: 150,
+    name: { en: 'Teal mat', id: 'Keset toska' },
+    text: { en: 'A simple mat by the window.', id: 'Keset sederhana di dekat jendela.' } },
+  { id: 'rug-runner', slot: 'rug', value: '2', price: 400,
+    name: { en: 'Striped runner', id: 'Karpet panjang bergaris' },
+    text: { en: 'A long red runner with cream stripes.', id: 'Karpet panjang merah dengan garis krem.' } },
+  { id: 'rug-pattern', slot: 'rug', value: '3', price: 900,
+    name: { en: 'Patterned rug', id: 'Karpet bermotif' },
+    text: { en: 'A big rug with diamonds and a mustard border.', id: 'Karpet besar bermotif berlian dengan tepi mustard.' } },
+  { id: 'decor-bare', slot: 'decor', value: '0', price: 0, start: true,
+    name: { en: 'Bare walls', id: 'Dinding kosong' },
+    text: { en: 'Nothing on the walls yet.', id: 'Belum ada hiasan di dinding.' } },
+  { id: 'decor-posters', slot: 'decor', value: '1', price: 200,
+    name: { en: 'Framed posters', id: 'Poster berbingkai' },
+    text: { en: 'Two framed posters by the back door.', id: 'Dua poster berbingkai di dekat pintu belakang.' } },
+  { id: 'decor-bunting', slot: 'decor', value: '2', price: 500,
+    name: { en: 'Posters and bunting', id: 'Poster dan bendera hias' },
+    text: { en: 'Plus a string of coloured flags across the ceiling.', id: 'Plus untaian bendera warna-warni di langit-langit.' } },
+  { id: 'decor-neon', slot: 'decor', value: '3', price: 1100,
+    name: { en: 'Neon coffee sign', id: 'Neon kopi' },
+    text: { en: 'Everything above, plus a glowing neon cup on the wall.', id: 'Semua di atas, plus cangkir neon yang menyala di dinding.' } },
   { id: 'floor-dirty', slot: 'floor', value: '0', price: 0, start: true,
     name: { en: 'Grimy floor', id: 'Lantai kotor' },
     text: { en: 'Sticky boards, coffee stains and old crumbs.', id: 'Papan lengket, noda kopi, dan remah lama.' } },
@@ -190,11 +240,11 @@ export function equip(shop: ShopState, id: string): ShopState {
 }
 
 /** What the 3D truck shows (game/truck/look.ts reads this). */
-export type TruckLook = { floor: 0 | 1 | 2 | 3; walls: 0 | 1 | 2; lights: 0 | 1 | 2; paint: string; awning: string; machine: 0 | 1 | 2; plants: 0 | 1 | 2; till: 0 | 1 | 2; board: 0 | 1 | 2 | 3 };
+export type TruckLook = { counters: 0 | 1 | 2; storage: 0 | 1 | 2; rug: 0 | 1 | 2 | 3; decor: 0 | 1 | 2 | 3; floor: 0 | 1 | 2 | 3; walls: 0 | 1 | 2; lights: 0 | 1 | 2; paint: string; awning: string; machine: 0 | 1 | 2; plants: 0 | 1 | 2; till: 0 | 1 | 2; board: 0 | 1 | 2 | 3 };
 
 export function truckLook(shop: ShopState): TruckLook {
   const value = (slot: ShopSlot) => shopItem(shop.equipped[slot])!.value;
-  return { floor: Number(value('floor')) as 0 | 1 | 2 | 3, walls: Number(value('walls')) as 0 | 1 | 2, lights: Number(value('lights')) as 0 | 1 | 2, paint: value('paint'), awning: value('awning'), machine: Number(value('machine')) as 0 | 1 | 2, plants: Number(value('plants')) as 0 | 1 | 2,
+  return { counters: Number(value('counters')) as 0 | 1 | 2, storage: Number(value('storage')) as 0 | 1 | 2, rug: Number(value('rug')) as 0 | 1 | 2 | 3, decor: Number(value('decor')) as 0 | 1 | 2 | 3, floor: Number(value('floor')) as 0 | 1 | 2 | 3, walls: Number(value('walls')) as 0 | 1 | 2, lights: Number(value('lights')) as 0 | 1 | 2, paint: value('paint'), awning: value('awning'), machine: Number(value('machine')) as 0 | 1 | 2, plants: Number(value('plants')) as 0 | 1 | 2,
     till: Number(value('till')) as 0 | 1 | 2,
     board: Number(value('board')) as 0 | 1 | 2 | 3,
   };

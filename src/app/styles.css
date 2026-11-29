@@ -4322,3 +4322,10 @@ a.menu-button { text-align: center; text-decoration: none; }
 .map-screen .map-view { color: #25304f; }
 .map-screen .map-header .week-card-kicker { color: #c45a3c; }
 .map-screen .map-header { background: rgba(255, 250, 240, 0.85); border-radius: 10px; padding: 0.3rem 0.8rem; }
+
+/* Shop tabs and "you can afford this" (9.18) */
+.shop-tabs { display: flex; gap: 0.4rem; margin: 0.2rem 0 0.6rem; }
+.shop-tab { position: relative; flex: 1; padding: 0.45rem 0.6rem; border: 2px solid #25304f; border-radius: 8px; background: #f4ead5; color: #25304f; font: inherit; font-weight: 700; cursor: pointer; }
+.shop-tab.on { background: #25304f; color: #fffaf0; }
+.shop-tab-dot { position: absolute; top: 4px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: #e4573d; border: 2px solid #fffaf0; }
+.shop-item-can { outline: 3px solid #f2b84b; outline-offset: -3px; }

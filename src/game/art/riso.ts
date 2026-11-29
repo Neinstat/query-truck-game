@@ -33,6 +33,9 @@ export const RISO = {
   // Wood.
   wood: '#c27b4b',
   woodDark: '#8a5134',
+  // Dirt (9.17): old grime and dusty patches on the truck's inside before it is cleaned up.
+  grime: '#4a3022',
+  grimeLight: '#a8925f',
   // Skin tones.
   skin1: '#f6cfae',
   skin2: '#d9a07a',
