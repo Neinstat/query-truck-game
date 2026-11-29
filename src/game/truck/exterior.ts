@@ -108,14 +108,14 @@ export function buildExterior(): THREE.Group {
 
   // ── The body ────────────────────────────────────────────────────────────────────────
   // White paint over the walls, with the window and the back door left open.
-  block(g, 'white', [-HX - T, 0, front - P, w.min.x - 0.05, H, front]);
-  block(g, 'white', [w.max.x + 0.05, 0, front - P, end, H, front]);
-  block(g, 'white', [w.min.x - 0.05, w.max.y + 0.12, front - P, w.max.x + 0.05, H, front]);
+  block(g, 'white', [-HX - T, 0, front - P, w.min.x - 0.05, H + 0.1, front]);
+  block(g, 'white', [w.max.x + 0.05, 0, front - P, end, H + 0.1, front]);
+  block(g, 'white', [w.min.x - 0.05, w.max.y + 0.12, front - P, w.max.x + 0.05, H + 0.1, front]);
   block(g, 'white', [w.min.x - 0.05, 0, front - P, w.max.x + 0.05, w.min.y - 0.04, front]);
-  block(g, 'white', [-HX - T, 0, back, end, H, back + P]);
-  block(g, 'white', [end, 0, -HZ - T, end + P, H, d.min.z]);
-  block(g, 'white', [end, 0, d.max.z, end + P, H, HZ + T]);
-  block(g, 'white', [end, d.max.y, d.min.z, end + P, H, d.max.z]);
+  block(g, 'white', [-HX - T, 0, back, end, H + 0.1, back + P]);
+  block(g, 'white', [end, 0, -HZ - T, end + P, H + 0.1, d.min.z]);
+  block(g, 'white', [end, 0, d.max.z, end + P, H + 0.1, HZ + T]);
+  block(g, 'white', [end, d.max.y, d.min.z, end + P, H + 0.1, d.max.z]);
   // The skirt under the floor, down towards the wheels (only round the outside: a solid slab
   // would fight with the floor inside).
   const proud = 0.006;
@@ -218,7 +218,6 @@ export function buildExterior(): THREE.Group {
   // Rear bumper and lights.
   block(g, 'inkSoft', [end + P + 0.01, GROUND_Y + 0.22, -HZ, end + 0.2, GROUND_Y + 0.4, -0.6]);
   block(g, 'inkSoft', [end + P + 0.01, GROUND_Y + 0.22, 0.6, end + 0.2, GROUND_Y + 0.4, HZ]);
-  for (const z of [-HZ + 0.15, HZ - 0.25]) block(g, 'red', [end + P, 0.8, z, end + P + 0.02, 1.1, z + 0.1]);
 
   // Four wheels: two under the cab, two near the back.
   for (const z of [-HZ - T - 0.14, HZ + T + 0.14]) {
