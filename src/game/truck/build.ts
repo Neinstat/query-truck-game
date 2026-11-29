@@ -257,7 +257,7 @@ function wallGrime(g: THREE.Group): void {
   if (truckLook().walls !== 0) return;
   // Back wall (inner face at z = HZ), front wall right of the window (inner face at z = −HZ), left end wall.
   const patches: [number, number, number, number, number, number, Ink][] = [
-    [0.7, 1.9, HZ - 0.006, 1.2, 2.3, HZ, 'grimeLight'],
+    [1.25, 1.9, HZ - 0.006, 1.75, 2.3, HZ, 'grimeLight'],
     [-2.7, 1.9, HZ - 0.006, -2.3, 2.3, HZ, 'grimeLight'],
     [2.0, 1.2, HZ - 0.006, 2.5, 1.5, HZ, 'grime'],
     [1.8, 1.5, -HZ, 2.35, 2.25, -HZ + 0.006, 'grime'],
