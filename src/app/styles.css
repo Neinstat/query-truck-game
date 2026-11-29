@@ -4308,7 +4308,7 @@ a.menu-button { text-align: center; text-decoration: none; }
 .trip-truck.parked { transform: translate(78px, 79px); }
 @keyframes trip-drive { from { transform: translate(-40px, 79px); } to { transform: translate(78px, 79px); } }
 .home-trip.reduced .trip-truck.driving { animation-duration: 0.7s; }
-.trip-text { position: absolute; left: 0; right: 0; bottom: 5%; margin: 0; text-align: center; color: #fff6e3; z-index: 1; font-size: 1.4rem; font-weight: 700; text-shadow: 0 2px 0 #25304f; }
+.trip-text { position: absolute; left: 0; right: 0; top: 7%; margin: 0; text-align: center; color: #fff6e3; z-index: 1; font-size: 1.4rem; font-weight: 700; text-shadow: 0 2px 0 #25304f; }
 .trip-fade { position: absolute; inset: 0; background: #0b0f1d; opacity: 0; pointer-events: none; transition: opacity 0.9s; }
 .home-trip.phase-sleep .trip-fade { opacity: 0.55; }
 .home-trip.phase-sleep .trip-text { animation: trip-zzz 1.4s ease-in-out infinite alternate; }
@@ -4329,3 +4329,9 @@ a.menu-button { text-align: center; text-decoration: none; }
 .shop-tab.on { background: #25304f; color: #fffaf0; }
 .shop-tab-dot { position: absolute; top: 4px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: #e4573d; border: 2px solid #fffaf0; }
 .shop-item-can { outline: 3px solid #f2b84b; outline-offset: -3px; }
+
+/* The next goal, in the summary, while sleeping and on the morning map (9.19) */
+.day-summary-goal { margin: 0.5rem 0 0; padding: 0.4rem 0.7rem; border: 2px dashed #c58a1f; border-radius: 8px; background: #fff3cf; font-weight: 700; }
+.trip-goal { display: block; margin-top: 0.4rem; font-size: 1rem; font-weight: 600; opacity: 0.9; }
+.map-goal { margin: 0.1rem 0 0; font-size: 0.85rem; font-weight: 700; color: #25304f; }
+.trip-text { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0 1rem; }

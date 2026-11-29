@@ -36,12 +36,15 @@ const at = (id: keyof typeof MAP_SPOTS) => ({ x: MAP_SPOTS[id].x, y: MAP_SPOTS[i
  */
 export function MapScreen({
   dayNumber,
+  goalText = null,
   suggested,
   lang,
   t,
   onChoose,
 }: {
   dayNumber: number;
+  /** The next upgrade to save for (9.19). */
+  goalText?: string | null;
   /** The place the fixed rotation would have picked: preselected. */
   suggested: PlaceId;
   lang: Lang;
@@ -63,6 +66,7 @@ export function MapScreen({
         <header className="map-header">
           <p className="week-card-kicker">{t.mapKicker}</p>
           <h2 className="map-title">{t.mapTitle}</h2>
+          {goalText && <p className="map-goal">🎯 {goalText}</p>}
         </header>
         <div className="map-board">
           <svg className="map-art" viewBox="0 0 100 62.5" preserveAspectRatio="xMidYMid slice" aria-hidden="true">

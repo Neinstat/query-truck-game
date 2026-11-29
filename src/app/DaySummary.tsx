@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { DayBonus } from '../sql-core/truck/shop';
 import type { UiText } from '../i18n';
 import { runQuery, type CafeDatabase } from '../sql-core/db';
 import type { Lang } from '../sql-core/feedback';
@@ -26,6 +27,8 @@ export function DaySummary({
   t,
   onNewDay,
   onReplay,
+  bonuses = [],
+  goalText = null,
   practice = false,
   badges = [],
   onCredits,
@@ -39,6 +42,10 @@ export function DaySummary({
   lang: Lang;
   t: UiText;
   onNewDay: () => void;
+  /** Coins for a clean day, a streak and a sharp day (9.19). */
+  bonuses?: readonly DayBonus[];
+  /** The next upgrade to save for, in words (9.19). */
+  goalText?: string | null;
   onReplay: () => void;
   /** A practice run (Days screen): nothing here is kept, and the buttons go back or practise again. */
   practice?: boolean;
@@ -98,6 +105,20 @@ export function DaySummary({
           </dd>
         </div>
       </dl>
+      {!practice && bonuses.length > 0 && (
+        <>
+          <p className="day-summary-label">🎁 {t.bonusTitle}</p>
+          <ul className="day-summary-concepts">
+            {bonuses.map((b) => (
+              <li key={b.id}>
+                <span className="concept-name">{b.id === 'clean' ? t.bonusClean : b.id === 'streak' ? t.bonusStreak(b.run ?? 2) : t.bonusSharp}</span>
+                <span className="concept-level">+{b.coins} 🪙</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!practice && goalText && <p className="day-summary-goal">🎯 {goalText}</p>}
       {practice && <p className="day-summary-next">{t.summaryPracticeNote}</p>}
       {!practice && progress.length > 0 && (
         <>

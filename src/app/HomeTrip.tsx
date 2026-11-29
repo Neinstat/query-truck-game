@@ -54,7 +54,7 @@ export function MiniTruck({ lit }: { lit: boolean }) {
  * The trip home (9.17): drive along the road to the house, arrive, go to sleep, wake up. Calls `onDone`
  * when the morning has come; the page then loads the next day, which opens at home with the map.
  */
-export function HomeTrip({ t, nextDay, onDone }: { t: UiText; nextDay: number; onDone: () => void }) {
+export function HomeTrip({ t, nextDay, goalText, onDone }: { t: UiText; nextDay: number; goalText?: string | null; onDone: () => void }) {
   const reduced = useState(() => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)[0];
   const [phase, setPhase] = useState<TripPhase>('drive');
   useEffect(() => {
@@ -75,6 +75,19 @@ export function HomeTrip({ t, nextDay, onDone }: { t: UiText; nextDay: number; o
   return (
     <div className={`home-trip phase-${phase}${reduced ? ' reduced' : ''}`} role="status" aria-live="polite" style={{ ['--trip-total' as string]: `${tripDuration(reduced)}ms` }}>
       <HomeScene tone={tone} windowLit={phase === 'arrive' || phase === 'drive'}>
+        {[10, 44, 70].map((x) => (
+          <g key={x} transform={`translate(${x} 62)`}>
+            <rect x="-0.5" y="-9" width="1" height="9" fill="#25304f" />
+            <circle cy="-10" r="1.6" fill={tone === 'night' || tone === 'dusk' ? '#ffe39a' : '#d8d2c0'} />
+          </g>
+        ))}
+        {[24, 58].map((x) => (
+          <g key={x} transform={`translate(${x} 62)`}>
+            <rect x="-0.8" y="-4" width="1.6" height="4" fill="#7a4a2b" />
+            <circle cy="-7" r="4.2" fill="#3f7a3c" />
+            <circle cx="-2" cy="-5" r="2.8" fill="#4f8a49" />
+          </g>
+        ))}
         <g className={`trip-truck ${parked ? 'parked' : 'driving'}`}>
           <MiniTruck lit={phase === 'drive'} />
         </g>
@@ -84,6 +97,8 @@ export function HomeTrip({ t, nextDay, onDone }: { t: UiText; nextDay: number; o
         {phase === 'drive' && t.tripDrive}
         {phase === 'arrive' && t.tripArrive}
         {phase === 'sleep' && <>💤 {t.tripSleep}</>}
+        {phase === 'sleep' && <span className="trip-goal">{t.tripDreams[nextDay % t.tripDreams.length]}</span>}
+        {phase === 'sleep' && goalText && <span className="trip-goal">🎯 {goalText}</span>}
         {phase === 'morning' && t.tripMorning(nextDay)}
       </p>
     </div>

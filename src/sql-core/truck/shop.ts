@@ -17,7 +17,44 @@ export const coinsForCase = (stars: number): number => stars * 20;
 export const dayCoins = (log: DayLog): number =>
   log.served.reduce((sum, s) => sum + Math.round(coinsForOrder(s.stars, s.tip) * placePay(log.place)), 0) + (log.manager ? coinsForCase(log.manager.stars) : 0);
 
-export const totalCoins = (logs: readonly DayLog[]): number => logs.reduce((sum, log) => sum + dayCoins(log), 0);
+/**
+ * Day bonuses (9.19, so there is always a reason to play one more day). Worked out from the logs like every
+ * other coin, so nothing is paid twice and nothing is saved: a **clean day** (every customer served, nobody left)
+ * pays 30; a **streak** of clean days in a row adds 10 per extra day (up to +40); a **sharp day** (at least 80 %
+ * of the possible stars) pays 20. A day that is not clean breaks the streak but never takes coins away.
+ */
+export type DayBonus = { id: 'clean' | 'streak' | 'sharp'; coins: number; /** How many clean days in a row (for the streak line). */ run?: number };
+
+export const isCleanDay = (log: DayLog): boolean => log.orders.length > 0 && log.served.length >= log.orders.length && log.missed.length === 0;
+
+export function dayBonuses(past: readonly DayLog[], log: DayLog): DayBonus[] {
+  const list: DayBonus[] = [];
+  if (isCleanDay(log)) {
+    list.push({ id: 'clean', coins: 30 });
+    let run = 1;
+    for (let i = past.length - 1; i >= 0 && isCleanDay(past[i]); i--) run++;
+    if (run >= 2) list.push({ id: 'streak', coins: Math.min(4, run - 1) * 10, run });
+  }
+  const stars = log.served.reduce((sum, s) => sum + s.stars, 0);
+  if (log.served.length > 0 && stars >= 0.8 * 3 * log.orders.length) list.push({ id: 'sharp', coins: 20 });
+  return list;
+}
+
+export const bonusCoins = (past: readonly DayLog[], log: DayLog): number => dayBonuses(past, log).reduce((sum, b) => sum + b.coins, 0);
+
+export const totalCoins = (logs: readonly DayLog[]): number => logs.reduce((sum, log, i) => sum + dayCoins(log) + bonusCoins(logs.slice(0, i), log), 0);
+
+/** The next thing worth saving for: the cheapest upgrade not owned yet (ties go to the shop's own order). */
+export function nextGoal(shop: ShopState, balance: number): { item: ShopItem; missing: number } | null {
+  let best: ShopItem | null = null;
+  for (const slot of SHOP_SLOTS) {
+    for (const item of SHOP_ITEMS) {
+      if (item.slot !== slot || shop.owned.includes(item.id)) continue;
+      if (best === null || item.price < best.price) best = item;
+    }
+  }
+  return best ? { item: best, missing: Math.max(0, best.price - balance) } : null;
+}
 
 export type ShopSlot = 'floor' | 'walls' | 'lights' | 'counters' | 'storage' | 'rug' | 'decor' | 'till' | 'board' | 'machine' | 'paint' | 'awning' | 'plants';
 /** The inside first (9.17: it starts grimy), then the till and the menu board (9.7), the machine and the looks. */
