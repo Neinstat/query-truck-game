@@ -207,6 +207,98 @@ function cockpit(g: THREE.Group): void {
   g.add(lamp);
 }
 
+
+/**
+ * The inside of the truck is earned (9.17, owner's request 29 Nov 2026): the floor, the walls and the lights
+ * start grimy and dim, and coins buy cleaner, then nicer ones. Tier 1 of each is the original truck.
+ */
+const WALL_UP: Record<number, Ink> = { 0: 'paperShade', 1: 'paper', 2: 'paper' };
+const WALL_LO: Record<number, Ink> = { 0: 'tealDark', 1: 'teal', 2: 'white' };
+
+function floor(g: THREE.Group): void {
+  const tier = truckLook().floor;
+  if (tier === 0) {
+    // Dark, sticky boards with stains, a spill and crumbs.
+    block(g, 'woodDark', [-HX, -0.1, -HZ, HX, 0, HZ]);
+    for (let x = -HX + 0.413; x < HX - 0.1; x += 0.4) block(g, 'ink', [x, 0, -HZ, x + 0.03, 0.003, HZ]);
+    const stains: [number, number, number, number, Ink, number][] = [
+      [-2.4, -0.7, 0.9, 0.5, 'ink', 0.005], [-0.6, 0.3, 0.6, 0.7, 'inkSoft', 0.0045], [1.4, -0.5, 0.8, 0.45, 'ink', 0.005],
+      [2.3, 0.5, 0.5, 0.5, 'inkSoft', 0.0045], [-1.8, 0.6, 0.35, 0.3, 'wood', 0.0055], [0.4, -0.2, 0.3, 0.25, 'wood', 0.0055],
+    ];
+    for (const [x, z, w, d, ink, y] of stains) block(g, ink, [x, 0.0025, z, x + w, y, z + d]);
+    for (const [x, z] of [[-2.9, 0.2], [-1.2, -0.4], [0.9, 0.7], [2.6, -0.8], [1.9, 0.2], [-0.2, 0.85]]) block(g, 'paperShade', [x, 0.0025, z, x + 0.07, 0.007, z + 0.06]);
+    return;
+  }
+  if (tier === 1) {
+    block(g, 'wood', [-HX, -0.1, -HZ, HX, 0, HZ]);
+    // Floor boards' gaps, off the counters' edges (shared planes flicker).
+    for (let x = -HX + 0.413; x < HX - 0.1; x += 0.4) block(g, 'woodDark', [x, 0, -HZ, x + 0.02, 0.003, HZ]);
+    return;
+  }
+  // Tiles: a checkerboard of cells (tier 2), or shiny teal and white with a mustard border (tier 3).
+  const a: Ink = tier === 2 ? 'paper' : 'white';
+  const b: Ink = tier === 2 ? 'tealLight' : 'teal';
+  block(g, a, [-HX, -0.1, -HZ, HX, 0, HZ]);
+  const cell = 0.4;
+  for (let i = 0; i < 15; i++) {
+    for (let j = 0; j < 6; j++) {
+      if ((i + j) % 2) continue;
+      block(g, b, [-HX + i * cell + 0.012, 0, -HZ + j * cell + 0.012, -HX + (i + 1) * cell - 0.012, 0.004, -HZ + (j + 1) * cell - 0.012]);
+    }
+  }
+  if (tier === 3) {
+    block(g, 'mustard', [-HX + 0.05, 0.004, -HZ + 0.07, HX - 0.05, 0.008, -HZ + 0.11]);
+    block(g, 'mustard', [-HX + 0.05, 0.004, HZ - 0.09, HX - 0.05, 0.008, HZ - 0.05]);
+  }
+}
+
+/** Damp patches and greasy smudges on the stained walls (walls tier 0), set a hair off the plaster. */
+function wallGrime(g: THREE.Group): void {
+  if (truckLook().walls !== 0) return;
+  // Back wall (inner face at z = HZ), front wall right of the window (inner face at z = −HZ), left end wall.
+  const patches: [number, number, number, number, number, number, Ink][] = [
+    [0.7, 1.9, HZ - 0.006, 1.2, 2.3, HZ, 'woodDark'],
+    [-2.7, 1.9, HZ - 0.006, -2.3, 2.3, HZ, 'woodDark'],
+    [2.0, 1.2, HZ - 0.006, 2.5, 1.5, HZ, 'wood'],
+    [1.8, 1.5, -HZ, 2.35, 2.25, -HZ + 0.006, 'woodDark'],
+    [-2.8, 1.3, -HZ, -2.4, 1.7, -HZ + 0.006, 'wood'],
+    [-2.0, 2.0, -HZ, -1.6, 2.3, -HZ + 0.006, 'woodDark'],
+  ];
+  for (const [x1, y1, z1, x2, y2, z2, ink] of patches) block(g, ink, [x1, y1, z1, x2, y2, z2]);
+}
+
+/** The ceiling lights (9.17): bare bulbs, shaded lamps, or shaded lamps plus a string of bulbs. */
+function ceilingLights(g: THREE.Group): void {
+  const tier = truckLook().lights;
+  for (const x of [-1.2, 1.2]) {
+    if (tier === 0) {
+      block(g, 'ink', [x - 0.008, H - 0.3, -0.008, x + 0.008, H, 0.008]);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd9c98e }));
+      bulb.position.set(x, H - 0.32, 0);
+      g.add(bulb);
+      continue;
+    }
+    block(g, 'inkSoft', [x - 0.02, H - 0.2, -0.02, x + 0.02, H, 0.02]);
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.17, 0.12, 10), mat('mustard'));
+    shade.position.set(x, H - 0.24, 0);
+    g.add(shade);
+    block(g, 'paper', [x - 0.07, H - 0.31, -0.07, x + 0.07, H - 0.29, 0.07]);
+  }
+  if (tier === 2) {
+    // A string of little bulbs sagging across the ceiling, and a warm light under it.
+    block(g, 'ink', [-HX + 0.2, H - 0.05, -0.62, HX - 0.2, H - 0.04, -0.6]);
+    for (let i = 0; i < 12; i++) {
+      const x = -HX + 0.45 + i * 0.46;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffe39a : 0xffc27a }));
+      bulb.position.set(x, H - 0.1 - Math.sin((i / 11) * Math.PI) * 0.03, -0.61);
+      g.add(bulb);
+    }
+    const glow = new THREE.PointLight(0xffe2a8, 0.7, 4.5);
+    glow.position.set(0, H - 0.3, -0.4);
+    g.add(glow);
+  }
+}
+
 /**
  * The little things that make the truck feel lived in (9.8): a rug at the window, ceiling lamps,
  * a rail of utensils, a fire extinguisher, a mop and bucket and crates under the back counter.
@@ -214,13 +306,8 @@ function cockpit(g: THREE.Group): void {
 function details(g: THREE.Group): void {
   block(g, 'teal', [-1.1, 0.002, -0.55, 1.1, 0.008, 0.55]);
   block(g, 'paper', [-1.0, 0.008, -0.45, 1.0, 0.012, 0.45]);
-  for (const x of [-1.2, 1.2]) {
-    block(g, 'inkSoft', [x - 0.02, H - 0.2, -0.02, x + 0.02, H, 0.02]);
-    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.17, 0.12, 10), mat('mustard'));
-    shade.position.set(x, H - 0.24, 0);
-    g.add(shade);
-    block(g, 'paper', [x - 0.07, H - 0.31, -0.07, x + 0.07, H - 0.29, 0.07]);
-  }
+  ceilingLights(g);
+  wallGrime(g);
   // A rail of utensils on the back wall, left of the clock.
   block(g, 'inkSoft', [-2.0, 1.72, HZ - 0.05, -1.4, 1.74, HZ - 0.03]);
   const utensils: [number, Ink, number][] = [[-1.92, 'wood', 0.3], [-1.78, 'inkSoft', 0.34], [-1.64, 'redDark', 0.26], [-1.5, 'teal', 0.3]];
@@ -244,19 +331,19 @@ function details(g: THREE.Group): void {
 export function buildTruck(): THREE.Group {
   const g = new THREE.Group();
   const w = LAYOUT.window;
+  const UP = WALL_UP[truckLook().walls];
+  const LO = WALL_LO[truckLook().walls];
 
   // Floor and ceiling.
-  block(g, 'wood', [-HX, -0.1, -HZ, HX, 0, HZ]);
-  // Floor boards' gaps, off the counters' edges (shared planes flicker).
-  for (let x = -HX + 0.413; x < HX - 0.1; x += 0.4) block(g, 'woodDark', [x, 0, -HZ, x + 0.02, 0.003, HZ]);
+  floor(g);
   block(g, 'inkSoft', [-HX, H, -HZ, HX, H + 0.1, HZ]);
   for (let x = -2; x <= 2; x += 2) block(g, 'mustard', [x - 0.3, H - 0.04, -0.1, x + 0.3, H, 0.1]);
 
   // Front wall with the serving window cut out.
-  block(g, 'paper', [-HX, 0, -HZ - T, w.min.x, H, -HZ]);
-  block(g, 'paper', [w.max.x, 0, -HZ - T, HX, H, -HZ]);
-  block(g, 'paper', [w.min.x, w.max.y, -HZ - T, w.max.x, H, -HZ]);
-  block(g, 'teal', [w.min.x, 0, -HZ - T, w.max.x, w.min.y, -HZ]);
+  block(g, UP, [-HX, 0, -HZ - T, w.min.x, H, -HZ]);
+  block(g, UP, [w.max.x, 0, -HZ - T, HX, H, -HZ]);
+  block(g, UP, [w.min.x, w.max.y, -HZ - T, w.max.x, H, -HZ]);
+  block(g, LO, [w.min.x, 0, -HZ - T, w.max.x, w.min.y, -HZ]);
   // Window frame and rolled-up shutter. Each piece sticks 1 cm out into the opening, so its
   // inner face never lies in the same plane as the wall's cut edge (that flickered: z-fighting).
   block(g, 'ink', [w.min.x - 0.05, w.max.y - 0.01, -HZ - 0.02, w.max.x + 0.05, w.max.y + 0.12, -HZ + 0.02]);
@@ -273,13 +360,13 @@ export function buildTruck(): THREE.Group {
     [HX, -HZ, HX + T, dr.min.z],
     [HX, dr.max.z, HX + T, HZ],
   ] as const) {
-    block(g, 'paper', [x1, 0.9, z1, x2, H, z2]);
-    block(g, 'teal', [x1, 0, z1, x2, 0.9, z2]);
+    block(g, UP, [x1, 0.9, z1, x2, H, z2]);
+    block(g, LO, [x1, 0, z1, x2, 0.9, z2]);
   }
-  block(g, 'paper', [HX, dr.max.y, dr.min.z, HX + T, H, dr.max.z]);
+  block(g, UP, [HX, dr.max.y, dr.min.z, HX + T, H, dr.max.z]);
   // The cab opening on the left end: wall above it, and the cockpit beyond (9.8).
   const co = LAYOUT.cabOpening;
-  block(g, 'paper', [-HX - T, co.max.y, co.min.z, -HX, H, co.max.z]);
+  block(g, UP, [-HX - T, co.max.y, co.min.z, -HX, H, co.max.z]);
   block(g, 'woodDark', [-HX - T - 0.02, co.max.y - 0.06, co.min.z - 0.04, -HX + 0.02, co.max.y, co.max.z + 0.04]);
   cockpit(g);
   details(g);

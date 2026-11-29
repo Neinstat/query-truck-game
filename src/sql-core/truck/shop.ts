@@ -19,14 +19,14 @@ export const dayCoins = (log: DayLog): number =>
 
 export const totalCoins = (logs: readonly DayLog[]): number => logs.reduce((sum, log) => sum + dayCoins(log), 0);
 
-export type ShopSlot = 'till' | 'board' | 'machine' | 'paint' | 'awning' | 'plants';
-/** Repairs first (9.7): the till and the menu board, then the machine and the looks. */
-export const SHOP_SLOTS: readonly ShopSlot[] = ['till', 'board', 'machine', 'paint', 'awning', 'plants'];
+export type ShopSlot = 'floor' | 'walls' | 'lights' | 'till' | 'board' | 'machine' | 'paint' | 'awning' | 'plants';
+/** The inside first (9.17: it starts grimy), then the till and the menu board (9.7), the machine and the looks. */
+export const SHOP_SLOTS: readonly ShopSlot[] = ['floor', 'walls', 'lights', 'till', 'board', 'machine', 'paint', 'awning', 'plants'];
 
 export type ShopItem = {
   id: string;
   slot: ShopSlot;
-  /** The colour (an ink name) for paint and awning; the tier (0 old, 1 good, 2 modern) for the machine and the till, 0 to 3 for the menu board, and for the plants (0 none, 1 herbs, 2 herbs and a flower box). */
+  /** The colour (an ink name) for paint and awning; the tier (0 old, 1 good, 2 modern) for the machine and the till; for the inside (9.17) the floor 0 grimy to 3 polished, the walls 0 stained to 2 tiled and the lights 0 bare bulbs to 2 string lights, 0 to 3 for the menu board, and for the plants (0 none, 1 herbs, 2 herbs and a flower box). */
   value: string;
   price: number;
   /** A plain starting item: owned from the start, free. */
@@ -37,6 +37,36 @@ export type ShopItem = {
 };
 
 export const SHOP_ITEMS: readonly ShopItem[] = [
+  { id: 'floor-dirty', slot: 'floor', value: '0', price: 0, start: true,
+    name: { en: 'Grimy floor', id: 'Lantai kotor' },
+    text: { en: 'Sticky boards, coffee stains and old crumbs.', id: 'Papan lengket, noda kopi, dan remah lama.' } },
+  { id: 'floor-scrubbed', slot: 'floor', value: '1', price: 300,
+    name: { en: 'Scrubbed wooden floor', id: 'Lantai kayu yang digosok' },
+    text: { en: 'Scrubbed and varnished. You can see the wood again.', id: 'Digosok dan dipernis. Kayunya terlihat lagi.' } },
+  { id: 'floor-tiles', slot: 'floor', value: '2', price: 800,
+    name: { en: 'Checkered tiles', id: 'Ubin kotak-kotak' },
+    text: { en: 'A cream and teal checkerboard that wipes clean.', id: 'Papan catur krem dan toska yang mudah dilap.' } },
+  { id: 'floor-polished', slot: 'floor', value: '3', price: 1600,
+    name: { en: 'Polished tile floor', id: 'Lantai ubin mengilap' },
+    text: { en: 'Shiny tiles with a mustard border.', id: 'Ubin mengilap dengan bingkai mustard.' } },
+  { id: 'walls-stained', slot: 'walls', value: '0', price: 0, start: true,
+    name: { en: 'Stained walls', id: 'Dinding bernoda' },
+    text: { en: 'Yellowed paint, damp patches and greasy smudges.', id: 'Cat menguning, bercak lembap, dan noda minyak.' } },
+  { id: 'walls-fresh', slot: 'walls', value: '1', price: 350,
+    name: { en: 'Fresh paint', id: 'Cat baru' },
+    text: { en: 'Cream walls with a teal band. Clean at last.', id: 'Dinding krem dengan pita toska. Akhirnya bersih.' } },
+  { id: 'walls-tiled', slot: 'walls', value: '2', price: 900,
+    name: { en: 'Tiled walls', id: 'Dinding berubin' },
+    text: { en: 'White kitchen tiles up to the shelf, easy to wipe.', id: 'Ubin dapur putih setinggi rak, mudah dilap.' } },
+  { id: 'lights-bare', slot: 'lights', value: '0', price: 0, start: true,
+    name: { en: 'Bare bulbs', id: 'Bohlam telanjang' },
+    text: { en: 'Two bare bulbs on wires. Dim and a bit sad.', id: 'Dua bohlam telanjang di kabel. Redup dan agak muram.' } },
+  { id: 'lights-shades', slot: 'lights', value: '1', price: 250,
+    name: { en: 'Lamp shades', id: 'Kap lampu' },
+    text: { en: 'Mustard shades give a warm glow.', id: 'Kap mustard memberi cahaya hangat.' } },
+  { id: 'lights-string', slot: 'lights', value: '2', price: 700,
+    name: { en: 'String lights', id: 'Lampu hias' },
+    text: { en: 'Shades plus a string of glowing bulbs across the ceiling.', id: 'Kap lampu plus untaian bohlam menyala di langit-langit.' } },
   { id: 'till-paper', slot: 'till', value: '0', price: 0, start: true,
     name: { en: 'Paper notes', id: 'Catatan kertas' },
     text: { en: 'Orders are scribbled on a pad. It still works.', id: 'Pesanan dicoret di buku catatan. Masih jalan.' } },
@@ -160,11 +190,11 @@ export function equip(shop: ShopState, id: string): ShopState {
 }
 
 /** What the 3D truck shows (game/truck/look.ts reads this). */
-export type TruckLook = { paint: string; awning: string; machine: 0 | 1 | 2; plants: 0 | 1 | 2; till: 0 | 1 | 2; board: 0 | 1 | 2 | 3 };
+export type TruckLook = { floor: 0 | 1 | 2 | 3; walls: 0 | 1 | 2; lights: 0 | 1 | 2; paint: string; awning: string; machine: 0 | 1 | 2; plants: 0 | 1 | 2; till: 0 | 1 | 2; board: 0 | 1 | 2 | 3 };
 
 export function truckLook(shop: ShopState): TruckLook {
   const value = (slot: ShopSlot) => shopItem(shop.equipped[slot])!.value;
-  return { paint: value('paint'), awning: value('awning'), machine: Number(value('machine')) as 0 | 1 | 2, plants: Number(value('plants')) as 0 | 1 | 2,
+  return { floor: Number(value('floor')) as 0 | 1 | 2 | 3, walls: Number(value('walls')) as 0 | 1 | 2, lights: Number(value('lights')) as 0 | 1 | 2, paint: value('paint'), awning: value('awning'), machine: Number(value('machine')) as 0 | 1 | 2, plants: Number(value('plants')) as 0 | 1 | 2,
     till: Number(value('till')) as 0 | 1 | 2,
     board: Number(value('board')) as 0 | 1 | 2 | 3,
   };

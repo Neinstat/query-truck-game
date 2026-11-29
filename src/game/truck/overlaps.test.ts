@@ -38,12 +38,25 @@ describe('no flickering faces (z-fighting)', () => {
 
   it('in the truck with every upgrade on', async () => {
     const { setTruckLook } = await import('./look');
-    setTruckLook({ paint: 'lilac', awning: 'pink', machine: 2, plants: 2 });
+    setTruckLook({ paint: 'lilac', awning: 'pink', machine: 2, plants: 2, floor: 3, walls: 2, lights: 2 });
     try {
       const { buildTruck } = await import('./build');
       const { buildExterior } = await import('./exterior');
       const scene = new THREE.Scene();
       scene.add(buildTruck(), buildExterior());
+      expect(describeAll(visible(findOverlaps(scene)))).toEqual([]);
+    } finally {
+      setTruckLook(undefined);
+    }
+  });
+
+  it('in the truck as a new player gets it (grimy floor and walls, bare bulbs)', async () => {
+    const { setTruckLook } = await import('./look');
+    setTruckLook({ floor: 0, walls: 0, lights: 0 });
+    try {
+      const { buildTruck } = await import('./build');
+      const scene = new THREE.Scene();
+      scene.add(buildTruck());
       expect(describeAll(visible(findOverlaps(scene)))).toEqual([]);
     } finally {
       setTruckLook(undefined);
