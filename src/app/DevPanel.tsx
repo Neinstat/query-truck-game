@@ -196,9 +196,14 @@ export function DevPanel({ bridge, day, past, place, hasOrder, onServe, onRestar
                 <button onClick={() => setConfirmReset(false)}>Cancel</button>
               </>
             ) : (
-              <button className="danger" onClick={() => setConfirmReset(true)}>
+              <>
+                <a className="dev-link" href="?showroom" target="_blank" rel="noreferrer">
+                  🧰 Open the showroom
+                </a>
+                <button className="danger" onClick={() => setConfirmReset(true)}>
                 🗑 Reset all progress
-              </button>
+                </button>
+              </>
             )}
           </div>
         </div>

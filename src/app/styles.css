@@ -4460,3 +4460,5 @@ a.menu-button { text-align: center; text-decoration: none; }
 .dbb-title { font-family: 'Pixelify Sans', monospace; font-size: 1.3rem; color: #ffe7a0; }
 .dbb-open { border: 3px solid #4a2412; border-radius: 12px; background: linear-gradient(180deg, #ffe7a0, #f6b93b 55%, #d98a1c); box-shadow: 0 3px 0 #2f150a; }
 .dbb-close { border: 3px solid #4a2412; border-radius: 12px; background: linear-gradient(180deg, #d58c50, #a85d30); color: #fff3dc; box-shadow: 0 3px 0 #2f150a; }
+
+.dev-link { display: block; margin-bottom: 8px; color: inherit; font-size: 0.9em; }
