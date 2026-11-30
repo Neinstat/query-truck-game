@@ -1,6 +1,6 @@
 /**
  * The title screen's film (GAME_DESIGN.md §11): a loop of slow camera shots round the world —
- * the truck, its awning and name board, inside at the counter, the place from high up, the cab,
+ * the truck, its awning and name board, inside at the counter, the place from high up, the car and the hitch,
  * the roof and the seats — each a gentle move from one spot to another, with a short fade to
  * dark between shots. Pure logic (no Three.js), tested on its own.
  *
@@ -29,8 +29,8 @@ export const SHOTS: readonly Shot[] = [
   { name: 'inside', from: v(1.9, 1.55, -0.55), to: v(0.9, 1.5, -0.6), lookFrom: v(-0.9, 1.25, 1.0), lookTo: v(-1.2, 1.25, 1.0), seconds: 6 },
   // The place from high up, the truck small in the middle of it.
   { name: 'place', from: v(-7, 9, -15), to: v(5, 10.5, -17), lookFrom: v(0, 0, -4), lookTo: v(0, 0, -3), seconds: 8 },
-  // Low by the cab and the front wheel.
-  { name: 'cab', from: v(-8.6, 0.45, -2.4), to: v(-7.6, 0.55, -1.4), lookFrom: v(-4, 1.1, -0.4), lookTo: v(-3.6, 1.1, 0), seconds: 6 },
+  // Low by the car's wheel and the hitch.
+  { name: 'hitch', from: v(-9.6, 0.45, -3.4), to: v(-7.4, 0.55, -2.8), lookFrom: v(-4.6, 0.3, 0), lookTo: v(-4.2, 0.3, 0), seconds: 6 },
   // Over the roof: the giant cup, the steam and the flower box.
   { name: 'roof', from: v(3.6, 4.3, -3.6), to: v(0.6, 4.0, -3.8), lookFrom: v(-0.6, 3.0, 0), lookTo: v(-1.6, 3.0, 0), seconds: 6 },
   // The back door opens on The Manager, waiting on the step in a suit.

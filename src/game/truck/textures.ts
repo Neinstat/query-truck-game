@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * painted at start-up from layered noise (our own, no files, no licence): stains, grease, drips, scuffs and rust.
  * Without a browser (tests) the textures stay empty, so models can still be built.
  */
-export type DirtKind = 'floor' | 'wall' | 'wallLow' | 'counter' | 'rust' | 'tilesTerracotta' | 'marble' | 'subway' | 'bodyDirt';
+export type DirtKind = 'floor' | 'wall' | 'wallLow' | 'counter' | 'rust' | 'tilesTerracotta' | 'marble' | 'subway' | 'bodyDirt' | 'diamond';
 
 const SIZE = 384;
 
@@ -193,6 +193,22 @@ function cleanTile(kind: DirtKind, u: number, v: number): Rgb | null {
     let c: Rgb = mix([246, 243, 236], [226, 224, 220], cloud);
     c = mix(c, [120, 124, 132], veins * 0.7);
     return mix(c, [255, 255, 255], clamp01(1 - Math.hypot(fu - 0.35, fv - 0.35) * 2) * 0.2);
+  }
+  if (kind === 'diamond') {
+    // Aluminium tread plate (the skirt of a food trailer): small raised diamonds, turned a quarter every other cell.
+    const n = 10;
+    const i = Math.floor(u * n);
+    const j = Math.floor(v * n);
+    const a = (u * n) % 1 - 0.5;
+    const b = (v * n) % 1 - 0.5;
+    const flip = (i + j) % 2 ? 1 : -1;
+    const p = (a + flip * b) * Math.SQRT1_2;
+    const q = (flip * b - a) * Math.SQRT1_2;
+    const d = (p / 0.36) ** 2 + (q / 0.1) ** 2;
+    const base: Rgb = mix([176, 182, 190], [168, 174, 184], fine);
+    if (d < 1) return mix([226, 230, 236], [196, 202, 210], d);
+    if (d < 1.5) return mix([120, 126, 136], base, (d - 1) * 2);
+    return base;
   }
   if (kind === 'subway') {
     const cols = 4;

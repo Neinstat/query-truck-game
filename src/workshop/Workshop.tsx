@@ -237,7 +237,7 @@ export function Workshop() {
             ))}
             {(['paint', 'awning'] as const).map((k) => (
               <label key={k}>
-                {k === 'paint' ? 'Paint' : 'Awning'}
+                {k === 'paint' ? 'Body colour (main)' : 'Trim & awning (secondary)'}
                 <select value={String(look[k] ?? DEFAULT_LOOK[k])} onChange={(e) => change({ ...look, [k]: e.target.value })}>
                   {COLOURS.map((c) => (
                     <option key={c}>{c}</option>

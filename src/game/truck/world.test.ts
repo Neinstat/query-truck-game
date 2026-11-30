@@ -189,9 +189,9 @@ describe('the places around the truck', () => {
   }
 
   for (const place of PLACES) {
-    it(`never walks people through the truck or its cab (${place.id})`, () => {
-      // The truck with its cab and bumpers, from above, and a little room round it.
-      const inside = (x: number, z: number) => x > -5.2 && x < 3.5 && z > -1.45 && z < 1.45;
+    it(`never walks people through the trailer or its car (${place.id})`, () => {
+      // The trailer with its tongue, the car and bumpers, from above, and a little room round it.
+      const inside = (x: number, z: number) => x > -10.3 && x < 3.5 && z > -1.45 && z < 1.45;
       for (let u = 0; u <= QUEUE.exitX; u += 5) {
         const p = queuePosition(u, place.id);
         expect(inside(p.x, p.z), `${place.id} at ${u}: ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`).toBe(false);

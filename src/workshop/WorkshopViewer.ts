@@ -203,7 +203,8 @@ export class WorkshopViewer {
     if (this.mode === 'inside') this.setMode('outside');
     if (this.locked) return; // the figures are placed by showCustomer / showCharacter
     const cam = cameraFor(s);
-    this.flyTo(new THREE.Vector3(...cam.target), 0.35, 0, s.focus.distance, animate);
+    // The truck is first seen from its serving-window side (−z), where the awning is.
+    this.flyTo(new THREE.Vector3(...cam.target), 0.3, id === 'trucks' ? Math.PI : 0, s.focus.distance, animate);
   }
 
   private flyTo(target: THREE.Vector3, pitch: number, yaw: number, dist: number, animate: boolean): void {
