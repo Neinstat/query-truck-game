@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLACE_GAP, LOOK_SLOTS, SECTIONS, cameraFor, customerSpot, placeSpot, sectionById, tierLook } from './workshop';
+import { CHARACTERS, FIGURE_SPOT, PLACE_GAP, LOOK_SLOTS, SECTIONS, cameraFor, placeSpot, sectionById, stepSeed, tierLook } from './workshop';
 import { DEFAULT_LOOK } from '../game/truck/look';
 import { SHOP_SLOTS } from '../sql-core/truck/shop';
 
@@ -18,9 +18,18 @@ describe('workshop', () => {
     expect(Object.values(tierLook(true)).every((v) => (v as number) >= 2)).toBe(true);
   });
   it('keeps the patches of the world apart', () => {
-    expect(customerSpot(0, 0).z).toBeLessThan(customerSpot(4, 7).z);
+    expect(FIGURE_SPOT.customers.z).not.toBe(FIGURE_SPOT.characters.z);
+    expect(Math.abs(FIGURE_SPOT.customers.z)).toBeGreaterThan(200); // nothing else behind a figure
     expect(placeSpot(1).x - placeSpot(0).x).toBe(PLACE_GAP);
     expect(cameraFor(sectionById('trucks')).pos[2]).toBeGreaterThan(0);
+  });
+  it('steps through customer seeds and never goes below 1', () => {
+    expect(stepSeed(5, 1)).toBe(6);
+    expect(stepSeed(5, -1)).toBe(4);
+    expect(stepSeed(1, -1)).toBe(1);
+  });
+  it('has two story characters with distinct ids', () => {
+    expect(new Set(CHARACTERS.map((c) => c.id)).size).toBe(2);
   });
   it('every order template shows its text on the curriculum page', async () => {
     const { TEMPLATES } = await import('../sql-core/truck/templates');

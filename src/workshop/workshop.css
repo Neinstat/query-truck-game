@@ -38,3 +38,11 @@
 .wk-tpl-body p { margin: 6px 0 2px; }
 .wk-tpl-body pre { margin: 2px 0; padding: 8px; background: #25304f; color: #f4ead5; border-radius: 5px; overflow-x: auto; white-space: pre-wrap; }
 @media (max-width: 700px) { .wk-root { flex-direction: column; } .wk-side { width: auto; flex-direction: row; flex-wrap: wrap; } .wk-keys, .wk-side .wk-sub { display: none; } }
+.wk-group { display: flex; flex-direction: column; gap: 6px; }
+.wk-panel h3 { margin: 0; font-size: 15px; }
+.wk-panel p { margin: 0; }
+.wk-panel input[type='number'] { width: 70px; text-align: center; background: #3d2d20; color: inherit; border: 1px solid #5a4330; border-radius: 4px; padding: 4px; }
+.wk-facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12px; }
+.wk-facts div { display: contents; }
+.wk-facts dt { opacity: 0.65; }
+.wk-facts dd { margin: 0; }

@@ -18,8 +18,8 @@ export type Section = {
 /** The sections, in the order of the side list. Every 3D section has its own patch of the flat world. */
 export const SECTIONS: readonly Section[] = [
   { id: 'trucks', title: '🚚 Truck', hint: 'The outside and inside of the truck. Try every shop upgrade with the panel.', focus: { x: 0, z: 0, distance: 11 } },
-  { id: 'customers', title: '🧑 Customers', hint: 'Five order looks × many seeds. The label says which kind of figure a seed makes.', focus: { x: 0, z: 40, distance: 16 } },
-  { id: 'characters', title: '🧓 Characters', hint: 'Grandpa and The Manager.', focus: { x: 0, z: 80, distance: 5 } },
+  { id: 'customers', title: '🧑 Customers', hint: 'One customer at a time: pick the order look and step through the seeds. Arrow keys work too.', focus: { x: 0, z: -300, distance: 3.6 } },
+  { id: 'characters', title: '🧓 Characters', hint: 'One character at a time. Arrow keys go to the next one.', focus: { x: 0, z: -400, distance: 3.6 } },
   { id: 'places', title: '🌳 Places', hint: 'The five places the truck parks at, side by side.', focus: { x: 0, z: 370, distance: 75 } },
   { id: 'curriculum', title: '📚 SQL curriculum', hint: 'Every week, its concepts and the order templates. No 3D here.', focus: null },
 ];
@@ -53,10 +53,17 @@ export function tierLook(top: boolean): TruckLookInput {
   return look as TruckLookInput;
 }
 
-/** A position on the customers' grid: columns are the five looks, rows are seeds. */
-export function customerSpot(col: number, row: number): { x: number; z: number } {
-  return { x: (col - 2) * 2, z: 40 + (row - 3.5) * 2.2 };
-}
+/** The turntables the figures stand on, one at a time (customers and characters are not a free view). Far from everything else, so nothing stands behind them. */
+export const FIGURE_SPOT = { customers: { x: 0, z: -300 }, characters: { x: 0, z: -400 } } as const;
+
+/** The story characters, in the order the next / back buttons go through them. */
+export const CHARACTERS = [
+  { id: 'grandpa', name: 'Grandpa', text: 'Gives you the truck. White hair, round glasses, mustard cardigan.' },
+  { id: 'manager', name: 'The Manager', text: 'Grandpa\'s business partner. Suit, tie, bossy.' },
+] as const;
+
+/** Next or previous seed for the customer viewer (seeds start at 1; going back from 1 stays at 1). */
+export const stepSeed = (seed: number, by: 1 | -1): number => Math.max(1, Math.floor(seed) + by);
 
 /** The place's centre in the flat world: each place is about 160 m wide with a skyline behind it, so they stand 260 m apart along x. */
 export const PLACE_GAP = 260;

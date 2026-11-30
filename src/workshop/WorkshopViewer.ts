@@ -1,17 +1,18 @@
 import * as THREE from 'three';
 import { inkColour } from '../game/truck/colour';
-import { buildCustomer, buildManager, buildTruck, block } from '../game/truck/build';
+import { buildCustomer, buildManager, buildTruck } from '../game/truck/build';
 import { buildGrandpa } from '../game/truck/character';
 import { buildExterior } from '../game/truck/exterior';
-import { kindFor } from '../game/truck/looks';
+import { kindFor, lookFor, type Look } from '../game/truck/looks';
 import { LookPass } from '../game/truck/lookPass';
 import { setTruckLook, type TruckLookInput } from '../game/truck/look';
 import { buildPlace } from '../game/truck/scenery';
-import { LOOKS } from '../sql-core/truck/orders';
+import type { CustomerLook } from '../sql-core/truck/orders';
 import { PLACES } from '../sql-core/truck/places';
-import { SECTIONS, cameraFor, customerSpot, placeSpot, type SectionId } from './workshop';
+import { FIGURE_SPOT, SECTIONS, cameraFor, placeSpot, type SectionId } from './workshop';
 
-export const CUSTOMER_ROWS = 8;
+/** The lowest the camera and its target may go: just above the ground (so Q can take you right down to the wheels). */
+const MIN_Y = -0.3;
 export type Label = { section: SectionId; text: string; pos: THREE.Vector3; sub?: boolean };
 type Mode = 'outside' | 'inside';
 
@@ -24,7 +25,7 @@ export class WorkshopViewer {
   readonly labels: Label[] = [];
   private readonly renderer = new THREE.WebGLRenderer({ antialias: false });
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(55, 1, 0.05, 600);
+  private readonly camera = new THREE.PerspectiveCamera(55, 1, 0.1, 1500);
   private readonly look = new LookPass();
   private readonly target = new THREE.Vector3(0, 1, 0);
   private yaw = 0;
@@ -37,7 +38,12 @@ export class WorkshopViewer {
   private mode: Mode = 'outside';
   private lookInput: TruckLookInput = {};
   private readonly keys = new Set<string>();
-  private readonly cartoons: THREE.Mesh[] = [];
+  private cartoons: THREE.Mesh[] = [];
+  /** The figure on the stage (customers, characters) and the turntable under it. */
+  private figure: THREE.Object3D | null = null;
+  /** True when the camera only turns round one thing (a figure): no sliding, no free flying. */
+  private locked = false;
+  autoTurn = false;
   private readonly offs: (() => void)[] = [];
   private readonly observer: ResizeObserver;
   private tween: { t: number; from: [THREE.Vector3, number, number, number]; to: [THREE.Vector3, number, number, number] } | null = null;
@@ -66,8 +72,7 @@ export class WorkshopViewer {
     this.scene.add(floor);
 
     this.buildTrucks();
-    this.buildCustomers();
-    this.buildCharacters();
+    this.buildStage();
     this.buildPlaces();
 
     this.observer = new ResizeObserver(() => this.resize());
@@ -119,33 +124,55 @@ export class WorkshopViewer {
     this.rebuildTruckModels();
   }
 
-  private buildCustomers(): void {
-    const names: Record<string, string> = { student: 'student', runner: 'runner', painter: 'painter', office: 'office worker', grandpa: 'older customer' };
-    LOOKS.forEach((kind, col) => {
-      const head = customerSpot(col, 0);
-      this.labels.push({ section: 'customers', text: names[kind] ?? kind, pos: new THREE.Vector3(head.x, 3.2, head.z - 2.2) });
-      for (let row = 0; row < CUSTOMER_ROWS; row++) {
-        const seed = row * 7 + col * 3 + 1;
-        const model = buildCustomer(kind, seed);
-        const spot = customerSpot(col, row);
-        model.root.position.set(spot.x, 0, spot.z);
-        model.root.rotation.y = Math.PI; // facing the camera, which stands at +z
-        this.scene.add(model.root);
-        if (model.card) this.cartoons.push(model.card.mesh);
-        this.labels.push({ section: 'customers', text: `seed ${seed} · ${kindFor(seed)}`, pos: new THREE.Vector3(spot.x, 0.1, spot.z + 0.6), sub: true });
-      }
-    });
+  /** The turntable the figures stand on (customers and characters are shown one at a time, on it). */
+  private buildStage(): void {
+    for (const spot of Object.values(FIGURE_SPOT)) {
+      const disk = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.12, 32), new THREE.MeshLambertMaterial({ color: inkColour('inkSoft') }));
+      disk.position.set(spot.x, -0.41, spot.z);
+      this.scene.add(disk);
+    }
   }
 
-  private buildCharacters(): void {
-    const items: [string, THREE.Group, number][] = [['Grandpa', buildGrandpa(), -1.5], ['The Manager', buildManager(), 1.5]];
-    for (const [name, model, x] of items) {
-      model.position.set(x, 0, 80);
-      model.rotation.y = Math.PI;
-      this.scene.add(model);
-      this.labels.push({ section: 'characters', text: name, pos: new THREE.Vector3(x, 2.1, 80) });
-    }
-    block(this.scene as unknown as THREE.Object3D, 'inkSoft', [-3, -0.35, 79, 3, -0.3, 81]);
+  private clearFigure(): void {
+    if (!this.figure) return;
+    this.scene.remove(this.figure);
+    this.figure.traverse((o) => ((o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined)?.dispose());
+    this.figure = null;
+    this.cartoons = [];
+  }
+
+  private placeFigure(root: THREE.Object3D, spot: { x: number; z: number }): void {
+    this.clearFigure();
+    root.position.set(spot.x, 0, spot.z);
+    root.rotation.y = Math.PI; // facing the camera, which starts at +z
+    this.figure = root;
+    this.scene.add(root);
+  }
+
+  /** Show one customer: the order's look and seed decide who it is (as in the game). Returns what was built. */
+  showCustomer(kind: CustomerLook, seed: number): { figure: 'person' | 'cartoon' | 'brick'; look: Look | null } {
+    this.active = 'customers';
+    const model = buildCustomer(kind, seed);
+    this.placeFigure(model.root, FIGURE_SPOT.customers);
+    if (model.card) this.cartoons = [model.card.mesh];
+    const figure = kindFor(seed);
+    this.focusFigure('customers');
+    return { figure, look: figure === 'person' ? lookFor(kind, seed) : null };
+  }
+
+  /** Show one of the story characters. */
+  showCharacter(name: 'grandpa' | 'manager'): void {
+    this.active = 'characters';
+    this.placeFigure(name === 'grandpa' ? buildGrandpa() : buildManager(), FIGURE_SPOT.characters);
+    this.focusFigure('characters');
+  }
+
+  private focusFigure(where: 'customers' | 'characters'): void {
+    const spot = FIGURE_SPOT[where];
+    this.locked = true;
+    const target = new THREE.Vector3(spot.x, 1.0, spot.z);
+    if (this.target.distanceTo(target) < 0.01) return; // already looking at it: keep the player's turn
+    this.flyTo(target, 0.12, 0, 3.6, true);
   }
 
   private buildPlaces(): void {
@@ -163,15 +190,18 @@ export class WorkshopViewer {
   /** Fly to one of the five places (the places section's own list). */
   goToPlace(index: number): void {
     this.active = 'places';
+    this.locked = false;
     const spot = placeSpot(index);
     this.flyTo(new THREE.Vector3(spot.x, 0, spot.z - 30), 0.5, 0, 75, true);
   }
 
   goTo(id: SectionId, animate = true): void {
     this.active = id;
+    this.locked = id === 'customers' || id === 'characters';
     const s = SECTIONS.find((x) => x.id === id);
     if (!s?.focus) return;
     if (this.mode === 'inside') this.setMode('outside');
+    if (this.locked) return; // the figures are placed by showCustomer / showCharacter
     const cam = cameraFor(s);
     this.flyTo(new THREE.Vector3(...cam.target), 0.35, 0, s.focus.distance, animate);
   }
@@ -204,16 +234,16 @@ export class WorkshopViewer {
       const dy = e.clientY - drag.y;
       drag.x = e.clientX;
       drag.y = e.clientY;
-      if (drag.pan) this.pan(-dx * this.dist * 0.0016, dy * this.dist * 0.0016);
+      if (drag.pan && !this.locked) this.pan(-dx * this.dist * 0.0016, dy * this.dist * 0.0016);
       else {
         this.yaw -= dx * 0.005;
-        this.pitch = Math.max(-1.3, Math.min(1.45, this.pitch + dy * 0.005));
+        this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch + dy * 0.005));
       }
     };
     const up = () => (drag = null);
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      this.dist = Math.max(0.8, Math.min(220, this.dist * Math.exp(e.deltaY * 0.0012)));
+      this.dist = this.locked ? Math.max(1.6, Math.min(7, this.dist * Math.exp(e.deltaY * 0.0012))) : Math.max(0.8, Math.min(220, this.dist * Math.exp(e.deltaY * 0.0012)));
     };
     const key = (e: KeyboardEvent, on: boolean) => {
       if ((e.target as HTMLElement)?.tagName === 'SELECT' || (e.target as HTMLElement)?.tagName === 'INPUT') return;
@@ -243,6 +273,7 @@ export class WorkshopViewer {
 
   /** Slide the target along the screen's right and forward directions. */
   private pan(right: number, forward: number): void {
+    if (this.locked) return;
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
     this.target.x += right * cos + forward * sin;
@@ -282,8 +313,9 @@ export class WorkshopViewer {
     if (k.has('s') || k.has('arrowdown')) this.pan(0, speed);
     if (k.has('a') || k.has('arrowleft')) this.pan(-speed, 0);
     if (k.has('d') || k.has('arrowright')) this.pan(speed, 0);
-    if (k.has('q')) this.target.y = Math.max(0, this.target.y - speed);
-    if (k.has('e')) this.target.y += speed;
+    if (!this.locked && k.has('q') && this.camera.position.y > MIN_Y + 1e-3) this.target.y -= speed; // stops when the camera is on the ground
+    if (!this.locked && k.has('e')) this.target.y += speed;
+    if (this.autoTurn && this.locked) this.yaw += dt * 0.6;
 
     // Orbit: inside the truck the camera is at the target and looks outwards.
     const cp = Math.cos(this.pitch);
@@ -293,8 +325,19 @@ export class WorkshopViewer {
       this.camera.lookAt(this.target.clone().addScaledVector(offset, -1));
     } else {
       this.camera.position.copy(this.target).addScaledVector(offset, this.dist);
-      this.camera.position.y = Math.max(0.2, this.camera.position.y);
+      if (this.camera.position.y < MIN_Y) {
+        // On the ground: carry the target up with the camera, so Q stops at the ground instead of the orbit fighting it.
+        this.target.y += MIN_Y - this.camera.position.y;
+        this.camera.position.y = MIN_Y;
+      }
       this.camera.lookAt(this.target);
+    }
+    // A near plane that grows with the distance keeps the depth precise, so flat patches on the ground do not shimmer.
+    const near = this.mode === 'inside' ? 0.05 : Math.max(0.1, Math.min(4, this.dist * 0.02));
+    if (Math.abs(near - this.camera.near) > 1e-4) {
+      this.camera.near = near;
+      this.camera.far = 1500;
+      this.camera.updateProjectionMatrix();
     }
     for (const card of this.cartoons) card.lookAt(this.camera.position.x, card.position.y, this.camera.position.z);
     this.look.render(this.renderer, this.scene, this.camera);

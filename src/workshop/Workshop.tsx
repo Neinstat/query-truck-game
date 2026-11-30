@@ -5,7 +5,9 @@ import { DEFAULT_LOOK } from '../game/truck/look';
 import { PLACES } from '../sql-core/truck/places';
 import { Curriculum } from './Curriculum';
 import { WorkshopViewer } from './WorkshopViewer';
-import { LOOK_SLOTS, SECTIONS, sectionById, tierLook, type SectionId } from './workshop';
+import { LOOKS, type CustomerLook } from '../sql-core/truck/orders';
+import type { Look } from '../game/truck/looks';
+import { CHARACTERS, LOOK_SLOTS, SECTIONS, sectionById, stepSeed, tierLook, type SectionId } from './workshop';
 
 type Labels = { text: string; x: number; y: number; sub: boolean; section: SectionId }[];
 
@@ -25,6 +27,11 @@ export function Workshop() {
   const [look, setLook] = useState<TruckLookInput>({ ...DEFAULT_LOOK });
   const [mode, setMode] = useState<'outside' | 'inside'>('outside');
   const [error, setError] = useState<string | null>(null);
+  const [customerLook, setCustomerLook] = useState<CustomerLook>('student');
+  const [seed, setSeed] = useState(1);
+  const [made, setMade] = useState<{ figure: string; look: Look | null } | null>(null);
+  const [character, setCharacter] = useState(0);
+  const [turn, setTurn] = useState(false);
   const info = sectionById(section);
 
   useEffect(() => {
@@ -47,7 +54,37 @@ export function Workshop() {
     setMode('outside');
     viewer.current?.setPaused(id === 'curriculum');
     viewer.current?.goTo(id);
+    if (id === 'customers') setMade(viewer.current?.showCustomer(customerLook, seed) ?? null);
+    if (id === 'characters') viewer.current?.showCharacter(CHARACTERS[character].id);
   };
+  const showCustomer = (kind: CustomerLook, next: number) => {
+    setCustomerLook(kind);
+    setSeed(next);
+    setMade(viewer.current?.showCustomer(kind, next) ?? null);
+  };
+  const showCharacter = (index: number) => {
+    const i = (index + CHARACTERS.length) % CHARACTERS.length;
+    setCharacter(i);
+    viewer.current?.showCharacter(CHARACTERS[i].id);
+  };
+  const toggleTurn = (on: boolean) => {
+    setTurn(on);
+    if (viewer.current) viewer.current.autoTurn = on;
+  };
+
+  // Arrow keys step through figures (customers, characters).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT') return;
+      const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!dir) return;
+      if (section === 'customers') showCustomer(customerLook, stepSeed(seed, dir));
+      else if (section === 'characters') showCharacter(character + dir);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
   const change = (next: TruckLookInput) => {
     setLook(next);
     viewer.current?.setLook(next);
@@ -59,16 +96,19 @@ export function Workshop() {
         <h1>Workshop</h1>
         <p className="wk-sub">Developer view. The game is not running.</p>
         {SECTIONS.map((s) => (
-          <button key={s.id} className={s.id === section ? 'on' : ''} onClick={() => go(s.id)}>
-            {s.title}
-          </button>
-        ))}
-        {section === 'places' &&
-          PLACES.map((pl, i) => (
-            <button key={pl.id} className="sub" onClick={() => viewer.current?.goToPlace(i)}>
-              {pl.icon} {pl.name.en}
+          <div key={s.id} className="wk-group">
+            <button className={s.id === section ? 'on' : ''} onClick={() => go(s.id)}>
+              {s.title}
             </button>
-          ))}
+            {s.id === 'places' &&
+              section === 'places' &&
+              PLACES.map((pl, i) => (
+                <button key={pl.id} className="sub" onClick={() => viewer.current?.goToPlace(i)}>
+                  {pl.icon} {pl.name.en}
+                </button>
+              ))}
+          </div>
+        ))}
         <p className="wk-sub">{info.hint}</p>
         <a href="./?dev=game">🎮 Test the game</a>
         <a href="./?dev">← Developer menu</a>
@@ -87,6 +127,68 @@ export function Workshop() {
           ))}
         </div>
         {error && <p className="wk-error">3D could not start: {error}</p>}
+        {section === 'customers' && (
+          <aside className="wk-panel">
+            <h3>Customer</h3>
+            <label>
+              Order look
+              <select value={customerLook} onChange={(e) => showCustomer(e.target.value as CustomerLook, seed)}>
+                {LOOKS.map((l) => (
+                  <option key={l}>{l}</option>
+                ))}
+              </select>
+            </label>
+            <div className="wk-row">
+              <button onClick={() => showCustomer(customerLook, stepSeed(seed, -1))}>◀ Back</button>
+              <input
+                type="number"
+                min={1}
+                value={seed}
+                onChange={(e) => showCustomer(customerLook, Math.max(1, Math.floor(Number(e.target.value)) || 1))}
+              />
+              <button onClick={() => showCustomer(customerLook, stepSeed(seed, 1))}>Next ▶</button>
+            </div>
+            <div className="wk-row">
+              <button onClick={() => showCustomer(customerLook, 1 + Math.floor(Math.random() * 9999))}>🎲 Random</button>
+              <button onClick={() => showCustomer(LOOKS[(LOOKS.indexOf(customerLook) + 1) % LOOKS.length], seed)}>Next look ▶</button>
+            </div>
+            <label>
+              Turn automatically
+              <input type="checkbox" checked={turn} onChange={(e) => toggleTurn(e.target.checked)} />
+            </label>
+            {made && (
+              <dl className="wk-facts">
+                <dt>Figure</dt>
+                <dd>{made.figure}</dd>
+                {made.look &&
+                  Object.entries(made.look).map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{Array.isArray(v) ? (v.length ? v.join(', ') : 'none') : typeof v === 'number' ? v.toFixed(2) : String(v)}</dd>
+                    </div>
+                  ))}
+              </dl>
+            )}
+            <p className="wk-sub">Drag to turn round, wheel to zoom. ← → step through the seeds.</p>
+          </aside>
+        )}
+        {section === 'characters' && (
+          <aside className="wk-panel">
+            <h3>Character</h3>
+            <div className="wk-row">
+              <button onClick={() => showCharacter(character - 1)}>◀ Back</button>
+              <button onClick={() => showCharacter(character + 1)}>Next ▶</button>
+            </div>
+            <p>
+              <b>{CHARACTERS[character].name}</b> ({character + 1} / {CHARACTERS.length})
+            </p>
+            <p className="wk-sub">{CHARACTERS[character].text}</p>
+            <label>
+              Turn automatically
+              <input type="checkbox" checked={turn} onChange={(e) => toggleTurn(e.target.checked)} />
+            </label>
+          </aside>
+        )}
         {section === 'trucks' && (
           <aside className="wk-panel">
             <div className="wk-row">
