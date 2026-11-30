@@ -1,6 +1,6 @@
 /**
- * Showroom rules (pure, no Three.js): which sections the showroom has, where each one stands in the flat
- * world, and which truck upgrade slots can be tried. The showroom is a developer tool (`?showroom`): it
+ * Workshop rules (pure, no Three.js): which sections the workshop has, where each one stands in the flat
+ * world, and which truck upgrade slots can be tried. The workshop is a developer tool (`?workshop`): it
  * never loads the game, the database or the SQL engine.
  */
 import type { TruckLookInput } from '../game/truck/look';

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { PLACE_GAP, LOOK_SLOTS, SECTIONS, cameraFor, customerSpot, placeSpot, sectionById, tierLook } from './showroom';
+import { PLACE_GAP, LOOK_SLOTS, SECTIONS, cameraFor, customerSpot, placeSpot, sectionById, tierLook } from './workshop';
 import { DEFAULT_LOOK } from '../game/truck/look';
 import { SHOP_SLOTS } from '../sql-core/truck/shop';
 
-describe('showroom', () => {
+describe('workshop', () => {
   it('has one section per id and the curriculum has no 3D focus', () => {
     expect(new Set(SECTIONS.map((s) => s.id)).size).toBe(SECTIONS.length);
     expect(sectionById('curriculum').focus).toBeNull();

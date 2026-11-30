@@ -9,18 +9,18 @@ import { setTruckLook, type TruckLookInput } from '../game/truck/look';
 import { buildPlace } from '../game/truck/scenery';
 import { LOOKS } from '../sql-core/truck/orders';
 import { PLACES } from '../sql-core/truck/places';
-import { SECTIONS, cameraFor, customerSpot, placeSpot, type SectionId } from './showroom';
+import { SECTIONS, cameraFor, customerSpot, placeSpot, type SectionId } from './workshop';
 
 export const CUSTOMER_ROWS = 8;
 export type Label = { section: SectionId; text: string; pos: THREE.Vector3; sub?: boolean };
 type Mode = 'outside' | 'inside';
 
 /**
- * The showroom's flat world: every 3D thing of the game laid out in rows on one floor, so the developer
+ * The workshop's flat world: every 3D thing of the game laid out in rows on one floor, so the developer
  * can fly round and look at it without playing. It owns its renderer and stops drawing when paused
  * (the curriculum page) so nothing runs in the background.
  */
-export class ShowroomViewer {
+export class WorkshopViewer {
   readonly labels: Label[] = [];
   private readonly renderer = new THREE.WebGLRenderer({ antialias: false });
   private readonly scene = new THREE.Scene();
@@ -51,7 +51,7 @@ export class ShowroomViewer {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.domElement.className = 'showroom-canvas';
+    this.renderer.domElement.className = 'workshop-canvas';
     parent.appendChild(this.renderer.domElement);
     this.scene.background = inkColour('peach');
     this.scene.add(new THREE.AmbientLight(0xffffff, 0.5 * Math.PI), new THREE.HemisphereLight(0xcfe6ff, 0xb08a64, 0.38 * Math.PI));

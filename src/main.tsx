@@ -2,19 +2,29 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './app/styles.css';
 
-// `?showroom` opens the developer showroom instead of the game: a second, flat world with every 3D thing
+// `?workshop` opens the developer workshop instead of the game: a second, flat world with every 3D thing
 // and the SQL curriculum laid out for review. It is loaded on its own, so the game and the database are
 // never started (and the game's bundle stays as it was).
-const showroom = new URLSearchParams(window.location.search).has('showroom');
+const params = new URLSearchParams(window.location.search);
+const workshop = params.has('workshop');
+// A plain `?dev` (no value) is the developer's front door: choose between testing the game and the workshop.
+const chooser = !workshop && params.get('dev') === '';
 
 async function start() {
   const root = createRoot(document.getElementById('root')!);
-  if (showroom) {
-    const { Showroom } = await import('./showroom/Showroom');
-    await import('./showroom/showroom.css');
+  if (workshop) {
+    const { Workshop } = await import('./workshop/Workshop');
+    await import('./workshop/workshop.css');
     root.render(
       <StrictMode>
-        <Showroom />
+        <Workshop />
+      </StrictMode>,
+    );
+  } else if (chooser) {
+    const { DevChooser } = await import('./app/DevChooser');
+    root.render(
+      <StrictMode>
+        <DevChooser />
       </StrictMode>,
     );
   } else {

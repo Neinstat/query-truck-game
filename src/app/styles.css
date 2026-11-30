@@ -4462,3 +4462,14 @@ a.menu-button { text-align: center; text-decoration: none; }
 .dbb-close { border: 3px solid #4a2412; border-radius: 12px; background: linear-gradient(180deg, #d58c50, #a85d30); color: #fff3dc; box-shadow: 0 3px 0 #2f150a; }
 
 .dev-link { display: block; margin-bottom: 8px; color: inherit; font-size: 0.9em; }
+
+/* The developer chooser behind a plain ?dev (DevChooser.tsx). */
+.dev-choose { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; background: #2e2218; color: #fff3dc; font-family: 'Fredoka', system-ui, sans-serif; overflow-y: auto; }
+.dev-choose h1 { margin: 0; font-size: 1.8rem; }
+.dev-choose p { margin: 0 0 8px; opacity: 0.8; }
+.dev-choose-cards { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+.dev-choose-card { width: 280px; padding: 22px 20px; display: flex; flex-direction: column; gap: 8px; text-align: center; text-decoration: none; cursor: pointer; }
+.dev-choose-card:hover, .dev-choose-card:focus-visible { filter: brightness(1.08); transform: translateY(-2px); }
+.dev-choose-card strong { font-size: 1.4rem; }
+.dev-choose-card small { font-size: 0.95rem; opacity: 0.9; }
+.dev-choose-icon { font-size: 2.6rem; }

@@ -4,22 +4,22 @@ import type { TruckLookInput } from '../game/truck/look';
 import { DEFAULT_LOOK } from '../game/truck/look';
 import { PLACES } from '../sql-core/truck/places';
 import { Curriculum } from './Curriculum';
-import { ShowroomViewer } from './ShowroomViewer';
-import { LOOK_SLOTS, SECTIONS, sectionById, tierLook, type SectionId } from './showroom';
+import { WorkshopViewer } from './WorkshopViewer';
+import { LOOK_SLOTS, SECTIONS, sectionById, tierLook, type SectionId } from './workshop';
 
 type Labels = { text: string; x: number; y: number; sub: boolean; section: SectionId }[];
 
 const COLOURS = ['red', 'teal', 'mustard', 'blue', 'green', 'purple', 'orange', 'pink'].filter((c) => c in RISO);
 
 /**
- * The showroom (`?showroom`): a developer-only page, a second "world" next to the game. It loads no game,
+ * The workshop (`?workshop`): a developer-only page, a second "world" next to the game. It loads no game,
  * no database and no SQL engine, so it is light. One flat floor holds the truck, customers, characters and
  * places in rows; the SQL curriculum is a page of its own. Drag to look round, right-drag or Shift-drag to
  * slide, wheel to zoom, WASD to move, Q/E up and down.
  */
-export function Showroom() {
+export function Workshop() {
   const host = useRef<HTMLDivElement>(null);
-  const viewer = useRef<ShowroomViewer | null>(null);
+  const viewer = useRef<WorkshopViewer | null>(null);
   const [section, setSection] = useState<SectionId>('trucks');
   const [labels, setLabels] = useState<Labels>([]);
   const [look, setLook] = useState<TruckLookInput>({ ...DEFAULT_LOOK });
@@ -30,7 +30,7 @@ export function Showroom() {
   useEffect(() => {
     if (!host.current) return;
     try {
-      const v = new ShowroomViewer(host.current);
+      const v = new WorkshopViewer(host.current);
       viewer.current = v;
       v.onLabels = setLabels;
       return () => {
@@ -54,10 +54,10 @@ export function Showroom() {
   };
 
   return (
-    <div className="sr-root">
-      <nav className="sr-side">
-        <h1>Showroom</h1>
-        <p className="sr-sub">Developer view. The game is not running.</p>
+    <div className="wk-root">
+      <nav className="wk-side">
+        <h1>Workshop</h1>
+        <p className="wk-sub">Developer view. The game is not running.</p>
         {SECTIONS.map((s) => (
           <button key={s.id} className={s.id === section ? 'on' : ''} onClick={() => go(s.id)}>
             {s.title}
@@ -69,26 +69,27 @@ export function Showroom() {
               {pl.icon} {pl.name.en}
             </button>
           ))}
-        <p className="sr-sub">{info.hint}</p>
-        <a href="./?dev">← Back to the game (?dev)</a>
-        <p className="sr-keys">
+        <p className="wk-sub">{info.hint}</p>
+        <a href="./?dev=game">🎮 Test the game</a>
+        <a href="./?dev">← Developer menu</a>
+        <p className="wk-keys">
           Drag: look · right-drag / Shift-drag: slide · wheel: zoom · WASD: move · Q/E: down/up · Shift: faster
         </p>
       </nav>
 
-      <div className="sr-stage" style={{ display: section === 'curriculum' ? 'none' : undefined }}>
-        <div ref={host} className="sr-canvas" />
-        <div className="sr-labels">
+      <div className="wk-stage" style={{ display: section === 'curriculum' ? 'none' : undefined }}>
+        <div ref={host} className="wk-canvas" />
+        <div className="wk-labels">
           {labels.map((l, i) => (
             <span key={i} className={l.sub ? 'sub' : ''} style={{ left: l.x, top: l.y }}>
               {l.text}
             </span>
           ))}
         </div>
-        {error && <p className="sr-error">3D could not start: {error}</p>}
+        {error && <p className="wk-error">3D could not start: {error}</p>}
         {section === 'trucks' && (
-          <aside className="sr-panel">
-            <div className="sr-row">
+          <aside className="wk-panel">
+            <div className="wk-row">
               <button className={mode === 'outside' ? 'on' : ''} onClick={() => (setMode('outside'), viewer.current?.setMode('outside'))}>
                 Outside
               </button>
@@ -97,7 +98,7 @@ export function Showroom() {
               </button>
             </div>
             {mode === 'inside' && (
-              <div className="sr-row">
+              <div className="wk-row">
                 {(
                   [
                     ['Window', 0],
@@ -112,7 +113,7 @@ export function Showroom() {
                 ))}
               </div>
             )}
-            <div className="sr-row">
+            <div className="wk-row">
               <button onClick={() => change(tierLook(false))}>All shabby</button>
               <button onClick={() => change({ ...DEFAULT_LOOK })}>Start look</button>
               <button onClick={() => change(tierLook(true))}>All bought</button>

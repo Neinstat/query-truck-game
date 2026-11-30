@@ -23,8 +23,8 @@ export function Curriculum() {
   const info = WEEKS[week];
 
   return (
-    <div className="sr-page">
-      <div className="sr-tabs">
+    <div className="wk-page">
+      <div className="wk-tabs">
         {weeks.map((w) => (
           <button key={w} className={w === week ? 'on' : ''} onClick={() => setWeek(w)}>
             Week {w}
@@ -35,16 +35,16 @@ export function Curriculum() {
       <h2>
         Week {week} · {info.name}
       </h2>
-      <p className="sr-sub">{info.teaches}</p>
-      {info.managerCase && <p className="sr-sub">The Manager&apos;s case of the week: <b>{info.managerCase}</b></p>}
+      <p className="wk-sub">{info.teaches}</p>
+      {info.managerCase && <p className="wk-sub">The Manager&apos;s case of the week: <b>{info.managerCase}</b></p>}
 
       {concepts.map((concept) => {
         const templates = TEMPLATES.filter((t) => t.concept === concept);
         return (
-          <section key={concept} className="sr-card">
+          <section key={concept} className="wk-card">
             <h3>
               {conceptName(concept, 'en')} <code>{concept}</code>
-              <span className="sr-count">{templates.length} template{templates.length === 1 ? '' : 's'}</span>
+              <span className="wk-count">{templates.length} template{templates.length === 1 ? '' : 's'}</span>
             </h3>
             {templates.map((t) => {
               const variant = t.variants[0];
@@ -52,15 +52,15 @@ export function Curriculum() {
               const key = t.id;
               const isOpen = open === key;
               return (
-                <div key={t.id} className="sr-tpl">
-                  <button className="sr-tpl-head" onClick={() => setOpen(isOpen ? null : key)}>
+                <div key={t.id} className="wk-tpl">
+                  <button className="wk-tpl-head" onClick={() => setOpen(isOpen ? null : key)}>
                     <span>{isOpen ? '▾' : '▸'}</span> {safe(() => t.text.title(p))}
                     <small>
                       {t.id} · {t.station} · {t.variants.length} variants
                     </small>
                   </button>
                   {isOpen && (
-                    <div className="sr-tpl-body">
+                    <div className="wk-tpl-body">
                       <p>
                         <b>Customer says</b>
                       </p>
@@ -87,7 +87,7 @@ export function Curriculum() {
                       <p>
                         <b>Success</b> {safe(() => t.text.success(p))}
                       </p>
-                      <p className="sr-sub">All variants: {t.variants.map((v) => v.key).join(', ')}</p>
+                      <p className="wk-sub">All variants: {t.variants.map((v) => v.key).join(', ')}</p>
                     </div>
                   )}
                 </div>
@@ -97,14 +97,14 @@ export function Curriculum() {
         );
       })}
 
-      <section className="sr-card">
+      <section className="wk-card">
         <h3>
-          The Manager&apos;s cases <span className="sr-count">{cases.length}</span>
+          The Manager&apos;s cases <span className="wk-count">{cases.length}</span>
         </h3>
-        {cases.length === 0 && <p className="sr-sub">No case starts in this week.</p>}
+        {cases.length === 0 && <p className="wk-sub">No case starts in this week.</p>}
         {cases.map((c) => (
-          <div key={c.id} className="sr-tpl">
-            <button className="sr-tpl-head" onClick={() => setOpen(open === c.id ? null : c.id)}>
+          <div key={c.id} className="wk-tpl">
+            <button className="wk-tpl-head" onClick={() => setOpen(open === c.id ? null : c.id)}>
               <span>{open === c.id ? '▾' : '▸'}</span> {c.en.title}
               <small>
                 {c.id} · {c.steps.length} step{c.steps.length === 1 ? '' : 's'}
@@ -113,7 +113,7 @@ export function Curriculum() {
               </small>
             </button>
             {open === c.id && (
-              <div className="sr-tpl-body">
+              <div className="wk-tpl-body">
                 <p>
                   <b>Ask</b> {c.en.ask}
                 </p>
@@ -126,7 +126,7 @@ export function Curriculum() {
                       <b>Step {i + 1}</b> {s.en.prompt}
                     </p>
                     <pre>{s.starter}</pre>
-                    <p className="sr-sub">Solution</p>
+                    <p className="wk-sub">Solution</p>
                     <pre>{s.solution}</pre>
                   </div>
                 ))}

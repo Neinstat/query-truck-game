@@ -197,8 +197,8 @@ export function DevPanel({ bridge, day, past, place, hasOrder, onServe, onRestar
               </>
             ) : (
               <>
-                <a className="dev-link" href="?showroom" target="_blank" rel="noreferrer">
-                  🧰 Open the showroom
+                <a className="dev-link" href="?workshop" target="_blank" rel="noreferrer">
+                  🏗️ Open the workshop
                 </a>
                 <button className="danger" onClick={() => setConfirmReset(true)}>
                 🗑 Reset all progress
