@@ -42,11 +42,6 @@ function part(parent: THREE.Object3D, geometry: THREE.BufferGeometry, ink: Ink |
   return mesh;
 }
 
-/** A tapered, six-sided tube hanging down from its top (sleeves, trouser legs). */
-function tube(top: number, bottom: number, length: number, sides = 6): THREE.BufferGeometry {
-  return new THREE.CylinderGeometry(top, bottom, length, sides).translate(0, -length / 2, 0);
-}
-
 const pair = (a: THREE.Object3D[]) => a as unknown as [THREE.Object3D, THREE.Object3D];
 
 // ── Low-poly people ─────────────────────────────────────────────────────────────────
@@ -71,8 +66,8 @@ const alongFace = (mesh: THREE.Object3D, x: number, y: number) => {
 };
 
 function head(root: THREE.Group, look: Pick<Look, 'skin' | 'hair' | 'hairStyle' | 'hat' | 'eyes' | 'extras'>): void {
-  part(root, new THREE.CylinderGeometry(0.06, 0.07, 0.1, 6), look.skin, 0, 1.4, 0);
-  part(root, new THREE.SphereGeometry(HEAD_R, 10, 8), look.skin, 0, HEAD_Y, 0).scale.set(1, 1.07, 0.98);
+  part(root, new THREE.CylinderGeometry(0.058, 0.066, 0.13, 10), look.skin, 0, 1.4, 0);
+  part(root, new THREE.SphereGeometry(HEAD_R, 16, 12), look.skin, 0, HEAD_Y, 0).scale.set(1, 1.07, 0.98);
   const eyeY = HEAD_Y + 0.02;
   const eyeX = 0.072;
   const has = (e: Look['extras'][number]) => look.extras.includes(e);
@@ -121,7 +116,7 @@ function head(root: THREE.Group, look: Pick<Look, 'skin' | 'hair' | 'hairStyle' 
 
   // Hair and hats.
   const dome = (ink: Ink, scale = 1.06, lift = 0.025) => {
-    const d = part(root, new THREE.SphereGeometry(HEAD_R, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2), ink, 0, HEAD_Y + lift, 0.012);
+    const d = part(root, new THREE.SphereGeometry(HEAD_R, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2), ink, 0, HEAD_Y + lift, 0.012);
     d.scale.set(scale, scale * 1.05, scale);
     return d;
   };
@@ -187,66 +182,120 @@ function head(root: THREE.Group, look: Pick<Look, 'skin' | 'hair' | 'hairStyle' 
   }
 }
 
+/**
+ * The torso's outline as (radius, height) points from the hem up to the neck: a soft pear shape with a waist, a
+ * chest and rounded shoulders. One lathe (a surface of revolution) so the body is a single smooth piece, not stacked
+ * cylinders (owner, 1 Dec 2026: the old people looked piled up and untidy).
+ */
+const TORSO: readonly (readonly [number, number])[] = [
+  [0.19, 0.84], [0.2, 0.9], [0.185, 1.0], [0.195, 1.12], [0.225, 1.24], [0.215, 1.31], [0.16, 1.37], [0.075, 1.4],
+];
+const TORSO_DEPTH = 0.7;
+/** How far the torso's front is from the middle at a height (m, before the person's width), so details sit on it. */
+function torsoFront(y: number, width: number): number {
+  for (let i = 1; i < TORSO.length; i++) {
+    const [r0, y0] = TORSO[i - 1];
+    const [r1, y1] = TORSO[i];
+    if (y <= y1) return -((r0 + ((r1 - r0) * (y - y0)) / (y1 - y0)) * TORSO_DEPTH * Math.max(1, width * 0.6 + 0.4));
+  }
+  return -0.05;
+}
+
+const lathe = (points: readonly (readonly [number, number])[], segments = 14) =>
+  new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), segments);
+
+/** A smooth limb: a tapered tube with rounded ends, hanging down from its top (y = 0 is the top, the end is at −length). */
+function limb(top: number, bottom: number, length: number): THREE.BufferGeometry {
+  return new THREE.CylinderGeometry(top, bottom, length, 10, 1).translate(0, -length / 2, 0);
+}
+
 /** Legs, a torso and arms for a look; returns the hip and shoulder pivots. */
 function body(root: THREE.Group, look: Look) {
-  const bare = look.lower !== 'trousers';
+  const w = look.width;
+  const hipY = 0.88;
   const legs = pair(
     [-0.1, 0.1].map((x) => {
       const hip = new THREE.Group();
-      hip.position.set(x, 0.86, 0);
+      hip.position.set(x, hipY, 0);
       root.add(hip);
       if (look.lower === 'shorts') {
-        part(hip, tube(0.095, 0.085, 0.3), look.legs, 0, 0, 0);
-        part(hip, tube(0.06, 0.055, 0.5), look.skin, 0, -0.29, 0);
-      } else if (bare) part(hip, tube(0.06, 0.055, 0.78), look.skin, 0, 0, 0);
-      else part(hip, tube(0.085, 0.07, 0.78), look.legs, 0, 0, 0);
-      block(hip, look.shoes, [-0.07, -0.86, -0.17, 0.07, -0.76, 0.07]);
+        part(hip, limb(0.09, 0.085, 0.34), look.legs, 0, 0, 0);
+        part(hip, limb(0.058, 0.05, 0.46), look.skin, 0, -0.33, 0);
+      } else if (look.lower === 'skirt') {
+        part(hip, limb(0.058, 0.05, 0.7), look.skin, 0, -0.1, 0);
+      } else part(hip, limb(0.086, 0.068, 0.78), look.legs, 0, 0, 0);
+      // A rounded shoe: a short capsule lying along the foot, toe forward (−z), sitting on the ground.
+      const shoe = part(hip, new THREE.CapsuleGeometry(0.058, 0.12, 3, 8), look.shoes, 0, -hipY + 0.062, -0.05);
+      shoe.rotation.x = Math.PI / 2;
+      shoe.scale.set(1, 1, 0.85);
       return hip;
     }),
   );
-  if (look.lower === 'skirt') part(root, new THREE.CylinderGeometry(0.18, 0.3, 0.42, 7), look.legs, 0, 0.7, 0).scale.set(1, 1, 0.8);
+  if (look.lower === 'skirt') {
+    const skirt = part(root, lathe([[0.19, 0.93], [0.21, 0.78], [0.29, 0.5], [0.3, 0.46]], 14), look.legs, 0, 0, 0);
+    skirt.scale.set(1, 1, 0.85);
+    (skirt.material as THREE.Material).side = THREE.DoubleSide;
+  }
 
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.21, 0.56, 7), mat(look.outer));
-  torso.position.set(0, 1.1, 0);
-  torso.scale.set(look.width, 1, 0.68);
-  torso.rotation.y = Math.PI / 7;
-  root.add(torso);
-  const w = look.width;
+  // The torso: one lathe, then a collar or hem that belongs to the top.
+  const torso = part(root, lathe(TORSO, 16), look.outer, 0, 0, 0);
+  torso.scale.set(w, 1, TORSO_DEPTH);
+  const front = (y: number) => torsoFront(y, w);
   if (look.top === 'jacket') {
-    // An open jacket: the shirt shows down the front, with lapels and a collar.
-    block(root, look.inner, [-0.075, 0.86, -0.155, 0.075, 1.36, -0.13]);
+    // An open jacket: a V of shirt down the chest between two lapels, a collar ring and two buttons.
+    const v = new THREE.Shape();
+    v.moveTo(-0.075, 1.36);
+    v.lineTo(0.075, 1.36);
+    v.lineTo(0.0, 1.02);
+    const shirt = part(root, new THREE.ShapeGeometry(v), look.inner, 0, 0, front(1.2) - 0.004);
+    shirt.rotation.y = Math.PI;
     for (const side of [-1, 1]) {
-      const lapel = block(root, look.outer, [-0.035, -0.17, -0.012, 0.035, 0.17, 0.012]);
-      lapel.position.set(side * 0.1, 1.2, -0.155);
-      lapel.rotation.z = side * 0.25;
+      const lapel = part(root, new THREE.PlaneGeometry(0.06, 0.3), look.outer, side * 0.075, 1.2, front(1.2) - 0.012);
+      lapel.rotation.set(0, Math.PI, side * 0.2);
+      (lapel.material as THREE.Material).side = THREE.DoubleSide;
     }
+    part(root, new THREE.TorusGeometry(0.085, 0.03, 6, 14), look.outer, 0, 1.385, 0).rotation.x = Math.PI / 2;
+    for (const y of [1.0, 0.92]) part(root, new THREE.SphereGeometry(0.014, 6, 5), 'inkSoft', 0.012, y, front(y) - 0.006);
   } else if (look.top === 'hoodie') {
-    // A hood bunched up behind the neck, a pocket and two strings.
-    part(root, new THREE.TorusGeometry(0.13, 0.06, 5, 8), look.outer, 0, 1.38, 0.04).rotation.x = Math.PI / 2 - 0.3;
-    block(root, look.outer, [-0.13, 0.92, -0.165, 0.13, 1.06, -0.15]);
-    for (const side of [-1, 1]) block(root, look.inner, [side * 0.05 - 0.008, 1.16, -0.168, side * 0.05 + 0.008, 1.34, -0.16]);
+    // A hood resting behind the neck, a flat pocket on the belly and two short strings.
+    part(root, new THREE.TorusGeometry(0.1, 0.05, 8, 16), look.outer, 0, 1.38, 0.035).rotation.x = Math.PI / 2 - 0.35;
+    const pocket = part(root, new THREE.PlaneGeometry(0.22 * w, 0.1), look.outer, 0, 0.96, front(0.96) - 0.005);
+    pocket.rotation.y = Math.PI;
+    const edge = part(root, new THREE.PlaneGeometry(0.22 * w, 0.012), 'inkSoft', 0, 1.012, front(1.012) - 0.007);
+    edge.rotation.y = Math.PI;
+    for (const side of [-1, 1]) part(root, limb(0.006, 0.006, 0.15), look.inner, side * 0.045, 1.36, front(1.3) - 0.008);
   } else if (look.top === 'sweater') {
-    // A knitted look: a band at the hem and a stripe across the chest.
-    part(root, new THREE.CylinderGeometry(0.215 * w, 0.215 * w, 0.07, 7), look.inner, 0, 0.86, 0).scale.set(1, 1, 0.72);
-    block(root, look.inner, [-0.22 * w, 1.16, -0.16, 0.22 * w, 1.21, -0.14]);
+    // A knitted look: a ribbed hem, a roll neck and a stripe across the chest.
+    const hem = part(root, lathe([[0.2, 0.84], [0.205, 0.9]], 16), look.inner, 0, 0, 0);
+    hem.scale.set(w * 1.01, 1, TORSO_DEPTH * 1.01);
+    (hem.material as THREE.Material).side = THREE.DoubleSide;
+    part(root, new THREE.TorusGeometry(0.075, 0.035, 6, 14), look.inner, 0, 1.4, 0).rotation.x = Math.PI / 2;
+    const stripe = part(root, lathe([[0.2, 1.17], [0.202, 1.2]], 16), look.inner, 0, 0, 0);
+    stripe.scale.set(w * 1.02, 1, TORSO_DEPTH * 1.02);
+    (stripe.material as THREE.Material).side = THREE.DoubleSide;
   } else {
     // A tee: a neckband in the second colour.
-    part(root, new THREE.CylinderGeometry(0.1, 0.12, 0.04, 8), look.inner, 0, 1.37, 0).scale.set(1, 1, 0.8);
+    part(root, new THREE.TorusGeometry(0.078, 0.014, 5, 14), look.inner, 0, 1.4, 0).rotation.x = Math.PI / 2;
   }
-  part(root, new THREE.CylinderGeometry(0.2 * w, 0.21 * w, 0.06, 7), look.legs, 0, 0.86, 0).scale.set(1, 1, 0.7);
 
   const short = look.top === 'tee';
   const arms = pair(
     [-1, 1].map((side) => {
       const shoulder = new THREE.Group();
-      shoulder.position.set(side * (0.27 * w + 0.03), 1.32, 0);
+      shoulder.position.set(side * (0.2 * w + 0.07), 1.31, 0);
       root.add(shoulder);
-      part(shoulder, new THREE.IcosahedronGeometry(0.1, 0), look.outer, 0, 0, 0);
+      // A round shoulder, a sleeve, then (for a tee) bare forearm, and a rounded hand.
+      part(shoulder, new THREE.SphereGeometry(0.083, 12, 10), look.outer, 0, 0, 0);
       if (short) {
-        part(shoulder, tube(0.095, 0.09, 0.2), look.outer, 0, 0, 0);
-        part(shoulder, tube(0.06, 0.055, 0.34), look.skin, 0, -0.18, 0);
-      } else part(shoulder, tube(0.092, 0.075, 0.5), look.outer, 0, 0, 0).rotation.z = side * 0.06;
-      part(shoulder, new THREE.DodecahedronGeometry(0.062, 0), look.skin, side * 0.03, -0.56, 0).scale.set(0.9, 1.1, 0.9);
+        part(shoulder, limb(0.082, 0.078, 0.22), look.outer, 0, 0, 0);
+        part(shoulder, limb(0.056, 0.048, 0.34), look.skin, 0, -0.21, 0);
+      } else {
+        part(shoulder, limb(0.082, 0.062, 0.52), look.outer, 0, 0, 0);
+        // A cuff in the second colour where the sleeve ends.
+        part(shoulder, limb(0.064, 0.064, 0.03), look.inner, 0, -0.5, 0);
+      }
+      part(shoulder, new THREE.SphereGeometry(0.056, 10, 8), look.skin, 0, -0.57, 0).scale.set(0.95, 1.15, 0.9);
+      shoulder.rotation.z = side * 0.05; // a little away from the body, like a relaxed arm
       return shoulder;
     }),
   );
@@ -254,35 +303,45 @@ function body(root: THREE.Group, look: Look) {
 }
 
 function extras(root: THREE.Group, look: Look, arms: [THREE.Object3D, THREE.Object3D]): void {
+  const front = (y: number) => torsoFront(y, look.width);
   for (const extra of look.extras) {
     if (extra === 'lanyard') {
-      block(root, 'red', [-0.07, 1.0, -0.17, 0.07, 1.1, -0.16]);
-      block(root, 'white', [-0.05, 0.96, -0.175, 0.05, 1.04, -0.17]);
-    } else if (extra === 'necklace') {
+      // A cord round the neck down to a card.
       for (const side of [-1, 1]) {
-        const chain = block(root, 'white', [-0.006, -0.08, -0.004, 0.006, 0.08, 0.004]);
-        chain.position.set(side * 0.035, 1.28, -0.16);
-        chain.rotation.z = side * 0.35;
+        const cord = part(root, limb(0.005, 0.005, 0.3), 'red', side * 0.05, 1.37, front(1.2) - 0.012);
+        cord.rotation.z = side * -0.14;
       }
-      part(root, new THREE.OctahedronGeometry(0.02, 0), 'mustard', 0, 1.2, -0.17);
+      const card = part(root, new THREE.PlaneGeometry(0.08, 0.1), 'white', 0, 1.0, front(1.0) - 0.014);
+      card.rotation.y = Math.PI;
+    } else if (extra === 'necklace') {
+      const chain = part(root, new THREE.TorusGeometry(0.085, 0.006, 4, 14, Math.PI), 'white', 0, 1.33, front(1.3) + 0.02);
+      chain.rotation.set(0, Math.PI, Math.PI);
+      chain.scale.set(1, 0.9, 1);
+      part(root, new THREE.OctahedronGeometry(0.02, 0), 'mustard', 0, 1.26, front(1.26) - 0.014);
     } else if (extra === 'backpack') {
       const colour: Ink = look.outer === 'red' ? 'teal' : 'red';
-      block(root, colour, [-0.17, 0.9, 0.13, 0.17, 1.32, 0.32]);
-      block(root, colour === 'red' ? 'redDark' : 'tealDark', [-0.12, 0.95, 0.32, 0.12, 1.12, 0.36]);
-      for (const side of [-1, 1]) block(root, colour, [side * 0.13 - 0.025, 0.95, -0.17, side * 0.13 + 0.025, 1.34, -0.15]);
+      const pack = part(root, new THREE.CapsuleGeometry(0.13, 0.2, 4, 10), colour, 0, 1.08, 0.2);
+      pack.scale.set(1, 1, 0.62);
+      part(root, new THREE.CapsuleGeometry(0.075, 0.07, 3, 8), colour === 'red' ? 'redDark' : 'tealDark', 0, 1.0, 0.3).scale.set(1, 1, 0.5);
+      // Two straps over the shoulders and down the chest.
+      for (const side of [-1, 1]) {
+        const strap = part(root, new THREE.BoxGeometry(0.03, 0.34, 0.012), colour, side * 0.1 * look.width, 1.2, front(1.2) - 0.008);
+        strap.rotation.z = side * 0.05;
+      }
     } else if (extra === 'scarf') {
-      part(root, new THREE.TorusGeometry(0.11, 0.05, 5, 8), 'red', 0, 1.37, 0).rotation.x = Math.PI / 2;
-      block(root, 'red', [0.04, 1.05, -0.2, 0.12, 1.36, -0.15]);
+      part(root, new THREE.TorusGeometry(0.1, 0.045, 8, 16), 'red', 0, 1.39, 0).rotation.x = Math.PI / 2;
+      const tail = part(root, new THREE.BoxGeometry(0.075, 0.3, 0.025), 'red', 0.07, 1.2, front(1.2) - 0.012);
+      tail.rotation.z = 0.05;
     } else if (extra === 'bag') {
-      block(arms[1], 'woodDark', [-0.09, -0.85, -0.12, 0.09, -0.6, 0.12]);
-      block(arms[1], 'ink', [-0.01, -0.6, -0.06, 0.01, -0.52, 0.06]);
+      // A small shopping bag with a handle, carried in the hand.
+      part(arms[1], new THREE.BoxGeometry(0.2, 0.22, 0.12), 'woodDark', 0, -0.72, 0);
+      const handle = part(arms[1], new THREE.TorusGeometry(0.05, 0.007, 4, 10, Math.PI), 'ink', 0, -0.61, 0);
+      handle.rotation.y = Math.PI / 2;
     } else if (extra === 'paint') {
-      for (const [x, y, ink] of [
-        [0.12, 1.1, 'red'],
-        [-0.14, 0.95, 'mustard'],
-        [0.05, 0.9, 'teal'],
-      ] as const) {
-        block(root, ink, [x, y, -0.175, x + 0.05, y + 0.04, -0.17]);
+      // A few spots of paint on the front.
+      for (const [x, y, ink] of [[0.1, 1.1, 'red'], [-0.1, 0.96, 'mustard'], [0.04, 0.9, 'teal']] as const) {
+        const spot = part(root, new THREE.CircleGeometry(0.026, 8), ink, x, y, front(y) - 0.004);
+        spot.rotation.y = Math.PI;
       }
     }
   }
@@ -590,10 +649,27 @@ function taperedBox(w: number, h: number, d: number, topScale: number): THREE.Bu
 }
 
 /**
- * A brick toy figure, scaled up to a person's height: a rounded cylinder head with a stud and
- * a printed face, a neck, a torso narrower at the shoulders, arms that hang out a little and bend
- * forward at the elbow, C-shaped hands on round wrists, a hip block, and two square legs with
- * feet. Shiny plastic, in costumes of our own.
+ * Proportions of the brick toy, measured from the owner's reference drawing (1 Dec 2026): the head is as tall as it is
+ * wide and about as wide as three quarters of the torso, the torso is about as tall as the head, and the legs
+ * (with the hip block) are a little longer than the torso. In metres, the whole toy is about 1.6 m (the stud
+ * included). Exported for the tests.
+ */
+export const TOY = {
+  legs: 0.59, hip: 0.09, torso: 0.43, neck: 0.02, head: 0.4, headR: 0.2, stud: 0.06,
+  torsoW: 0.54, torsoD: 0.34, legW: 0.255, legD: 0.3,
+} as const;
+const TOY_HIP_TOP = TOY.legs + TOY.hip; // 0.68
+const TOY_TORSO_TOP = TOY_HIP_TOP + TOY.torso; // 1.11
+const TOY_HEAD_BOTTOM = TOY_TORSO_TOP + TOY.neck; // 1.13
+const TOY_HEAD_Y = TOY_HEAD_BOTTOM + TOY.head / 2; // the head's middle
+const TOY_HEAD_TOP = TOY_HEAD_BOTTOM + TOY.head;
+
+/**
+ * A brick toy figure, scaled up to a person's height (rebuilt 1 Dec 2026 to the toy's real proportions): a
+ * cylinder head with rounded edges, a stud and a printed face, a short neck, a torso a little narrower at the
+ * shoulders, arms that hang slightly out and bend a little forward, **C-shaped hands seen from the front with the
+ * opening towards the body** (as in the reference), a hip block and two square legs with feet that stick out
+ * at the front. Shiny plastic, in costumes of our own.
  */
 function buildBrick(seed: number): CustomerModel {
   const random = seededRandom(seed);
@@ -608,116 +684,119 @@ function buildBrick(seed: number): CustomerModel {
   };
 
   // Legs (each swings from the hip) with feet that stick out at the front.
+  const hipY = TOY.legs + 0.05;
   const legs = pair(
-    [-0.105, 0.105].map((x) => {
+    [-1, 1].map((side) => {
       const hip = new THREE.Group();
-      hip.position.set(x, 0.62, 0);
+      hip.position.set(side * (TOY.legW / 2 + 0.008), hipY, 0);
       root.add(hip);
-      add(hip, new THREE.BoxGeometry(0.2, 0.52, 0.22), c.legs, 0, -0.3, 0.01);
-      add(hip, new THREE.BoxGeometry(0.2, 0.1, 0.3), c.legs, 0, -0.57, -0.03);
+      const legH = hipY - 0.06;
+      add(hip, new THREE.BoxGeometry(TOY.legW, legH, TOY.legD), c.legs, 0, -legH / 2, 0);
+      add(hip, new THREE.BoxGeometry(TOY.legW, 0.06, TOY.legD + 0.12), c.legs, 0, -hipY + 0.03, -0.06);
       return hip;
     }),
   );
   // The hip block.
-  add(root, new THREE.BoxGeometry(0.44, 0.1, 0.22), c.legs, 0, 0.66, 0.01);
+  add(root, new THREE.BoxGeometry(TOY.torsoW, TOY.hip, TOY.legD), c.legs, 0, TOY.legs + TOY.hip / 2, 0);
 
-  // Torso: narrower at the shoulders.
-  const torsoH = 0.5;
-  add(root, taperedBox(0.46, torsoH, 0.22, 0.72), c.torso, 0, 0.71 + torsoH / 2, 0.01);
+  // Torso: a little narrower at the shoulders.
+  add(root, taperedBox(TOY.torsoW, TOY.torso, TOY.torsoD, 0.9), c.torso, 0, TOY_HIP_TOP + TOY.torso / 2, 0);
   if (c.emblem) {
-    const badge = add(root, new THREE.CircleGeometry(0.065, 16), c.emblem, 0, 1.0, -0.101);
+    const badge = add(root, new THREE.CircleGeometry(0.07, 18), c.emblem, 0, TOY_HIP_TOP + TOY.torso * 0.62, -TOY.torsoD / 2 - 0.002);
     badge.rotation.y = Math.PI;
   }
   if (c.cape) {
-    const cape = add(root, new THREE.PlaneGeometry(0.42, 0.85), c.cape, 0, 0.82, 0.135);
+    const cape = add(root, new THREE.PlaneGeometry(0.5, 0.9), c.cape, 0, TOY_HIP_TOP + 0.05, TOY.torsoD / 2 + 0.03);
     (cape.material as THREE.Material) = plastic(c.cape).clone();
     (cape.material as THREE.Material).side = THREE.DoubleSide;
     cape.rotation.x = 0.1;
   }
 
-  // Arms: from the top corners of the torso, out a little, bending forward at the elbow.
+  // Arms: from the top corners of the torso, out a little, bending a little forward at the elbow, ending in a C hand.
   const arms = pair(
     [-1, 1].map((side) => {
       const shoulder = new THREE.Group();
-      shoulder.position.set(side * 0.215, 1.14, 0.01);
+      shoulder.position.set(side * (TOY.torsoW / 2 * 0.9 + 0.045), TOY_TORSO_TOP - 0.04, 0);
       root.add(shoulder);
-      add(shoulder, new THREE.SphereGeometry(0.07, 12, 8), c.arms, 0, 0, 0);
-      add(shoulder, new THREE.CylinderGeometry(0.065, 0.06, 0.26, 12), c.arms, 0, -0.13, 0);
+      add(shoulder, new THREE.SphereGeometry(0.08, 14, 10), c.arms, 0, 0, 0);
+      add(shoulder, new THREE.CylinderGeometry(0.076, 0.07, 0.22, 14), c.arms, 0, -0.11, 0);
       const elbow = new THREE.Group();
-      elbow.position.set(0, -0.25, 0);
-      elbow.rotation.x = -0.55;
+      elbow.position.set(0, -0.22, 0);
+      elbow.rotation.x = -0.35;
       shoulder.add(elbow);
-      add(elbow, new THREE.SphereGeometry(0.06, 10, 8), c.arms, 0, 0, 0);
-      add(elbow, new THREE.CylinderGeometry(0.06, 0.058, 0.2, 12), c.arms, 0, -0.1, 0);
-      add(elbow, new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10), c.hands ?? skin, 0, -0.22, 0);
-      // The C-shaped hand: a thick ring with its opening forward.
-      const hand = add(elbow, new THREE.TorusGeometry(0.05, 0.026, 10, 16, Math.PI * 1.45), c.hands ?? skin, 0, -0.28, 0);
-      hand.rotation.set(0, Math.PI / 2, Math.PI * 0.27 + Math.PI / 2);
-      shoulder.rotation.z = side * 0.26;
+      add(elbow, new THREE.SphereGeometry(0.07, 12, 8), c.arms, 0, 0, 0);
+      add(elbow, new THREE.CylinderGeometry(0.07, 0.066, 0.17, 14), c.arms, 0, -0.085, 0);
+      // The wrist peg, then the hand: a thick C seen from the front, its opening towards the body and a little down.
+      add(elbow, new THREE.CylinderGeometry(0.035, 0.035, 0.06, 10), c.hands ?? skin, 0, -0.2, 0);
+      const arc = Math.PI * 1.45;
+      const hand = add(elbow, new THREE.TorusGeometry(0.062, 0.028, 10, 20, arc), c.hands ?? skin, 0, -0.275, 0);
+      // The ring lies in the front plane (its axis along z). The gap is centred at angle `start + arc + (2π − arc) / 2`;
+      // turn it to point at 200° for the right hand and 340° for the left: inwards and a little down.
+      const gapNow = arc + (2 * Math.PI - arc) / 2;
+      const gapWanted = ((side > 0 ? 200 : 340) * Math.PI) / 180;
+      hand.rotation.z = gapWanted - gapNow;
+      shoulder.rotation.z = side * 0.17;
       return shoulder;
     }),
   );
-  // Unbend the hanging arms a little at the shoulder, so they reach forward like the toy's.
-  arms.forEach((arm) => (arm.rotation.x = -0.15));
 
   // Neck, head (a cylinder with rounded top and bottom edges) and the stud on top.
-  add(root, new THREE.CylinderGeometry(0.075, 0.075, 0.05, 14), skin, 0, 1.24, 0.01);
+  add(root, new THREE.CylinderGeometry(0.085, 0.085, 0.06, 16), skin, 0, TOY_TORSO_TOP + 0.005, 0);
+  const R = TOY.headR;
   const profile = [
-    new THREE.Vector2(0, 0),
-    new THREE.Vector2(0.125, 0),
-    new THREE.Vector2(0.148, 0.025),
-    new THREE.Vector2(0.15, 0.06),
-    new THREE.Vector2(0.15, 0.2),
-    new THREE.Vector2(0.148, 0.235),
-    new THREE.Vector2(0.125, 0.26),
-    new THREE.Vector2(0, 0.26),
-  ];
-  add(root, new THREE.LatheGeometry(profile, 24), skin, 0, 1.265, 0.01);
-  add(root, new THREE.CylinderGeometry(0.075, 0.075, 0.06, 16), skin, 0, 1.555, 0.01);
+    [0, 0], [R - 0.03, 0], [R - 0.005, 0.025], [R, 0.06], [R, TOY.head - 0.06], [R - 0.005, TOY.head - 0.025], [R - 0.03, TOY.head], [0, TOY.head],
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  add(root, new THREE.LatheGeometry(profile, 28), skin, 0, TOY_HEAD_BOTTOM, 0);
+  add(root, new THREE.CylinderGeometry(0.095, 0.095, TOY.stud, 18), skin, 0, TOY_HEAD_TOP + TOY.stud / 2 - 0.005, 0);
   // The face, printed on a curved strip just in front of the head's surface.
   const face = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.152, 0.152, 0.2, 16, 1, true, Math.PI - 0.95, 1.9),
+    new THREE.CylinderGeometry(R + 0.002, R + 0.002, 0.3, 20, 1, true, Math.PI - 0.95, 1.9),
     new THREE.MeshBasicMaterial({ map: toyFace(c.mask, random() < 0.4), transparent: true }),
   );
-  face.position.set(0, 1.395, 0.01);
+  face.position.set(0, TOY_HEAD_Y, 0);
   root.add(face);
 
-  // Headgear.
+  // Headgear (sized to the head: radius 0.2, top at TOY_HEAD_TOP).
+  const top = TOY_HEAD_TOP;
   if (c.hat === 'helmet') {
     const glass = new THREE.Mesh(
-      new THREE.SphereGeometry(0.23, 20, 14),
+      new THREE.SphereGeometry(0.31, 22, 16),
       new THREE.MeshPhongMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.22, shininess: 140, depthWrite: false }),
     );
-    glass.position.set(0, 1.4, 0.01);
+    glass.position.set(0, TOY_HEAD_Y + 0.01, 0);
     root.add(glass);
-    const ring = add(root, new THREE.TorusGeometry(0.2, 0.035, 10, 24), '#f2f2f2', 0, 1.24, 0.01);
+    const ring = add(root, new THREE.TorusGeometry(0.27, 0.04, 10, 26), '#f2f2f2', 0, TOY_HEAD_BOTTOM - 0.02, 0);
     ring.rotation.x = Math.PI / 2;
-    add(root, new THREE.BoxGeometry(0.3, 0.32, 0.12), '#f2f2f2', 0, 0.98, 0.17);
+    add(root, new THREE.BoxGeometry(0.34, 0.36, 0.14), '#f2f2f2', 0, TOY_HIP_TOP + 0.24, TOY.torsoD / 2 + 0.07);
   } else if (c.hat === 'knight') {
-    const helm = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.3, 20, 1, true, Math.PI * 0.75, Math.PI * 1.5), plastic('#9aa3ad').clone());
+    const helm = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.38, 22, 1, true, Math.PI * 0.75, Math.PI * 1.5), plastic('#9aa3ad').clone());
     (helm.material as THREE.Material).side = THREE.DoubleSide;
-    helm.position.set(0, 1.4, 0.01);
+    helm.position.set(0, TOY_HEAD_Y, 0);
     root.add(helm);
-    const top = add(root, new THREE.SphereGeometry(0.17, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#9aa3ad', 0, 1.55, 0.01);
-    top.scale.y = 0.6;
-    add(root, new THREE.BoxGeometry(0.03, 0.16, 0.26), '#e4573d', 0, 1.7, 0.03);
+    const cap = add(root, new THREE.SphereGeometry(0.23, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#9aa3ad', 0, top - 0.01, 0);
+    cap.scale.y = 0.6;
+    add(root, new THREE.BoxGeometry(0.035, 0.2, 0.32), '#e4573d', 0, top + 0.12, 0.02);
   } else if (c.hat === 'chef') {
-    add(root, new THREE.CylinderGeometry(0.16, 0.16, 0.08, 20), '#ffffff', 0, 1.56, 0.01);
-    const puff = add(root, new THREE.SphereGeometry(0.2, 16, 10), '#ffffff', 0, 1.7, 0.01);
+    add(root, new THREE.CylinderGeometry(0.215, 0.215, 0.1, 22), '#ffffff', 0, top + 0.03, 0);
+    const puff = add(root, new THREE.SphereGeometry(0.27, 18, 12), '#ffffff', 0, top + 0.2, 0);
     puff.scale.y = 0.75;
   } else if (c.hat === 'pirate') {
-    const hat = add(root, new THREE.CylinderGeometry(0.1, 0.24, 0.13, 3), '#25304f', 0, 1.6, 0.01);
+    const hat = add(root, new THREE.CylinderGeometry(0.13, 0.3, 0.16, 3), '#25304f', 0, top + 0.07, 0);
     hat.rotation.y = Math.PI / 2;
   } else if (c.hat === 'antenna') {
-    add(root, new THREE.CylinderGeometry(0.012, 0.012, 0.18, 6), '#7b8594', 0.08, 1.66, 0.01);
-    add(root, new THREE.SphereGeometry(0.03, 10, 8), '#e4573d', 0.08, 1.76, 0.01);
+    add(root, new THREE.CylinderGeometry(0.015, 0.015, 0.22, 6), '#7b8594', 0.1, top + 0.11, 0);
+    add(root, new THREE.SphereGeometry(0.04, 10, 8), '#e4573d', 0.1, top + 0.24, 0);
   } else if (c.hat === 'cap') {
-    const cap = add(root, new THREE.SphereGeometry(0.16, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), c.torso, 0, 1.5, 0.01);
+    const cap = add(root, new THREE.SphereGeometry(0.215, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), c.torso, 0, top - 0.06, 0);
     cap.scale.y = 0.7;
-    add(root, new THREE.BoxGeometry(0.22, 0.02, 0.14), c.torso, 0, 1.52, -0.15);
+    add(root, new THREE.BoxGeometry(0.3, 0.025, 0.2), c.torso, 0, top - 0.06, -0.2);
   } else if (c.hat === 'hair') {
-    const hair = add(root, new THREE.SphereGeometry(0.162, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), c.hairColour ?? '#6f3820', 0, 1.47, 0.02);
-    hair.scale.y = 0.85;
+    // A moulded hair piece: a short cylinder wall over the head's sides with a rounded top, like the toy's hair.
+    const y0 = TOY_HEAD_BOTTOM + 0.27;
+    const profile = [[0.207, 0], [0.213, 0.02], [0.213, 0.1], [0.205, 0.17], [0.15, 0.225], [0.07, 0.25], [0, 0.255]].map(([x, y]) => new THREE.Vector2(x, y));
+    const hair = add(root, new THREE.LatheGeometry(profile, 28), c.hairColour ?? '#6f3820', 0, y0, 0.005);
+    (hair.material as THREE.Material) = plastic(c.hairColour ?? '#6f3820').clone();
+    (hair.material as THREE.Material).side = THREE.DoubleSide;
   }
   root.position.y = GROUND_Y;
   return { root, legs, arms };
