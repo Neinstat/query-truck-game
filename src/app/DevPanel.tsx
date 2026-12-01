@@ -96,6 +96,9 @@ export function DevPanel({ bridge, day, past, place, hasOrder, onServe, onRestar
       <header className="dev-header">
         <strong>🛠 Developer</strong>
         <span className="dev-key">T</span>
+        <a className="dev-link" href="?dev" title="Back to the developer menu (test the game / workshop)">
+          ← Menu
+        </a>
         <button className="dev-close" onClick={onClose} aria-label="Close">
           ✕
         </button>

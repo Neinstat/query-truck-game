@@ -1,3 +1,4 @@
+import { devAllowed } from './DevPanel';
 import { findEgg } from './eggs';
 import { konamiStep } from '../sql-core/truck/eggs';
 import { useEffect, useRef, useState } from 'react';
@@ -197,6 +198,11 @@ export function PauseMenu(props: {
         <button className="menu-button menu-button-quiet" onClick={onTitle}>
           {t.toTitle}
         </button>
+        {devAllowed() && (
+          <a className="menu-button" href="?dev">
+            🛠 Developer menu
+          </a>
+        )}
       </div>
     </div>
   );

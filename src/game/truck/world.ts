@@ -40,7 +40,8 @@ export const LAYOUT = {
   frontCounter: box(-1.8, 0, -HZ, 1.8, 1.0, -HZ + 0.45),
   tablet: box(0.7, 1.0, -HZ + 0.12, 1.06, 1.26, -HZ + 0.3),
   tipJar: box(-1.3, 1.0, -HZ + 0.15, -1.12, 1.22, -HZ + 0.33),
-  fridge: box(-HX, 0, -HZ + 0.05, -HX + 0.75, 2.0, -0.65),
+  // The fridge stands against the left end wall right next to the stock shelves (owner, 1 Dec 2026), its door facing along the aisle like theirs.
+  fridge: box(-HX, 0, -0.2, -HX + 0.62, 2.0, 0.5),
   stockShelves: box(-HX, 0, 0.55, -HX + 0.55, 2.0, HZ),
   backCounter: box(-1.6, 0, HZ - 0.45, 1.8, 0.95, HZ),
   coffeeMachine: box(-1.25, 0.95, HZ - 0.4, -0.6, 1.5, HZ - 0.05),
@@ -191,7 +192,7 @@ const centre = (b: Box3): Vec3 => ({ x: (b.min.x + b.max.x) / 2, y: (b.min.y + b
 export const TOUR_STOPS: readonly { object: InteractableId; eye: Vec3; target: Vec3 }[] = [
   { object: 'tablet', eye: { x: 0.2, y: EYE_Y, z: 0.15 }, target: centre(LAYOUT.tablet) },
   // The fridge and the stock shelves are two objects (9.8), each with its own stop.
-  { object: 'fridge', eye: { x: -1.0, y: EYE_Y, z: -0.35 }, target: { x: -2.7, y: 1.1, z: -0.9 } },
+  { object: 'fridge', eye: { x: -1.0, y: EYE_Y, z: -0.5 }, target: { x: -2.7, y: 1.1, z: 0.15 } },
   { object: 'stock-shelves', eye: { x: -1.0, y: EYE_Y, z: 0.25 }, target: { x: -2.7, y: 1.1, z: 0.9 } },
   { object: 'recipe-shelf', eye: { x: 1.2, y: EYE_Y, z: -0.25 }, target: centre(LAYOUT.recipeShelf) },
   { object: 'menu-board', eye: { x: 0.45, y: EYE_Y, z: -0.35 }, target: centre(LAYOUT.menuBoard) },
