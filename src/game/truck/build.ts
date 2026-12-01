@@ -372,52 +372,24 @@ function menuBoard(g: THREE.Group): void {
 }
 
 /**
- * The driver's cab, seen through the opening in the left end wall (9.8): a dashboard with
- * gauges, a steering wheel, two seats, a gear lever and a hanging air freshener. You can look at
- * it but not walk in. The cab shell and the windscreen are built in exterior.ts.
+ * The solid end wall at the tongue end (the trailer has no cab): a framed photo of Grandpa with the first truck, a
+ * chalk "Open 10–17" board and a rail of tea towels, so the wall between the fridge and the shelves is not bare.
  */
-function cockpit(g: THREE.Group): void {
-  const front = -HX - T - 1.15; // the cab's front (exterior.ts)
-  // The cab floor and a mat under the pedals.
-  block(g, 'woodDark', [front + 0.04, -0.09, -HZ + 0.02, -HX, 0, HZ - 0.02]);
-  block(g, 'inkSoft', [front + 0.2, 0, 0.0, front + 0.6, 0.012, 0.6]);
-  // The dashboard, low and long, under the windscreen, with a glovebox and gauges.
-  block(g, 'inkSoft', [front + 0.04, 0.78, -HZ + 0.04, front + 0.3, 1.02, HZ - 0.04]);
-  block(g, 'ink', [front + 0.3, 0.98, -HZ + 0.04, front + 0.34, 1.02, HZ - 0.04]);
-  block(g, 'woodDark', [front + 0.3, 0.8, -0.9, front + 0.32, 0.95, -0.2]);
-  block(g, 'tealLight', [front + 0.3, 0.88, 0.1, front + 0.32, 0.96, 0.3]);
-  for (const z of [0.56, 0.68]) block(g, 'mustard', [front + 0.3, 0.88, z - 0.05, front + 0.32, 0.93, z + 0.05]);
-  block(g, 'red', [front + 0.3, 0.86, 0.75, front + 0.32, 0.92, 0.8]);
-  // The steering wheel on its column, tilted towards the driver.
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 6, 18), mat('ink'));
-  wheel.position.set(front + 0.5, 0.98, 0.4);
-  wheel.rotation.y = Math.PI / 2;
-  wheel.rotation.x = 0.35;
-  g.add(wheel);
-  block(g, 'inkSoft', [front + 0.34, 0.9, 0.38, front + 0.5, 0.94, 0.42]);
-  block(g, 'mustard', [front + 0.495, 0.95, 0.37, front + 0.51, 1.01, 0.43]);
-  // Two seats (the driver's and a passenger's), facing the windscreen.
-  for (const z of [0.4, -0.4]) {
-    block(g, 'redDark', [front + 0.72, 0.38, z - 0.22, front + 1.05, 0.5, z + 0.22]);
-    block(g, 'red', [front + 1.02, 0.5, z - 0.22, front + 1.09, 1.2, z + 0.22]);
-    block(g, 'redDark', [front + 0.99, 1.0, z - 0.12, front + 1.07, 1.3, z + 0.12]);
-    block(g, 'inkSoft', [front + 0.8, 0, z - 0.04, front + 0.95, 0.38, z + 0.04]);
-  }
-  // A gear lever and the handbrake between the seats.
-  block(g, 'ink', [front + 0.55, 0.0, -0.02, front + 0.65, 0.4, 0.02]);
-  block(g, 'mustard', [front + 0.54, 0.4, -0.04, front + 0.66, 0.46, 0.04]);
-  // The rear-view mirror and a pink air freshener swinging from it (an easter egg: a tiny dice).
-  block(g, 'ink', [front + 0.12, 1.88, -0.1, front + 0.16, 1.94, 0.1]);
-  block(g, 'pink', [front + 0.12, 1.66, 0.0, front + 0.17, 1.8, 0.06]);
-  // A paper cup left on the passenger seat.
-  block(g, 'white', [front + 0.85, 0.5, -0.45, front + 0.93, 0.62, -0.37]);
-  // A glow from inside the cab, so it never reads as a black hole.
-  const lamp = new THREE.PointLight(0xfff0d0, 0.9, 3.2);
-  lamp.userData = { lamp: true, base: 0.7 };
-  lamp.position.set(front + 0.7, 1.9, 0);
-  g.add(lamp);
+function endWall(g: THREE.Group): void {
+  const x = -HX;
+  // A framed photo of Grandpa and the truck (an easter egg: it is the picture from the opening story).
+  block(g, 'woodDark', [x, 1.45, -0.42, x + 0.04, 1.95, 0.02]);
+  block(g, 'paperShade', [x + 0.04, 1.5, -0.37, x + 0.05, 1.9, -0.03]);
+  block(g, 'tealLight', [x + 0.05, 1.56, -0.34, x + 0.06, 1.84, -0.06]);
+  block(g, 'mustard', [x + 0.06, 1.62, -0.27, x + 0.07, 1.74, -0.13]);
+  block(g, 'red', [x + 0.06, 1.56, -0.34, x + 0.07, 1.6, -0.06]);
+  // A rail with tea towels.
+  block(g, 'inkSoft', [x, 1.55, 0.1, x + 0.06, 1.58, 0.5]);
+  for (const [z, ink] of [[0.16, 'white'], [0.3, 'tealLight'], [0.44, 'pink']] as const) block(g, ink, [x + 0.02, 1.1, z - 0.05, x + 0.05, 1.55, z + 0.05]);
+  // A light switch and a small vent.
+  block(g, 'white', [x, 1.2, -0.52, x + 0.03, 1.32, -0.46]);
+  block(g, 'inkSoft', [x, 0.5, 0.2, x + 0.03, 0.65, 0.5]);
 }
-
 
 /**
  * The inside of the truck is earned (9.17, owner's request 29 Nov 2026): the floor, the walls and the lights
@@ -645,8 +617,7 @@ export function buildTruck(): THREE.Group {
   const dr = LAYOUT.door;
   for (const [x1, z1, x2, z2] of [
     [-HX, HZ, HX, HZ + T],
-    [-HX - T, -HZ, -HX, LAYOUT.cabOpening.min.z],
-    [-HX - T, LAYOUT.cabOpening.max.z, -HX, HZ],
+    [-HX - T, -HZ, -HX, HZ],
     [HX, -HZ, HX + T, dr.min.z],
     [HX, dr.max.z, HX + T, HZ],
   ] as const) {
@@ -654,11 +625,7 @@ export function buildTruck(): THREE.Group {
     wallPiece(g, 'lo', [x1, 0, z1, x2, 0.9, z2]);
   }
   wallPiece(g, 'up', [HX, dr.max.y, dr.min.z, HX + T, H, dr.max.z]);
-  // The cab opening on the left end: wall above it, and the cockpit beyond (9.8).
-  const co = LAYOUT.cabOpening;
-  wallPiece(g, 'up', [-HX - T, co.max.y, co.min.z, -HX, H, co.max.z]);
-  block(g, 'woodDark', [-HX - T - 0.02, co.max.y - 0.06, co.min.z - 0.04, -HX + 0.02, co.max.y, co.max.z + 0.04]);
-  cockpit(g);
+  endWall(g);
   details(g);
   sink(g);
   fryer(g);

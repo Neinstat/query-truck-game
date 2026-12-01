@@ -27,7 +27,7 @@ Previews and the live game share one website, so they **share saved progress** i
 
 1. Open the pull request when **the one review notification** comes from Claude on your phone ("Query Truck siap direview…"). If a review is forgotten for 4+ hours, the 12:00 / 20:00 check nudges you once. GitHub's own notifications are turned down to failures and mentions, so they stay quiet (see *Quiet GitHub* below).
 2. Read the **Review list** at the top: one line per iteration in this batch.
-3. Click the preview link in the bot's comment and go through each iteration's **Try it** steps.
+3. Click the preview link in the bot's comment and go through each iteration's **Try it** steps. To look at designs without playing (truck tiers, customers, places, the SQL curriculum), open the preview link with `?dev` and choose *Workshop*.
 4. All right: **Merge pull request** — the next batch starts by itself. Something to change: write a comment that names the iteration ("6.3: …"; Indonesian is fine), then click **Comment**. The agent starts on it right away. Several things wrong: one comment with a list is best.
 5. Never use **Close pull request** unless you want to throw the whole batch away.
 

@@ -97,8 +97,8 @@ function segmentGap(a: Point, b: Point, c: Point, d: Point): number {
   return best;
 }
 
-/** The truck and its cab from above, with a little room round it (as the route test uses). */
-const inTruck = (p: Point) => p.x > -5.2 && p.x < 3.5 && p.z > -1.45 && p.z < 1.45;
+/** The trailer, its tongue and the tow car from above, with a little room round it (as the route test uses). */
+const inTruck = (p: Point) => p.x > -10.3 && p.x < 3.5 && p.z > -1.45 && p.z < 1.45;
 
 /** Room a walker needs from a thing's edge, and from the people waiting in line (m). */
 const SHOULDERS = 0.3;

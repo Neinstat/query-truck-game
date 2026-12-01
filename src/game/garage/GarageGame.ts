@@ -122,7 +122,7 @@ export class GarageGame {
     block(g, 'woodDark', [minX, top, minZ, maxX, top + 0.1, maxZ]);
     for (let x = minX + 1.2; x < maxX; x += 2.4) block(g, 'wood', [x - 0.12, top - 0.22, minZ, x + 0.12, top, maxZ]);
 
-    // The roller door in front of the cab (the truck drives out this way), with a hazard stripe.
+    // The roller door in front of the car (the car tows the trailer out this way), with a hazard stripe.
     const doorZ = 2.7;
     block(g, 'inkSoft', [minX, GROUND_Y, -doorZ - 0.15, minX + 0.06, GROUND_Y + 4.4, doorZ + 0.15]);
     for (let y = GROUND_Y + 0.12; y < GROUND_Y + 4.25; y += 0.24) block(g, 'concrete', [minX + 0.06, y, -doorZ, minX + 0.1, y + 0.18, doorZ]);
@@ -152,6 +152,16 @@ export class GarageGame {
     block(g, 'woodDark', [1.6, GROUND_Y + 1.76, maxZ - 0.45, 2.5, GROUND_Y + 2.1, maxZ - 0.05]);
     block(g, 'paper', [3.0, GROUND_Y + 2.56, maxZ - 0.45, 4.0, GROUND_Y + 2.86, maxZ - 0.05]);
 
+    // Back wall, car end: a tool chest, a spare wheel and a petrol can.
+    block(g, 'red', [-9.4, GROUND_Y, maxZ - 0.7, -7.6, GROUND_Y + 1.0, maxZ - 0.05]);
+    block(g, 'redDark', [-9.4, GROUND_Y + 0.9, maxZ - 0.7, -7.6, GROUND_Y + 1.0, maxZ - 0.05]);
+    for (const y of [0.25, 0.5, 0.75]) block(g, 'inkSoft', [-9.38, GROUND_Y + y, maxZ - 0.72, -7.62, GROUND_Y + y + 0.03, maxZ - 0.7]);
+    const spare = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 14), new THREE.MeshLambertMaterial({ color: inkColour('ink') }));
+    spare.rotation.x = Math.PI / 2;
+    spare.position.set(-6.6, GROUND_Y + 0.4, maxZ - 0.2);
+    g.add(spare);
+    block(g, 'mustard', [-5.9, GROUND_Y, maxZ - 0.55, -5.5, GROUND_Y + 0.5, maxZ - 0.2]);
+
     // Right wall: a workbench under a small window with daylight, a stool.
     block(g, 'wood', [maxX - 0.8, GROUND_Y + 0.88, -5.2, maxX, GROUND_Y + 0.96, -2.2]);
     block(g, 'woodDark', [maxX - 0.8, GROUND_Y, -5.2, maxX - 0.7, GROUND_Y + 0.88, -5.1]);
@@ -169,7 +179,7 @@ export class GarageGame {
     block(g, 'red', [1.2, GROUND_Y + 2.05, minZ, 1.8, GROUND_Y + 2.2, minZ + 0.04]);
 
     // Two hanging lamps with warm bulbs.
-    for (const x of [-2.4, 2.4]) {
+    for (const x of [-6.8, -2.4, 2.4]) {
       block(g, 'ink', [x - 0.01, top - 0.9, -2.6, x + 0.01, top, -2.58]);
       const shade = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.26, 12, 1, true), new THREE.MeshLambertMaterial({ color: inkColour('tealDark'), side: THREE.DoubleSide }));
       shade.position.set(x, top - 1.0, -2.59);
