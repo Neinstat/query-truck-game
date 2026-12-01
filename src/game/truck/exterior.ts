@@ -177,21 +177,12 @@ export function buildExterior(): THREE.Group {
   block(g, 'concrete', [-1.85, H + 0.46, -0.24, -1.15, H + 0.5, 0.24]);
   block(g, 'inkSoft', [-0.4, H + 0.2, -0.16, 0.2, H + 0.3, 0.16]);
 
-  // ── The serving window: stainless frame, a wooden shelf outside it, and the awning above ──
-  block(g, 'wood', [w.min.x - 0.14, w.min.y - 0.1, front - P - 0.3, w.max.x + 0.14, w.min.y - 0.03, front - P]);
-  block(g, 'concrete', [w.min.x - 0.14, w.min.y - 0.03, front - P - 0.3, w.max.x + 0.14, w.min.y - 0.01, front - P - 0.27]);
+  // ── The serving window: a stainless frame and sill, and the awning above ──
+  // (The wooden shelf and the flower box outside the window were removed on 1 Dec 2026; the window keeps a thin steel sill.)
+  block(g, 'concrete', [w.min.x - 0.1, w.min.y - 0.03, front - P - 0.06, w.max.x + 0.1, w.min.y, front - P]);
   for (const x of [w.min.x - 0.12, w.max.x + 0.08]) block(g, 'concrete', [x, w.min.y, front - P - 0.03, x + 0.04, w.max.y + 0.12, front - P]);
   block(g, 'concrete', [w.min.x - 0.12, w.max.y + 0.08, front - P - 0.03, w.max.x + 0.12, w.max.y + 0.12, front - P]);
   awning(g, w.min.x - 0.25, w.max.x + 0.25, w.max.y + 0.22, front - P);
-  if (look.plants === 2) {
-    // A flower box on the window ledge (7.2b).
-    const y = w.min.y - 0.03;
-    block(g, 'woodDark', [w.min.x + 0.05, y, front - P - 0.26, w.min.x + 0.65, y + 0.12, front - P - 0.06]);
-    block(g, 'grass', [w.min.x + 0.07, y + 0.12, front - P - 0.24, w.min.x + 0.63, y + 0.17, front - P - 0.08]);
-    [['red', 0.15], ['mustard', 0.3], ['pink', 0.45], ['white', 0.57]].forEach(([ink, dx], i) =>
-      block(g, ink as Ink, [w.min.x + (dx as number) - 0.035, y + 0.17, front - P - 0.19 - (i % 2) * 0.02, w.min.x + (dx as number) + 0.035, y + 0.25, front - P - 0.13 - (i % 2) * 0.02]),
-    );
-  }
 
   // ── The running gear: tandem wheels under fenders, stabiliser legs, bumper and lights at the back ──
   const axles = [HX - 1.95, HX - 1.05];
@@ -331,11 +322,5 @@ function awning(g: THREE.Group, x1: number, x2: number, y: number, z: number): v
     flap.material.side = THREE.DoubleSide;
     flap.position.set(x + width / 2, frontY + 0.005, frontZ - 0.004 - 0.002 * (i % 2));
     g.add(flap);
-  }
-  // A string of warm bulbs along the front edge, as on real food trailers.
-  for (let i = 0; i <= stripes * 2; i++) {
-    const x = x1 + (i * (x2 - x1)) / (stripes * 2);
-    const sag = Math.sin((i / (stripes * 2)) * Math.PI) * 0.06;
-    block(g, 'mustard', [x - 0.025, frontY - 0.1 - sag, frontZ - 0.03, x + 0.025, frontY - 0.05 - sag, frontZ + 0.02]);
   }
 }

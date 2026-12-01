@@ -26,7 +26,7 @@ const WALL_OBJECTS: { name: string; box: THREE.Box3; towards: 'x-' | 'z-' | 'z+'
 describe('objects you can use stay in clear view', () => {
   it('with every upgrade bought', async () => {
     const { setTruckLook } = await import('./look');
-    setTruckLook({ floor: 3, walls: 2, lights: 2, counters: 2, storage: 2, rug: 3, decor: 3, sink: 2, fryer: 2, cabinets: 2, grinder: 2, machine: 2, till: 2, board: 3, plants: 2 });
+    setTruckLook({ floor: 3, walls: 2, lights: 2, counters: 2, storage: 2, rug: 3, sink: 2, fryer: 2, cabinets: 2, grinder: 2, machine: 2, till: 2, board: 3, plants: 2 });
     try {
       const { buildTruck } = await import('./build');
       const truck = buildTruck();

@@ -44,7 +44,7 @@ export const LAYOUT = {
   stockShelves: box(-HX, 0, 0.55, -HX + 0.55, 2.0, HZ),
   backCounter: box(-1.6, 0, HZ - 0.45, 1.8, 0.95, HZ),
   coffeeMachine: box(-1.25, 0.95, HZ - 0.4, -0.6, 1.5, HZ - 0.05),
-  menuBoard: box(-0.1, 1.35, HZ - 0.05, 1.0, 2.1, HZ),
+  menuBoard: box(-0.1, 1.3, HZ - 0.05, 1.0, 1.95, HZ),
   recipeShelf: box(1.15, 1.42, HZ - 0.3, 1.75, 1.78, HZ),
   door: box(HX - 0.05, 0, -0.5, HX, 2.1, 0.5),
   /** The how-to-play book, open on the back counter, with a little "GUIDE" sign. */
@@ -54,7 +54,7 @@ export const LAYOUT = {
   /** The desk phone on the back counter: opens the truck shop. */
   phone: box(1.15, 0.95, HZ - 0.34, 1.5, 1.1, HZ - 0.1),
   /** The wall calendar on the back wall, right of the recipe binders: opens the days. */
-  calendar: box(1.975, 1.25, HZ - 0.05, 2.675, 2.15, HZ),
+  calendar: box(2.05, 1.5, HZ - 0.05, 2.6, 2.28, HZ),
   /** The computer on the front counter, right of the tablet: opens the database browser (9.14). */
   database: box(1.2, 1.0, -HZ + 0.1, 1.6, 1.3, -HZ + 0.34),
   /** The pinboard on the front wall, right of the window: opens badges and secrets. */
