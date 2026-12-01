@@ -11,6 +11,8 @@ export const RISO = {
   // Ink (outlines, text) — a deep blue, not black.
   ink: '#25304f',
   inkSoft: '#4a5878',
+  // The darkest ink: tyres, wheel arches and shadows under cars.
+  night: '#171d33',
   // Tomato red (the "mis-registered" layer).
   red: '#e4573d',
   redDark: '#a83b2a',
