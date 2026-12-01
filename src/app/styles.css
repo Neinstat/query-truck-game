@@ -2685,14 +2685,8 @@ body {
     0 18px 34px rgba(10, 8, 20, 0.45);
 }
 
-/* The gold inner frame. It is an outline pulled inside the border, not a pseudo-element: an absolute pseudo-element
-   inside a card that scrolls (the settings, the guide) is only as tall as the visible part and scrolls away with the
-   content, so the frame stopped short and the buttons stuck out of it (owner, 1 Dec 2026). An outline belongs to the
-   card's own box, so it always matches its size. */
-.title-card {
-  outline: 2px solid rgba(255, 200, 90, 0.75);
-  outline-offset: -13px;
-}
+/* No yellow inner frame any more (owner, 1 Dec 2026: it kept breaking when a card had more content than fitted, and it
+   looked bad). The board's own border and planks are enough. */
 .title-card::before {
   content: none;
 }
@@ -3092,43 +3086,9 @@ body {
 }
 
 /* Mira's sticky note. */
-.guide-note {
-  position: relative;
-  width: min(22rem, 92%);
-  margin: 0.2rem 0 1.4rem auto;
-  padding: 1rem 1.1rem 0.7rem;
-  background: linear-gradient(180deg, #fff3a6, #ffe873);
-  color: #3a3550;
-  transform: rotate(1.6deg);
-  box-shadow: 0 10px 16px -8px rgba(60, 40, 0, 0.45), 0 1px 0 rgba(0, 0, 0, 0.05);
-}
 
-.guide-note::before {
-  /* A bit of tape holding it on. */
-  content: '';
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  width: 70px;
-  height: 20px;
-  transform: translateX(-50%) rotate(-4deg);
-  background: rgba(255, 255, 255, 0.6);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
 
-.guide-note p {
-  margin: 0;
-  font-family: 'Caveat', cursive;
-  font-size: 1.45rem;
-  line-height: 1.6rem;
-}
 
-.guide-note .guide-note-from {
-  margin-top: 0.35rem;
-  font-size: 1.15rem;
-  text-align: right;
-  opacity: 0.75;
-}
 
 .guide-items li {
   border: 2px solid #25304f;
@@ -3719,6 +3679,10 @@ a.menu-button { text-align: center; text-decoration: none; }
   cursor: pointer;
 }
 
+/* The always-visible way back to the developer menu (1 Dec 2026), left of the Dev button. */
+.hud-dev-menu { right: 96px; text-decoration: none; }
+.touch-ui .hud-dev-menu { right: 84px; top: 48px; }
+
 /* Simple pause menu: rows of short buttons, and the controls list in Settings. */
 .pause-row {
   display: flex;
@@ -4100,7 +4064,6 @@ a.menu-button { text-align: center; text-decoration: none; }
   .guide-tab { padding: 0.35rem 0.5rem; font-size: 0.85rem; }
   .guide-page { padding: 0.7rem 1rem 0.6rem 2.2rem; font-size: 0.95rem; line-height: 1.6rem; }
   .guide-page h3 { font-size: 1.3rem; line-height: 1.6rem; }
-  .guide-note { width: min(18rem, 92%); }
   .guide-book .nav-button { padding: 0.35rem 0.9rem; font-size: 0.95rem; }
 }
 
@@ -4301,10 +4264,6 @@ a.menu-button { text-align: center; text-decoration: none; }
     linear-gradient(180deg, #b96a3a 0%, #a35a2e 55%, #8c4a25 100%);
   box-shadow: inset 0 2px 0 rgba(255, 214, 160, 0.45), inset 0 -4px 0 rgba(40, 15, 5, 0.35), 0 6px 0 #2f150a, 0 14px 26px rgba(10, 8, 20, 0.4);
 }
-.wood-panel {
-  outline: 2px solid rgba(255, 200, 90, 0.7);
-  outline-offset: -10px;
-}
 .wood-panel::before {
   content: none;
 }
@@ -4420,7 +4379,6 @@ a.menu-button { text-align: center; text-decoration: none; }
 .guide-page { background: linear-gradient(180deg, #fbecc6, #efd59c) !important; color: #4a2412 !important; border: 3px solid #4a2412; border-radius: 12px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), 0 4px 0 rgba(40, 15, 5, 0.45); }
 .guide-page h3 { font-family: 'Pixelify Sans', monospace; color: #4a2412; }
 .guide-page mark { background: linear-gradient(180deg, transparent 55%, #f6b93b 55%) !important; color: inherit !important; }
-.guide-note { background: #fff6e3 !important; border: 3px solid #4a2412; border-radius: 0 !important; transform: none !important; box-shadow: 4px 4px 0 rgba(43, 29, 25, 0.45) !important; }
 .guide-book .nav-button { border: 3px solid #4a2412; border-radius: 12px; background: linear-gradient(180deg, #d58c50, #a85d30); color: #fff3dc; box-shadow: 0 3px 0 #2f150a; }
 .guide-book .nav-button-main { background: linear-gradient(180deg, #ffe7a0, #f6b93b 55%, #d98a1c); color: #4a2412; }
 .guide-book .close-button { border: 3px solid #4a2412; background: #e4573d; color: #fff3dc; }
@@ -4485,3 +4443,17 @@ a.menu-button { text-align: center; text-decoration: none; }
 .settings-confirm p { margin: 0; }
 .title-card .menu-button-danger:disabled { filter: grayscale(0.5) brightness(0.8); cursor: not-allowed; }
 .title-card .menu-button-danger { border-color: #5a140a; }
+
+/* The guide's paragraphs as cards (1 Dec 2026): a bold lead sentence, a soft box, a gold edge on the key idea. */
+.guide-page .guide-card {
+  margin: 0 0 0.65rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid rgba(74, 36, 18, 0.35);
+  border-left: 6px solid rgba(74, 36, 18, 0.45);
+  border-radius: 10px;
+  background: rgba(255, 250, 235, 0.7);
+  line-height: 1.45;
+}
+.guide-page .guide-card-key { border-left-color: #e0a020; background: rgba(255, 243, 205, 0.95); }
+.guide-page .guide-card strong { color: #4a2412; }
+.guide-page .guide-card code { padding: 0 0.3em; border-radius: 4px; background: rgba(74, 36, 18, 0.12); font-family: var(--code, monospace); font-size: 0.92em; }

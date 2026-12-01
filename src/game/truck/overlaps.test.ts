@@ -38,7 +38,7 @@ describe('no flickering faces (z-fighting)', () => {
 
   it('in the truck with every upgrade on', async () => {
     const { setTruckLook } = await import('./look');
-    setTruckLook({ paint: 'lilac', awning: 'pink', machine: 2, plants: 2, floor: 3, walls: 2, lights: 2, counters: 2, storage: 2, rug: 3, sink: 2, fryer: 2, cabinets: 2, grinder: 2, bodywork: 2 });
+    setTruckLook({ paint: 'lilac', awning: 'pink', machine: 2, floor: 3, walls: 2, lights: 2, counters: 2, storage: 2, rug: 3, sink: 2, fryer: 2, cabinets: 2, grinder: 2, bodywork: 2 });
     try {
       const { buildTruck } = await import('./build');
       const { buildExterior } = await import('./exterior');

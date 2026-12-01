@@ -172,13 +172,8 @@ function head(root: THREE.Group, look: Pick<Look, 'skin' | 'hair' | 'hairStyle' 
       fringe();
   }
   if (has('headphones')) {
-    // The band arches over the hair or hat, never through it: it is as tall as the head gear is.
-    const topOf: Partial<Record<Look['hairStyle'], number>> = { beanie: 0.46, cap: 0.3, spiky: 0.33, curly: 0.34, bun: 0.3, long: 0.27, ponytail: 0.27, short: 0.26, sides: 0.25, bald: 0.24 };
-    const reach = topOf[look.hairStyle] ?? 0.27;
-    const band = part(root, new THREE.TorusGeometry(0.235, 0.022, 8, 20, Math.PI), 'ink', 0, HEAD_Y, 0.01);
-    band.rotation.y = Math.PI / 2;
-    band.scale.y = reach / 0.235;
-    for (const side of [-1, 1]) part(root, new THREE.CylinderGeometry(0.06, 0.06, 0.05, 12), 'red', side * 0.235, HEAD_Y, 0.01).rotation.z = Math.PI / 2;
+    // Two ear cups on the head's sides (the band over the head was removed: it showed through hats as black spikes).
+    for (const side of [-1, 1]) part(root, new THREE.CylinderGeometry(0.06, 0.06, 0.05, 12), 'red', side * 0.215, HEAD_Y, 0.01).rotation.z = Math.PI / 2;
   }
 }
 

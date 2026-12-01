@@ -56,9 +56,9 @@ export function nextGoal(shop: ShopState, balance: number): { item: ShopItem; mi
   return best ? { item: best, missing: Math.max(0, best.price - balance) } : null;
 }
 
-export type ShopSlot = 'bodywork' | 'sink' | 'fryer' | 'cabinets' | 'grinder' | 'floor' | 'walls' | 'lights' | 'counters' | 'storage' | 'rug' | 'till' | 'board' | 'machine' | 'paint' | 'awning' | 'plants';
+export type ShopSlot = 'bodywork' | 'sink' | 'fryer' | 'cabinets' | 'grinder' | 'floor' | 'walls' | 'lights' | 'counters' | 'storage' | 'rug' | 'till' | 'board' | 'machine' | 'paint' | 'awning';
 /** The inside first (9.17: it starts grimy), then the till and the menu board (9.7), the machine and the looks. */
-export const SHOP_SLOTS: readonly ShopSlot[] = ['floor', 'walls', 'lights', 'counters', 'rug', 'sink', 'fryer', 'cabinets', 'storage', 'till', 'board', 'machine', 'grinder', 'bodywork', 'paint', 'awning', 'plants'];
+export const SHOP_SLOTS: readonly ShopSlot[] = ['floor', 'walls', 'lights', 'counters', 'rug', 'sink', 'fryer', 'cabinets', 'storage', 'till', 'board', 'machine', 'grinder', 'bodywork', 'paint', 'awning'];
 
 /** The shop's three tabs (9.18): the inside first, because that is where the player spends the day. */
 export type ShopGroup = 'inside' | 'kitchen' | 'equipment' | 'outside';
@@ -66,7 +66,7 @@ export const SHOP_GROUPS: Record<ShopGroup, readonly ShopSlot[]> = {
   inside: ['floor', 'walls', 'lights', 'counters', 'rug'],
   kitchen: ['sink', 'fryer', 'cabinets', 'storage'],
   equipment: ['till', 'board', 'machine', 'grinder'],
-  outside: ['bodywork', 'paint', 'awning', 'plants'],
+  outside: ['bodywork', 'paint', 'awning'],
 };
 
 export type ShopItem = {
@@ -245,15 +245,6 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
   { id: 'awning-pink', slot: 'awning', value: 'pink', price: 450,
     name: { en: 'Pink trim', id: 'List merah muda' },
     text: { en: 'Pink awning stripes, wheel caps and trim. Pastel and friendly.', id: 'Garis tenda, tutup roda, dan list merah muda. Pastel dan ramah.' } },
-  { id: 'plants-none', slot: 'plants', value: '0', price: 0, start: true,
-    name: { en: 'No plants', id: 'Tanpa tanaman' },
-    text: { en: 'A bare counter.', id: 'Meja yang kosong.' } },
-  { id: 'plants-herbs', slot: 'plants', value: '1', price: 200,
-    name: { en: 'Herb pots', id: 'Pot rempah' },
-    text: { en: 'Basil and mint on the back counter.', id: 'Kemangi dan mint di meja belakang.' } },
-  { id: 'plants-box', slot: 'plants', value: '2', price: 450,
-    name: { en: 'Two herb pots', id: 'Dua pot rempah' },
-    text: { en: 'A second pot of basil by the till.', id: 'Pot kemangi kedua di dekat kasir.' } },
 ];
 
 export const shopItem = (id: string): ShopItem | undefined => SHOP_ITEMS.find((i) => i.id === id);
@@ -311,11 +302,11 @@ export function equip(shop: ShopState, id: string): ShopState {
 }
 
 /** What the 3D truck shows (game/truck/look.ts reads this). */
-export type TruckLook = { bodywork: 0 | 1 | 2; sink: 0 | 1 | 2; fryer: 0 | 1 | 2; cabinets: 0 | 1 | 2; grinder: 0 | 1 | 2; counters: 0 | 1 | 2; storage: 0 | 1 | 2; rug: 0 | 1 | 2 | 3; floor: 0 | 1 | 2 | 3; walls: 0 | 1 | 2; lights: 0 | 1 | 2; paint: string; awning: string; machine: 0 | 1 | 2; plants: 0 | 1 | 2; till: 0 | 1 | 2; board: 0 | 1 | 2 | 3 };
+export type TruckLook = { bodywork: 0 | 1 | 2; sink: 0 | 1 | 2; fryer: 0 | 1 | 2; cabinets: 0 | 1 | 2; grinder: 0 | 1 | 2; counters: 0 | 1 | 2; storage: 0 | 1 | 2; rug: 0 | 1 | 2 | 3; floor: 0 | 1 | 2 | 3; walls: 0 | 1 | 2; lights: 0 | 1 | 2; paint: string; awning: string; machine: 0 | 1 | 2; till: 0 | 1 | 2; board: 0 | 1 | 2 | 3 };
 
 export function truckLook(shop: ShopState): TruckLook {
   const value = (slot: ShopSlot) => shopItem(shop.equipped[slot])!.value;
-  return { bodywork: Number(value('bodywork')) as 0 | 1 | 2, sink: Number(value('sink')) as 0 | 1 | 2, fryer: Number(value('fryer')) as 0 | 1 | 2, cabinets: Number(value('cabinets')) as 0 | 1 | 2, grinder: Number(value('grinder')) as 0 | 1 | 2, counters: Number(value('counters')) as 0 | 1 | 2, storage: Number(value('storage')) as 0 | 1 | 2, rug: Number(value('rug')) as 0 | 1 | 2 | 3, floor: Number(value('floor')) as 0 | 1 | 2 | 3, walls: Number(value('walls')) as 0 | 1 | 2, lights: Number(value('lights')) as 0 | 1 | 2, paint: value('paint'), awning: value('awning'), machine: Number(value('machine')) as 0 | 1 | 2, plants: Number(value('plants')) as 0 | 1 | 2,
+  return { bodywork: Number(value('bodywork')) as 0 | 1 | 2, sink: Number(value('sink')) as 0 | 1 | 2, fryer: Number(value('fryer')) as 0 | 1 | 2, cabinets: Number(value('cabinets')) as 0 | 1 | 2, grinder: Number(value('grinder')) as 0 | 1 | 2, counters: Number(value('counters')) as 0 | 1 | 2, storage: Number(value('storage')) as 0 | 1 | 2, rug: Number(value('rug')) as 0 | 1 | 2 | 3, floor: Number(value('floor')) as 0 | 1 | 2 | 3, walls: Number(value('walls')) as 0 | 1 | 2, lights: Number(value('lights')) as 0 | 1 | 2, paint: value('paint'), awning: value('awning'), machine: Number(value('machine')) as 0 | 1 | 2,
     till: Number(value('till')) as 0 | 1 | 2,
     board: Number(value('board')) as 0 | 1 | 2 | 3,
   };

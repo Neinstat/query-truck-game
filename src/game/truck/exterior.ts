@@ -188,10 +188,7 @@ export function buildExterior(): THREE.Group {
   const axles = [HX - 1.95, HX - 1.05];
   for (const z of [-HZ - T - 0.14, HZ + T + 0.14]) {
     for (const x of axles) wheel(g, x, z);
-    const s = Math.sign(z);
-    const [z1, z2] = s < 0 ? [front - P - 0.3, front - P] : [back + P, back + P + 0.3];
-    block(g, 'inkSoft', [axles[0] - 0.55, 0.43, z1, axles[1] + 0.55, 0.5, z2]);
-    block(g, 'ink', [axles[1] + 0.5, GROUND_Y + 0.12, s < 0 ? z1 + 0.02 : z2 - 0.05, axles[1] + 0.54, 0.43, s < 0 ? z1 + 0.07 : z2 - 0.02]);
+    // The arches over each tyre (see wheel()) are the fenders; no flat plate across the wheels (it cut through the tyres).
   }
   for (const [x, z] of [[left + 0.35, front - 0.02], [left + 0.35, back + 0.02], [end - 0.35, front - 0.02], [end - 0.35, back + 0.02]] as const) {
     block(g, 'inkSoft', [x - 0.04, GROUND_Y + 0.04, z - 0.04, x + 0.04, -0.14, z + 0.04]);

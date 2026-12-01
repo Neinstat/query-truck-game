@@ -273,21 +273,6 @@ function grinder(g: THREE.Group): void {
   }
 }
 
-/** Herb pots on the back counter (7.2b): one at the first tier, two at the second. */
-function plants(g: THREE.Group): void {
-  const tier = truckLook().plants;
-  if (tier === 0) return;
-  // The first pot stands between the guide book and the phone; the second on the front counter (it used to stand on the phone).
-  const pots: [number, number][] = tier === 1 ? [[0.88, HZ - 0.25]] : [[0.88, HZ - 0.25], [0.15, -HZ + 0.2]];
-  for (const [x, z] of pots) {
-    block(g, 'redDark', [x - 0.09, 0.95, z - 0.09, x + 0.09, 1.1, z + 0.09]);
-    block(g, 'grass', [x - 0.07, 1.1, z - 0.07, x + 0.07, 1.2, z + 0.07]);
-    block(g, 'grassDark', [x - 0.04, 1.2, z - 0.04, x + 0.04, 1.26, z + 0.04]);
-    block(g, 'grass', [x - 0.12, 1.12, z - 0.02, x - 0.07, 1.16, z + 0.02]);
-    block(g, 'grass', [x + 0.07, 1.12, z - 0.02, x + 0.12, 1.16, z + 0.02]);
-  }
-}
-
 /**
  * The till on the front counter by upgrade tier (9.7): 0 a pad of paper notes, 1 the tablet on its
  * stand, 2 a computer with a monitor and a keyboard. It is always the "tablet" object.
@@ -353,24 +338,25 @@ function menuBoard(g: THREE.Group): void {
   block(g, face, [m.min.x, m.min.y, m.min.z - 0.02, m.max.x, m.max.y, m.max.z - 0.005]);
   const z0 = m.min.z - 0.03;
   const z1 = m.min.z - 0.02;
+  const left = m.min.x + 0.1;
+  const right = m.max.x - 0.1;
+  /** A bar on the board at (x1..x2, y .. y + h). */
+  const bar = (ink: Ink, x1: number, x2: number, y: number, h = 0.028) => block(g, ink, [x1, y, z0, x2, y + h, z1]);
   if (tier === 0) {
-    // Faint scribbles, a stain and a torn-off corner.
-    for (let i = 0; i < 4; i++) block(g, 'inkSoft', [m.min.x + 0.08, m.max.y - 0.2 - i * 0.13, z0, m.min.x + 0.3 + (i % 3) * 0.14, m.max.y - 0.17 - i * 0.13, z1]);
-    block(g, 'wood', [m.min.x + 0.45, m.min.y + 0.15, z0, m.min.x + 0.7, m.min.y + 0.3, z1]);
+    // Faint scribbles on a stained board, and a torn-off corner.
+    for (let i = 0; i < 3; i++) bar('inkSoft', left, left + 0.3 + (i % 2) * 0.18, m.max.y - 0.2 - i * 0.14, 0.02);
+    bar('wood', m.min.x + 0.5, m.min.x + 0.75, m.min.y + 0.14, 0.14);
     block(g, 'woodDark', [m.max.x - 0.12, m.max.y - 0.12, z0, m.max.x, m.max.y, z1]);
     return;
   }
-  if (tier === 1) {
-    for (let i = 0; i < 5; i++) block(g, 'paper', [m.min.x + 0.08, m.max.y - 0.2 - i * 0.12, z0, m.min.x + 0.45 + (i % 3) * 0.12, m.max.y - 0.17 - i * 0.12, z1]);
-    return;
+  // A heading, then four neat rows: the item on the left, its price on the right, all on the same grid.
+  bar(tier === 3 ? 'tealLight' : 'mustard', m.min.x + 0.25, m.max.x - 0.25, m.max.y - 0.12, 0.034);
+  const lengths = [0.5, 0.38, 0.45, 0.32];
+  for (let i = 0; i < 4; i++) {
+    const y = m.max.y - 0.23 - i * 0.12;
+    bar(tier === 3 ? 'tealLight' : 'paper', left, left + lengths[i], y);
+    if (tier >= 2) bar(i % 2 ? 'pink' : tier === 3 ? 'mustard' : 'tealLight', right - 0.1, right, y);
   }
-  block(g, tier === 3 ? 'tealLight' : 'mustard', [m.min.x + 0.2, m.max.y - 0.14, z0, m.max.x - 0.2, m.max.y - 0.1, z1]);
-  for (let i = 0; i < 5; i++) {
-    const y = m.max.y - 0.24 - i * 0.1;
-    block(g, tier === 3 ? 'tealLight' : 'paper', [m.min.x + 0.08, y, z0, m.min.x + 0.45 + (i % 3) * 0.12, y + 0.03, z1]);
-    block(g, i % 2 ? 'pink' : tier === 3 ? 'mustard' : 'tealLight', [m.max.x - 0.22, y, z0, m.max.x - 0.08, y + 0.03, z1]);
-  }
-  if (tier === 3) block(g, 'tealLight', [m.min.x + 0.02, m.min.y + 0.02, z0, m.max.x - 0.02, m.min.y + 0.05, z1]);
 }
 
 /**
@@ -502,24 +488,30 @@ function fridgeUnit(g: THREE.Group): void {
   const [z1, z2] = [min.z + 0.04, max.z - 0.04];
   /** A box given as (width along z, height, depth along x): [w1, y1, x1, w2, y2, x2]. */
   const fb = (ink: Ink, [w1, y1, x1, w2, y2, x2]: [number, number, number, number, number, number]) => block(g, ink, [x1, y1, w1, x2, y2, w2]);
+  const mid0 = (z1 + z2) / 2;
+  const halves = [[z1, mid0 - 0.01], [mid0 + 0.01, z2]] as const;
   if (tier === 0) {
     dirtyBlock(g, 'rust', [min.x, min.y, min.z, max.x, max.y, max.z], 2.2, 0xc8b890);
-    // One tall, yellowed door with a dent, a bent handle and a dark grille at the foot.
-    fb('paperShade', [z1, 0.16, d, z2, 1.9, d + 0.03]);
-    fb('grimeLight', [z1 + 0.1, 1.2, d + 0.03, z1 + 0.34, 1.34, d + 0.036]);
-    fb('redDark', [z2 - 0.2, 0.35, d + 0.03, z2 - 0.08, 0.45, d + 0.036]);
-    fb('ink', [z2 - 0.09, 0.8, d + 0.03, z2 - 0.05, 1.45, d + 0.07]);
-    fb('ink', [z2 - 0.09, 1.38, d + 0.05, z2 - 0.05, 1.45, d + 0.07]);
+    // Two tall, yellowed doors with a dent, bent handles by the seam and a dark grille at the foot.
+    for (const [a, b] of halves) fb('paperShade', [a, 0.16, d, b, 1.9, d + 0.03]);
+    fb('grimeLight', [z1 + 0.12, 1.2, d + 0.03, z1 + 0.36, 1.34, d + 0.036]);
+    fb('redDark', [z2 - 0.3, 0.35, d + 0.03, z2 - 0.18, 0.45, d + 0.036]);
+    for (const w of [mid0 - 0.09, mid0 + 0.06]) {
+      fb('ink', [w, 0.8, d + 0.03, w + 0.03, 1.45, d + 0.07]);
+      fb('ink', [w, 1.38, d + 0.05, w + 0.03, 1.45, d + 0.07]);
+    }
     fb('inkSoft', [z1 + 0.05, 0.05, d, z2 - 0.05, 0.13, d + 0.02]);
   } else if (tier === 1) {
     block(g, 'white', [min.x, min.y, min.z, max.x, max.y, max.z]);
-    // Two doors, the freezer on top, each with a steel handle; a thin dark seam between them.
-    fb('tealLight', [z1, 0.2, d, z2, 1.3, d + 0.03]);
-    fb('tealLight', [z1, 1.36, d, z2, 1.9, d + 0.03]);
-    fb('concrete', [z2 - 0.08, 0.55, d + 0.03, z2 - 0.05, 1.15, d + 0.06]);
-    fb('concrete', [z2 - 0.08, 1.4, d + 0.03, z2 - 0.05, 1.7, d + 0.06]);
-    fb('red', [z1 + 0.06, 1.74, d + 0.03, z1 + 0.2, 1.8, d + 0.036]);
-    for (const z of [z1 + 0.04, z2 - 0.16]) fb('inkSoft', [z, 0, d - 0.2, z + 0.12, 0.2, d - 0.04]);
+    // Two doors side by side (the right one has the freezer on top), steel handles by the seam, little feet.
+    fb('tealLight', [halves[0][0], 0.2, d, halves[0][1], 1.9, d + 0.03]);
+    fb('tealLight', [halves[1][0], 0.2, d, halves[1][1], 1.3, d + 0.03]);
+    fb('tealLight', [halves[1][0], 1.36, d, halves[1][1], 1.9, d + 0.03]);
+    fb('concrete', [mid0 - 0.08, 0.55, d + 0.03, mid0 - 0.05, 1.3, d + 0.06]);
+    fb('concrete', [mid0 + 0.05, 0.55, d + 0.03, mid0 + 0.08, 1.15, d + 0.06]);
+    fb('concrete', [mid0 + 0.05, 1.45, d + 0.03, mid0 + 0.08, 1.75, d + 0.06]);
+    fb('red', [z1 + 0.08, 1.74, d + 0.03, z1 + 0.24, 1.8, d + 0.036]);
+    for (const z of [z1 + 0.06, z2 - 0.18]) fb('inkSoft', [z, 0, d - 0.2, z + 0.12, 0.2, d - 0.04]);
   } else {
     block(g, 'concrete', [min.x, min.y, min.z, max.x, max.y, max.z]);
     const mid = (z1 + z2) / 2;
@@ -579,25 +571,26 @@ function shelvesUnit(g: THREE.Group): void {
     // Two planks, one a little lower at the far end, on black iron brackets; crates stacked on the floor.
     for (const [y, drop] of [[1.35, 0.03], [0.8, 0.0]] as const) {
       block(g, 'woodDark', [s.min.x, y - drop, z1, fx - 0.04, y - drop + 0.04, z2 - 0.05]);
-      for (const z of [z1 + 0.06, z2 - 0.14]) block(g, 'ink', [s.min.x, y - 0.2, z, s.min.x + 0.04, y - 0.04, z + 0.04]);
-      for (const z of [z1 + 0.06, z2 - 0.14]) block(g, 'ink', [s.min.x + 0.04, y - 0.06, z, fx - 0.1, y - 0.03, z + 0.04]);
+      for (const z of [z1 + 0.06, (z1 + z2) / 2, z2 - 0.14]) block(g, 'ink', [s.min.x, y - 0.2, z, s.min.x + 0.04, y - 0.04, z + 0.04]);
+      for (const z of [z1 + 0.06, (z1 + z2) / 2, z2 - 0.14]) block(g, 'ink', [s.min.x + 0.04, y - 0.06, z, fx - 0.1, y - 0.03, z + 0.04]);
     }
     sack(s.min.x + 0.25, 0.84, z1 + 0.3);
     block(g, 'paperShade', [s.min.x + 0.08, 1.39, z1 + 0.1, s.min.x + 0.38, 1.6, z1 + 0.42]);
     block(g, 'wood', [s.min.x, 0, z1 + 0.05, fx - 0.05, 0.3, z1 + 0.35]);
     block(g, 'woodDark', [s.min.x, 0.3, z1 + 0.12, fx - 0.12, 0.58, z1 + 0.4]);
-    block(g, 'wood', [s.min.x, 0, z1 + 0.38, fx - 0.08, 0.28, z2 - 0.03]);
+    block(g, 'wood', [s.min.x, 0, z1 + 0.38, fx - 0.08, 0.28, z1 + 0.78]);
+    block(g, 'woodDark', [s.min.x, 0, z1 + 0.82, fx - 0.12, 0.34, z2 - 0.03]);
   } else if (tier === 1) {
     // A steel rack: four posts, four wire shelves and a skirting of bins.
-    for (const x of [s.min.x + 0.03, fx - 0.06]) for (const z of [z1 + 0.02, z2 - 0.06]) block(g, 'inkSoft', [x, 0, z, x + 0.04, 1.85, z + 0.04]);
+    for (const x of [s.min.x + 0.03, fx - 0.06]) for (const z of [z1 + 0.02, (z1 + z2) / 2 - 0.02, z2 - 0.06]) block(g, 'inkSoft', [x, 0, z, x + 0.04, 1.85, z + 0.04]);
     const colours: Ink[] = ['teal', 'mustard', 'red', 'tealLight'];
     for (let level = 0; level < 4; level++) {
       const y = 0.2 + level * 0.5;
       block(g, 'concrete', [s.min.x + 0.02, y, z1 + 0.04, fx - 0.005, y + 0.03, z2 - 0.04]);
-      for (let i = 0; i < 2; i++) {
-        const z = z1 + 0.08 + i * 0.3;
+      for (let i = 0; i < 4; i++) {
+        const z = z1 + 0.06 + i * 0.28;
         if ((level + i) % 3 === 2) sack(s.min.x + 0.27, y + 0.03, z + 0.14);
-        else block(g, colours[(level + i) % colours.length], [s.min.x + 0.08, y + 0.03, z, fx - 0.1, y + 0.3, z + 0.26]);
+        else block(g, colours[(level + i) % colours.length], [s.min.x + 0.08, y + 0.03, z, fx - 0.1, y + 0.3, z + 0.24]);
       }
     }
   } else {
@@ -619,11 +612,11 @@ function shelvesUnit(g: THREE.Group): void {
     for (let level = 0; level < 3; level++) {
       const y = 1.2 + level * 0.36;
       block(g, 'wood', [s.min.x + 0.02, y, z1 + t, fx, y + 0.03, z2 - t]);
-      for (let i = 0; i < 2; i++) {
-        const z = z1 + t + 0.04 + i * 0.28;
-        block(g, 'tealLight', [s.min.x + 0.1, y + 0.03, z, fx - 0.1, y + 0.3, z + 0.24]);
-        block(g, 'red', [s.min.x + 0.09, y + 0.3, z - 0.005, fx - 0.09, y + 0.33, z + 0.245]);
-        block(g, 'white', [fx - 0.1, y + 0.1, z + 0.05, fx - 0.092, y + 0.2, z + 0.19]);
+      for (let i = 0; i < 4; i++) {
+        const z = z1 + t + 0.03 + i * 0.27;
+        block(g, 'tealLight', [s.min.x + 0.1, y + 0.03, z, fx - 0.1, y + 0.3, z + 0.23]);
+        block(g, 'red', [s.min.x + 0.09, y + 0.3, z - 0.005, fx - 0.09, y + 0.33, z + 0.235]);
+        block(g, 'white', [fx - 0.1, y + 0.1, z + 0.05, fx - 0.092, y + 0.2, z + 0.18]);
       }
     }
     block(g, 'wood', [s.min.x + 0.02, 1.95, z1 + t, fx + 0.02, 2.0, z2 - t]);
@@ -631,39 +624,33 @@ function shelvesUnit(g: THREE.Group): void {
 }
 
 /**
- * A wall rack for cups and takeaway packaging (owner, 1 Dec 2026): two boards on the front wall left of the serving
- * window, above the counter: paper cups in stacks with their lids, takeaway boxes and bags, a napkin dispenser.
+ * The cup and packaging station (owner, 1 Dec 2026): on the white front counter, at the far end from the till, so
+ * everything is at hand for the next customer: stacks of paper cups with a stack of lids, flat takeaway boxes and a
+ * napkin holder. Low and tidy; nothing stands in the window's view.
  */
-function cupRack(g: THREE.Group): void {
-  const x1 = -2.18;
-  const x2 = -1.6;
-  const z1 = -HZ;
-  const z2 = -HZ + 0.22;
-  const cyl = (ink: Ink, r: number, h: number, px: number, py: number, pz: number, seg = 12) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.78, h, seg), mat(ink));
+function cupStation(g: THREE.Group): void {
+  const top = 1.0; // the counter's surface
+  const z = -HZ + 0.2;
+  const cyl = (ink: Ink, r1: number, r2: number, h: number, px: number, py: number, pz: number) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, h, 12), mat(ink));
     m.position.set(px, py + h / 2, pz);
     g.add(m);
   };
-  for (const y of [1.32, 1.72]) {
-    block(g, 'woodDark', [x1, y, z1, x2, y + 0.035, z2]);
-    block(g, 'wood', [x1, y + 0.035, z2 - 0.015, x2, y + 0.085, z2]); // a low lip at the front
-    for (const x of [x1 + 0.05, x2 - 0.09]) block(g, 'ink', [x, y - 0.14, z1, x + 0.04, y, z1 + 0.16]);
+  // Three stacks of paper cups, narrower at the bottom, each with a coloured rim.
+  for (let i = 0; i < 3; i++) {
+    const x = -1.72 + i * 0.1;
+    cyl('white', 0.036, 0.047, 0.24, x, top, z);
+    cyl(i === 1 ? 'red' : 'teal', 0.048, 0.048, 0.02, x, top + 0.24, z);
   }
-  // Lower board: four stacks of paper cups, a stack of lids and two stacks of flat takeaway boxes.
-  for (let i = 0; i < 4; i++) {
-    cyl('white', 0.04, 0.2, x1 + 0.07 + i * 0.1, 1.355, z1 + 0.09);
-    block(g, i % 2 ? 'red' : 'teal', [x1 + 0.03 + i * 0.1, 1.5, z1 + 0.05, x1 + 0.11 + i * 0.1, 1.53, z1 + 0.13]);
-  }
-  cyl('tealLight', 0.045, 0.1, x1 + 0.48, 1.355, z1 + 0.09);
-  block(g, 'paperShade', [x1 + 0.04, 1.355, z1 + 0.14, x1 + 0.3, 1.43, z1 + 0.215]);
-  block(g, 'pink', [x1 + 0.34, 1.355, z1 + 0.14, x1 + 0.56, 1.45, z1 + 0.215]);
-  // Upper board: kraft bags standing up, boxes, and a napkin dispenser.
-  for (let i = 0; i < 3; i++) block(g, 'wood', [x1 + 0.04 + i * 0.12, 1.755, z1 + 0.04, x1 + 0.14 + i * 0.12, 2.0 - (i % 2) * 0.04, z1 + 0.18]);
-  block(g, 'white', [x1 + 0.4, 1.755, z1 + 0.04, x1 + 0.55, 1.92, z1 + 0.18]);
-  block(g, 'paperShade', [x1 + 0.4, 1.92, z1 + 0.04, x1 + 0.55, 1.95, z1 + 0.18]);
-  block(g, 'concrete', [x1 + 0.43, 1.78, z1 + 0.18, x1 + 0.52, 1.84, z1 + 0.2]);
+  // A stack of lids.
+  cyl('tealLight', 0.05, 0.05, 0.09, -1.4, top, z);
+  // Two stacks of flat takeaway boxes, one cream and one pink.
+  for (let i = 0; i < 3; i++) block(g, 'paperShade', [-1.3, top + i * 0.05, z - 0.09, -1.12, top + i * 0.05 + 0.045, z + 0.09]);
+  for (let i = 0; i < 2; i++) block(g, 'pink', [-1.3, top + 0.15 + i * 0.05, z - 0.08, -1.14, top + 0.195 + i * 0.05, z + 0.08]);
+  // A napkin holder at the back, against the wall.
+  block(g, 'concrete', [-1.62, top, -HZ + 0.06, -1.5, top + 0.1, -HZ + 0.17]);
+  block(g, 'white', [-1.6, top + 0.1, -HZ + 0.075, -1.52, top + 0.15, -HZ + 0.155]);
 }
-
 
 /**
  * The little things that make the truck feel lived in (9.8): a rug at the window, ceiling lamps,
@@ -740,20 +727,9 @@ export function buildTruck(): THREE.Group {
 
   till(g);
 
-  // Tip jar and a potted plant.
-  const j = LAYOUT.tipJar;
-  const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.2, 10), mat('tealLight'));
-  jar.position.set((j.min.x + j.max.x) / 2, 1.1, (j.min.z + j.max.z) / 2);
-  g.add(jar);
-  block(g, 'mustard', [jar.position.x - 0.06, 1.0, jar.position.z - 0.06, jar.position.x + 0.06, 1.08, jar.position.z + 0.06]);
-  block(g, 'red', [-0.55, 1.0, -HZ + 0.15, -0.4, 1.12, -HZ + 0.3]);
-  const leaves = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), mat('grassDark'));
-  leaves.position.set(-0.475, 1.2, -HZ + 0.225);
-  g.add(leaves);
-
   fridgeUnit(g);
   shelvesUnit(g);
-  cupRack(g);
+  cupStation(g);
 
   // Back counter, red espresso machine, menu board, recipe binders.
   const bc = LAYOUT.backCounter;
@@ -762,7 +738,6 @@ export function buildTruck(): THREE.Group {
   const c = LAYOUT.coffeeMachine;
   espressoMachine(g, c);
   grinder(g);
-  plants(g);
   menuBoard(g);
   const r = LAYOUT.recipeShelf;
   block(g, 'woodDark', [r.min.x - 0.05, r.min.y - 0.04, r.min.z, r.max.x + 0.05, r.min.y, r.max.z]);
@@ -950,7 +925,7 @@ function guideSign(x: number, y: number, z: number): THREE.Group {
   // Faces into the truck (−z), leaning back a little.
   face.rotation.set(-0.25, Math.PI, 0);
   sign.add(face);
-  block(sign, 'woodDark', [-0.01, -0.12, 0.01, 0.01, -0.04, 0.03]);
+  block(sign, 'woodDark', [-0.01, -0.22, -0.01, 0.01, -0.04, 0.01]);
   return sign;
 }
 
