@@ -1,5 +1,5 @@
 /**
- * Customers and the Manager (GAME_DESIGN.md §7). Three kinds of figure, all our own designs:
+ * Customers and the Manager (GAME_DESIGN.md §7). Two kinds of figure, all our own designs:
  *
  * - **Low-poly people** (most customers): a big, round, faceted head with no mouth or nose, eyes
  *   or glasses, many hair styles and hats, a jacket, hoodie, tee or sweater, trousers, shorts or a
@@ -7,9 +7,6 @@
  *   put together at random from their order (looks.ts), so no two look the same.
  * - **2D cartoons** (now and then): a flat, hand-drawn-style figure with thick outlines on a card
  *   that always turns to face the player, with two walking frames.
- * - **Brick toys** (now and then): a plastic toy figure — a round head with a stud, a printed face,
- *   a tapered torso, block legs and C-shaped hands — in costumes (astronaut, knight, chef,
- *   pirate, a masked hero of our own, a robot).
  *
  * Figures face −z (towards the truck once they turn round). Arms swing from the shoulders and
  * legs from the hips while walking (TruckGame). ⚠ Placeholder characters (docs/ASSETS.md).
@@ -18,7 +15,6 @@ import * as THREE from 'three';
 import type { Ink } from '../art/riso';
 import type { CustomerLook } from '../../sql-core/truck/orders';
 import { block, mat } from './build';
-import { hexColour } from './colour';
 import { kindFor, lookFor, type Look } from './looks';
 import { seededRandom } from './weather';
 import { GROUND_Y } from './world';
@@ -176,9 +172,13 @@ function head(root: THREE.Group, look: Pick<Look, 'skin' | 'hair' | 'hairStyle' 
       fringe();
   }
   if (has('headphones')) {
-    const band = part(root, new THREE.TorusGeometry(0.22, 0.015, 4, 10, Math.PI), 'ink', 0, HEAD_Y + 0.02, 0.01);
+    // The band arches over the hair or hat, never through it: it is as tall as the head gear is.
+    const topOf: Partial<Record<Look['hairStyle'], number>> = { beanie: 0.46, cap: 0.3, spiky: 0.33, curly: 0.34, bun: 0.3, long: 0.27, ponytail: 0.27, short: 0.26, sides: 0.25, bald: 0.24 };
+    const reach = topOf[look.hairStyle] ?? 0.27;
+    const band = part(root, new THREE.TorusGeometry(0.235, 0.022, 8, 20, Math.PI), 'ink', 0, HEAD_Y, 0.01);
     band.rotation.y = Math.PI / 2;
-    for (const side of [-1, 1]) part(root, new THREE.CylinderGeometry(0.06, 0.06, 0.05, 8), 'red', side * 0.22, HEAD_Y, 0.01).rotation.z = Math.PI / 2;
+    band.scale.y = reach / 0.235;
+    for (const side of [-1, 1]) part(root, new THREE.CylinderGeometry(0.06, 0.06, 0.05, 12), 'red', side * 0.235, HEAD_Y, 0.01).rotation.z = Math.PI / 2;
   }
 }
 
@@ -232,7 +232,7 @@ function body(root: THREE.Group, look: Look) {
     }),
   );
   if (look.lower === 'skirt') {
-    const skirt = part(root, lathe([[0.19, 0.93], [0.21, 0.78], [0.29, 0.5], [0.3, 0.46]], 14), look.legs, 0, 0, 0);
+    const skirt = part(root, lathe([[0.218, 0.96], [0.228, 0.8], [0.29, 0.5], [0.3, 0.46]], 14), look.legs, 0, 0, 0);
     skirt.scale.set(1, 1, 0.85);
     (skirt.material as THREE.Material).side = THREE.DoubleSide;
   }
@@ -257,12 +257,8 @@ function body(root: THREE.Group, look: Look) {
     part(root, new THREE.TorusGeometry(0.085, 0.03, 6, 14), look.outer, 0, 1.385, 0).rotation.x = Math.PI / 2;
     for (const y of [1.0, 0.92]) part(root, new THREE.SphereGeometry(0.014, 6, 5), 'inkSoft', 0.012, y, front(y) - 0.006);
   } else if (look.top === 'hoodie') {
-    // A hood resting behind the neck, a flat pocket on the belly and two short strings.
+    // A hood resting behind the neck and two short strings (the pocket and its edge line were dropped: they read as glitches).
     part(root, new THREE.TorusGeometry(0.1, 0.05, 8, 16), look.outer, 0, 1.38, 0.035).rotation.x = Math.PI / 2 - 0.35;
-    const pocket = part(root, new THREE.PlaneGeometry(0.22 * w, 0.1), look.outer, 0, 0.96, front(0.96) - 0.005);
-    pocket.rotation.y = Math.PI;
-    const edge = part(root, new THREE.PlaneGeometry(0.22 * w, 0.012), 'inkSoft', 0, 1.012, front(1.012) - 0.007);
-    edge.rotation.y = Math.PI;
     for (const side of [-1, 1]) part(root, limb(0.006, 0.006, 0.15), look.inner, side * 0.045, 1.36, front(1.3) - 0.008);
   } else if (look.top === 'sweater') {
     // A knitted look: a ribbed hem, a roll neck and a stripe across the chest.
@@ -323,11 +319,7 @@ function extras(root: THREE.Group, look: Look, arms: [THREE.Object3D, THREE.Obje
       const pack = part(root, new THREE.CapsuleGeometry(0.13, 0.2, 4, 10), colour, 0, 1.08, 0.2);
       pack.scale.set(1, 1, 0.62);
       part(root, new THREE.CapsuleGeometry(0.075, 0.07, 3, 8), colour === 'red' ? 'redDark' : 'tealDark', 0, 1.0, 0.3).scale.set(1, 1, 0.5);
-      // Two straps over the shoulders and down the chest.
-      for (const side of [-1, 1]) {
-        const strap = part(root, new THREE.BoxGeometry(0.03, 0.34, 0.012), colour, side * 0.1 * look.width, 1.2, front(1.2) - 0.008);
-        strap.rotation.z = side * 0.05;
-      }
+      // (The flat straps on the chest were removed: they read as stray plates.)
     } else if (extra === 'scarf') {
       part(root, new THREE.TorusGeometry(0.1, 0.045, 8, 16), 'red', 0, 1.39, 0).rotation.x = Math.PI / 2;
       const tail = part(root, new THREE.BoxGeometry(0.075, 0.3, 0.025), 'red', 0.07, 1.2, front(1.2) - 0.012);
@@ -570,248 +562,16 @@ function buildCartoon(seed: number): CustomerModel {
   return { root, legs: [dummy(), dummy()], arms: [dummy(), dummy()], card: { mesh, frames } };
 }
 
-// ── Brick toys ──────────────────────────────────────────────────────────────────────
-
-const toyMaterials = new Map<string, THREE.MeshPhongMaterial>();
-/** Shiny plastic. */
-function plastic(colour: string): THREE.MeshPhongMaterial {
-  let m = toyMaterials.get(colour);
-  if (!m) toyMaterials.set(colour, (m = new THREE.MeshPhongMaterial({ color: hexColour(colour), shininess: 70, specular: 0x333333, flatShading: false })));
-  return m;
-}
-
-type Costume = {
-  torso: string;
-  legs: string;
-  arms: string;
-  hands?: string;
-  head?: string;
-  mask?: string;
-  hat?: 'helmet' | 'knight' | 'chef' | 'pirate' | 'antenna' | 'cap' | 'hair';
-  hairColour?: string;
-  cape?: string;
-  emblem?: string;
-};
-
-const COSTUMES: Costume[] = [
-  { torso: '#f2f2f2', legs: '#f2f2f2', arms: '#f2f2f2', hands: '#dddddd', hat: 'helmet', emblem: '#e4573d' },
-  { torso: '#9aa3ad', legs: '#5b6470', arms: '#9aa3ad', hat: 'knight', emblem: '#f2b234' },
-  { torso: '#ffffff', legs: '#30364a', arms: '#ffffff', hat: 'chef' },
-  { torso: '#7a3b2e', legs: '#2b2f45', arms: '#f4ead5', hat: 'pirate', emblem: '#f2b234' },
-  // A masked hero of our own: teal and mustard, with a cape and a { } badge.
-  { torso: '#2b9c8e', legs: '#1c6b63', arms: '#2b9c8e', hands: '#f2b234', mask: '#f2b234', cape: '#e4573d', emblem: '#f2b234' },
-  { torso: '#b9c2cf', legs: '#7b8594', arms: '#b9c2cf', head: '#b9c2cf', hat: 'antenna', emblem: '#2b9c8e' },
-  { torso: '#e4573d', legs: '#25304f', arms: '#e4573d', hat: 'hair', hairColour: '#3b2416' },
-  { torso: '#4f8a49', legs: '#c27b4b', arms: '#4f8a49', hat: 'cap' },
-  { torso: '#2f6fd1', legs: '#25304f', arms: '#2f6fd1', hat: 'hair', hairColour: '#f2b234' },
-];
-
-/** The printed face: two eyes and a smile (or eyes through a mask), drawn on a curved decal. */
-function toyFace(mask?: string, grin = false): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d')!;
-  if (mask) {
-    ctx.fillStyle = mask;
-    ctx.beginPath();
-    ctx.roundRect(6, 30, 116, 34, 16);
-    ctx.fill();
-  }
-  ctx.fillStyle = mask ? '#ffffff' : '#1b1f33';
-  for (const x of [44, 84]) {
-    ctx.beginPath();
-    ctx.ellipse(x, 47, mask ? 9 : 6, mask ? 6 : 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.strokeStyle = '#1b1f33';
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  if (grin) {
-    ctx.arc(64, 72, 20, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.closePath();
-    ctx.fillStyle = '#1b1f33';
-    ctx.fill();
-  } else ctx.arc(64, 70, 18, 0.18 * Math.PI, 0.82 * Math.PI);
-  ctx.stroke();
-  const texture = new THREE.CanvasTexture(canvas);
-  return texture;
-}
-
-/** A box whose top is narrower than its bottom (the toy's torso). */
-function taperedBox(w: number, h: number, d: number, topScale: number): THREE.BufferGeometry {
-  const g = new THREE.BoxGeometry(w, h, d);
-  const pos = g.attributes.position;
-  for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0) pos.setX(i, pos.getX(i) * topScale);
-  g.computeVertexNormals();
-  return g;
-}
-
-/**
- * Proportions of the brick toy, measured from the owner's reference drawing (1 Dec 2026): the head is as tall as it is
- * wide and about as wide as three quarters of the torso, the torso is about as tall as the head, and the legs
- * (with the hip block) are a little longer than the torso. In metres, the whole toy is about 1.6 m (the stud
- * included). Exported for the tests.
- */
-export const TOY = {
-  legs: 0.59, hip: 0.09, torso: 0.43, neck: 0.02, head: 0.4, headR: 0.2, stud: 0.06,
-  torsoW: 0.54, torsoD: 0.34, legW: 0.255, legD: 0.3,
-} as const;
-const TOY_HIP_TOP = TOY.legs + TOY.hip; // 0.68
-const TOY_TORSO_TOP = TOY_HIP_TOP + TOY.torso; // 1.11
-const TOY_HEAD_BOTTOM = TOY_TORSO_TOP + TOY.neck; // 1.13
-const TOY_HEAD_Y = TOY_HEAD_BOTTOM + TOY.head / 2; // the head's middle
-const TOY_HEAD_TOP = TOY_HEAD_BOTTOM + TOY.head;
-
-/**
- * A brick toy figure, scaled up to a person's height (rebuilt 1 Dec 2026 to the toy's real proportions): a
- * cylinder head with rounded edges, a stud and a printed face, a short neck, a torso a little narrower at the
- * shoulders, arms that hang slightly out and bend a little forward, **C-shaped hands seen from the front with the
- * opening towards the body** (as in the reference), a hip block and two square legs with feet that stick out
- * at the front. Shiny plastic, in costumes of our own.
- */
-function buildBrick(seed: number): CustomerModel {
-  const random = seededRandom(seed);
-  const c = COSTUMES[Math.floor(random() * COSTUMES.length)];
-  const skin = c.head ?? '#ffd23f';
-  const root = new THREE.Group();
-  const add = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, colour: string, x: number, y: number, z: number) => {
-    const m = new THREE.Mesh(geometry, plastic(colour));
-    m.position.set(x, y, z);
-    parent.add(m);
-    return m;
-  };
-
-  // Legs (each swings from the hip) with feet that stick out at the front.
-  const hipY = TOY.legs + 0.05;
-  const legs = pair(
-    [-1, 1].map((side) => {
-      const hip = new THREE.Group();
-      hip.position.set(side * (TOY.legW / 2 + 0.008), hipY, 0);
-      root.add(hip);
-      const legH = hipY - 0.06;
-      add(hip, new THREE.BoxGeometry(TOY.legW, legH, TOY.legD), c.legs, 0, -legH / 2, 0);
-      add(hip, new THREE.BoxGeometry(TOY.legW, 0.06, TOY.legD + 0.12), c.legs, 0, -hipY + 0.03, -0.06);
-      return hip;
-    }),
-  );
-  // The hip block.
-  add(root, new THREE.BoxGeometry(TOY.torsoW, TOY.hip, TOY.legD), c.legs, 0, TOY.legs + TOY.hip / 2, 0);
-
-  // Torso: a little narrower at the shoulders.
-  add(root, taperedBox(TOY.torsoW, TOY.torso, TOY.torsoD, 0.9), c.torso, 0, TOY_HIP_TOP + TOY.torso / 2, 0);
-  if (c.emblem) {
-    const badge = add(root, new THREE.CircleGeometry(0.07, 18), c.emblem, 0, TOY_HIP_TOP + TOY.torso * 0.62, -TOY.torsoD / 2 - 0.002);
-    badge.rotation.y = Math.PI;
-  }
-  if (c.cape) {
-    const cape = add(root, new THREE.PlaneGeometry(0.5, 0.9), c.cape, 0, TOY_HIP_TOP + 0.05, TOY.torsoD / 2 + 0.03);
-    (cape.material as THREE.Material) = plastic(c.cape).clone();
-    (cape.material as THREE.Material).side = THREE.DoubleSide;
-    cape.rotation.x = 0.1;
-  }
-
-  // Arms: from the top corners of the torso, out a little, bending a little forward at the elbow, ending in a C hand.
-  const arms = pair(
-    [-1, 1].map((side) => {
-      const shoulder = new THREE.Group();
-      shoulder.position.set(side * (TOY.torsoW / 2 * 0.9 + 0.045), TOY_TORSO_TOP - 0.04, 0);
-      root.add(shoulder);
-      add(shoulder, new THREE.SphereGeometry(0.08, 14, 10), c.arms, 0, 0, 0);
-      add(shoulder, new THREE.CylinderGeometry(0.076, 0.07, 0.22, 14), c.arms, 0, -0.11, 0);
-      const elbow = new THREE.Group();
-      elbow.position.set(0, -0.22, 0);
-      elbow.rotation.x = -0.35;
-      shoulder.add(elbow);
-      add(elbow, new THREE.SphereGeometry(0.07, 12, 8), c.arms, 0, 0, 0);
-      add(elbow, new THREE.CylinderGeometry(0.07, 0.066, 0.17, 14), c.arms, 0, -0.085, 0);
-      // The wrist peg, then the hand: a thick C seen from the front, its opening towards the body and a little down.
-      add(elbow, new THREE.CylinderGeometry(0.035, 0.035, 0.06, 10), c.hands ?? skin, 0, -0.2, 0);
-      const arc = Math.PI * 1.45;
-      const hand = add(elbow, new THREE.TorusGeometry(0.062, 0.028, 10, 20, arc), c.hands ?? skin, 0, -0.275, 0);
-      // The ring lies in the front plane (its axis along z). The gap is centred at angle `start + arc + (2π − arc) / 2`;
-      // turn it to point at 200° for the right hand and 340° for the left: inwards and a little down.
-      const gapNow = arc + (2 * Math.PI - arc) / 2;
-      const gapWanted = ((side > 0 ? 200 : 340) * Math.PI) / 180;
-      hand.rotation.z = gapWanted - gapNow;
-      shoulder.rotation.z = side * 0.17;
-      return shoulder;
-    }),
-  );
-
-  // Neck, head (a cylinder with rounded top and bottom edges) and the stud on top.
-  add(root, new THREE.CylinderGeometry(0.085, 0.085, 0.06, 16), skin, 0, TOY_TORSO_TOP + 0.005, 0);
-  const R = TOY.headR;
-  const profile = [
-    [0, 0], [R - 0.03, 0], [R - 0.005, 0.025], [R, 0.06], [R, TOY.head - 0.06], [R - 0.005, TOY.head - 0.025], [R - 0.03, TOY.head], [0, TOY.head],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  add(root, new THREE.LatheGeometry(profile, 28), skin, 0, TOY_HEAD_BOTTOM, 0);
-  add(root, new THREE.CylinderGeometry(0.095, 0.095, TOY.stud, 18), skin, 0, TOY_HEAD_TOP + TOY.stud / 2 - 0.005, 0);
-  // The face, printed on a curved strip just in front of the head's surface.
-  const face = new THREE.Mesh(
-    new THREE.CylinderGeometry(R + 0.002, R + 0.002, 0.3, 20, 1, true, Math.PI - 0.95, 1.9),
-    new THREE.MeshBasicMaterial({ map: toyFace(c.mask, random() < 0.4), transparent: true }),
-  );
-  face.position.set(0, TOY_HEAD_Y, 0);
-  root.add(face);
-
-  // Headgear (sized to the head: radius 0.2, top at TOY_HEAD_TOP).
-  const top = TOY_HEAD_TOP;
-  if (c.hat === 'helmet') {
-    const glass = new THREE.Mesh(
-      new THREE.SphereGeometry(0.31, 22, 16),
-      new THREE.MeshPhongMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.22, shininess: 140, depthWrite: false }),
-    );
-    glass.position.set(0, TOY_HEAD_Y + 0.01, 0);
-    root.add(glass);
-    const ring = add(root, new THREE.TorusGeometry(0.27, 0.04, 10, 26), '#f2f2f2', 0, TOY_HEAD_BOTTOM - 0.02, 0);
-    ring.rotation.x = Math.PI / 2;
-    add(root, new THREE.BoxGeometry(0.34, 0.36, 0.14), '#f2f2f2', 0, TOY_HIP_TOP + 0.24, TOY.torsoD / 2 + 0.07);
-  } else if (c.hat === 'knight') {
-    const helm = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.38, 22, 1, true, Math.PI * 0.75, Math.PI * 1.5), plastic('#9aa3ad').clone());
-    (helm.material as THREE.Material).side = THREE.DoubleSide;
-    helm.position.set(0, TOY_HEAD_Y, 0);
-    root.add(helm);
-    const cap = add(root, new THREE.SphereGeometry(0.23, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#9aa3ad', 0, top - 0.01, 0);
-    cap.scale.y = 0.6;
-    add(root, new THREE.BoxGeometry(0.035, 0.2, 0.32), '#e4573d', 0, top + 0.12, 0.02);
-  } else if (c.hat === 'chef') {
-    add(root, new THREE.CylinderGeometry(0.215, 0.215, 0.1, 22), '#ffffff', 0, top + 0.03, 0);
-    const puff = add(root, new THREE.SphereGeometry(0.27, 18, 12), '#ffffff', 0, top + 0.2, 0);
-    puff.scale.y = 0.75;
-  } else if (c.hat === 'pirate') {
-    const hat = add(root, new THREE.CylinderGeometry(0.13, 0.3, 0.16, 3), '#25304f', 0, top + 0.07, 0);
-    hat.rotation.y = Math.PI / 2;
-  } else if (c.hat === 'antenna') {
-    add(root, new THREE.CylinderGeometry(0.015, 0.015, 0.22, 6), '#7b8594', 0.1, top + 0.11, 0);
-    add(root, new THREE.SphereGeometry(0.04, 10, 8), '#e4573d', 0.1, top + 0.24, 0);
-  } else if (c.hat === 'cap') {
-    const cap = add(root, new THREE.SphereGeometry(0.215, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), c.torso, 0, top - 0.06, 0);
-    cap.scale.y = 0.7;
-    add(root, new THREE.BoxGeometry(0.3, 0.025, 0.2), c.torso, 0, top - 0.06, -0.2);
-  } else if (c.hat === 'hair') {
-    // A moulded hair piece: a short cylinder wall over the head's sides with a rounded top, like the toy's hair.
-    const y0 = TOY_HEAD_BOTTOM + 0.27;
-    const profile = [[0.207, 0], [0.213, 0.02], [0.213, 0.1], [0.205, 0.17], [0.15, 0.225], [0.07, 0.25], [0, 0.255]].map(([x, y]) => new THREE.Vector2(x, y));
-    const hair = add(root, new THREE.LatheGeometry(profile, 28), c.hairColour ?? '#6f3820', 0, y0, 0.005);
-    (hair.material as THREE.Material) = plastic(c.hairColour ?? '#6f3820').clone();
-    (hair.material as THREE.Material).side = THREE.DoubleSide;
-  }
-  root.position.y = GROUND_Y;
-  return { root, legs, arms };
-}
-
 // ── Customers ───────────────────────────────────────────────────────────────────────
 
 /**
  * A customer for an order: the seed (from the order id) decides whether they are a low-poly
- * person, a 2D cartoon or a brick toy, and how they look. The same seed always gives the same one.
+ * person or a 2D cartoon, and how they look. The same seed always gives the same one.
  */
 export function buildCustomer(kind: CustomerLook, seed = 1): CustomerModel {
   const figure = kindFor(seed);
   if (figure === 'cartoon' && typeof document !== 'undefined') return buildCartoon(seed);
-  const model = figure === 'brick' ? buildBrick(seed) : buildPerson(lookFor(kind, seed));
+  const model = buildPerson(lookFor(kind, seed));
   model.hipY = model.legs[0].position.y * model.root.scale.y;
   return model;
 }

@@ -2,7 +2,7 @@
  * How customers look (GAME_DESIGN.md §7). Every customer is put together at random from their
  * order (the same order always gives the same person): build, skin, hair, eyes, clothes and
  * extras, leaning on their kind (a student, an office worker, a runner, a grandpa, a painter).
- * Now and then a customer is a flat 2D cartoon or a brick toy figure instead (character.ts).
+ * Now and then a customer is a flat 2D cartoon instead (character.ts).
  * Our own characters. ⚠ Placeholder (docs/ASSETS.md).
  */
 import type { CustomerLook } from '../../sql-core/truck/orders';
@@ -36,7 +36,7 @@ export type Look = {
 };
 
 /** What a customer is drawn as. */
-export type Kind = 'person' | 'cartoon' | 'brick';
+export type Kind = 'person' | 'cartoon';
 
 const pick = <T>(random: () => number, list: readonly T[]): T => list[Math.floor(random() * list.length)];
 
@@ -55,14 +55,13 @@ const KINDS: Record<CustomerLook, { hair: HairStyle[]; tops: Top[]; lowers: Lowe
   painter: { hair: ['bun', 'curly', 'long', 'beanie', 'short'], tops: ['tee', 'sweater', 'jacket'], lowers: ['trousers', 'skirt', 'shorts'], extras: ['paint', 'scarf', 'blush', 'bag'] },
 };
 
-/** How often a customer is a 2D cartoon or a brick toy instead of a low-poly person. */
+/** How often a customer is a 2D cartoon instead of a low-poly person (the brick toy was removed on 1 Dec 2026). */
 export const CARTOON_CHANCE = 0.12;
-export const BRICK_CHANCE = 0.12;
 
 /** What kind of figure an order's customer is, from its seed. */
 export function kindFor(seed: number): Kind {
   const r = seededRandom(seed ^ 0x5bd1e995)();
-  return r < CARTOON_CHANCE ? 'cartoon' : r < CARTOON_CHANCE + BRICK_CHANCE ? 'brick' : 'person';
+  return r < CARTOON_CHANCE ? 'cartoon' : 'person';
 }
 
 /** A low-poly person, put together at random (the same seed always gives the same person). */

@@ -6,12 +6,13 @@
  * palette, flat-shaded. ⚠ PLACEHOLDER models (docs/ASSETS.md).
  */
 import * as THREE from 'three';
-import type { Ink } from '../art/riso';
+import { RISO, type Ink } from '../art/riso';
 import type { PlaceId } from '../../sql-core/truck/places';
 import { block, buildCustomer, mat } from './build';
 import { inkColour } from './colour';
 import type { Sky } from './sky';
 import { GROUND_Y, PLACE_PROPS, type Prop } from './world';
+import { groundHeight, parkHeight } from './terrain';
 
 type Animate = (time: number, rain: number) => void;
 
@@ -380,10 +381,15 @@ function bistroSet(g: THREE.Group): void {
   }
 }
 
+/** The place being built: the ground's height under a thing is looked up with it (terrain.ts). */
+let building: PlaceId = 'park';
+/** Where a thing stands: on the ground at (x, z), which is not flat in the park. */
+const groundAt = (x: number, z: number): number => GROUND_Y + groundHeight(building, x, z);
+
 /** Builds one prop at its place; some props come back with an animation. */
 function buildProp(parent: THREE.Group, p: Prop, rand: () => number): Animate | null {
   const g = new THREE.Group();
-  g.position.set(p.x, GROUND_Y, p.z);
+  g.position.set(p.x, groundAt(p.x, p.z), p.z);
   g.rotation.y = p.yaw ?? 0;
   parent.add(g);
   const size = p.size ?? 1;
@@ -517,7 +523,8 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
   const trees = (z1: number, z2: number, from = -40, to = 40, sizes: [number, number] = [0.9, 1.3]) => {
     for (let x = from; x <= to; x += 2.6 + rand() * 3) {
       const t = new THREE.Group();
-      t.position.set(x, GROUND_Y, z1 + rand() * (z2 - z1));
+      const tz = z1 + rand() * (z2 - z1);
+      t.position.set(x, groundAt(x, tz), tz);
       tree(t, sizes[0] + rand() * sizes[1], x * 3 + z1);
       g.add(t);
     }
@@ -525,7 +532,8 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
   const hedges = (z: number, from: number, to: number) => {
     for (let x = from; x <= to; x += 1.6 + rand() * 1.2) {
       const b = new THREE.Group();
-      b.position.set(x, GROUND_Y, z + rand() * 0.6);
+      const bz = z + rand() * 0.6;
+      b.position.set(x, groundAt(x, bz), bz);
       bush(b, 0.7 + rand() * 0.5);
       g.add(b);
     }
@@ -619,33 +627,60 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
 
 function park(g: THREE.Group, animations: Animate[]): void {
   void animations;
-  ground(g, 'grass');
-  // Mowing stripes.
-  for (let z = -6; z > -40; z -= 4) {
-    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(140, 2), mat('grassDark'));
-    stripe.rotation.x = -Math.PI / 2;
-    stripe.position.set(0, GROUND_Y + 0.005, z);
-    g.add(stripe);
-  }
+  lawn(g);
   // String lights between the lamps.
-  const lamps = PLACE_PROPS.park.filter((p) => p.kind === 'lamp').map((l) => new THREE.Vector3(l.x, GROUND_Y + 3.3, l.z));
+  const lamps = PLACE_PROPS.park.filter((p) => p.kind === 'lamp').map((l) => new THREE.Vector3(l.x, groundAt(l.x, l.z) + 3.3, l.z));
   stringLights(g, lamps);
   // A row of trees further back, and the city far away.
   const rand = seeded(7);
   for (let x = -44; x <= 44; x += 3 + rand() * 3) {
     const t = new THREE.Group();
-    t.position.set(x, GROUND_Y, -21 - rand() * 9);
+    const tz = -21 - rand() * 9;
+    t.position.set(x, groundAt(x, tz), tz);
     tree(t, 1 + rand() * 1.1, x);
     g.add(t);
   }
   // A few bushes along the lawn's far edge.
   for (let x = -30; x <= 30; x += 4 + rand() * 4) {
     const b = new THREE.Group();
-    b.position.set(x, GROUND_Y, -18 - rand() * 2);
+    const bz = -18 - rand() * 2;
+    b.position.set(x, groundAt(x, bz), bz);
     bush(b, 0.8 + rand() * 0.7);
     g.add(b);
   }
   skyline(g);
+}
+
+/**
+ * The park's lawn (1 Dec 2026): a mesh with real hills (terrain.ts), flat where the truck stands. Mowing stripes and soft
+ * patches of lighter and darker grass are painted on it in vertex colours, so they follow the hills; the hills show
+ * through the sun's light and the shadows.
+ */
+function lawn(g: THREE.Group): void {
+  const size = 160;
+  const cells = 200;
+  const geometry = new THREE.PlaneGeometry(size, size, cells, cells);
+  geometry.rotateX(-Math.PI / 2);
+  const pos = geometry.attributes.position;
+  const colours = new Float32Array(pos.count * 3);
+  const light = new THREE.Color(RISO.grass);
+  const dark = new THREE.Color(RISO.grassDark);
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i) - 40; // the lawn's middle is at z = −40, as the old plane was
+    pos.setY(i, parkHeight(x, z));
+    // Mowing stripes across the lawn (as before, from z = −6 back), a soft blotch pattern, and a little more shade on high ground.
+    const stripe = z < -6 && z > -42 && Math.floor((-z - 6) / 2) % 2 === 1 ? 0.55 : 0;
+    const blotch = 0.5 * (Math.sin(x * 0.31 + z * 0.17) * Math.sin(z * 0.23 - x * 0.11) + 1) * 0.35;
+    c.copy(light).lerp(dark, Math.min(1, stripe + blotch + parkHeight(x, z) * 0.06));
+    colours.set([c.r, c.g, c.b], i * 3);
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  geometry.computeVertexNormals();
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  mesh.position.set(0, GROUND_Y, -40);
+  g.add(mesh);
 }
 
 function stringLights(g: THREE.Group, points: THREE.Vector3[]): void {
@@ -1176,6 +1211,7 @@ function square(g: THREE.Group, animations: Animate[], rand: () => number): void
  * lamps) and `update(time, rain)` (the place's moving things) in its userData.
  */
 export function buildPlace(id: PlaceId): THREE.Group {
+  building = id;
   const g = new THREE.Group();
   const rand = seeded(id.length * 7919 + id.charCodeAt(0));
   const animations: Animate[] = [];

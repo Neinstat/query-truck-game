@@ -147,6 +147,10 @@ export class TruckGame {
   private statsClock = 0;
   private frames = 0;
   private lastSkyMinute = -1;
+  /** Where the sun is (a direction from the world's middle), how hard it shines and its colour: for the glare in the picture. */
+  private sunDir = new THREE.Vector3(0, 1, -1).normalize();
+  private sunPower = 0;
+  private readonly sunGlare = new THREE.Color(1, 0.86, 0.6);
   private readonly observer: ResizeObserver;
   private readonly offs: (() => void)[] = [];
   private frame = 0;
@@ -259,12 +263,15 @@ export class TruckGame {
     // surface its own colour at full light.)
     this.scene.add(this.ambient, this.sun, this.hemi);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    // The shadows cover a wide patch round the truck (1 Dec 2026: trees further than 11 m out had none), so the map is bigger.
+    const touch = typeof window !== 'undefined' && 'ontouchstart' in window;
+    const reach = touch ? 20 : 28;
+    this.sun.shadow.mapSize.set(touch ? 2048 : 4096, touch ? 2048 : 4096);
     const cam = this.sun.shadow.camera;
-    cam.left = -11;
-    cam.right = 11;
-    cam.top = 11;
-    cam.bottom = -11;
+    cam.left = -reach;
+    cam.right = reach;
+    cam.top = reach;
+    cam.bottom = -reach;
     cam.near = 1;
     cam.far = 45;
     this.sun.shadow.bias = -0.0006;
@@ -623,11 +630,24 @@ export class TruckGame {
     this.sun.intensity = sky.sunLight * 1.9 * (1 - wet * 0.6) * Math.PI;
     const up = (Math.max(sky.elevation, 5) * Math.PI) / 180;
     this.sun.position.set(sky.across * 10, Math.sin(up) * 10, -Math.cos(up) * 10);
+    this.sunDir.copy(this.sun.position).normalize();
+    this.sunPower = sky.elevation > -2 ? Math.min(1, sky.sunLight) * (1 - wet) : 0;
+    this.sunGlare.set(sky.sunColour);
     // The lamps hang where their bulbs are (build.ts): each one glows warmer as it gets dark or rains.
     const dark = Math.max(sky.lamps, wet * 0.5);
     this.inside.intensity = dark * 0.5 * Math.PI;
     for (const lamp of this.lamps) lamp.intensity = ((lamp.userData.base as number) ?? 1) * (0.35 + 0.65 * dark) * Math.PI;
     this.setSky(sky);
+  }
+
+  /** Tell the picture where the sun is on the screen, so the glare sits on it (and fades when it is behind us or off to the side). */
+  private updateGlare(): void {
+    if (this.sunPower <= 0) return this.look.setSun(0.5, 0.5, 0);
+    this.camera.updateMatrixWorld();
+    const p = this.camera.position.clone().addScaledVector(this.sunDir, 300).project(this.camera);
+    const edge = Math.max(Math.abs(p.x), Math.abs(p.y));
+    const strength = p.z < 1 ? this.sunPower * (1 - Math.max(0, edge - 0.9) * 5) : 0;
+    this.look.setSun(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, Math.max(0, strength), this.sunGlare);
   }
 
   /**
@@ -848,6 +868,7 @@ export class TruckGame {
     this.updateWeather(seconds);
     this.applySky();
     this.renderer.info.reset();
+    this.updateGlare();
     this.look.render(this.renderer, this.scene, this.camera);
     this.emitAnchor();
     this.emitLensCards();
@@ -969,7 +990,7 @@ export class TruckGame {
       const customer = this.queue.join(order.id);
       if (customer) {
         this.bridge.emit('arrive', true);
-        // The order decides who comes: a low-poly person, a 2D cartoon or a brick toy.
+        // The order decides who comes: a low-poly person or a 2D cartoon.
         const model = buildCustomer(order.look, hashString(order.id));
         this.scene.add(model.root);
         model.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });

@@ -64,54 +64,12 @@ describe('customers: quality control', () => {
         expect(total.min.y, `${label}: feet`).toBeLessThan(GROUND_Y + 0.05);
         const height = total.max.y - total.min.y;
         expect(height, `${label}: height`).toBeGreaterThan(1.45);
-        expect(height, `${label}: height`).toBeLessThan(2.1);
+        expect(height, `${label}: height`).toBeLessThan(2.2); // the tallest people with a beanie and its bobble
         // Not wider than tall.
         expect(total.max.x - total.min.x, `${label}: width`).toBeLessThan(height * 0.6);
         checked++;
       }
     }
     expect(checked).toBeGreaterThan(200);
-  });
-
-  it('the brick toy has the proportions of the reference drawing', async () => {
-    const { TOY } = await import('./character');
-    // Head about as tall as wide, and about three quarters of the torso's width.
-    expect(TOY.head / (2 * TOY.headR)).toBeGreaterThan(0.9);
-    expect(TOY.head / (2 * TOY.headR)).toBeLessThan(1.1);
-    expect((2 * TOY.headR) / TOY.torsoW).toBeGreaterThan(0.65);
-    expect((2 * TOY.headR) / TOY.torsoW).toBeLessThan(0.85);
-    // Torso about as tall as the head; legs with the hip block a little longer than the torso.
-    expect(TOY.torso / TOY.head).toBeGreaterThan(0.9);
-    expect(TOY.torso / TOY.head).toBeLessThan(1.2);
-    expect((TOY.legs + TOY.hip) / TOY.torso).toBeGreaterThan(1.3);
-    expect((TOY.legs + TOY.hip) / TOY.torso).toBeLessThan(1.7);
-    // Two legs side by side are about as wide as the torso.
-    expect((2 * TOY.legW) / TOY.torsoW).toBeGreaterThan(0.9);
-    expect((2 * TOY.legW) / TOY.torsoW).toBeLessThan(1.05);
-  });
-
-  it('every brick toy is one piece, symmetrical, about 1.6 m tall, with the head above the torso', async () => {
-    const { buildCustomer } = await import('./build');
-    let checked = 0;
-    for (let seed = 1; seed <= 400 && checked < 30; seed++) {
-      if (kindFor(seed) !== 'brick') continue;
-      const model = buildCustomer('student', seed);
-      const all = boxes(model.root);
-      expect(floating(all), `brick #${seed}: floating parts`).toEqual([]);
-      const total = new THREE.Box3();
-      all.forEach((b) => total.union(b));
-      expect(total.min.y).toBeGreaterThan(GROUND_Y - 0.03);
-      expect(total.max.y - total.min.y).toBeGreaterThan(1.5);
-      expect(total.max.y - total.min.y).toBeLessThan(1.95);
-      // The two sides match (a cape or a backpack are behind, so only the x extent is compared).
-      expect(Math.abs(total.max.x + total.min.x), `brick #${seed}: left/right`).toBeLessThan(0.05);
-      // Both hands hang at about the same height, below the shoulders and above the knees.
-      const [l, r] = model.arms;
-      l.updateMatrixWorld(true);
-      r.updateMatrixWorld(true);
-      expect(Math.abs(l.getWorldPosition(new THREE.Vector3()).y - r.getWorldPosition(new THREE.Vector3()).y)).toBeLessThan(0.01);
-      checked++;
-    }
-    expect(checked).toBe(30);
   });
 });

@@ -150,7 +150,7 @@ export class WorkshopViewer {
   }
 
   /** Show one customer: the order's look and seed decide who it is (as in the game). Returns what was built. */
-  showCustomer(kind: CustomerLook, seed: number): { figure: 'person' | 'cartoon' | 'brick'; look: Look | null } {
+  showCustomer(kind: CustomerLook, seed: number): { figure: 'person' | 'cartoon'; look: Look | null } {
     this.active = 'customers';
     const model = buildCustomer(kind, seed);
     this.placeFigure(model.root, FIGURE_SPOT.customers);
