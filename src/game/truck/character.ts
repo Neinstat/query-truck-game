@@ -186,14 +186,70 @@ const TORSO: readonly (readonly [number, number])[] = [
   [0.19, 0.84], [0.2, 0.9], [0.185, 1.0], [0.195, 1.12], [0.225, 1.24], [0.215, 1.31], [0.16, 1.37], [0.075, 1.4],
 ];
 const TORSO_DEPTH = 0.7;
-/** How far the torso's front is from the middle at a height (m, before the person's width), so details sit on it. */
-function torsoFront(y: number, width: number): number {
+/** The torso's radius at a height (m, before the person's width and depth), read off its outline. */
+function torsoRadius(y: number): number {
   for (let i = 1; i < TORSO.length; i++) {
     const [r0, y0] = TORSO[i - 1];
     const [r1, y1] = TORSO[i];
-    if (y <= y1) return -((r0 + ((r1 - r0) * (y - y0)) / (y1 - y0)) * TORSO_DEPTH * Math.max(1, width * 0.6 + 0.4));
+    if (y <= y1) return r0 + ((r1 - r0) * (Math.max(y, y0) - y0)) / (y1 - y0);
   }
-  return -0.05;
+  return TORSO[TORSO.length - 1][0];
+}
+/**
+ * The z of the torso's surface at (x, y), on the front (−z): the torso is an ellipse in plan (x scaled by the person's
+ * width, z by TORSO_DEPTH), so a thing laid on the chest follows it exactly. Everything stuck to the front (the shirt
+ * V, the tie, strings, cords, cards, spots) is placed with this and lifted a hair, so nothing hangs in the air (owner,
+ * 2 Dec 2026).
+ */
+export function chestZ(x: number, y: number, width: number): number {
+  const r = torsoRadius(y);
+  const k = Math.min(0.98, Math.abs(x) / (r * width));
+  return -TORSO_DEPTH * r * Math.sqrt(1 - k * k);
+}
+/**
+ * A flat shape lying on the chest: the polygon (x, y points) is cut into small cells and every corner is put on the
+ * chest's surface (`lift` m out of it), so it curves with the body instead of cutting through it or floating.
+ */
+function chestPatch(root: THREE.Object3D, ink: Ink, points: [number, number][], width: number, lift = 0.004): THREE.Mesh {
+  const inside = (x: number, y: number) => {
+    let c = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const [xi, yi] = points[i];
+      const [xj, yj] = points[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const step = 0.012;
+  const positions: number[] = [];
+  const at = (x: number, y: number) => positions.push(x, y, chestZ(x, y, width) - lift);
+  for (let x = Math.min(...xs); x < Math.max(...xs); x += step) {
+    for (let y = Math.min(...ys); y < Math.max(...ys); y += step) {
+      if (!inside(x + step / 2, y + step / 2)) continue;
+      at(x, y); at(x + step, y); at(x, y + step);
+      at(x + step, y); at(x + step, y + step); at(x, y + step);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.computeVertexNormals();
+  const material = mat(ink).clone();
+  material.side = THREE.DoubleSide;
+  const mesh = new THREE.Mesh(geometry, material);
+  root.add(mesh);
+  return mesh;
+}
+
+/** A thin line (a string, a cord, a chain) on the chest from (x1, y1) to (x2, y2): a patch the shape of a strip. */
+function chestLine(root: THREE.Object3D, ink: Ink, [x1, y1]: [number, number], [x2, y2]: [number, number], width: number, bodyWidth: number, lift = 0.004): THREE.Mesh {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  const nx = (-dy / len) * (width / 2);
+  const ny = (dx / len) * (width / 2);
+  return chestPatch(root, ink, [[x1 + nx, y1 + ny], [x2 + nx, y2 + ny], [x2 - nx, y2 - ny], [x1 - nx, y1 - ny]], bodyWidth, lift);
 }
 
 const lathe = (points: readonly (readonly [number, number])[], segments = 14) =>
@@ -217,7 +273,7 @@ function body(root: THREE.Group, look: Look) {
         part(hip, limb(0.09, 0.085, 0.34), look.legs, 0, 0, 0);
         part(hip, limb(0.058, 0.05, 0.46), look.skin, 0, -0.33, 0);
       } else if (look.lower === 'skirt') {
-        part(hip, limb(0.058, 0.05, 0.7), look.skin, 0, -0.1, 0);
+        part(hip, limb(0.058, 0.05, 0.8), look.skin, 0, 0, 0); // up into the hem, so nothing hangs under the skirt
       } else part(hip, limb(0.086, 0.068, 0.78), look.legs, 0, 0, 0);
       // A rounded shoe: a short capsule lying along the foot, toe forward (−z), sitting on the ground.
       const shoe = part(hip, new THREE.CapsuleGeometry(0.058, 0.12, 3, 8), look.shoes, 0, -hipY + 0.062, -0.05);
@@ -235,26 +291,19 @@ function body(root: THREE.Group, look: Look) {
   // The torso: one lathe, then a collar or hem that belongs to the top.
   const torso = part(root, lathe(TORSO, 16), look.outer, 0, 0, 0);
   torso.scale.set(w, 1, TORSO_DEPTH);
-  const front = (y: number) => torsoFront(y, w);
+  // The pelvis closes the bottom of the torso and joins it to the legs (the waistband of the trousers, or under a skirt).
+  const pelvis = part(root, lathe([[0, 0.8], [0.178, 0.8], [0.185, 0.9]], 14), look.legs, 0, 0, 0);
+  pelvis.scale.set(w, 1, TORSO_DEPTH);
+  (pelvis.material as THREE.Material).side = THREE.DoubleSide;
   if (look.top === 'jacket') {
-    // An open jacket: a V of shirt down the chest between two lapels, a collar ring and two buttons.
-    const v = new THREE.Shape();
-    v.moveTo(-0.075, 1.36);
-    v.lineTo(0.075, 1.36);
-    v.lineTo(0.0, 1.02);
-    const shirt = part(root, new THREE.ShapeGeometry(v), look.inner, 0, 0, front(1.2) - 0.004);
-    shirt.rotation.y = Math.PI;
-    for (const side of [-1, 1]) {
-      const lapel = part(root, new THREE.PlaneGeometry(0.06, 0.3), look.outer, side * 0.075, 1.2, front(1.2) - 0.012);
-      lapel.rotation.set(0, Math.PI, side * 0.2);
-      (lapel.material as THREE.Material).side = THREE.DoubleSide;
-    }
+    // An open jacket: a V of shirt down the chest, a collar ring and two buttons, all lying on the chest.
+    chestPatch(root, look.inner, [[-0.075, 1.36], [0.075, 1.36], [0.0, 1.02]], w, 0.003);
     part(root, new THREE.TorusGeometry(0.085, 0.03, 6, 14), look.outer, 0, 1.385, 0).rotation.x = Math.PI / 2;
-    for (const y of [1.0, 0.92]) part(root, new THREE.SphereGeometry(0.014, 6, 5), 'inkSoft', 0.012, y, front(y) - 0.006);
+    for (const y of [1.0, 0.92]) part(root, new THREE.SphereGeometry(0.014, 6, 5), 'inkSoft', 0.012, y, chestZ(0.012, y, w) - 0.004);
   } else if (look.top === 'hoodie') {
     // A hood resting behind the neck and two short strings (the pocket and its edge line were dropped: they read as glitches).
     part(root, new THREE.TorusGeometry(0.1, 0.05, 8, 16), look.outer, 0, 1.38, 0.035).rotation.x = Math.PI / 2 - 0.35;
-    for (const side of [-1, 1]) part(root, limb(0.006, 0.006, 0.15), look.inner, side * 0.045, 1.36, front(1.3) - 0.008);
+    for (const side of [-1, 1]) chestLine(root, look.inner, [side * 0.045, 1.3], [side * 0.05, 1.14], 0.014, w, 0.004);
   } else if (look.top === 'sweater') {
     // A knitted look: a ribbed hem, a roll neck and a stripe across the chest.
     const hem = part(root, lathe([[0.2, 0.84], [0.205, 0.9]], 16), look.inner, 0, 0, 0);
@@ -294,21 +343,15 @@ function body(root: THREE.Group, look: Look) {
 }
 
 function extras(root: THREE.Group, look: Look, arms: [THREE.Object3D, THREE.Object3D]): void {
-  const front = (y: number) => torsoFront(y, look.width);
   for (const extra of look.extras) {
     if (extra === 'lanyard') {
-      // A cord round the neck down to a card.
-      for (const side of [-1, 1]) {
-        const cord = part(root, limb(0.005, 0.005, 0.3), 'red', side * 0.05, 1.37, front(1.2) - 0.012);
-        cord.rotation.z = side * -0.14;
-      }
-      const card = part(root, new THREE.PlaneGeometry(0.08, 0.1), 'white', 0, 1.0, front(1.0) - 0.014);
-      card.rotation.y = Math.PI;
+      // A cord from each side of the neck down to a card, all lying on the chest.
+      for (const side of [-1, 1]) chestLine(root, 'red', [side * 0.05, 1.36], [side * 0.012, 1.06], 0.012, look.width, 0.004);
+      chestPatch(root, 'white', [[-0.04, 1.06], [0.04, 1.06], [0.04, 0.95], [-0.04, 0.95]], look.width, 0.006);
     } else if (extra === 'necklace') {
-      const chain = part(root, new THREE.TorusGeometry(0.085, 0.006, 4, 14, Math.PI), 'white', 0, 1.33, front(1.3) + 0.02);
-      chain.rotation.set(0, Math.PI, Math.PI);
-      chain.scale.set(1, 0.9, 1);
-      part(root, new THREE.OctahedronGeometry(0.02, 0), 'mustard', 0, 1.26, front(1.26) - 0.014);
+      // A chain lying on the chest in a V, with a small pendant.
+      for (const side of [-1, 1]) chestLine(root, 'white', [side * 0.06, 1.35], [0, 1.26], 0.008, look.width, 0.004);
+      part(root, new THREE.OctahedronGeometry(0.02, 0), 'mustard', 0, 1.25, chestZ(0, 1.25, look.width) - 0.012);
     } else if (extra === 'backpack') {
       const colour: Ink = look.outer === 'red' ? 'teal' : 'red';
       const pack = part(root, new THREE.CapsuleGeometry(0.13, 0.2, 4, 10), colour, 0, 1.08, 0.2);
@@ -317,18 +360,16 @@ function extras(root: THREE.Group, look: Look, arms: [THREE.Object3D, THREE.Obje
       // (The flat straps on the chest were removed: they read as stray plates.)
     } else if (extra === 'scarf') {
       part(root, new THREE.TorusGeometry(0.1, 0.045, 8, 16), 'red', 0, 1.39, 0).rotation.x = Math.PI / 2;
-      const tail = part(root, new THREE.BoxGeometry(0.075, 0.3, 0.025), 'red', 0.07, 1.2, front(1.2) - 0.012);
-      tail.rotation.z = 0.05;
+      chestPatch(root, 'red', [[0.035, 1.36], [0.105, 1.36], [0.105, 1.06], [0.035, 1.06]], look.width, 0.012);
     } else if (extra === 'bag') {
       // A small shopping bag with a handle, carried in the hand.
       part(arms[1], new THREE.BoxGeometry(0.2, 0.22, 0.12), 'woodDark', 0, -0.72, 0);
       const handle = part(arms[1], new THREE.TorusGeometry(0.05, 0.007, 4, 10, Math.PI), 'ink', 0, -0.61, 0);
       handle.rotation.y = Math.PI / 2;
     } else if (extra === 'paint') {
-      // A few spots of paint on the front.
+      // A few spots of paint on the front, lying on the chest.
       for (const [x, y, ink] of [[0.1, 1.1, 'red'], [-0.1, 0.96, 'mustard'], [0.04, 0.9, 'teal']] as const) {
-        const spot = part(root, new THREE.CircleGeometry(0.026, 8), ink, x, y, front(y) - 0.004);
-        spot.rotation.y = Math.PI;
+        chestPatch(root, ink, [[x - 0.025, y], [x - 0.012, y + 0.022], [x + 0.012, y + 0.022], [x + 0.025, y], [x + 0.012, y - 0.022], [x - 0.012, y - 0.022]], look.width, 0.004);
       }
     }
   }
@@ -620,22 +661,13 @@ export function buildManager(): THREE.Group {
   };
   const { root, arms } = buildPerson(look);
   root.position.y = 0;
-  // The tie: a knot and a pointed blade lying on the chest, made as real (thin, solid) shapes that follow the slope of
-  // the chest, not a flat plate (owner, 2 Dec 2026: the old tie looked flat and edge-on).
-  const front = (y: number) => torsoFront(y, look.width);
-  const outline: [number, number][] = [[-0.02, 0], [0.02, 0], [0.04, -0.06], [0.047, -0.26], [0, -0.33], [-0.047, -0.26], [-0.04, -0.06]];
-  const blade = new THREE.Shape();
-  blade.moveTo(...outline[0]);
-  for (const point of outline.slice(1)) blade.lineTo(...point);
-  blade.closePath();
-  const tie = new THREE.Mesh(new THREE.ExtrudeGeometry(blade, { depth: 0.02, bevelEnabled: false }), mat('red'));
+  // The tie: a pointed blade and a knot lying on the chest (the blade is cut into small cells that follow the chest's
+  // curve, so it can never float; owner, 2 Dec 2026).
   const topY = 1.335;
-  tie.position.set(0, topY, front(topY) - 0.045);
-  // Lean it to lie on the chest: the chest's front moves outwards going down.
-  tie.rotation.x = Math.atan2(front(1.0) - front(topY), topY - 1.0);
-  root.add(tie);
+  const outline: [number, number][] = [[-0.02, 0], [0.02, 0], [0.04, -0.06], [0.047, -0.26], [0, -0.33], [-0.047, -0.26], [-0.04, -0.06]];
+  chestPatch(root, 'red', outline.map(([x, y]) => [x, topY + y] as [number, number]), look.width, 0.008);
   const knot = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.05, 0.034), mat('redDark'));
-  knot.position.set(0, 1.352, front(1.34) - 0.033);
+  knot.position.set(0, 1.352, chestZ(0, 1.352, look.width) - 0.012);
   root.add(knot);
   // Both arms hang relaxed, slightly forward, and carry nothing (the report tablet was removed).
   for (const arm of arms) arm.rotation.x = 0.12;
