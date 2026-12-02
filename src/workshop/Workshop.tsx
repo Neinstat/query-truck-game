@@ -4,7 +4,8 @@ import type { TruckLookInput } from '../game/truck/look';
 import { DEFAULT_LOOK } from '../game/truck/look';
 import { PLACES } from '../sql-core/truck/places';
 import { Curriculum } from './Curriculum';
-import { WorkshopViewer } from './WorkshopViewer';
+import { TIMES, WorkshopViewer, type View } from './WorkshopViewer';
+import { parseShop, truckLook } from '../sql-core/truck/shop';
 import { LOOKS, type CustomerLook } from '../sql-core/truck/orders';
 import type { Look } from '../game/truck/looks';
 import { CHARACTERS, LOOK_SLOTS, SECTIONS, sectionById, stepSeed, tierLook, type SectionId } from './workshop';
@@ -19,6 +20,15 @@ const COLOURS = ['red', 'teal', 'mustard', 'blue', 'green', 'purple', 'orange', 
  * places in rows; the SQL curriculum is a page of its own. Drag to look round, right-drag or Shift-drag to
  * slide, wheel to zoom, WASD to move, Q/E up and down.
  */
+/** The truck the player has in this browser (the shop's saved upgrades and colours), so the workshop can show exactly what the game shows. */
+function savedGameLook(): TruckLookInput {
+  try {
+    return { ...truckLook(parseShop(localStorage.getItem('query-truck.shop'))) };
+  } catch {
+    return { ...DEFAULT_LOOK };
+  }
+}
+
 export function Workshop() {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<WorkshopViewer | null>(null);
@@ -32,6 +42,8 @@ export function Workshop() {
   const [made, setMade] = useState<{ figure: string; look: Look | null } | null>(null);
   const [character, setCharacter] = useState(0);
   const [turn, setTurn] = useState(false);
+  const [view, setView] = useState<View>('plain');
+  const [timeAt, setTimeAt] = useState(0.35);
   const info = sectionById(section);
 
   useEffect(() => {
@@ -109,6 +121,29 @@ export function Workshop() {
               ))}
           </div>
         ))}
+        <div className="wk-view">
+          <p className="wk-sub">View</p>
+          <div className="wk-row">
+            <button className={view === 'plain' ? 'on' : ''} onClick={() => (setView('plain'), viewer.current?.setView('plain'))} title="Even light, no shade: to look at the design itself">
+              Design
+            </button>
+            <button className={view === 'game' ? 'on' : ''} onClick={() => (setView('game'), viewer.current?.setView('game', timeAt))} title="The game's own sun, sky, shade, shadows and lamps">
+              In-game
+            </button>
+          </div>
+          {view === 'game' && (
+            <label>
+              Time
+              <select value={timeAt} onChange={(e) => (setTimeAt(Number(e.target.value)), viewer.current?.setView('game', Number(e.target.value)))}>
+                {TIMES.map((t) => (
+                  <option key={t.label} value={t.at}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
         <p className="wk-sub">{info.hint}</p>
         <a href="./?dev=game">🎮 Test the game</a>
         <a href="./?dev">← Developer menu</a>
@@ -219,6 +254,11 @@ export function Workshop() {
               <button onClick={() => change(tierLook(false))}>All shabby</button>
               <button onClick={() => change({ ...DEFAULT_LOOK })}>Start look</button>
               <button onClick={() => change(tierLook(true))}>All bought</button>
+            </div>
+            <div className="wk-row">
+              <button onClick={() => change(savedGameLook())} title="The upgrades and colours of the truck you play in this browser">
+                My saved game truck
+              </button>
             </div>
             {LOOK_SLOTS.map((s) => (
               <label key={s.key}>
