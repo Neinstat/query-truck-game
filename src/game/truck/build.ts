@@ -402,7 +402,6 @@ function floor(g: THREE.Group): void {
  */
 function ceilingLights(g: THREE.Group): void {
   const tier = truckLook().lights;
-  let shadowed = false;
   /** A light that shines down from (x, y, z): the light falls off with the square of the distance, so the lamp's own corner is bright and the far end dim. */
   const shine = (x: number, y: number, z: number, colour: number, base: number, distance: number, angle: number) => {
     const light = new THREE.SpotLight(colour, base * 4.2, distance, angle, 1, 2);
@@ -410,12 +409,7 @@ function ceilingLights(g: THREE.Group): void {
     light.position.set(x, y, z);
     light.target.position.set(x, 0, z);
     g.add(light, light.target);
-    light.castShadow = !shadowed; // only the first lamp casts shadows
-    shadowed = true;
-    light.shadow.mapSize.set(1024, 1024);
-    light.shadow.bias = -0.0008;
-    light.shadow.normalBias = 0.05; // no striped shadow acne on the walls
-    light.shadow.radius = 4;
+    // No shadow map for the lamps: a spot light this wide on bare walls gives striped shadow acne (owner, 2 Dec 2026). The sun's shadows through the window stay.
   };
   const bulb = (x: number, y: number, z: number, colour: number, r = 0.06) => {
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: colour }));
