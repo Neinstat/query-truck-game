@@ -12,7 +12,7 @@ import { block, buildCustomer, mat } from './build';
 import { inkColour } from './colour';
 import { dirtTexture, dirtyBlock } from './textures';
 import type { Sky } from './sky';
-import { GROUND_Y, PLACE_PROPS, type Prop } from './world';
+import { GROUND_Y, PLACE_PROPS, distanceToQueuePath, propRadius, type Prop } from './world';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRivalTrailer } from './exterior';
 import { PARK_PADS, PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceToPaths, groundHeight, parkHeight, pathBlend } from './terrain';
@@ -158,7 +158,7 @@ function tree(g: THREE.Group, size: number, seed = 1): void {
     const n = 8;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + r() * 0.5;
-      clump(pick(BLOSSOM), 0.85 + r() * 0.5, Math.cos(a) * 1.6, h + 0.6 + r() * 1.1, Math.sin(a) * 1.6, 0.75);
+      clump(pick(BLOSSOM), 0.6 + r() * 0.35, Math.cos(a) * 1.5, h + 0.6 + r() * 1.1, Math.sin(a) * 1.5, 0.75);
     }
   }
   for (const [hex, geoms] of parts) {
@@ -826,7 +826,149 @@ function park(g: THREE.Group, animations: Animate[]): void {
   for (const [x, z, yaw] of [[-10.5, -35.5, 0.5], [13.5, -30, -0.6], [6.5, -34.5, 1.6]] as const) {
     if (clearOfPaths(x, z, 1.3) && !onTrailer(x, z, 1.3)) seat(x, z, yaw, picnicTable);
   }
+  nearTruckDressing(g, rand, onTrailer);
   skyline(g);
+}
+
+/**
+ * The ground round the truck (owner, 2 Dec 2026: the closer to the truck, the richer it must be, not emptier): flower
+ * beds, a small pond with reeds and two ducks, picnic blankets with baskets, a bike rack with two bikes, a drinking
+ * fountain, low hedges, shrubs and small flowering trees. Everything keeps off the queue's way, the walks and the
+ * parked trailers, and stays low in front of the serving window so the view out is never blocked.
+ */
+function nearTruckDressing(g: THREE.Group, rand: () => number, onTrailer: (x: number, z: number, r: number) => boolean): void {
+  const free = (x: number, z: number, r: number) =>
+    distanceToQueuePath(x, z, 'park') > r + 1 && !(x > -9.5 && x < 3.6 && z > -2.4 && z < 2.4) && clearOfPaths(x, z, r) && !onTrailer(x, z, r) && PLACE_PROPS.park.every((p) => Math.hypot(p.x - x, p.z - z) > r + propRadius(p) * 0.8);
+  const put = (x: number, z: number, r: number, yaw: number, make: (t: THREE.Group) => void) => {
+    if (!free(x, z, r)) return;
+    const t = new THREE.Group();
+    t.position.set(x, groundAt(x, z), z);
+    t.rotation.y = yaw;
+    make(t);
+    g.add(t);
+  };
+  const merged = (t: THREE.Group, byColour: Map<number, THREE.BufferGeometry[]>) => {
+    for (const [hex, geoms] of byColour) {
+      const m = mergeGeometries(geoms);
+      if (m) t.add(new THREE.Mesh(m, treeMaterial(hex)));
+    }
+  };
+  const addTo = (map: Map<number, THREE.BufferGeometry[]>, hex: number, geometry: THREE.BufferGeometry, x: number, y: number, z: number, sy = 1) => {
+    const flat = geometry.index ? geometry.toNonIndexed() : geometry;
+    flat.deleteAttribute('uv');
+    flat.applyMatrix4(new THREE.Matrix4().makeScale(1, sy, 1).setPosition(x, y, z));
+    map.set(hex, [...(map.get(hex) ?? []), flat]);
+  };
+  const bloom = [0xe4573d, 0xf3a59a, 0xf2b234, 0xfffaf0, 0xc9b3d9, 0xe98f86];
+
+  /** A raised flower bed: a wooden frame, dark soil, and a crowd of stems with blooms. */
+  const flowerBed = (w: number, d: number) => (t: THREE.Group) => {
+    block(t, 'woodDark', [-w / 2, 0, -d / 2, w / 2, 0.24, -d / 2 + 0.07]);
+    block(t, 'woodDark', [-w / 2, 0, d / 2 - 0.07, w / 2, 0.24, d / 2]);
+    block(t, 'woodDark', [-w / 2, 0, -d / 2 + 0.07, -w / 2 + 0.07, 0.24, d / 2 - 0.07]);
+    block(t, 'woodDark', [w / 2 - 0.07, 0, -d / 2 + 0.07, w / 2, 0.24, d / 2 - 0.07]);
+    block(t, 'grime', [-w / 2 + 0.07, 0, -d / 2 + 0.07, w / 2 - 0.07, 0.2, d / 2 - 0.07]);
+    const parts = new Map<number, THREE.BufferGeometry[]>();
+    const n = Math.round(w * d * 14);
+    for (let i = 0; i < n; i++) {
+      const x = (rand() - 0.5) * (w - 0.3);
+      const z = (rand() - 0.5) * (d - 0.3);
+      const h = 0.3 + rand() * 0.35;
+      addTo(parts, 0x4f8a49, new THREE.ConeGeometry(0.012, h, 4), x, 0.2 + h / 2, z);
+      addTo(parts, bloom[Math.floor(rand() * bloom.length)], new THREE.IcosahedronGeometry(0.06 + rand() * 0.03, 0), x, 0.2 + h, z, 0.75);
+    }
+    for (let i = 0; i < n / 2; i++) addTo(parts, 0x5f9a46, new THREE.ConeGeometry(0.05, 0.24, 5), (rand() - 0.5) * (w - 0.3), 0.32, (rand() - 0.5) * (d - 0.3));
+    merged(t, parts);
+  };
+
+  /** A picnic blanket with a basket, a cushion and a cup. */
+  const blanket = (t: THREE.Group) => {
+    block(t, 'red', [-0.9, 0, -0.7, 0.9, 0.02, 0.7]);
+    for (const x of [-0.6, -0.2, 0.2, 0.6]) block(t, 'white', [x - 0.07, 0.02, -0.7, x + 0.07, 0.022, 0.7]);
+    block(t, 'woodDark', [-0.5, 0.022, -0.3, -0.1, 0.26, 0.1]);
+    block(t, 'wood', [-0.52, 0.26, -0.32, -0.08, 0.3, 0.12]);
+    shape(t, new THREE.TorusGeometry(0.17, 0.014, 5, 12, Math.PI), 'woodDark', -0.3, 0.3, 0.0).rotation.y = Math.PI / 2;
+    block(t, 'mustard', [0.3, 0.022, -0.45, 0.65, 0.1, -0.1]);
+    block(t, 'teal', [0.35, 0.022, 0.15, 0.7, 0.09, 0.5]);
+    shape(t, new THREE.CylinderGeometry(0.04, 0.035, 0.1, 8), 'white', 0.05, 0.07, 0.4);
+  };
+
+  /** A small pond: a shallow dish of water ringed with stones, reeds on the far side and two ducks. */
+  const pond = (t: THREE.Group) => {
+    const water = new THREE.Mesh(new THREE.CircleGeometry(2.3, 32), new THREE.MeshLambertMaterial({ color: 0x4a90b8, transparent: true, opacity: 0.9 }));
+    water.rotation.x = -Math.PI / 2;
+    water.scale.set(1, 0.72, 1);
+    water.position.y = 0.04;
+    t.add(water);
+    const parts = new Map<number, THREE.BufferGeometry[]>();
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * Math.PI * 2;
+      addTo(parts, [0x9fa2a6, 0xb4b7ba, 0x8c8f93][i % 3], new THREE.IcosahedronGeometry(0.2 + rand() * 0.14, 0), Math.cos(a) * 2.4, 0.08, Math.sin(a) * 1.75, 0.6);
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = Math.PI * (1.1 + rand() * 0.8);
+      const x = Math.cos(a) * 2.2;
+      const z = Math.sin(a) * 1.6;
+      const h = 0.9 + rand() * 0.6;
+      addTo(parts, 0x3d7a4a, new THREE.CylinderGeometry(0.012, 0.016, h, 4), x, h / 2, z);
+      if (i % 3 === 0) addTo(parts, 0x6b4a34, new THREE.CylinderGeometry(0.04, 0.04, 0.22, 6), x, h, z);
+    }
+    for (const [dx, dz, face] of [[-0.6, 0.1, 1], [0.7, -0.3, -1]] as const) {
+      addTo(parts, 0xfffaf0, new THREE.IcosahedronGeometry(0.2, 1), dx, 0.14, dz, 0.7);
+      addTo(parts, 0xfffaf0, new THREE.IcosahedronGeometry(0.1, 1), dx + 0.15 * face, 0.32, dz);
+      addTo(parts, 0xf2b234, new THREE.ConeGeometry(0.03, 0.09, 4), dx + 0.26 * face, 0.32, dz);
+    }
+    merged(t, parts);
+  };
+
+  // ── Where things go (all clear of the queue's way and of the walks; the view from the window stays open) ──
+  put(-8.5, -15, 3, 0, pond);
+  put(-5.5, -10.5, 2, 0.1, flowerBed(3.2, 1.2));
+  put(6.5, -11, 1.8, -0.2, flowerBed(2.8, 1.2));
+  put(-13.5, -5, 2, Math.PI / 2, flowerBed(3.2, 1.2));
+  put(11.5, -4.5, 1.6, 0, flowerBed(2.4, 1.1));
+  put(-3.5, -17, 1.4, 0.3, blanket);
+  put(9.5, -14.5, 1.4, -0.4, blanket);
+  put(-12.5, -12, 1.4, 1.1, blanket);
+  for (const [x, z, yaw, kind] of [
+    [12.5, -8, 1.3, 'bikeRack'],
+    [-6.5, -4.6, 0.2, 'bin'],
+    [8.2, -5.2, 0, 'bin'],
+    [13, -13, -0.3, 'bench'],
+    [-14, -9.5, 1.5, 'bench'],
+    [2, -15.5, 0, 'planter'],
+    [-1.6, -14, 0, 'planter'],
+  ] as const) {
+    if (free(x, z, 1.1)) buildProp(g, { kind, x, z, yaw }, rand);
+  }
+  // Low hedges along the lawn's front edge, with a gap for the main walk.
+  for (let x = -15; x <= 14.5; x += 1.15) {
+    const bz = -18.3 + Math.sin(x * 0.5) * 0.2;
+    if (!free(x, bz, 0.7)) continue;
+    const b = new THREE.Group();
+    b.position.set(x, groundAt(x, bz), bz);
+    bush(b, 0.8 + rand() * 0.35);
+    g.add(b);
+  }
+  // Shrubs in clumps, and small flowering trees (3–4 m) at the sides, never in front of the window.
+  for (const [x, z] of [[-14.5, -2], [-14, -14], [12.5, -16], [14, -2], [-9.5, -6.5], [10, -9]] as const) {
+    for (let i = 0; i < 3; i++) {
+      const bx = x + (rand() - 0.5) * 2;
+      const bz = z + (rand() - 0.5) * 2;
+      if (!free(bx, bz, 0.7)) continue;
+      const b = new THREE.Group();
+      b.position.set(bx, groundAt(bx, bz), bz);
+      bush(b, 0.7 + rand() * 0.5);
+      g.add(b);
+    }
+  }
+  for (const [x, z] of [[-15, -2.5], [14.5, -3], [-15, -16.5], [14.5, -17]] as const) {
+    if (!free(x, z, 1.6)) continue;
+    const t = new THREE.Group();
+    t.position.set(x, groundAt(x, z), z);
+    tree(t, 0.55 + rand() * 0.2, x * 5 + z);
+    g.add(t);
+  }
 }
 
 /** A little ice-cream cart: a pale box on two wheels, a striped parasol, a scoop on top. */
@@ -949,7 +1091,9 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
   const sc = new THREE.Vector3();
   const at = new THREE.Vector3();
   const colour = new THREE.Color();
-  const nearTruck = (x: number, z: number) => x > -12 && x < 5 && z > -19 && z < 4; // the truck, the car, the queue and the seats
+  const nearTruck = (x: number, z: number) => x > -12 && x < 5 && z > -19 && z < 4; // the truck, the car, the queue and the seats (boulders keep out)
+  // Grass and flowers grow right up to the truck (2 Dec 2026: the ground by the truck was bare); only the truck, the car and the queue's way are kept clear.
+  const onTruckOrQueue = (x: number, z: number) => (x > -9.5 && x < 3.6 && z > -2.2 && z < 2.2) || distanceToQueuePath(x, z, 'park') < 1.5;
   const height = (x: number, z: number) => GROUND_Y + parkHeight(x, z);
 
   // Rocks (grey only, never in rows): a handful of boulders with small stones round them, little groups of stones
@@ -1035,7 +1179,7 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
   for (let tries = 0; tries < 9000 && placed < tuftCount; tries++) {
     const x = (rand() - 0.5) * 96;
     const z = 8 - rand() * 76;
-    if (nearTruck(x, z) || distanceToPaths(x, z) < PATH_HALF + 0.5 || (z > 5 && z < 10.5)) continue; // none on a walk or on the footpath behind the truck
+    if (onTruckOrQueue(x, z) || distanceToPaths(x, z) < PATH_HALF + 0.5 || (z > 5 && z < 10.5)) continue; // none on a walk or on the footpath behind the truck
     q.setFromAxisAngle(up, rand() * Math.PI * 2);
     sc.setScalar(0.9 + rand() * 1.4);
     m.compose(at.set(x, height(x, z) - 0.02, z), q, sc);
@@ -1058,7 +1202,7 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
   for (let k = 0; k < 34 && bloom < flowerCount; k++) {
     const cx = (rand() - 0.5) * 80;
     const cz = 4 - rand() * 62;
-    if (nearTruck(cx, cz) || !clearOfPaths(cx, cz, 1.5)) continue;
+    if (onTruckOrQueue(cx, cz) || !clearOfPaths(cx, cz, 1.5)) continue;
     const tone = flowerColours[Math.floor(rand() * flowerColours.length)];
     for (let j = 0; j < 7 && bloom < flowerCount; j++) {
       const x = cx + (rand() - 0.5) * 2.4;
