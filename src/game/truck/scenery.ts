@@ -13,7 +13,7 @@ import { inkColour } from './colour';
 import type { Sky } from './sky';
 import { GROUND_Y, PLACE_PROPS, type Prop } from './world';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceToPaths, groundHeight, parkHeight } from './terrain';
+import { PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceToPaths, groundHeight, parkHeight, pathBlend } from './terrain';
 
 type Animate = (time: number, rain: number) => void;
 
@@ -690,6 +690,8 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
   const colours = new Float32Array(p.count * 3);
   const light = new THREE.Color(RISO.grass);
   const dark = new THREE.Color(RISO.grassDark);
+  const sandy = new THREE.Color(RISO.paperShade);
+  const sandDark = new THREE.Color(RISO.grimeLight);
   const c = new THREE.Color();
   for (let t = 0; t < p.count; t += 3) {
     const cx = (p.getX(t) + p.getX(t + 1) + p.getX(t + 2)) / 3;
@@ -698,6 +700,14 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
     // Grass: lighter on high ground, with broad soft blotches and only a hint of shade per facet.
     const blotch = 0.5 * (Math.sin(cx * 0.13 + cz * 0.09) * Math.sin(cz * 0.11 - cx * 0.06) + 1);
     c.copy(dark).lerp(light, Math.min(1, 0.4 + blotch * 0.3 + cy * 0.05 + (rand() - 0.5) * 0.1));
+    const gravel = new THREE.Color().copy(sandy).lerp(sandDark, 0.35 + rand() * 0.3);
+    for (let k = 0; k < 3; k++) {
+      // The walks are painted gravel, level with the lawn; each corner blends by how deep in the walk it is, so the edge is soft.
+      const into = Math.min(1, Math.max(0, (pathBlend(p.getX(t + k), p.getZ(t + k) - 40) - 0.4) / 0.25));
+      const corner = new THREE.Color().copy(c).lerp(gravel, into);
+      colours.set([corner.r, corner.g, corner.b], (t + k) * 3);
+    }
+    continue;
     for (let k = 0; k < 3; k++) colours.set([c.r, c.g, c.b], (t + k) * 3);
   }
   flat.setAttribute('color', new THREE.BufferAttribute(colours, 3));
@@ -705,26 +715,6 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
   ground.position.set(0, GROUND_Y, -40);
   ground.userData.ground = true;
   g.add(ground);
-
-  // ── The walks: straight, level strips of gravel, with a round plaza where they meet ──
-  const sand = new THREE.MeshLambertMaterial({ color: inkColour('paperShade') });
-  const walkY = GROUND_Y + 0.014;
-  for (const line of PARK_PATHS) {
-    for (let i = 1; i < line.length; i++) {
-      const [ax, az] = line[i - 1];
-      const [bx, bz] = line[i];
-      const len = Math.hypot(bx - ax, bz - az);
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(2 * PATH_HALF, 0.02, len), sand);
-      strip.position.set((ax + bx) / 2, walkY, (az + bz) / 2);
-      strip.rotation.y = Math.atan2(bx - ax, bz - az);
-      strip.userData.path = true;
-      g.add(strip);
-    }
-  }
-  const plaza = new THREE.Mesh(new THREE.CylinderGeometry(PARK_PLAZA.r, PARK_PLAZA.r, 0.02, 32), sand);
-  plaza.position.set(PARK_PLAZA.x, walkY + 0.002, PARK_PLAZA.z);
-  plaza.userData.path = true;
-  g.add(plaza);
 
   // ── Small things that make it a park: rocks, tufts, flowers ──
   const m = new THREE.Matrix4();
@@ -736,30 +726,15 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
   const nearTruck = (x: number, z: number) => x > -12 && x < 5 && z > -19 && z < 4; // the truck, the car, the queue and the seats
   const height = (x: number, z: number) => GROUND_Y + parkHeight(x, z);
 
-  // Rocks: edging stones along both sides of every walk and round the plaza, boulders with small stones beside them,
-  // and some stones strewn over the lawn.
-  const rockPalette = [RISO.concrete, RISO.inkSoft, RISO.paperShade, RISO.grimeLight].map((hex) => new THREE.Color(hex));
+  // Rocks (grey only, never in rows): a handful of boulders with small stones round them, little groups of stones
+  // beside the walks, and single stones lying about.
+  const rockPalette = [0xb4b7ba, 0x9fa2a6, 0xc4c6c8, 0x8c8f93].map((hex) => new THREE.Color(hex));
   const rocks: { x: number; z: number; s: number; flat: number }[] = [];
-  for (const line of PARK_PATHS) {
-    for (let i = 1; i < line.length; i++) {
-      const [ax, az] = line[i - 1];
-      const [bx, bz] = line[i];
-      const len = Math.hypot(bx - ax, bz - az);
-      const dx = (bx - ax) / len;
-      const dz = (bz - az) / len;
-      for (let d = 0.6; d < len; d += 1.05 + rand() * 0.25) {
-        for (const side of [-1, 1]) {
-          const x = ax + dx * d - dz * side * (PATH_HALF + 0.22);
-          const z = az + dz * d + dx * side * (PATH_HALF + 0.22);
-          if (nearTruck(x, z) || Math.hypot(x - PARK_PLAZA.x, z - PARK_PLAZA.z) < PARK_PLAZA.r + 0.8) continue;
-          rocks.push({ x, z, s: 0.13 + rand() * 0.07, flat: 0.55 });
-        }
-      }
-    }
-  }
-  for (let a = 0; a < Math.PI * 2; a += 0.17) rocks.push({ x: PARK_PLAZA.x + Math.cos(a) * (PARK_PLAZA.r + 0.18), z: PARK_PLAZA.z + Math.sin(a) * (PARK_PLAZA.r + 0.18), s: 0.14 + rand() * 0.06, flat: 0.55 });
-  for (let k = 0; k < 14; k++) {
-    // A boulder with a few small stones round it.
+  const group = (x: number, z: number, n: number, spread: number, big: number) => {
+    for (let j = 0; j < n; j++) rocks.push({ x: x + (rand() - 0.5) * spread, z: z + (rand() - 0.5) * spread, s: big * (0.35 + rand() * 0.65), flat: 0.55 + rand() * 0.2 });
+  };
+  for (let k = 0; k < 12; k++) {
+    // A boulder out on the lawn, with a few small stones round it.
     let x = 0;
     let z = 0;
     let tries = 0;
@@ -770,9 +745,22 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
     } while ((nearTruck(x, z) || !clearOfPaths(x, z, 1.4)) && tries < 40);
     if (tries >= 40) continue;
     rocks.push({ x, z, s: 0.45 + rand() * 0.4, flat: 0.7 });
-    for (let j = 0; j < 4; j++) rocks.push({ x: x + (rand() - 0.5) * 1.8, z: z + (rand() - 0.5) * 1.8, s: 0.1 + rand() * 0.12, flat: 0.6 });
+    group(x, z, 3, 2.2, 0.2);
   }
-  for (let k = 0; k < 90; k++) {
+  for (let k = 0; k < 22; k++) {
+    // A small group beside a walk (at a random place along it, a random distance off), or a lone stone.
+    const line = PARK_PATHS[Math.floor(rand() * PARK_PATHS.length)];
+    const [ax, az] = line[0];
+    const [bx, bz] = line[line.length - 1];
+    const f = rand();
+    const off = (rand() < 0.5 ? -1 : 1) * (PATH_HALF + 0.5 + rand() * 2.5);
+    const len = Math.hypot(bx - ax, bz - az);
+    const x = ax + (bx - ax) * f - ((bz - az) / len) * off;
+    const z = az + (bz - az) * f + ((bx - ax) / len) * off;
+    if (nearTruck(x, z) || !clearOfPaths(x, z, 0.3)) continue;
+    group(x, z, rand() < 0.35 ? 1 : 2 + Math.floor(rand() * 3), 0.9, 0.22);
+  }
+  for (let k = 0; k < 60; k++) {
     const x = (rand() - 0.5) * 90;
     const z = 6 - rand() * 66;
     if (nearTruck(x, z) || !clearOfPaths(x, z, 0.3)) continue;
@@ -798,7 +786,7 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
     if (distanceToPaths(x, z) > PATH_HALF - 0.15 || nearTruck(x, z)) continue;
     sc.setScalar(0.03 + rand() * 0.04);
     sc.y *= 0.6;
-    m.compose(at.set(x, walkY + 0.012, z), q.setFromEuler(new THREE.Euler(0, rand() * 6, 0)), sc);
+    m.compose(at.set(x, GROUND_Y + 0.012, z), q.setFromEuler(new THREE.Euler(0, rand() * 6, 0)), sc);
     pebbles.setMatrixAt(placedPebbles, m);
     pebbles.setColorAt(placedPebbles, colour.copy(rockPalette[1 + Math.floor(rand() * 3)]).multiplyScalar(0.8 + rand() * 0.3));
     placedPebbles++;

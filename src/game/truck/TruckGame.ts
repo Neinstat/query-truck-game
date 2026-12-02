@@ -273,7 +273,7 @@ export class TruckGame {
     cam.top = reach;
     cam.bottom = -reach;
     cam.near = 1;
-    cam.far = 45;
+    cam.far = 120;
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.03;
     this.sun.shadow.radius = 3;
@@ -283,7 +283,7 @@ export class TruckGame {
     this.veil.frustumCulled = false;
     this.camera.add(this.veil);
     this.scene.add(this.camera);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.15 * Math.PI);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.08 * Math.PI);
     fill.position.set(3, 4, 8);
     this.scene.add(fill);
     this.inside.position.set(0, TRUCK.height - 0.15, 0);
@@ -623,13 +623,14 @@ export class TruckGame {
     fog.near = 18 - wet * 10;
     fog.far = 80 - wet * 35;
     // Less flat fill, more direct light: surfaces facing the sun are bright, the rest fall into shade.
-    this.ambient.intensity = (sky.ambient * 0.5 * (1 - wet * 0.2) + this.flashLight * 0.9) * Math.PI;
+    this.ambient.intensity = (sky.ambient * 0.36 * (1 - wet * 0.2) + this.flashLight * 0.9) * Math.PI;
     this.hemi.color.set(sky.sky);
-    this.hemi.intensity = sky.ambient * 0.38 * Math.PI;
+    this.hemi.intensity = sky.ambient * 0.3 * Math.PI;
     this.sun.color.set(sky.sunColour);
-    this.sun.intensity = sky.sunLight * 1.9 * (1 - wet * 0.6) * Math.PI;
+    this.sun.intensity = sky.sunLight * 2.5 * (1 - wet * 0.6) * Math.PI;
     const up = (Math.max(sky.elevation, 5) * Math.PI) / 180;
-    this.sun.position.set(sky.across * 10, Math.sin(up) * 10, -Math.cos(up) * 10);
+    // Far away on purpose: the shadow camera sits here, and anything on the sun's side of it (the park's trees) would get no shadow.
+    this.sun.position.set(sky.across * 45, Math.sin(up) * 45, -Math.cos(up) * 45);
     this.sunDir.copy(this.sun.position).normalize();
     this.sunPower = sky.elevation > -2 ? Math.min(1, sky.sunLight) * (1 - wet) : 0;
     this.sunGlare.set(sky.sunColour);
