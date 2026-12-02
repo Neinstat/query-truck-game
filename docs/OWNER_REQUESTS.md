@@ -17,6 +17,10 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | Request | Done in |
 |---|---|
+| Trees: trunk runs up into the crown with limbs to every clump (tested: every tree is one connected body, on the ground, taller than a person); no red or pink leaves (dark green to orange and yellow; tested); six kinds, a different mix per place; scattered in a deep far belt, groves and single trees, never in rows | 3 Dec |
+| Park: a register keeps benches, trailers, flower beds, rocks, bushes and trees from overlapping; bushes are scattered single clumps only where the ground is empty, not in rows, never on rocks | 3 Dec |
+| Park walks: calm, larger gravel texture, a small stone kerb along both sides and round the plaza, and the lawn banks 22 cm above the walk so the green differs in height | 3 Dec |
+| Quality control for designs: automated checks for trees (connected, grounded, no red leaves) next to the park floating and overlap scans; add a check with every new model | 3 Dec |
 | The opening story's office is alive: sky from afternoon to night, sun and moon, clouds, lit windows, running clock, scrolling spreadsheet with a blinking cursor, colleagues who work, walk and go home one by one, a printer; the morning office is full | 2 Dec |
 | Grandpa's call: the phone on the desk rings and shakes, a call card with a timer stays while he talks | 2 Dec |
 | The three replies each get their own answer from Grandpa (already in the script; the beats are kept) | 9.16, 2 Dec |

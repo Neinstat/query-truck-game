@@ -58,62 +58,81 @@ const treeMaterial = (hex: number): THREE.MeshLambertMaterial => {
   return m;
 };
 
-const BROADLEAF = [0x5f9a46, 0x4f8a49, 0x79b25d, 0x3d7a4a, 0x8fb858, 0x6aa04a];
-const CONIFER = [0x2f6b55, 0x256052, 0x2c6a4a, 0x357a58];
-const AUTUMN = [0xe0892f, 0xd2562f, 0xe8b43a];
-const BLOSSOM = [0xf3a59a, 0xf6c1b8, 0xe98f86];
+/** Leaf colours: dark green to light green, and (for a few maples) orange and yellow. Never red or pink. */
+const BROADLEAF = [0x2f6b45, 0x3d7a4a, 0x4f8a49, 0x5f9a46, 0x79b25d, 0x8fb858];
+const CONIFER = [0x25604a, 0x2c6a4a, 0x357a58, 0x1f5640];
+const AUTUMN = [0xe0892f, 0xe8b43a, 0xd9a02e, 0xcf8a2a];
 const BARK = [0x6b4a34, 0x7a5538, 0x5a4030, 0x806046];
 
+/** The kinds of tree (one picked by a seed; a place may weight them differently). */
+export type TreeKind = 'oak' | 'spruce' | 'birch' | 'poplar' | 'maple' | 'linden';
+export const TREE_KINDS: readonly TreeKind[] = ['oak', 'spruce', 'birch', 'poplar', 'maple', 'linden'];
+
 /**
- * A tree built like a real one (owner, 2 Dec 2026: trees were person-sized and too simple): a tapered trunk with a
- * root flare and a few branches, and a crown made of many leaf clumps, in one of six kinds picked by the seed: a
- * broad oak, a tiered spruce, a white birch, a tall narrow poplar, an autumn maple and a blossom tree. At size 1 a
- * tree is 6–9 m high (a person is 1.7 m, the truck 2.4 m); the pieces are merged into a few meshes per tree.
+ * A tree built like a real one (owner, 2 Dec 2026): a tapered trunk with a root flare that **runs up into the crown**, limbs
+ * that go from the trunk to the clumps of leaves (so nothing floats), and a crown of many clumps, in one of six kinds: a broad
+ * oak, a tiered spruce, a white birch, a tall narrow poplar, a maple in autumn orange and yellow, and a round linden. At size 1
+ * a tree is 6–9 m high (a person is 1.7 m, the truck 2.4 m); the pieces are merged into a few meshes per tree.
+ * `kind` forces a kind; otherwise the seed picks one. The tree's parts are tested to be joined (scenery.test.ts).
  */
-function tree(g: THREE.Group, size: number, seed = 1): void {
+export function tree(g: THREE.Group, size: number, seed = 1, kind?: TreeKind): void {
   const r = seeded(Math.floor(seed * 9301 + size * 49297));
   const parts = new Map<number, THREE.BufferGeometry[]>();
+  /** The box of every piece, kept so a test can check the tree is all in one piece. */
+  const pieces: THREE.Box3[] = [];
   const add = (hex: number, geometry: THREE.BufferGeometry, x: number, y: number, z: number, scale: [number, number, number] = [1, 1, 1], rot: [number, number, number] = [0, 0, 0]) => {
     const flat = geometry.index ? geometry.toNonIndexed() : geometry;
     flat.deleteAttribute('uv');
     flat.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...scale)));
+    pieces.push(new THREE.Box3().setFromBufferAttribute(flat.attributes.position as THREE.BufferAttribute));
     if (!parts.has(hex)) parts.set(hex, []);
     parts.get(hex)!.push(flat);
   };
   const pick = (list: number[]) => list[Math.floor(r() * list.length)];
-  const kind = r();
+  const chosen: TreeKind = kind ?? TREE_KINDS[Math.floor(r() * TREE_KINDS.length)];
   const bark = pick(BARK);
-  /** The trunk: a cone-like taper with a wider foot, leaning a little. */
-  const trunk = (height: number, base: number, top: number, hex = bark) => {
-    add(hex, new THREE.CylinderGeometry(top * size, base * size, height * size, 7), 0, (height * size) / 2, 0);
-    add(hex, new THREE.CylinderGeometry(base * size, base * 1.7 * size, 0.45 * size, 7), 0, 0.22 * size, 0); // the root flare
+  /** A tapered trunk from the ground up to `top` (in metres at size 1), with a flare at the foot. */
+  const trunk = (top: number, base: number, tip: number, hex = bark) => {
+    add(hex, new THREE.CylinderGeometry(tip * size, base * size, top * size, 7), 0, (top * size) / 2, 0);
+    add(hex, new THREE.CylinderGeometry(base * size, base * 1.7 * size, 0.45 * size, 7), 0, 0.22 * size, 0);
   };
-  /** A branch from the trunk at height y, leaning out by `lean` (radians) towards angle `dir`. */
-  const branch = (y: number, length: number, dir: number, lean: number, hex = bark) => {
-    const mid = (length * size) / 2;
-    add(hex, new THREE.CylinderGeometry(0.06 * size, 0.1 * size, length * size, 5), Math.sin(dir) * Math.sin(lean) * mid, y * size + Math.cos(lean) * mid, Math.cos(dir) * Math.sin(lean) * mid, [1, 1, 1], [Math.cos(dir) * lean, 0, -Math.sin(dir) * lean]);
+  /** A limb from one point to another (in metres at size 1), thick at the trunk and thin at the tip. */
+  const limb = (from: [number, number, number], to: [number, number, number], thick = 0.1, hex = bark) => {
+    const a = new THREE.Vector3(...from).multiplyScalar(size);
+    const b = new THREE.Vector3(...to).multiplyScalar(size);
+    const length = a.distanceTo(b);
+    const mid = a.clone().add(b).multiplyScalar(0.5);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    const e = new THREE.Euler().setFromQuaternion(q);
+    add(hex, new THREE.CylinderGeometry(thick * 0.55 * size, thick * size, length, 5), mid.x, mid.y, mid.z, [1, 1, 1], [e.x, e.y, e.z]);
   };
+  const clumps: [number, number, number][] = [];
   const clump = (hex: number, radius: number, x: number, y: number, z: number, squash = 0.82) => {
+    clumps.push([x, y, z]);
     add(hex, new THREE.IcosahedronGeometry(radius * size, 1), x * size, y * size, z * size, [1, squash, 1], [r() * 6, r() * 6, 0]);
   };
+  /** Limbs from the trunk to the outermost clumps, so every crown hangs on the trunk. */
+  const holdCrown = (fromY: number, count: number, thick = 0.1) => {
+    const outer = [...clumps].sort((u, v) => Math.hypot(v[0], v[2]) - Math.hypot(u[0], u[2])).slice(0, count);
+    for (const c of outer) limb([0, fromY, 0], c, thick);
+  };
 
-  if (kind < 0.3) {
-    // A broad oak or lime: a thick trunk, forked branches and a wide dome of many clumps.
-    const h = 3 + r() * 1.2;
-    trunk(h, 0.26, 0.2);
-    for (let i = 0; i < 4; i++) branch(h * 0.7, 1.7 + r() * 0.8, (i / 4) * Math.PI * 2 + r(), 0.7);
+  if (chosen === 'oak') {
+    // A broad oak: a thick trunk running into a wide dome of many clumps, held by forked limbs.
+    const h = 3 + r() * 1.1;
     const leaf = pick(BROADLEAF);
     const alt = pick(BROADLEAF);
     const n = 8 + Math.floor(r() * 4);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + r() * 0.6;
       const ring = i < 3 ? 0.3 : 1;
-      clump(i % 3 === 0 ? alt : leaf, 1.05 + r() * 0.7, Math.cos(a) * 1.7 * ring, h + 0.9 + r() * 1.4 + (i < 3 ? 0.9 : 0), Math.sin(a) * 1.7 * ring);
+      clump(i % 3 === 0 ? alt : leaf, 1.05 + r() * 0.7, Math.cos(a) * 1.7 * ring, h + 0.9 + r() * 1.3 + (i < 3 ? 0.9 : 0), Math.sin(a) * 1.7 * ring);
     }
-  } else if (kind < 0.5) {
-    // A spruce: tiers of cones, wide at the bottom, with a bare lower trunk and a spike on top.
+    trunk(h + 1.7, 0.26, 0.16);
+    holdCrown(h * 0.75, 5, 0.12);
+  } else if (chosen === 'spruce') {
+    // A spruce: tiers of cones, wide at the bottom, and the trunk runs up through them.
     const h = 1.4 + r() * 0.6;
-    trunk(h + 1, 0.2, 0.12);
     const leaf = pick(CONIFER);
     const tiers = 6 + Math.floor(r() * 2);
     for (let i = 0; i < tiers; i++) {
@@ -121,50 +140,55 @@ function tree(g: THREE.Group, size: number, seed = 1): void {
       add(leaf, new THREE.ConeGeometry((2.1 - t * 1.6) * size, 1.5 * size, 8), 0, (h + i * 0.8 + 0.7) * size, 0, [1, 1, 1], [0, r() * 3, 0]);
     }
     add(leaf, new THREE.ConeGeometry(0.2 * size, 1 * size, 6), 0, (h + tiers * 0.8 + 0.7) * size, 0);
-  } else if (kind < 0.65) {
-    // A birch: a slim white trunk with dark marks, and a loose, light crown of oval clumps.
-    const h = 3.6 + r() * 1.2;
-    trunk(h, 0.16, 0.1, 0xe9e4d6);
-    for (let i = 0; i < 6; i++) add(0x3a3a3a, new THREE.BoxGeometry(0.18 * size, 0.05 * size, 0.18 * size), 0, (0.8 + i * 0.5 + r() * 0.2) * size, 0, [1, 1, 1], [0, r() * 3, 0]);
-    for (let i = 0; i < 3; i++) branch(h * (0.6 + i * 0.1), 1.2, r() * 6.28, 0.6, 0xe9e4d6);
-    const leaf = pick([0x8fb858, 0xa3c45c, 0x79b25d]);
+    trunk(h + tiers * 0.8 + 0.4, 0.2, 0.06);
+  } else if (chosen === 'birch') {
+    // A birch: a slim white trunk with dark marks, a loose light crown of oval clumps hung on thin limbs.
+    const h = 3.6 + r() * 1.1;
+    const leaf = pick([0x79b25d, 0x8fb858, 0x6aa04a]);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + r();
-      clump(leaf, 0.75 + r() * 0.4, Math.cos(a) * 0.9, h + 0.4 + r() * 1.8, Math.sin(a) * 0.9, 1.35);
+      clump(leaf, 0.75 + r() * 0.4, Math.cos(a) * 0.9, h + 0.5 + r() * 1.7, Math.sin(a) * 0.9, 1.35);
     }
-  } else if (kind < 0.78) {
-    // A poplar: tall and narrow, a column of clumps up a short trunk.
+    trunk(h + 1.5, 0.16, 0.07, 0xe9e4d6);
+    for (let i = 0; i < 6; i++) add(0x3a3a3a, new THREE.BoxGeometry(0.18 * size, 0.05 * size, 0.18 * size), 0, (0.8 + i * 0.5 + r() * 0.2) * size, 0, [1, 1, 1], [0, r() * 3, 0]);
+    holdCrown(h * 0.7, 4, 0.07);
+  } else if (chosen === 'poplar') {
+    // A poplar: tall and narrow, a column of clumps around a trunk that climbs through all of them.
     const h = 1.6;
-    trunk(h + 1, 0.2, 0.13);
     const leaf = pick(BROADLEAF);
     for (let i = 0; i < 6; i++) clump(leaf, 1.05 - i * 0.07, (r() - 0.5) * 0.4, h + 0.8 + i * 1.05, (r() - 0.5) * 0.4, 1.3);
-  } else if (kind < 0.9) {
-    // A maple in its autumn colours.
+    trunk(h + 5.6, 0.2, 0.07);
+  } else if (chosen === 'maple') {
+    // A maple in autumn: orange and yellow clumps among some green, never red.
     const h = 2.6 + r() * 0.8;
-    trunk(h, 0.22, 0.17);
-    for (let i = 0; i < 3; i++) branch(h * 0.75, 1.5, (i / 3) * Math.PI * 2 + r(), 0.7);
-    const leaves = [pick(AUTUMN), pick(AUTUMN)];
+    const leaves = [pick(AUTUMN), pick(AUTUMN), pick(BROADLEAF)];
     const n = 7;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + r() * 0.5;
-      clump(leaves[i % 2], 0.95 + r() * 0.5, Math.cos(a) * 1.3, h + 0.8 + r() * 1.3, Math.sin(a) * 1.3);
+      clump(leaves[i % 3], 0.95 + r() * 0.5, Math.cos(a) * 1.3, h + 0.9 + r() * 1.2, Math.sin(a) * 1.3);
     }
-    clump(leaves[0], 1.1, 0, h + 2, 0);
+    clump(leaves[0], 1.1, 0, h + 2.1, 0);
+    trunk(h + 1.7, 0.22, 0.12);
+    holdCrown(h * 0.75, 4, 0.1);
   } else {
-    // A flowering cherry: a low, wide crown of pink clumps on a dark, crooked trunk.
-    const h = 2.2 + r() * 0.5;
-    trunk(h, 0.2, 0.15, 0x5a4030);
-    for (let i = 0; i < 4; i++) branch(h * 0.65, 1.6, (i / 4) * Math.PI * 2 + r(), 0.85, 0x5a4030);
-    const n = 8;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + r() * 0.5;
-      clump(pick(BLOSSOM), 0.6 + r() * 0.35, Math.cos(a) * 1.5, h + 0.6 + r() * 1.1, Math.sin(a) * 1.5, 0.75);
+    // A linden: a dense, rounded dark-green ball of a crown on a straight trunk.
+    const h = 2.4 + r() * 0.6;
+    const leaf = pick(BROADLEAF.slice(0, 4));
+    const alt = pick(BROADLEAF.slice(0, 4));
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + r() * 0.5;
+      clump(i % 2 ? alt : leaf, 1.0 + r() * 0.35, Math.cos(a) * 1.0, h + 1.2 + (i % 3) * 0.7, Math.sin(a) * 1.0, 0.95);
     }
+    clump(leaf, 1.3, 0, h + 2.4, 0, 0.95);
+    trunk(h + 2.4, 0.2, 0.1);
+    holdCrown(h * 0.8, 3, 0.08);
   }
   for (const [hex, geoms] of parts) {
     const merged = mergeGeometries(geoms);
     if (merged) g.add(new THREE.Mesh(merged, treeMaterial(hex)));
   }
+  g.userData.kind = chosen;
+  g.userData.pieces = pieces;
   g.rotation.z = (r() - 0.5) * 0.05;
 }
 
@@ -616,6 +640,19 @@ function buildings(g: THREE.Group, z: number, from: number, to: number, rand: ()
  * behind the school, the other side of the harbour with containers, shophouses on the square;
  * a far skyline closes every view.
  */
+/** Which kinds of tree suit each place, with weights (a kind repeated is likelier): no two places plant the same mix. */
+const TREE_MIX: Record<PlaceId, TreeKind[]> = {
+  park: ['oak', 'oak', 'linden', 'linden', 'spruce', 'spruce', 'birch', 'birch', 'maple', 'poplar'],
+  skatepark: ['poplar', 'poplar', 'birch', 'linden'],
+  school: ['linden', 'linden', 'oak', 'birch', 'maple', 'maple'],
+  harbour: ['poplar', 'spruce', 'birch'],
+  square: ['linden', 'linden', 'linden', 'oak', 'maple'],
+};
+const treeKindFor = (place: PlaceId, rand: () => number): TreeKind => TREE_MIX[place][Math.floor(rand() * TREE_MIX[place].length)];
+
+/** A number from a place's name, so every place has its own random sequence. */
+const hashId = (id: string): number => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
 function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
   // A row of buildings with their fronts towards the truck (−z).
   const facingTruck = (z: number, from: number, to: number, inks: Ink[]) => {
@@ -624,12 +661,19 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     buildings(row, -z, -to, -from, rand, inks);
     g.add(row);
   };
+  /** Trees in a band: scattered at random (never in a row), at least a few metres apart, in sizes and kinds that suit the place. */
   const trees = (z1: number, z2: number, from = -40, to = 40, sizes: [number, number] = [0.9, 1.3]) => {
-    for (let x = from; x <= to; x += 2.6 + rand() * 3) {
-      const t = new THREE.Group();
+    const placed: [number, number][] = [];
+    const want = Math.round(((to - from) * (z2 - z1)) / 28);
+    for (let tries = 0; tries < want * 12 && placed.length < want; tries++) {
+      const x = from + rand() * (to - from);
       const tz = z1 + rand() * (z2 - z1);
+      const size = sizes[0] + rand() * sizes[1];
+      if (placed.some(([px, pz]) => Math.hypot(px - x, pz - tz) < 2.6 + size * 1.6)) continue;
+      placed.push([x, tz]);
+      const t = new THREE.Group();
       t.position.set(x, groundAt(x, tz), tz);
-      tree(t, sizes[0] + rand() * sizes[1], x * 3 + z1);
+      tree(t, size, x * 3 + z1 + tries, treeKindFor(building, rand));
       g.add(t);
     }
   };
@@ -733,11 +777,25 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
 // ── The places ──────────────────────────────────────────────────────────────────────
 
 function park(g: THREE.Group, animations: Animate[]): void {
-  lawn(g, animations);
+  const rocks = lawn(g, animations);
+  const rand = seeded(hashId('park') + 7);
+  // ── A register of what stands where, so nothing overlaps (owner, 2 Dec 2026: benches, trailers, beds and rocks collided) ──
+  const occupied: { x: number; z: number; r: number }[] = [];
+  /** Claim a spot of radius r (keeping half a metre clear of everything else); false if it is taken or on a walk. */
+  const claim = (x: number, z: number, r: number): boolean => {
+    if (!clearOfPaths(x, z, r * 0.6)) return false;
+    if (occupied.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + r + 0.5)) return false;
+    occupied.push({ x, z, r });
+    return true;
+  };
+  const register = (x: number, z: number, r: number) => occupied.push({ x, z, r });
+  for (const p of PLACE_PROPS.park) register(p.x, p.z, propRadius(p));
+  for (const rock of rocks) register(rock.x, rock.z, rock.s * 1.1 + 0.1);
+  register(0, 0, 3.6); // the truck
+  register(-6, 0, 2.2); // the car
+
   // Two other food trailers, each parked on its own level gravel pad (terrain.ts) with the serving window towards the plaza.
   const rivals: [Ink, Ink][] = [['mustard', 'red'], ['teal', 'white']];
-  const taken: [number, number][] = [];
-  const turned: number[] = [];
   PARK_PADS.forEach((pad, i) => {
     const toward = Math.atan2(-(PARK_PLAZA.x - pad.x), -(PARK_PLAZA.z - pad.z));
     // The trailer's own origin, so that the middle of its footprint (local −0.6, −0.6) is the pad's centre.
@@ -747,86 +805,102 @@ function park(g: THREE.Group, animations: Animate[]): void {
     trailer.position.set(x, groundHeight(building, pad.x, pad.z), z);
     trailer.rotation.y = toward;
     g.add(trailer);
-    taken.push([x, z]);
-    turned.push(toward);
+    register(pad.x, pad.z, pad.r + 0.3);
   });
-  /** Is a point (with a margin r) on a parked trailer's footprint? Trees, benches and stalls keep out of it. */
-  const onTrailer = (x: number, z: number, r: number): boolean =>
-    taken.some(([tx, tz], i) => {
-      const lx = (x - tx) * Math.cos(turned[i]) - (z - tz) * Math.sin(turned[i]);
-      const lz = (x - tx) * Math.sin(turned[i]) + (z - tz) * Math.cos(turned[i]);
-      return lx > -4.8 - r && lx < 3.6 + r && lz > -3 - r && lz < 1.8 + r;
-    });
   // String lights between the lamps.
   const lamps = PLACE_PROPS.park.filter((p) => p.kind === 'lamp').map((l) => new THREE.Vector3(l.x, groundAt(l.x, l.z) + 3.3, l.z));
   stringLights(g, lamps);
-  // A row of trees further back, and the city far away. None stands on a walk (2 Dec 2026: a bush stood in the middle of one).
-  const rand = seeded(7);
-  for (let x = -44; x <= 44; x += 3 + rand() * 3) {
-    const tz = -21 - rand() * 9;
-    const size = 1 + rand() * 1.1;
-    if (!clearOfPaths(x, tz, 1.1 * size) || onTrailer(x, tz, 1.2 * size)) continue;
-    const t = new THREE.Group();
-    t.position.set(x, groundAt(x, tz), tz);
-    tree(t, size, x);
-    g.add(t);
-  }
-  // A few bushes along the lawn's far edge, and clusters of bushes at the corners of the plaza, never on a walk.
-  for (let x = -30; x <= 30; x += 4 + rand() * 4) {
-    const bz = -18 - rand() * 2;
-    const size = 0.8 + rand() * 0.7;
-    if (!clearOfPaths(x, bz, 0.7 * size) || onTrailer(x, bz, 0.8 * size)) continue;
-    const b = new THREE.Group();
-    b.position.set(x, groundAt(x, bz), bz);
-    bush(b, size);
-    g.add(b);
-  }
-  for (const [dx, dz] of [[-6.5, -5.5], [6.5, -5.5], [-6.5, 5.5], [6.5, 5.5]] as const) {
-    const x = PARK_PLAZA.x + dx;
-    const z = PARK_PLAZA.z + dz;
-    if (!clearOfPaths(x, z, 1.2) || onTrailer(x, z, 1.2)) continue;
-    const b = new THREE.Group();
-    b.position.set(x, groundAt(x, z), z);
-    bush(b, 1.2);
-    g.add(b);
-  }
-  // Benches along the walks, facing them (2 Dec 2026: a park needs somewhere to sit), and food stalls round the plaza
-  // so the park is not empty: two market stalls and an ice-cream cart, with picnic tables beside them.
-  const seat = (x: number, z: number, yaw: number, make: (t: THREE.Group) => void) => {
+
+  const seat = (x: number, z: number, yaw: number, r: number, make: (t: THREE.Group) => void): boolean => {
+    if (!claim(x, z, r)) return false;
     const t = new THREE.Group();
     t.position.set(x, groundAt(x, z), z);
     t.rotation.y = yaw;
     make(t);
     g.add(t);
+    return true;
   };
-  let spacing = 0;
+  // Benches beside the walks, facing them, spread out along the walks (never in a row), each with room round it.
+  let sinceBench = 0;
   for (const line of PARK_PATHS) {
-    for (let i = 4; i < line.length - 4; i += 1) {
-      spacing += 1;
-      if (spacing < 11) continue;
+    for (let i = 4; i < line.length - 4; i++) {
+      sinceBench++;
+      if (sinceBench < 12 + Math.floor(rand() * 8)) continue;
       const [ax, az] = line[i - 1];
       const [bx, bz] = line[i + 1];
       const len = Math.hypot(bx - ax, bz - az) || 1;
-      const side = (i % 2 ? 1 : -1) * (PATH_HALF + 1.15);
+      const side = (rand() < 0.5 ? 1 : -1) * (PATH_HALF + 1.4);
       const x = line[i][0] - ((bz - az) / len) * side;
       const z = line[i][1] + ((bx - ax) / len) * side;
-      if (!clearOfPaths(x, z, 0.5) || onTrailer(x, z, 1) || (x > -12 && x < 5 && z > -19 && z < 4)) continue;
-      if (Math.hypot(x - PARK_PLAZA.x, z - PARK_PLAZA.z) < PARK_PLAZA.r + 2) continue;
-      spacing = 0;
-      seat(x, z, Math.atan2(line[i][0] - x, line[i][1] - z), bench);
-      if (rand() < 0.5) seat(x + (line[i][0] - x) * -0.4 + 1.2, z + (line[i][1] - z) * -0.4, 0, bin);
+      if (Math.hypot(x - PARK_PLAZA.x, z - PARK_PLAZA.z) < PARK_PLAZA.r + 2.5) continue;
+      if (seat(x, z, Math.atan2(line[i][0] - x, line[i][1] - z), 1.1, bench)) {
+        sinceBench = 0;
+        if (rand() < 0.5) seat(x + 1.5 * Math.cos(rand() * 6), z + 1.5 * Math.sin(rand() * 6), 0, 0.5, bin);
+      }
     }
   }
-  const stalls: [number, number, Ink][] = [[-7.5, -39, 'red'], [10.5, -26, 'teal']];
-  for (const [x, z, stripe] of stalls) {
-    if (!clearOfPaths(x, z, 1.8) || onTrailer(x, z, 1.8)) continue;
-    seat(x, z, Math.atan2(PARK_PLAZA.x - x, PARK_PLAZA.z - z), (t) => stall(t, stripe, rand));
+  // Food stalls and an ice-cream cart round the plaza, with picnic tables nearby.
+  for (const [dx, dz, stripe] of [[-8, -7, 'red'], [9, -2, 'teal']] as const) {
+    const x = PARK_PLAZA.x + dx;
+    const z = PARK_PLAZA.z + dz;
+    seat(x, z, Math.atan2(PARK_PLAZA.x - x, PARK_PLAZA.z - z), 2, (t) => stall(t, stripe, rand));
   }
-  if (clearOfPaths(8.5, -39, 1.4) && !onTrailer(8.5, -39, 1.4)) seat(8.5, -39, Math.atan2(PARK_PLAZA.x - 8.5, PARK_PLAZA.z + 39), iceCreamCart);
-  for (const [x, z, yaw] of [[-10.5, -35.5, 0.5], [13.5, -30, -0.6], [6.5, -34.5, 1.6]] as const) {
-    if (clearOfPaths(x, z, 1.3) && !onTrailer(x, z, 1.3)) seat(x, z, yaw, picnicTable);
+  seat(PARK_PLAZA.x + 7, PARK_PLAZA.z - 8, Math.atan2(-7, 8), 1.6, iceCreamCart);
+  for (const [dx, dz] of [[-9, 1], [9, 6], [3, 8], [-4, -9]] as const) seat(PARK_PLAZA.x + dx, PARK_PLAZA.z + dz, rand() * 6, 1.7, picnicTable);
+  nearTruckDressing(g, rand, claim);
+
+  // Trees (owner, 2 Dec 2026: not the same places every time, and none at all far back): groves, scattered single trees and a
+  // dense belt at the far edge; every trunk keeps its distance from everything else, and the kinds are mixed.
+  const planted: { x: number; z: number }[] = [];
+  const plant = (x: number, z: number, size: number): boolean => {
+    if (planted.some((p) => Math.hypot(p.x - x, p.z - z) < 2.2 + size * 1.5)) return false;
+    if (!claim(x, z, 0.9 + size * 0.3)) return false;
+    planted.push({ x, z });
+    const t = new THREE.Group();
+    t.position.set(x, groundAt(x, z), z);
+    tree(t, size, x * 7.3 + z * 3.1, treeKindFor('park', rand));
+    g.add(t);
+    return true;
+  };
+  // The far belt, deep and uneven, across the whole width.
+  for (let tries = 0, n = 0; tries < 900 && n < 70; tries++) {
+    const x = -62 + rand() * 124;
+    const z = -58 - rand() * 36 + Math.sin(x * 0.07) * 4;
+    if (plant(x, z, 1.1 + rand() * 0.9)) n++;
   }
-  nearTruckDressing(g, rand, onTrailer);
+  // Groves on the lawn: a few trees round a centre.
+  for (let k = 0; k < 6; k++) {
+    const cx = -44 + rand() * 88;
+    const cz = -50 + rand() * 26;
+    if (!clearOfPaths(cx, cz, 3)) continue;
+    for (let i = 0; i < 5; i++) plant(cx + (rand() - 0.5) * 11, cz + (rand() - 0.5) * 11, 0.9 + rand() * 0.8);
+  }
+  // Single trees here and there, and a few at the sides of the truck.
+  for (let tries = 0, n = 0; tries < 400 && n < 16; tries++) {
+    if (plant(-52 + rand() * 104, -54 + rand() * 46, 0.9 + rand() * 0.9)) n++;
+  }
+  for (let tries = 0, n = 0; tries < 200 && n < 6; tries++) {
+    const side = rand() < 0.5 ? -1 : 1;
+    if (plant(side * (17 + rand() * 18), -17 + rand() * 20, 0.8 + rand() * 0.6)) n++;
+  }
+  // Bushes (never a row): in single clumps wherever the ground still feels empty, away from everything claimed, and not on rocks.
+  for (let tries = 0, n = 0; tries < 1200 && n < 34; tries++) {
+    const x = -50 + rand() * 100;
+    const z = -56 + rand() * 66;
+    if (occupied.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 3.2)) continue; // only where it is empty
+    if (!claim(x, z, 1.0)) continue;
+    n++;
+    const clumpOf = 1 + Math.floor(rand() * 3);
+    for (let i = 0; i < clumpOf; i++) {
+      const bx = x + (i ? (rand() - 0.5) * 1.8 : 0);
+      const bz = z + (i ? (rand() - 0.5) * 1.8 : 0);
+      if (!clearOfPaths(bx, bz, 0.6)) continue;
+      const b = new THREE.Group();
+      b.position.set(bx, groundAt(bx, bz), bz);
+      bush(b, 0.7 + rand() * 0.6);
+      g.add(b);
+    }
+  }
   skyline(g);
 }
 
@@ -836,9 +910,9 @@ function park(g: THREE.Group, animations: Animate[]): void {
  * fountain, low hedges, shrubs and small flowering trees. Everything keeps off the queue's way, the walks and the
  * parked trailers, and stays low in front of the serving window so the view out is never blocked.
  */
-function nearTruckDressing(g: THREE.Group, rand: () => number, onTrailer: (x: number, z: number, r: number) => boolean): void {
-  const free = (x: number, z: number, r: number) =>
-    distanceToQueuePath(x, z, 'park') > r + 1 && !(x > -9.5 && x < 3.6 && z > -2.4 && z < 2.4) && clearOfPaths(x, z, r) && !onTrailer(x, z, r) && PLACE_PROPS.park.every((p) => Math.hypot(p.x - x, p.z - z) > r + propRadius(p) * 0.8);
+function nearTruckDressing(g: THREE.Group, rand: () => number, claim: (x: number, z: number, r: number) => boolean): void {
+  /** Clear of the queue's way, the truck and the car, and not touching anything else (the claim is made here). */
+  const free = (x: number, z: number, r: number) => distanceToQueuePath(x, z, 'park') > r + 1 && !(x > -9.5 && x < 3.6 && z > -2.4 && z < 2.4) && claim(x, z, r);
   const put = (x: number, z: number, r: number, yaw: number, make: (t: THREE.Group) => void) => {
     if (!free(x, z, r)) return;
     const t = new THREE.Group();
@@ -941,34 +1015,6 @@ function nearTruckDressing(g: THREE.Group, rand: () => number, onTrailer: (x: nu
   ] as const) {
     if (free(x, z, 1.1)) buildProp(g, { kind, x, z, yaw }, rand);
   }
-  // Low hedges along the lawn's front edge, with a gap for the main walk.
-  for (let x = -15; x <= 14.5; x += 1.15) {
-    const bz = -18.3 + Math.sin(x * 0.5) * 0.2;
-    if (!free(x, bz, 0.7)) continue;
-    const b = new THREE.Group();
-    b.position.set(x, groundAt(x, bz), bz);
-    bush(b, 0.8 + rand() * 0.35);
-    g.add(b);
-  }
-  // Shrubs in clumps, and small flowering trees (3–4 m) at the sides, never in front of the window.
-  for (const [x, z] of [[-14.5, -2], [-14, -14], [12.5, -16], [14, -2], [-9.5, -6.5], [10, -9]] as const) {
-    for (let i = 0; i < 3; i++) {
-      const bx = x + (rand() - 0.5) * 2;
-      const bz = z + (rand() - 0.5) * 2;
-      if (!free(bx, bz, 0.7)) continue;
-      const b = new THREE.Group();
-      b.position.set(bx, groundAt(bx, bz), bz);
-      bush(b, 0.7 + rand() * 0.5);
-      g.add(b);
-    }
-  }
-  for (const [x, z] of [[-15, -2.5], [14.5, -3], [-15, -16.5], [14.5, -17]] as const) {
-    if (!free(x, z, 1.6)) continue;
-    const t = new THREE.Group();
-    t.position.set(x, groundAt(x, z), z);
-    tree(t, 0.55 + rand() * 0.2, x * 5 + z);
-    g.add(t);
-  }
 }
 
 /** A little ice-cream cart: a pale box on two wheels, a striped parasol, a scoop on top. */
@@ -991,7 +1037,7 @@ function iceCreamCart(g: THREE.Group): void {
  * graded flat round them), and a living park on it: a good many grass tufts (some tall), clusters of flowers, rocks
  * along the walks and a few boulders with small stones round them, and butterflies drifting over the grass.
  */
-function lawn(g: THREE.Group, animations: Animate[]): void {
+function lawn(g: THREE.Group, animations: Animate[]): { x: number; z: number; s: number }[] {
   const size = 160;
   const cells = 200;
   const plane = new THREE.PlaneGeometry(size, size, cells, cells);
@@ -1055,7 +1101,7 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
       const nz = (bx - ax) / len;
       if (i > 0) along += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]);
       positions.push(x - nx * PATH_HALF, layY, z - nz * PATH_HALF, x + nx * PATH_HALF, layY, z + nz * PATH_HALF);
-      uvs.push(0, along, 2 * PATH_HALF, along);
+      uvs.push(0, along / 3, (2 * PATH_HALF) / 3, along / 3); // the texture's tile is 3 m
       if (i > 0) indices.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
     });
     const ribbon = new THREE.BufferGeometry();
@@ -1077,11 +1123,69 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
     geometry.rotateX(-Math.PI / 2);
     const uv = geometry.attributes.uv;
     const pos = geometry.attributes.position;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) + disc.x, pos.getZ(i) + disc.z);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + disc.x) / 3, (pos.getZ(i) + disc.z) / 3);
     const pad = new THREE.Mesh(geometry, gravelMaterial);
     pad.position.set(disc.x, layY + 0.002, disc.z);
     pad.userData.path = true;
     g.add(pad);
+  }
+
+  // A small kerb along both sides of every walk and round the plaza (a low stone edging: the lawn is a little higher than the walk).
+  {
+    const pieces: THREE.BufferGeometry[] = [];
+    const kerb = (x: number, z: number, len: number, angle: number) => {
+      const box = new THREE.BoxGeometry(0.13, 0.08, len);
+      box.rotateY(angle);
+      box.translate(x, GROUND_Y + 0.03, z);
+      pieces.push(box.toNonIndexed());
+    };
+    const distanceToOthers = (x: number, z: number, own: number) => {
+      let best = Infinity;
+      PARK_PATHS.forEach((line, k) => {
+        if (k === own) return;
+        for (let i = 1; i < line.length; i++) {
+          const [ax, az] = line[i - 1];
+          const [bx, bz] = line[i];
+          const vx = bx - ax;
+          const vz = bz - az;
+          const t = Math.min(1, Math.max(0, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz)));
+          best = Math.min(best, Math.hypot(x - (ax + vx * t), z - (az + vz * t)));
+        }
+      });
+      return best;
+    };
+    PARK_PATHS.forEach((line, k) => {
+      for (let i = 1; i < line.length; i++) {
+        const [ax, az] = line[i - 1];
+        const [bx, bz] = line[i];
+        const len = Math.hypot(bx - ax, bz - az);
+        const nx = -(bz - az) / len;
+        const nz = (bx - ax) / len;
+        const angle = Math.atan2(bx - ax, bz - az);
+        for (const side of [-1, 1]) {
+          const x = (ax + bx) / 2 + nx * side * (PATH_HALF + 0.065);
+          const z = (az + bz) / 2 + nz * side * (PATH_HALF + 0.065);
+          if (Math.hypot(x - PARK_PLAZA.x, z - PARK_PLAZA.z) < PARK_PLAZA.r + 0.4) continue;
+          if (PARK_PADS.some((pad) => Math.hypot(x - pad.x, z - pad.z) < pad.r + 0.4)) continue;
+          if (distanceToOthers(x, z, k) < PATH_HALF + 0.1) continue; // where two walks cross there is no kerb
+          kerb(x, z, len + 0.04, angle);
+        }
+      }
+    });
+    for (let i = 0; i < 40; i++) {
+      const a = ((i + 0.5) / 40) * Math.PI * 2;
+      const r = PARK_PLAZA.r + 0.065;
+      const x = PARK_PLAZA.x + Math.cos(a) * r;
+      const z = PARK_PLAZA.z + Math.sin(a) * r;
+      if (PARK_PATHS.some((line) => line.some(([lx, lz]) => Math.hypot(lx - x, lz - z) < PATH_HALF + 0.3))) continue; // a walk runs into the plaza here
+      kerb(x, z, (2 * Math.PI * r) / 40 + 0.03, -a);
+    }
+    const merged = mergeGeometries(pieces.map((p2) => (p2.deleteAttribute('uv'), p2)));
+    if (merged) {
+      const kerbs = new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ color: 0xaeaca6, flatShading: true }));
+      kerbs.userData.path = true;
+      g.add(kerbs);
+    }
   }
 
   // ── Small things that make it a park: rocks, tufts, flowers ──
@@ -1249,6 +1353,7 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
       right.rotation.z = -flap;
     });
   }
+  return rocks;
 }
 
 function stringLights(g: THREE.Group, points: THREE.Vector3[]): void {
@@ -1788,7 +1893,7 @@ export function buildPlace(id: PlaceId): THREE.Group {
   else if (id === 'school') school(g, animations, rand);
   else if (id === 'harbour') harbour(g, animations, rand);
   else square(g, animations, rand);
-  behindTheTruck(g, id, seeded(id.length * 104729 + 17));
+  behindTheTruck(g, id, seeded(hashId(id) * 104729 + 17));
   for (const p of PLACE_PROPS[id]) {
     const animate = buildProp(g, p, rand);
     if (animate) animations.push(animate);

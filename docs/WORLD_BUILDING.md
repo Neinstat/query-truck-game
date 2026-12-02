@@ -31,3 +31,5 @@ adds a line to the log at the bottom** (what was built, what real thing it copie
 | 2 Dec 2026 | Trees: six kinds, 6–9 m, tapered trunks, root flares, branches, many leaf clumps | real trees | render |
 | 2 Dec 2026 | Near-truck dressing: pond with reeds and ducks, flower beds, picnic blankets, bike rack, hedges, shrubs, small flowering trees | a city park by a kiosk | render, prop spacing |
 | 2 Dec 2026 | Counter tops: laminate with chrome nosing and upstand; marble slab with brass edge, shadow gap and tiled splashback | real kitchen counters | overlap test |
+| 3 Dec 2026 | Trees rebuilt: trunk into crown, limbs to clumps, six kinds without red leaves, mix per place, scattered belt and groves | real trees | `scenery.test.ts` (connected, grounded, colours), render |
+| 3 Dec 2026 | Park walks: calm gravel texture, stone kerbs, lawn banked 22 cm above the walks; placement register so nothing overlaps; bushes scattered | a real park path | render, scans |

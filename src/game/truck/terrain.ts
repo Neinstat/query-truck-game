@@ -127,7 +127,10 @@ export function parkHeight(x: number, z: number): number {
   const bumps = smooth(1.5, 9, d) * 0.07 * (Math.sin(x * 0.55 + z * 0.3) * Math.cos(z * 0.5 - x * 0.2) + 0.3);
   // The ground is levelled round the paths: exactly 0 within the path and a little beyond, then free to rise.
   const grade = smooth(PATH_HALF + 0.4, PATH_HALF + GRADE, distanceToPaths(x, z));
-  return terraces(Math.max(0, near + far + bumps) * grade);
+  // The lawn stands a little higher than the walks (2 Dec 2026: the green must visibly differ in height from the path): beyond a
+  // narrow level strip each side of a walk it climbs 22 cm over the next 1.3 m, like the bank of a real gravel path.
+  const bank = smooth(PATH_HALF + 0.35, PATH_HALF + 1.65, distanceToPaths(x, z)) * 0.22 * smooth(0.3, 4, d);
+  return terraces(Math.max(0, near + far + bumps) * grade) + bank;
 }
 
 /** The height of the ground at a point of a place: rolling in the park, flat everywhere else. */

@@ -211,39 +211,31 @@ function cleanTile(kind: DirtKind, u: number, v: number): Rgb | null {
     return base;
   }
   if (kind === 'gravel') {
-    // Pea gravel (park walks): a field of separate small stones, each its own tan, grey or cream, lighter at its middle,
-    // with dark gaps between them (cellular noise that tiles). One tile is about a metre; a stone is about 4 cm.
-    const n = 26;
-    const x = u * n;
-    const y = v * n;
-    const xi = Math.floor(x);
-    const yi = Math.floor(y);
-    let d1 = 9;
-    let d2 = 9;
-    let id = 0;
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
-        const cx = xi + dx;
-        const cy = yi + dy;
-        const wx = ((cx % n) + n) % n;
-        const wy = ((cy % n) + n) % n;
-        const px = cx + 0.15 + hash(wx, wy, 1) * 0.7;
-        const py = cy + 0.15 + hash(wx, wy, 2) * 0.7;
-        const d = Math.hypot(x - px, y - py);
-        if (d < d1) {
-          d2 = d1;
-          d1 = d;
-          id = wx * 131 + wy;
-        } else if (d < d2) d2 = d;
+    // Compacted park gravel (redone 2 Dec 2026: the stones were too small and too contrasty, like cobbles): a warm
+    // tan ground with big soft patches of lighter and darker fines, a fine speckle, and a few larger pebbles of grey,
+    // cream and rust, scattered thinly. One tile is 3 m; the calm look is the point.
+    const patch = fbm(u, v, 3, 4, 71);
+    let c: Rgb = mix([158, 132, 94], [184, 158, 118], patch);
+    const damp = clamp01((fbm(u, v, 5, 3, 83) - 0.6) * 3);
+    c = mix(c, [150, 126, 92], damp * 0.5);
+    const speck = hash(Math.floor(u * SIZE), Math.floor(v * SIZE), 11);
+    c = mix(c, speck > 0.5 ? [224, 206, 168] : [128, 108, 80], Math.abs(speck - 0.5) * 0.45);
+    // Sparse pebbles: cells of 1/24 of the tile, one pebble in about one cell in five.
+    const n = 24;
+    const cx = Math.floor(u * n);
+    const cy = Math.floor(v * n);
+    const present = hash(cx, cy, 21) < 0.2;
+    if (present) {
+      const px = (cx + 0.25 + hash(cx, cy, 22) * 0.5) / n;
+      const py = (cy + 0.25 + hash(cx, cy, 23) * 0.5) / n;
+      const r = (0.12 + hash(cx, cy, 24) * 0.14) / n;
+      const d = Math.hypot((u - px) * (1 + hash(cx, cy, 25) * 0.5), v - py) / r;
+      if (d < 1) {
+        const tones: Rgb[] = [[150, 146, 138], [212, 196, 164], [176, 120, 86], [122, 116, 108]];
+        const t = tones[Math.floor(hash(cx, cy, 26) * tones.length)];
+        c = mix([t[0] * (1.08 - d * 0.25), t[1] * (1.08 - d * 0.25), t[2] * (1.08 - d * 0.25)], [70, 60, 48], clamp01((d - 0.85) * 6));
       }
     }
-    const stones: Rgb[] = [[198, 172, 128], [176, 150, 108], [154, 148, 138], [216, 198, 164], [128, 114, 96], [186, 160, 120], [168, 162, 152]];
-    const base = stones[Math.floor(hash(id, 7, 9) * stones.length)];
-    const round = 0.78 + 0.3 * clamp01(1 - d1 / 0.62);
-    const grain = 0.93 + 0.14 * fbm(u, v, 64, 2, 13);
-    let c: Rgb = [base[0] * round * grain, base[1] * round * grain, base[2] * round * grain];
-    const gap = clamp01(1 - (d2 - d1) / 0.2);
-    c = mix(c, [66, 56, 44], gap * 0.85);
     return c;
   }
   if (kind === 'sand') {
