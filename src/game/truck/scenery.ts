@@ -661,7 +661,57 @@ function park(g: THREE.Group, animations: Animate[]): void {
     bush(b, 1.2);
     g.add(b);
   }
+  // Benches along the walks, facing them (2 Dec 2026: a park needs somewhere to sit), and food stalls round the plaza
+  // so the park is not empty: two market stalls and an ice-cream cart, with picnic tables beside them.
+  const seat = (x: number, z: number, yaw: number, make: (t: THREE.Group) => void) => {
+    const t = new THREE.Group();
+    t.position.set(x, groundAt(x, z), z);
+    t.rotation.y = yaw;
+    make(t);
+    g.add(t);
+  };
+  let spacing = 0;
+  for (const line of PARK_PATHS) {
+    for (let i = 4; i < line.length - 4; i += 1) {
+      spacing += 1;
+      if (spacing < 11) continue;
+      const [ax, az] = line[i - 1];
+      const [bx, bz] = line[i + 1];
+      const len = Math.hypot(bx - ax, bz - az) || 1;
+      const side = (i % 2 ? 1 : -1) * (PATH_HALF + 1.15);
+      const x = line[i][0] - ((bz - az) / len) * side;
+      const z = line[i][1] + ((bx - ax) / len) * side;
+      if (!clearOfPaths(x, z, 0.5) || (x > -12 && x < 5 && z > -19 && z < 4)) continue;
+      if (Math.hypot(x - PARK_PLAZA.x, z - PARK_PLAZA.z) < PARK_PLAZA.r + 2) continue;
+      spacing = 0;
+      seat(x, z, Math.atan2(line[i][0] - x, line[i][1] - z), bench);
+      if (rand() < 0.5) seat(x + (line[i][0] - x) * -0.4 + 1.2, z + (line[i][1] - z) * -0.4, 0, bin);
+    }
+  }
+  const stalls: [number, number, Ink][] = [[-7.5, -39, 'red'], [10.5, -26, 'teal']];
+  for (const [x, z, stripe] of stalls) {
+    if (!clearOfPaths(x, z, 1.8)) continue;
+    seat(x, z, Math.atan2(PARK_PLAZA.x - x, PARK_PLAZA.z - z), (t) => stall(t, stripe, rand));
+  }
+  if (clearOfPaths(8.5, -39, 1.4)) seat(8.5, -39, Math.atan2(PARK_PLAZA.x - 8.5, PARK_PLAZA.z + 39), iceCreamCart);
+  for (const [x, z, yaw] of [[-10.5, -35.5, 0.5], [13.5, -30, -0.6], [6.5, -34.5, 1.6]] as const) {
+    if (clearOfPaths(x, z, 1.3)) seat(x, z, yaw, picnicTable);
+  }
   skyline(g);
+}
+
+/** A little ice-cream cart: a pale box on two wheels, a striped parasol, a scoop on top. */
+function iceCreamCart(g: THREE.Group): void {
+  block(g, 'white', [-0.6, 0.35, -0.4, 0.6, 1.0, 0.4]);
+  block(g, 'tealLight', [-0.62, 0.55, -0.42, 0.62, 0.7, 0.42]);
+  for (const x of [-0.45, 0.45]) {
+    const wheel = shape(g, new THREE.CylinderGeometry(0.3, 0.3, 0.08, 12), 'ink', x, 0.3, 0.46);
+    wheel.rotation.z = Math.PI / 2;
+  }
+  block(g, 'woodDark', [-0.04, 1.0, -0.04, 0.04, 2.1, 0.04]);
+  shape(g, new THREE.ConeGeometry(1.1, 0.4, 8), 'pink', 0, 2.25, 0);
+  shape(g, new THREE.IcosahedronGeometry(0.14, 0), 'peach', 0, 1.15, 0.2);
+  shape(g, new THREE.IcosahedronGeometry(0.14, 0), 'pink', 0.25, 1.15, 0.2);
 }
 
 /**
@@ -750,13 +800,13 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
   for (let k = 0; k < 22; k++) {
     // A small group beside a walk (at a random place along it, a random distance off), or a lone stone.
     const line = PARK_PATHS[Math.floor(rand() * PARK_PATHS.length)];
-    const [ax, az] = line[0];
-    const [bx, bz] = line[line.length - 1];
-    const f = rand();
+    const i = 1 + Math.floor(rand() * (line.length - 1));
+    const [ax, az] = line[i - 1];
+    const [bx, bz] = line[i];
+    const len = Math.hypot(bx - ax, bz - az) || 1;
     const off = (rand() < 0.5 ? -1 : 1) * (PATH_HALF + 0.5 + rand() * 2.5);
-    const len = Math.hypot(bx - ax, bz - az);
-    const x = ax + (bx - ax) * f - ((bz - az) / len) * off;
-    const z = az + (bz - az) * f + ((bx - ax) / len) * off;
+    const x = ax - ((bz - az) / len) * off;
+    const z = az + ((bx - ax) / len) * off;
     if (nearTruck(x, z) || !clearOfPaths(x, z, 0.3)) continue;
     group(x, z, rand() < 0.35 ? 1 : 2 + Math.floor(rand() * 3), 0.9, 0.22);
   }

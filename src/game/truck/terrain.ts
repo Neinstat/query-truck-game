@@ -29,15 +29,34 @@ export function distanceFromFlat(x: number, z: number): number {
   return Math.hypot(dx, dz);
 }
 
+/** A gently winding walk: a Catmull-Rom curve through the points, cut into short straight pieces about a metre long. */
+function curve(points: [number, number][], step = 1): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+    const pieces = Math.max(2, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
+    for (let k = 0; k < pieces; k++) {
+      const t = k / pieces;
+      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  out.push(points[points.length - 1]);
+  return out;
+}
+
 /**
- * The park's paths (2 Dec 2026, redone: the owner wanted them straight and level, the way a park's walks are): straight
- * gravel walks as centre lines (x, z), crossing at a small round plaza. They are **exactly level** with the truck's
+ * The park's paths (2 Dec 2026, redone: an open green park, so gently winding, loose walks, but level): gravel walks as
+ * centre lines (x, z), crossing at a small round plaza. They are **exactly level** with the truck's
  * ground; the lawn round them rises and falls, but never the walk, so the ground is graded away from the path edges.
  */
 export const PARK_PATHS: readonly (readonly [number, number][])[] = [
-  [[2, -9.5], [2, -54]], // the main walk, straight back from the truck's patch
-  [[-42, -32], [46, -32]], // the cross walk
-  [[2, -32], [28, -50]], // a diagonal branch to the far corner
+  curve([[3, -12], [0, -21], [5, -29], [2, -32], [-3, -39], [-5, -47], [0, -55]]), // the main walk, wandering back from the truck's patch
+  curve([[-44, -27], [-29, -35], [-15, -29], [-5, -34], [2, -32], [9, -37], [23, -30], [36, -38], [46, -33]]), // the cross walk
+  curve([[2, -32], [11, -41], [21, -43], [27, -50]]), // a branch to the far corner
 ];
 /** The round plaza where the walks meet (centre and radius). */
 export const PARK_PLAZA = { x: 2, z: -32, r: 4.2 } as const;

@@ -46,18 +46,18 @@ describe('the park terrain', () => {
     expect(level / samples).toBeGreaterThan(0.25);
   });
 
-  it('has straight, perfectly level walks and a plaza, with no tree, table or bench on them', () => {
+  it('has winding, perfectly level walks and a plaza, with no tree, table or bench on them', () => {
     expect(PARK_PATHS.length).toBeGreaterThanOrEqual(2);
     for (const line of PARK_PATHS) {
-      expect(line.length, 'a straight walk has two ends').toBe(2);
-      const [[ax, az], [bx, bz]] = line;
-      for (let t = 0; t <= 1; t += 0.02) {
-        const x = ax + (bx - ax) * t;
-        const z = az + (bz - az) * t;
+      expect(line.length, 'a winding walk has many points').toBeGreaterThan(10);
+      for (let i = 1; i < line.length; i++) {
+        const [ax, az] = line[i - 1];
+        const [bx, bz] = line[i];
+        const len = Math.hypot(bx - ax, bz - az);
+        expect(len, 'pieces are short, so the walk bends smoothly').toBeLessThan(2.5);
         for (const side of [-PATH_HALF, 0, PATH_HALF]) {
-          const len = Math.hypot(bx - ax, bz - az);
-          const px = x - ((bz - az) / len) * side;
-          const pz = z + ((bx - ax) / len) * side;
+          const px = ax - ((bz - az) / len) * side;
+          const pz = az + ((bx - ax) / len) * side;
           expect(parkHeight(px, pz), `the walk at ${px.toFixed(1)}, ${pz.toFixed(1)} is level`).toBe(0);
         }
       }
