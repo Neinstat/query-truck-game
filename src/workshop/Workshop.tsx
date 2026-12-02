@@ -42,7 +42,8 @@ export function Workshop() {
   const [made, setMade] = useState<{ figure: string; look: Look | null } | null>(null);
   const [character, setCharacter] = useState(0);
   const [turn, setTurn] = useState(false);
-  const [view, setView] = useState<View>('plain');
+  // `?workshop&view=game` opens straight in the in-game view (a link to share).
+  const [view, setView] = useState<View>(() => (new URLSearchParams(window.location.search).get('view') === 'game' ? 'game' : 'plain'));
   const [timeAt, setTimeAt] = useState(0.35);
   const info = sectionById(section);
 
@@ -52,6 +53,7 @@ export function Workshop() {
       const v = new WorkshopViewer(host.current);
       viewer.current = v;
       v.onLabels = setLabels;
+      if (new URLSearchParams(window.location.search).get('view') === 'game') v.setView('game');
       return () => {
         v.dispose();
         viewer.current = null;
