@@ -247,6 +247,9 @@ export class GarageGame {
     this.camera.aspect = w / h;
     // A tall, narrow screen (a phone held upright) widens the view so both people still fit.
     this.camera.fov = w / h < 1 ? 80 : 62;
+    // On a short screen (a phone on its side) the story card stands at the right: frame the garage in the free left part.
+    if (h < 520) this.camera.setViewOffset(w, h, w * 0.22, 0, w, h);
+    else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
   }
 

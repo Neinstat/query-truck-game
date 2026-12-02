@@ -9,11 +9,6 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | # | Request (owner) | Where | Notes |
 |---|---|---|---|
-| O1 | The opening story's office scene must be alive: an animated background (afternoon turning to evening and night), the spreadsheet on the screen moving, the clock hands moving, people in the office | `src/app/pixel/`, story scenes | Asked more than once; the still picture is not enough |
-| O2 | Grandpa's phone call: a proper transition into the chat or call, not a plain cut | story | |
-| O3 | The three choices in the story each get their own reply from Grandpa (not one shared reply) | story | |
-| O4 | The morning-at-the-office scene: busier office, packed boxes, and the resignation letter can be inspected (read) | story | |
-| O5 | Mobile garage: Grandpa is covered by the story box; the layout must show him | garage screen, phones | |
 | O6 | "Week 1 begins" card bug: check every week's card, not only week 1 | week card | |
 | O7 | Every upgrade tier must differ in shape or make, never only in colour (counter tops done; audit sink, fryer, till, menu board, walls, grinder, machine, floor, rug, lights, cabinets, fridge) | `build.ts` | Counter tops and walls reworked 2 Dec; the rest still to audit slot by slot |
 | O8 | World-building quality bar: nothing floating, nothing meaningless (no blank white plates), real-world sizes and plausible design in every place; the closer to the truck, the richer | all places | See `docs/WORLD_BUILDING.md`; skatepark, school, harbour and square still to audit against it |
@@ -22,6 +17,12 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | Request | Done in |
 |---|---|
+| The opening story's office is alive: sky from afternoon to night, sun and moon, clouds, lit windows, running clock, scrolling spreadsheet with a blinking cursor, colleagues who work, walk and go home one by one, a printer; the morning office is full | 2 Dec |
+| Grandpa's call: the phone on the desk rings and shakes, a call card with a timer stays while he talks | 2 Dec |
+| The three replies each get their own answer from Grandpa (already in the script; the beats are kept) | 9.16, 2 Dec |
+| Morning scene: packed boxes, a busy office, and the resignation letter can be tapped and read (EN and ID) | 2 Dec |
+| Mobile garage: the story card stands at the right on short screens and the garage is framed in the free left part | 2 Dec |
+| Truck tour highlights the object it explains: a pulsing white outline with corner brackets and a bobbing white arrow | 2 Dec |
 | Workshop: a second developer world for every 3D thing and the curriculum, separate from the game; named *Workshop*; `?dev` chooser; links back | 9.25–9.28 |
 | Workshop views: *Design* (even light) and *In-game* (the game's sky, shade, shadows, lamps; the whole truck parked at a place with a queue); *My saved game truck* | 9.40 |
 | Food trailer towed by a 2010 Kia Carnival; logo as a small plaque (no roof banner) | 9.26 |

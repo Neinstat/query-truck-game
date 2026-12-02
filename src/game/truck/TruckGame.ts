@@ -46,7 +46,9 @@ import {
   TRUCK,
   walkStep,
   type InteractableId,
+  INTERACTABLE_BOXES,
 } from './world';
+import { TourMarker } from './tourMarker';
 
 /** Around the wall clock's face, for "is the player looking at it?". */
 const CLOCK_BOX = {
@@ -216,6 +218,8 @@ export class TruckGame {
   private tourView: Pose | null = null;
   private tourTarget: Pose | null = null;
   private tourReturning = false;
+  /** The white outline and arrow that point at the object the tour is explaining. */
+  private readonly tourMarker = new TourMarker();
 
   /** All of today's customers, in the order they arrive (their place sets their arrival time). */
   private readonly allOrders: readonly DayCustomer[];
@@ -284,7 +288,7 @@ export class TruckGame {
     this.veil.renderOrder = 999;
     this.veil.frustumCulled = false;
     this.camera.add(this.veil);
-    this.scene.add(this.camera);
+    this.scene.add(this.camera, this.tourMarker.group);
     const fill = new THREE.DirectionalLight(0xffffff, 0.08 * Math.PI);
     fill.position.set(3, 4, 8);
     this.scene.add(fill);
@@ -709,6 +713,7 @@ export class TruckGame {
     const stop = object ? stopPose(object) : null;
     // Look straight at the object, a touch low, so it sits in the middle of the view just above
     // the tour's card (owner's feedback: it used to sit too high).
+    this.tourMarker.show(object ? INTERACTABLE_BOXES.find((b) => b.id === object)?.box ?? null : null);
     const pose = stop ? { ...stop, pitch: stop.pitch - (this.tourBesideCard() ? 0.02 : 0.12) } : null;
     if (pose) {
       // From the title screen the tour starts where the camera is (outside, circling the truck).
@@ -812,6 +817,7 @@ export class TruckGame {
     if (moving && stepPhase !== this.lastStep) this.bridge.emit('step', true);
     this.lastStep = stepPhase;
     this.updateTour(seconds);
+    this.tourMarker.update(this.time, !!this.tourView && !this.tourReturning);
     // Zoom in a little while touring, smoothly.
     const fovTarget = this.tourView && !this.tourReturning ? TOUR_FOV : FOV;
     if (Math.abs(this.camera.fov - fovTarget) > 0.05) {

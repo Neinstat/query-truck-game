@@ -4207,6 +4207,7 @@ a.menu-button { text-align: center; text-decoration: none; }
 .story-screen { position: absolute; inset: 0; z-index: 60; overflow: hidden; background: #2b1d19; color: #2b1d19; font-family: 'Pixelify Sans', var(--code), monospace; user-select: none; }
 .story-backdrop { position: absolute; inset: 0; animation: story-fade 0.7s steps(6) both; }
 @keyframes story-fade { from { opacity: 0; } to { opacity: 1; } }
+.story-pixel-host { position: absolute; inset: 0; }
 .story-pixel-scene { width: 100%; height: 100%; display: block; object-fit: cover; image-rendering: pixelated; image-rendering: crisp-edges; }
 .story-garage { position: absolute; inset: 0; }
 .garage-canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
@@ -4488,3 +4489,28 @@ a.menu-button { text-align: center; text-decoration: none; }
 .guide-page .guide-card-key { border-left-color: #e0a020; background: rgba(255, 243, 205, 0.95); }
 .guide-page .guide-card strong { color: #4a2412; }
 .guide-page .guide-card code { padding: 0 0.3em; border-radius: 4px; background: rgba(74, 36, 18, 0.12); font-family: var(--code, monospace); font-size: 0.92em; }
+
+/* The opening story, 2 Dec 2026: the phone call, the letter to read, and a side card on phones in the garage. */
+.story-phone { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 8px; background: #2b1d19; color: #fff6e3; border: 3px solid #ecc995; box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45); z-index: 3; font-family: 'Pixelify Sans', var(--code), monospace; }
+.story-phone img { width: 40px; height: 40px; image-rendering: pixelated; border: 3px solid #ecc995; }
+.story-phone span { display: flex; flex-direction: column; line-height: 1.2; }
+.story-phone small { font-size: 0.85rem; opacity: 0.85; }
+.story-phone-ring { animation: story-ring 0.5s steps(2) infinite; border-color: #f5cd78; }
+.story-phone-call small::before { content: '● '; color: #7bd88f; }
+@keyframes story-ring { 0% { transform: translateX(-50%) rotate(-2deg); } 50% { transform: translateX(-50%) rotate(2deg); } }
+.story-look-hint { position: absolute; top: 100px; left: 50%; transform: translateX(-50%); margin: 0; padding: 0.3rem 0.8rem; background: #f5cd78; color: #2b1d19; border: 3px solid #2b1d19; box-shadow: 4px 4px 0 rgba(43, 29, 25, 0.45); font-size: 0.95rem; z-index: 3; animation: story-blink-soft 1s steps(2) infinite; }
+@keyframes story-blink-soft { 50% { transform: translateX(-50%) translateY(-3px); } }
+.story-hotspot { position: absolute; padding: 0; background: transparent; border: 3px solid #f5cd78; cursor: pointer; animation: story-hotspot 0.9s steps(2) infinite; z-index: 2; }
+@keyframes story-hotspot { 50% { border-color: #fff6e3; box-shadow: 0 0 0 4px rgba(245, 205, 120, 0.45); } }
+.story-letter-wrap { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 12px; background: rgba(20, 12, 10, 0.6); }
+.story-letter { width: min(30rem, 100%); max-height: 100%; overflow: auto; padding: 1.1rem 1.3rem; background: #fff6e3; color: #2b1d19; border: 4px solid #2b1d19; box-shadow: inset -4px -4px 0 #ecc995, 6px 6px 0 rgba(0, 0, 0, 0.5); font-family: 'Pixelify Sans', var(--code), monospace; }
+.story-letter h2 { margin: 0 0 0.6rem; font-size: 1.1rem; color: #7c3424; }
+.story-letter p { margin: 0 0 0.9rem; white-space: pre-wrap; line-height: 1.5; }
+@media (max-height: 520px) {
+  .story-phone { top: 44px; padding: 3px 8px 3px 4px; }
+  .story-phone img { width: 28px; height: 28px; }
+  .story-look-hint { top: 78px; font-size: 0.8rem; }
+  /* In the garage the card stands at the right, so Grandpa and the truck stay in view on the left. */
+  .story-screen-garage .story-box { left: auto; right: 8px; bottom: 8px; transform: none; width: min(50vw, 24rem); max-height: calc(100% - 16px); overflow-y: auto; animation: none; }
+  .story-screen-garage .story-portrait { width: 56px; height: 56px; }
+}
