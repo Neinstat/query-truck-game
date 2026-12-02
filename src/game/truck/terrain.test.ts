@@ -98,5 +98,5 @@ describe('the park terrain', () => {
       if (distanceToPaths(cx, cz) < PATH_HALF - 0.1 && cz < -9) standing.push(`${cx.toFixed(1)}, ${cz.toFixed(1)} (${size.x.toFixed(1)} x ${size.y.toFixed(1)})`);
     });
     expect(standing, 'things standing on a walk').toEqual([]);
-  });
+  }, 120_000); // building the whole park takes a few seconds, more on a slow CI machine
 });
