@@ -72,4 +72,31 @@ describe('customers: quality control', () => {
     }
     expect(checked).toBeGreaterThan(200);
   });
+
+  it('The Manager carries nothing, hangs his arms slightly forward (never back) and wears a solid tie', async () => {
+    const { buildManager } = await import('./character');
+    const m = buildManager();
+    m.updateMatrixWorld(true);
+    // Each arm is just the shoulder, the sleeve, the cuff and the hand: nothing is held (the old report tablet was removed).
+    const armGroups = m.children.filter((c) => c.type === 'Group' && c.children.length > 0 && Math.abs(c.position.x) > 0.2);
+    expect(armGroups.length).toBe(2);
+    for (const arm of armGroups) {
+      expect(arm.children.length, 'nothing in the hand').toBe(4);
+      // Hanging forward: the hand (at the bottom of the arm) is at or in front of the shoulder (z grows backwards).
+      const hand = new THREE.Vector3(0, -0.57, 0).applyMatrix4(arm.matrix);
+      expect(hand.z, 'the hand does not point backwards').toBeLessThanOrEqual(arm.position.z + 1e-6);
+    }
+    const all = boxes(m);
+    expect(floating(all), 'parts floating free of the body').toEqual([]);
+    // The tie has real depth: it is not a flat sheet.
+    let deepest = 0;
+    m.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.isMesh && mesh.geometry.type === 'ExtrudeGeometry') {
+        mesh.geometry.computeBoundingBox();
+        deepest = Math.max(deepest, mesh.geometry.boundingBox!.getSize(new THREE.Vector3()).z);
+      }
+    });
+    expect(deepest).toBeGreaterThan(0.012);
+  });
 });

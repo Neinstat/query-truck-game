@@ -620,13 +620,24 @@ export function buildManager(): THREE.Group {
   };
   const { root, arms } = buildPerson(look);
   root.position.y = 0;
-  // The tie.
-  block(root, 'red', [-0.025, 0.98, -0.165, 0.025, 1.34, -0.158]);
-  block(root, 'redDark', [-0.035, 1.3, -0.168, 0.035, 1.36, -0.16]);
-  // The right arm bent forward, holding the report tablet.
-  arms[1].rotation.x = -1.1;
-  const tablet = block(arms[1], 'tealDark', [-0.13, -0.02, -0.2, 0.13, 0.0, 0.0]);
-  tablet.position.set(-0.1, -0.52, -0.05);
-  tablet.rotation.x = 1.1;
+  // The tie: a knot and a pointed blade lying on the chest, made as real (thin, solid) shapes that follow the slope of
+  // the chest, not a flat plate (owner, 2 Dec 2026: the old tie looked flat and edge-on).
+  const front = (y: number) => torsoFront(y, look.width);
+  const outline: [number, number][] = [[-0.02, 0], [0.02, 0], [0.04, -0.06], [0.047, -0.26], [0, -0.33], [-0.047, -0.26], [-0.04, -0.06]];
+  const blade = new THREE.Shape();
+  blade.moveTo(...outline[0]);
+  for (const point of outline.slice(1)) blade.lineTo(...point);
+  blade.closePath();
+  const tie = new THREE.Mesh(new THREE.ExtrudeGeometry(blade, { depth: 0.02, bevelEnabled: false }), mat('red'));
+  const topY = 1.335;
+  tie.position.set(0, topY, front(topY) - 0.045);
+  // Lean it to lie on the chest: the chest's front moves outwards going down.
+  tie.rotation.x = Math.atan2(front(1.0) - front(topY), topY - 1.0);
+  root.add(tie);
+  const knot = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.05, 0.034), mat('redDark'));
+  knot.position.set(0, 1.352, front(1.34) - 0.033);
+  root.add(knot);
+  // Both arms hang relaxed, slightly forward, and carry nothing (the report tablet was removed).
+  for (const arm of arms) arm.rotation.x = 0.12;
   return root;
 }
