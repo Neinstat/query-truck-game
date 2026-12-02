@@ -199,8 +199,11 @@ export function TruckApp() {
   // later in the day, and not in practice runs).
   useEffect(() => {
     if (weekCardChecked.current) return;
+    // From week 2 the map opens first: wait until a place is chosen, then show the card
+    // (it used to be skipped for good, so only week 1 ever showed it).
+    if (!practice && needsMap(dayNumber, day, OPENING)) return;
     weekCardChecked.current = true;
-    if (!practice && !needsMap(dayNumber, day, OPENING) && isWeekStart(dayNumber) && day.clock <= OPENING && day.served.length === 0 && day.missed.length === 0) {
+    if (!practice && isWeekStart(dayNumber) && day.clock <= OPENING && day.served.length === 0 && day.missed.length === 0) {
       setWeekCardOpen(true);
     }
   }, [practice, dayNumber, day]);
