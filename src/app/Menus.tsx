@@ -134,6 +134,11 @@ export function TitleScreen(props: {
           {t.settingsButton}
         </button>
         <LangSwitch lang={lang} setLang={setLang} t={t} />
+        {devAllowed() && (
+          <a className="menu-button menu-button-quiet" href="?dev">
+            🛠 Developer menu
+          </a>
+        )}
         </div>
         <button className="title-duck" onClick={() => findEgg('duck')} aria-label="🦆" title="🦆">
           🦆

@@ -834,7 +834,7 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
   g.add(tufts);
 
   // Flowers: clusters of little blooms on thin stems.
-  const stem = new THREE.ConeGeometry(0.012, 0.36, 4).translate(0, 0.18, 0);
+  const stem = new THREE.ConeGeometry(0.012, 0.36, 4).translate(0, 0.18, 0).toNonIndexed(); // the bloom has no index, so neither may the stem
   const head = new THREE.IcosahedronGeometry(0.065, 0).scale(1, 0.7, 1).translate(0, 0.38, 0);
   const flower = mergeGeometries([stem, head]);
   const flowerColours = [RISO.red, RISO.pink, RISO.mustard, RISO.white, RISO.lilac].map((hex) => new THREE.Color(hex));

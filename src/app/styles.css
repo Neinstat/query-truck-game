@@ -3679,10 +3679,6 @@ a.menu-button { text-align: center; text-decoration: none; }
   cursor: pointer;
 }
 
-/* The always-visible way back to the developer menu (1 Dec 2026), left of the Dev button. */
-.hud-dev-menu { right: 96px; text-decoration: none; }
-.touch-ui .hud-dev-menu { right: 84px; top: 48px; }
-
 /* Simple pause menu: rows of short buttons, and the controls list in Settings. */
 .pause-row {
   display: flex;

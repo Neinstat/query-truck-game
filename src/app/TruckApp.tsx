@@ -461,11 +461,6 @@ export function TruckApp() {
                 🛠 Dev
               </button>
             )}
-            {canDev && (
-              <a className="hud-dev hud-dev-menu" href="?dev" title="Back to the developer menu: test the game or the workshop">
-                ← Dev menu
-              </a>
-            )}
             <button className="hud-menu" onMouseDown={(e) => e.preventDefault()} onClick={() => setScreen('paused')} title={t.pausedTitle}>
               ☰ {t.menuLabel}
             </button>

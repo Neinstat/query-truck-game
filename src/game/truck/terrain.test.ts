@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PLACES } from '../../sql-core/truck/places';
 import { FLAT, PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceFromFlat, distanceToPaths, groundHeight, parkHeight } from './terrain';
 import { PLACE_PROPS, PLACE_ROUTES, TRUCK } from './world';
@@ -75,7 +75,14 @@ describe('the park terrain', () => {
     const THREE = await import('three');
     const { buildPlace } = await import('./scenery');
     const { GROUND_Y } = await import('./world');
+    const warn = vi.spyOn(console, 'error').mockImplementation(() => {});
     const park = buildPlace('park');
+    expect(warn).not.toHaveBeenCalled(); // e.g. merged geometries with mixed attributes come back null
+    warn.mockRestore();
+    park.traverse((o) => {
+      const mesh = o as import('three').Mesh;
+      if (mesh.isMesh) expect(mesh.geometry).toBeTruthy();
+    });
     park.updateMatrixWorld(true);
     const standing: string[] = [];
     park.traverse((o) => {
