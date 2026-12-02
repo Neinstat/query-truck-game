@@ -398,10 +398,17 @@ function floor(g: THREE.Group): void {
 /** The ceiling lights (9.17): bare bulbs, shaded lamps, or shaded lamps plus a string of bulbs. */
 function ceilingLights(g: THREE.Group): void {
   const tier = truckLook().lights;
+  let shadowed = false;
   // Every lamp is also a light at the lamp's own place (9.21: the light used to come from the wrong spot).
   const glow = (x: number, y: number, z: number, colour: number, base: number, distance: number) => {
-    const light = new THREE.PointLight(colour, base, distance, 1.4);
-    light.userData = { lamp: true, base };
+    // A real lamp: the light falls off with the square of the distance, so the lamp's own corner is bright and the far end is dim.
+    const light = new THREE.PointLight(colour, base * 2.6, distance * 1.8, 2);
+    light.userData = { lamp: true, base: base * 2.6 };
+    light.castShadow = !shadowed; // only the first lamp casts shadows (each one costs six extra renders of the scene)
+    shadowed = true;
+    light.shadow.mapSize.set(512, 512);
+    light.shadow.bias = -0.002;
+    light.shadow.radius = 4;
     light.position.set(x, y, z);
     g.add(light);
   };
@@ -932,3 +939,29 @@ function guideSign(x: number, y: number, z: number): THREE.Group {
 // ── People ────────────────────────────────────────────────────────────────────────────
 // Customers and the Manager are built in character.ts.
 export { buildCustomer, buildManager, type CustomerModel } from './character';
+
+/**
+ * Lights the truck's inside like a real room (owner, 2 Dec 2026: the shade was flat): the sky's soft light (ambient and
+ * hemisphere) barely reaches it (`indoor.value` is how much does), so the light comes from the ceiling lamps, falling off
+ * with distance, and the sun through the window; corners and the undersides of things go properly dark. Done by giving
+ * the inside its own copies of the materials with the soft light scaled down (the outside shares the same inks and keeps
+ * its full light).
+ */
+export function lightFromLamps(truck: THREE.Object3D, indoor: { value: number }): void {
+  const copies = new Map<THREE.Material, THREE.Material>();
+  truck.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material) || !(mesh.material as THREE.MeshLambertMaterial).isMeshLambertMaterial) return;
+    let copy = copies.get(mesh.material);
+    if (!copy) {
+      copy = mesh.material.clone();
+      copy.onBeforeCompile = (shader) => {
+        shader.uniforms.uIndoor = indoor;
+        shader.fragmentShader = 'uniform float uIndoor;\n' + shader.fragmentShader.replace('#include <lights_fragment_maps>', 'irradiance *= uIndoor;\n#include <lights_fragment_maps>');
+      };
+      copy.customProgramCacheKey = () => 'indoor';
+      copies.set(mesh.material, copy);
+    }
+    mesh.material = copy;
+  });
+}

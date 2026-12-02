@@ -13,7 +13,7 @@ import { block, mat } from './build';
 import { buildCar, CAR } from './car';
 import { dirtyBlock } from './textures';
 import { GROUND_Y, LAYOUT, TRUCK } from './world';
-import { truckLook } from './look';
+import { setTruckLook, truckLook } from './look';
 import { inkColour } from './colour';
 import type { Ink } from '../art/riso';
 import logoUrl from '../../assets/query-truck-logo.webp';
@@ -106,7 +106,7 @@ function edge(g: THREE.Group, axis: 'x' | 'z', length: number, r: number, x: num
   g.add(m);
 }
 
-export function buildExterior(): THREE.Group {
+export function buildExterior(rival = false): THREE.Group {
   const g = new THREE.Group();
   const look = truckLook();
   const main = look.paint;
@@ -234,9 +234,11 @@ export function buildExterior(): THREE.Group {
   }
   block(g, 'inkSoft', [left - P - 0.6, 0.15, -0.34, left - P - 0.3, 0.19, 0.34]);
   // The car, hitched on.
-  const car = buildCar();
-  car.position.x = CAR_X;
-  g.add(car);
+  if (!rival) {
+    const car = buildCar();
+    car.position.x = CAR_X;
+    g.add(car);
+  }
 
   // An OPEN / CLOSED sign hanging beside the window; the game turns it at closing time.
   const openSign = (text: string, colour: string) =>
@@ -263,8 +265,10 @@ export function buildExterior(): THREE.Group {
   };
 
   // The logo: a small plaque on each long side (left of the window, and on the back wall).
-  logoPlaque(g, -2.3, front - P, -1);
-  logoPlaque(g, 0, back + P, 1);
+  if (!rival) {
+    logoPlaque(g, -2.3, front - P, -1);
+    logoPlaque(g, 0, back + P, 1);
+  }
   g.userData.steam = [];
   return g;
 }
@@ -320,4 +324,13 @@ function awning(g: THREE.Group, x1: number, x2: number, y: number, z: number): v
     flap.position.set(x + width / 2, frontY + 0.005, frontZ - 0.004 - 0.002 * (i % 2));
     g.add(flap);
   }
+}
+
+/** Another food trailer in other colours, parked on its own (no tow car, no Query Truck logo): the park's other tenants. */
+export function buildRivalTrailer(paint: Ink, awning: Ink): THREE.Group {
+  const before = truckLook();
+  setTruckLook({ ...before, paint, awning, bodywork: 2 });
+  const g = buildExterior(true);
+  setTruckLook(before);
+  return g;
 }

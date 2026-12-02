@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { inkColour } from '../game/truck/colour';
-import { buildCustomer, buildManager, buildTruck } from '../game/truck/build';
+import { buildCustomer, buildManager, buildTruck, lightFromLamps } from '../game/truck/build';
 import { buildGrandpa } from '../game/truck/character';
 import { buildExterior } from '../game/truck/exterior';
 import { kindFor, lookFor, type Look } from '../game/truck/looks';
@@ -93,6 +93,7 @@ export class WorkshopViewer {
     }
     setTruckLook(this.lookInput);
     this.truck = buildTruck();
+    lightFromLamps(this.truck, { value: 0.12 }); // lit by its lamps like in the game
     this.exterior = buildExterior();
     this.scene.add(this.truck, this.exterior);
     this.applyMode();

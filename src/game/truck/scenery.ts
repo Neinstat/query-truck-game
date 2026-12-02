@@ -13,6 +13,7 @@ import { inkColour } from './colour';
 import type { Sky } from './sky';
 import { GROUND_Y, PLACE_PROPS, type Prop } from './world';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { buildRivalTrailer } from './exterior';
 import { PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceToPaths, groundHeight, parkHeight, pathBlend } from './terrain';
 
 type Animate = (time: number, rain: number) => void;
@@ -628,6 +629,43 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
 
 function park(g: THREE.Group, animations: Animate[]): void {
   lawn(g, animations);
+  // Two other food trailers parked on the lawn, serving windows towards the plaza (they never stand on a walk).
+  const rivals: [Ink, Ink][] = [['mustard', 'red'], ['teal', 'white']];
+  const taken: [number, number][] = [];
+  const turned: number[] = [];
+  for (const [paint, awning] of rivals) {
+    // Look over the lawn for a spot (nearest to the plaza first) where the whole trailer fits clear of the walks.
+    const spots: [number, number][] = [];
+    for (let sx = -40; sx <= 40; sx += 2) for (let sz = -56; sz <= -24; sz += 2) spots.push([sx, sz]);
+    spots.sort((u, v) => Math.hypot(u[0] - PARK_PLAZA.x, u[1] - PARK_PLAZA.z) - Math.hypot(v[0] - PARK_PLAZA.x, v[1] - PARK_PLAZA.z));
+    for (const [x, z] of spots) {
+      if (Math.hypot(x - PARK_PLAZA.x, z - PARK_PLAZA.z) < 12) continue; // leave the plaza itself open
+      if (taken.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 24)) continue;
+      const toward = Math.atan2(-(PARK_PLAZA.x - x), -(PARK_PLAZA.z - z));
+      // The whole footprint (body, tongue, jack, awning and the step in front of the window) must be clear of every walk.
+      const corners: [number, number][] = [];
+      for (let lx = -4.8; lx <= 3.6; lx += 0.6) {
+        for (let lz = -3; lz <= 1.8; lz += 0.6) {
+          corners.push([x + lx * Math.cos(toward) + lz * Math.sin(toward), z - lx * Math.sin(toward) + lz * Math.cos(toward)]);
+        }
+      }
+      if (!corners.every(([cx, cz]) => clearOfPaths(cx, cz, 0.3) && cz < -22 && cz > -58)) continue;
+      const trailer = buildRivalTrailer(paint, awning);
+      trailer.position.set(x, Math.max(...corners.map(([cx, cz]) => groundHeight(building, cx, cz))), z);
+      trailer.rotation.y = toward;
+      g.add(trailer);
+      taken.push([x, z]);
+      turned.push(toward);
+      break;
+    }
+  }
+  /** Is a point (with a margin r) on a parked trailer's footprint? Trees, benches and stalls keep out of it. */
+  const onTrailer = (x: number, z: number, r: number): boolean =>
+    taken.some(([tx, tz], i) => {
+      const lx = (x - tx) * Math.cos(turned[i]) - (z - tz) * Math.sin(turned[i]);
+      const lz = (x - tx) * Math.sin(turned[i]) + (z - tz) * Math.cos(turned[i]);
+      return lx > -4.8 - r && lx < 3.6 + r && lz > -3 - r && lz < 1.8 + r;
+    });
   // String lights between the lamps.
   const lamps = PLACE_PROPS.park.filter((p) => p.kind === 'lamp').map((l) => new THREE.Vector3(l.x, groundAt(l.x, l.z) + 3.3, l.z));
   stringLights(g, lamps);
@@ -636,7 +674,7 @@ function park(g: THREE.Group, animations: Animate[]): void {
   for (let x = -44; x <= 44; x += 3 + rand() * 3) {
     const tz = -21 - rand() * 9;
     const size = 1 + rand() * 1.1;
-    if (!clearOfPaths(x, tz, 1.1 * size)) continue;
+    if (!clearOfPaths(x, tz, 1.1 * size) || onTrailer(x, tz, 1.2 * size)) continue;
     const t = new THREE.Group();
     t.position.set(x, groundAt(x, tz), tz);
     tree(t, size, x);
@@ -646,7 +684,7 @@ function park(g: THREE.Group, animations: Animate[]): void {
   for (let x = -30; x <= 30; x += 4 + rand() * 4) {
     const bz = -18 - rand() * 2;
     const size = 0.8 + rand() * 0.7;
-    if (!clearOfPaths(x, bz, 0.7 * size)) continue;
+    if (!clearOfPaths(x, bz, 0.7 * size) || onTrailer(x, bz, 0.8 * size)) continue;
     const b = new THREE.Group();
     b.position.set(x, groundAt(x, bz), bz);
     bush(b, size);
@@ -655,7 +693,7 @@ function park(g: THREE.Group, animations: Animate[]): void {
   for (const [dx, dz] of [[-6.5, -5.5], [6.5, -5.5], [-6.5, 5.5], [6.5, 5.5]] as const) {
     const x = PARK_PLAZA.x + dx;
     const z = PARK_PLAZA.z + dz;
-    if (!clearOfPaths(x, z, 1.2)) continue;
+    if (!clearOfPaths(x, z, 1.2) || onTrailer(x, z, 1.2)) continue;
     const b = new THREE.Group();
     b.position.set(x, groundAt(x, z), z);
     bush(b, 1.2);
@@ -681,7 +719,7 @@ function park(g: THREE.Group, animations: Animate[]): void {
       const side = (i % 2 ? 1 : -1) * (PATH_HALF + 1.15);
       const x = line[i][0] - ((bz - az) / len) * side;
       const z = line[i][1] + ((bx - ax) / len) * side;
-      if (!clearOfPaths(x, z, 0.5) || (x > -12 && x < 5 && z > -19 && z < 4)) continue;
+      if (!clearOfPaths(x, z, 0.5) || onTrailer(x, z, 1) || (x > -12 && x < 5 && z > -19 && z < 4)) continue;
       if (Math.hypot(x - PARK_PLAZA.x, z - PARK_PLAZA.z) < PARK_PLAZA.r + 2) continue;
       spacing = 0;
       seat(x, z, Math.atan2(line[i][0] - x, line[i][1] - z), bench);
@@ -690,12 +728,12 @@ function park(g: THREE.Group, animations: Animate[]): void {
   }
   const stalls: [number, number, Ink][] = [[-7.5, -39, 'red'], [10.5, -26, 'teal']];
   for (const [x, z, stripe] of stalls) {
-    if (!clearOfPaths(x, z, 1.8)) continue;
+    if (!clearOfPaths(x, z, 1.8) || onTrailer(x, z, 1.8)) continue;
     seat(x, z, Math.atan2(PARK_PLAZA.x - x, PARK_PLAZA.z - z), (t) => stall(t, stripe, rand));
   }
-  if (clearOfPaths(8.5, -39, 1.4)) seat(8.5, -39, Math.atan2(PARK_PLAZA.x - 8.5, PARK_PLAZA.z + 39), iceCreamCart);
+  if (clearOfPaths(8.5, -39, 1.4) && !onTrailer(8.5, -39, 1.4)) seat(8.5, -39, Math.atan2(PARK_PLAZA.x - 8.5, PARK_PLAZA.z + 39), iceCreamCart);
   for (const [x, z, yaw] of [[-10.5, -35.5, 0.5], [13.5, -30, -0.6], [6.5, -34.5, 1.6]] as const) {
-    if (clearOfPaths(x, z, 1.3)) seat(x, z, yaw, picnicTable);
+    if (clearOfPaths(x, z, 1.3) && !onTrailer(x, z, 1.3)) seat(x, z, yaw, picnicTable);
   }
   skyline(g);
 }

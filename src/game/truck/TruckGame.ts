@@ -20,7 +20,7 @@ import type { DevCommand, LensCard, TruckBridge } from './bridge';
 import { TruckQueue, type QueueCustomer } from './queue';
 import { alongPath, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
-import { buildCustomer, buildManager, buildTruck, type CustomerModel } from './build';
+import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerModel } from './build';
 import { buildPlace } from './scenery';
 import { buildExterior } from './exterior';
 import { setTruckLook, type TruckLookInput } from './look';
@@ -189,6 +189,8 @@ export class TruckGame {
   private truckGroup!: THREE.Group;
   private placeGroup!: THREE.Group;
   private lamps: THREE.PointLight[] = [];
+  /** How much of the sky's soft light reaches the truck's inside (0 = only the lamps and the sun through the window light it). */
+  private readonly indoor = { value: 0.12 };
   private exteriorGroup!: THREE.Group;
   private managerDone = false;
   private knocking = false;
@@ -637,7 +639,7 @@ export class TruckGame {
     // The lamps hang where their bulbs are (build.ts): each one glows warmer as it gets dark or rains.
     const dark = Math.max(sky.lamps, wet * 0.5);
     this.inside.intensity = dark * 0.5 * Math.PI;
-    for (const lamp of this.lamps) lamp.intensity = ((lamp.userData.base as number) ?? 1) * (0.35 + 0.65 * dark) * Math.PI;
+    for (const lamp of this.lamps) lamp.intensity = ((lamp.userData.base as number) ?? 1) * (1 + 0.5 * dark) * Math.PI;
     this.setSky(sky);
   }
 
@@ -1156,6 +1158,7 @@ export class TruckGame {
     this.exteriorGroup = exterior;
     this.scene.add(truck, exterior);
     this.lamps = [];
+    lightFromLamps(truck, this.indoor);
     for (const group of [truck, exterior]) {
       group.traverse((o) => {
         if ((o as THREE.Mesh).isMesh) {
