@@ -190,7 +190,7 @@ export class TruckGame {
   private placeGroup!: THREE.Group;
   private lamps: THREE.Light[] = [];
   /** How much of the sky's soft light reaches the truck's inside (0 = only the lamps and the sun through the window light it). */
-  private readonly indoor = { value: 0.22 };
+  private readonly indoor = { value: 0.35 };
   private exteriorGroup!: THREE.Group;
   private managerDone = false;
   private knocking = false;

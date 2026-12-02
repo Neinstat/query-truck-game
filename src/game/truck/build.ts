@@ -405,15 +405,16 @@ function ceilingLights(g: THREE.Group): void {
   let shadowed = false;
   /** A light that shines down from (x, y, z): the light falls off with the square of the distance, so the lamp's own corner is bright and the far end dim. */
   const shine = (x: number, y: number, z: number, colour: number, base: number, distance: number, angle: number) => {
-    const light = new THREE.SpotLight(colour, base * 3.2, distance, angle, 0.7, 2);
-    light.userData = { lamp: true, base: base * 3.2 };
+    const light = new THREE.SpotLight(colour, base * 4.2, distance, angle, 1, 2);
+    light.userData = { lamp: true, base: base * 4.2 };
     light.position.set(x, y, z);
     light.target.position.set(x, 0, z);
     g.add(light, light.target);
     light.castShadow = !shadowed; // only the first lamp casts shadows
     shadowed = true;
     light.shadow.mapSize.set(1024, 1024);
-    light.shadow.bias = -0.0015;
+    light.shadow.bias = -0.0008;
+    light.shadow.normalBias = 0.05; // no striped shadow acne on the walls
     light.shadow.radius = 4;
   };
   const bulb = (x: number, y: number, z: number, colour: number, r = 0.06) => {
@@ -426,7 +427,7 @@ function ceilingLights(g: THREE.Group): void {
       // A bare bulb on a flex.
       block(g, 'ink', [x - 0.008, H - 0.3, -0.008, x + 0.008, H, 0.008]);
       bulb(x, H - 0.32, 0, 0xfff0c0);
-      shine(x, H - 0.34, 0, 0xffe2a8, 0.8, 5, 1.5);
+      shine(x, H - 0.34, 0, 0xffe2a8, 0.8, 5, 1.55);
     } else if (tier === 1) {
       // A pendant lamp: a shade over the bulb, which hangs just below its rim.
       block(g, 'inkSoft', [x - 0.02, H - 0.2, -0.02, x + 0.02, H, 0.02]);
@@ -434,7 +435,7 @@ function ceilingLights(g: THREE.Group): void {
       shade.position.set(x, H - 0.24, 0);
       g.add(shade);
       bulb(x, H - 0.33, 0, 0xfff0c0, 0.05);
-      shine(x, H - 0.34, 0, 0xffe2a8, 0.9, 5.5, 1.35);
+      shine(x, H - 0.34, 0, 0xffe2a8, 0.9, 5.5, 1.5);
     }
   }
   if (tier === 2) {
@@ -444,7 +445,7 @@ function ceilingLights(g: THREE.Group): void {
       const strip = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.012, 0.18), new THREE.MeshBasicMaterial({ color: 0xfff6e2 }));
       strip.position.set(x, H - 0.08, 0);
       g.add(strip);
-      shine(x, H - 0.1, 0, 0xfff1d8, 0.9, 5.5, 1.45);
+      shine(x, H - 0.1, 0, 0xfff1d8, 0.9, 5.5, 1.55);
     }
   }
 }

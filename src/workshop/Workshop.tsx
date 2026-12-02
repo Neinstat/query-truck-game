@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RISO } from '../game/art/riso';
 import type { TruckLookInput } from '../game/truck/look';
 import { DEFAULT_LOOK } from '../game/truck/look';
-import { PLACES } from '../sql-core/truck/places';
+import { PLACES, type PlaceId } from '../sql-core/truck/places';
 import { Curriculum } from './Curriculum';
 import { TIMES, WorkshopViewer, type View } from './WorkshopViewer';
 import { parseShop, truckLook } from '../sql-core/truck/shop';
@@ -45,6 +45,7 @@ export function Workshop() {
   // `?workshop&view=game` opens straight in the in-game view (a link to share).
   const [view, setView] = useState<View>(() => (new URLSearchParams(window.location.search).get('view') === 'game' ? 'game' : 'plain'));
   const [timeAt, setTimeAt] = useState(0.35);
+  const [gamePlace, setGamePlace] = useState<PlaceId>('park');
   const info = sectionById(section);
 
   useEffect(() => {
@@ -133,6 +134,18 @@ export function Workshop() {
               In-game
             </button>
           </div>
+          {view === 'game' && (
+            <label>
+              Parked at
+              <select value={gamePlace} onChange={(e) => (setGamePlace(e.target.value as PlaceId), viewer.current?.setGamePlace(e.target.value as PlaceId))}>
+                {PLACES.map((pl) => (
+                  <option key={pl.id} value={pl.id}>
+                    {pl.icon} {pl.name.en}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {view === 'game' && (
             <label>
               Time
