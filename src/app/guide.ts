@@ -19,17 +19,11 @@ export type GuideItem = {
   /** A question a customer might ask that is answered here. */
   example?: string;
 };
-/**
- * A sticky note on the page from Mira, who worked the window before the player: a tip in her own
- * words, so the handbook feels handed down by a person (owner's feedback: the UI felt empty).
- */
-export type GuideNote = { text: string; from: string };
-export type GuidePage = { id: string; icon: string; title: string; paragraphs: string[]; items?: GuideItem[]; note?: GuideNote };
+export type GuidePage = { id: string; icon: string; title: string; paragraphs: string[]; items?: GuideItem[] };
 
 export const GUIDE: readonly GuidePage[] = [
   {
     id: 'job',
-    note: { text: 'First day? Breathe. Nobody gets fired here for a wrong query — the customer just asks again another day.', from: '— Mira, who had this window before you' },
     icon: '🚚',
     title: 'Your job',
     paragraphs: [
@@ -42,7 +36,6 @@ export const GUIDE: readonly GuidePage[] = [
   },
   {
     id: 'controls',
-    note: { text: 'If the mouse runs off, press Esc. I lost it twice on my first morning.', from: '— Mira, who had this window before you' },
     icon: '🎮',
     title: 'Controls',
     paragraphs: ['Just move the mouse to look around — no need to click first. Esc frees the mouse and pauses the game.'],
@@ -57,7 +50,6 @@ export const GUIDE: readonly GuidePage[] = [
   },
   {
     id: 'truck',
-    note: { text: 'Check the fridge BEFORE you promise anyone the last croissant. Trust me.', from: '— Mira, who had this window before you' },
     icon: '🧭',
     title: 'The truck',
     paragraphs: [
@@ -75,22 +67,40 @@ export const GUIDE: readonly GuidePage[] = [
         example: '"Anything under $3?" · "Which coffees can I order today?"',
       },
       {
-        icon: '🧊',
-        object: 'fridge',
-        name: 'Fridge — the stock records',
-        where: 'Left end of the truck, front',
-        tables: ['inventory'],
-        text: 'What was delivered each day, how much, and at what time it ran out (inventory). Answer stock questions here.',
-        example: '"Do you still have oat milk?"',
+        icon: '🖥️',
+        object: 'database',
+        name: 'Computer — the database',
+        where: 'Front counter, right of the order station',
+        text: 'Aim at it and press E (or press B while the Data Lens is on) to open the database: every table in one place. Pick a table to see its columns and types, then read its rows by hand or run your own query. It is read-only, so you cannot break anything. Use it whenever you are not sure what is in the data.',
       },
       {
-        icon: '📦',
-        object: 'stock-shelves',
-        name: 'Stock shelves — the suppliers',
-        where: 'Left end of the truck, back',
-        tables: ['suppliers'],
-        text: 'Which company supplies each product, when it delivers, and since when (suppliers). It opens the same storeroom ledger as the fridge, so a question that joins stock and suppliers works at either.',
-        example: '"Who brings your milk now, and when?"',
+        icon: '📌',
+        object: 'badge-board',
+        name: 'Pinboard — badges & secrets',
+        where: 'Front wall, right of the serving window',
+        text: 'Aim at it and press E to see your badges and the secrets you have found.',
+      },
+      {
+        icon: '🚪',
+        object: 'back-door',
+        name: 'Back door — The Manager',
+        where: 'Right end of the truck',
+        text: 'Once a day, around 13:30, the door rattles: The Manager knocks. Your boss (in a suit, always in a hurry) wants numbers: today\'s orders, today\'s revenue, last month\'s best sales channel. Open the door, investigate with any queries, pin 📌 the results that prove each answer, then reply. This is the analyst part of the job: answering business questions with data.',
+        example: '"How much revenue did we make today?"',
+      },
+      {
+        icon: '📅',
+        object: 'calendar',
+        name: 'Calendar — your days',
+        where: 'Back wall, right of the recipe binders',
+        text: 'Aim at it and press E to see every day so far, practise an old day, or start today again.',
+      },
+      {
+        icon: '☎️',
+        object: 'phone',
+        name: 'Phone — the truck shop',
+        where: 'Back counter, right of the guide book',
+        text: 'Aim at it and press E to order upgrades for the truck with your coins: a better menu board, a new till, plants and more.',
       },
       {
         icon: '📚',
@@ -110,14 +120,6 @@ export const GUIDE: readonly GuidePage[] = [
         text: 'The menu on the wall. Run any query you like on menu_items to explore and practise. Nothing you run here is graded and no customer is waiting for it.',
       },
       {
-        icon: '🚪',
-        object: 'back-door',
-        name: 'Back door — The Manager',
-        where: 'Right end of the truck',
-        text: 'Once a day, around 13:30, the door rattles: The Manager knocks. Your boss (in a suit, always in a hurry) wants numbers: today\'s orders, today\'s revenue, last month\'s best sales channel. Open the door, investigate with any queries, pin 📌 the results that prove each answer, then reply. This is the analyst part of the job: answering business questions with data.',
-        example: '"How much revenue did we make today?"',
-      },
-      {
         icon: '📖',
         object: 'guide-book',
         name: 'Guide book — this guide',
@@ -132,38 +134,27 @@ export const GUIDE: readonly GuidePage[] = [
         text: 'Aim at it and press E to change the station: Lo-fi, Café Bossa, Pixel Pop, or off. It remembers your choice.',
       },
       {
-        icon: '🖥️',
-        object: 'database',
-        name: 'Computer — the database',
-        where: 'Front counter, right of the order station',
-        text: 'Aim at it and press E (or press B while the Data Lens is on) to open the database: every table in one place. Pick a table to see its columns and types, then read its rows by hand or run your own query. It is read-only, so you cannot break anything. Use it whenever you are not sure what is in the data.',
+        icon: '📦',
+        object: 'stock-shelves',
+        name: 'Stock shelves — the suppliers',
+        where: 'Left end of the truck, back',
+        tables: ['suppliers'],
+        text: 'Which company supplies each product, when it delivers, and since when (suppliers). It opens the same storeroom ledger as the fridge, so a question that joins stock and suppliers works at either.',
+        example: '"Who brings your milk now, and when?"',
       },
       {
-        icon: '☎️',
-        object: 'phone',
-        name: 'Phone — the truck shop',
-        where: 'Back counter, right of the guide book',
-        text: 'Aim at it and press E to order upgrades for the truck with your coins: a better menu board, a new till, plants and more.',
-      },
-      {
-        icon: '📅',
-        object: 'calendar',
-        name: 'Calendar — your days',
-        where: 'Back wall, right of the recipe binders',
-        text: 'Aim at it and press E to see every day so far, practise an old day, or start today again.',
-      },
-      {
-        icon: '📌',
-        object: 'badge-board',
-        name: 'Pinboard — badges & secrets',
-        where: 'Front wall, right of the serving window',
-        text: 'Aim at it and press E to see your badges and the secrets you have found.',
+        icon: '🧊',
+        object: 'fridge',
+        name: 'Fridge — the stock records',
+        where: 'Left end of the truck, front',
+        tables: ['inventory'],
+        text: 'What was delivered each day, how much, and at what time it ran out (inventory). Answer stock questions here.',
+        example: '"Do you still have oat milk?"',
       },
     ],
   },
   {
     id: 'lens',
-    note: { text: 'Forgot a column name? Press L. I still do it every single day.', from: '— Mira, who had this window before you' },
     icon: '🔍',
     title: 'Data Lens',
     paragraphs: [
@@ -174,7 +165,6 @@ export const GUIDE: readonly GuidePage[] = [
   },
   {
     id: 'sql',
-    note: { text: 'Always end with ; — the Manager notices. They notice everything.', from: '— Mira, who had this window before you' },
     icon: '✍️',
     title: 'Writing SQL',
     paragraphs: [
@@ -186,7 +176,6 @@ export const GUIDE: readonly GuidePage[] = [
   },
   {
     id: 'days',
-    note: { text: 'Old questions come back. That\'s not a bug — that\'s how you get good.', from: '— Mira, who had this window before you' },
     icon: '📅',
     title: 'Days & practice',
     paragraphs: [
@@ -197,7 +186,6 @@ export const GUIDE: readonly GuidePage[] = [
   },
   {
     id: 'weeks',
-    note: { text: 'Friday is the Manager\'s day. Have a coffee first.', from: '— Mira, who had this window before you' },
     icon: '🗓️',
     title: 'Weeks & difficulty',
     paragraphs: [

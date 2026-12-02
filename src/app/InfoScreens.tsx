@@ -26,6 +26,14 @@ export function SettingsScreen({ lang, setLang, t, onClose, onDifficulty, onAbou
   useEscape(onClose);
   const [look, setLookState] = useState(getLook);
   const [confirm, setConfirm] = useState(false);
+  /** The red button only works a moment after the question appears, so a double click on the first button cannot also confirm. */
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    setArmed(false);
+    if (!confirm) return undefined;
+    const timer = setTimeout(() => setArmed(true), 700);
+    return () => clearTimeout(timer);
+  }, [confirm]);
   return (
     <div className="menu-screen" role="dialog" aria-label={t.settingsTitle}>
       <div className="title-card settings-card">
@@ -73,9 +81,10 @@ export function SettingsScreen({ lang, setLang, t, onClose, onDifficulty, onAbou
           {t.aboutButton}
         </button>
         {confirm ? (
-          <div className="settings-confirm">
+          <div className="settings-confirm" role="alertdialog" aria-label={t.settingsResetSure}>
+            <h3 className="settings-sure">⚠ {t.settingsResetSure}</h3>
             <p>{t.settingsResetAsk}</p>
-            <button className="menu-button" onClick={resetAllProgress}>
+            <button className="menu-button menu-button-danger" onClick={resetAllProgress} disabled={!armed}>
               {t.settingsResetYes}
             </button>
             <button className="menu-button menu-button-main" onClick={() => setConfirm(false)} autoFocus>

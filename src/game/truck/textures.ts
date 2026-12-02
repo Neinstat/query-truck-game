@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * painted at start-up from layered noise (our own, no files, no licence): stains, grease, drips, scuffs and rust.
  * Without a browser (tests) the textures stay empty, so models can still be built.
  */
-export type DirtKind = 'floor' | 'wall' | 'wallLow' | 'counter' | 'rust' | 'tilesTerracotta' | 'marble' | 'subway' | 'bodyDirt' | 'diamond';
+export type DirtKind = 'floor' | 'wall' | 'wallLow' | 'counter' | 'rust' | 'tilesTerracotta' | 'marble' | 'subway' | 'bodyDirt' | 'diamond' | 'gravel' | 'paving' | 'sand';
 
 const SIZE = 384;
 
@@ -209,6 +209,60 @@ function cleanTile(kind: DirtKind, u: number, v: number): Rgb | null {
     if (d < 1) return mix([226, 230, 236], [196, 202, 210], d);
     if (d < 1.5) return mix([120, 126, 136], base, (d - 1) * 2);
     return base;
+  }
+  if (kind === 'gravel') {
+    // Compacted park gravel (redone 2 Dec 2026: the stones were too small and too contrasty, like cobbles): a warm
+    // tan ground with big soft patches of lighter and darker fines, a fine speckle, and a few larger pebbles of grey,
+    // cream and rust, scattered thinly. One tile is 3 m; the calm look is the point.
+    const patch = fbm(u, v, 3, 4, 71);
+    let c: Rgb = mix([158, 132, 94], [184, 158, 118], patch);
+    const damp = clamp01((fbm(u, v, 5, 3, 83) - 0.6) * 3);
+    c = mix(c, [150, 126, 92], damp * 0.5);
+    const speck = hash(Math.floor(u * SIZE), Math.floor(v * SIZE), 11);
+    c = mix(c, speck > 0.5 ? [224, 206, 168] : [128, 108, 80], Math.abs(speck - 0.5) * 0.45);
+    // Sparse pebbles: cells of 1/24 of the tile, one pebble in about one cell in five.
+    const n = 24;
+    const cx = Math.floor(u * n);
+    const cy = Math.floor(v * n);
+    const present = hash(cx, cy, 21) < 0.2;
+    if (present) {
+      const px = (cx + 0.25 + hash(cx, cy, 22) * 0.5) / n;
+      const py = (cy + 0.25 + hash(cx, cy, 23) * 0.5) / n;
+      const r = (0.12 + hash(cx, cy, 24) * 0.14) / n;
+      const d = Math.hypot((u - px) * (1 + hash(cx, cy, 25) * 0.5), v - py) / r;
+      if (d < 1) {
+        const tones: Rgb[] = [[150, 146, 138], [212, 196, 164], [176, 120, 86], [122, 116, 108]];
+        const t = tones[Math.floor(hash(cx, cy, 26) * tones.length)];
+        c = mix([t[0] * (1.08 - d * 0.25), t[1] * (1.08 - d * 0.25), t[2] * (1.08 - d * 0.25)], [70, 60, 48], clamp01((d - 0.85) * 6));
+      }
+    }
+    return c;
+  }
+  if (kind === 'sand') {
+    // Packed sand and earth for the ground beside walks and pads: fine speckle over slow patches.
+    const patch = fbm(u, v, 4, 4, 31);
+    let c: Rgb = mix([196, 170, 124], [166, 138, 98], patch);
+    const speck = hash(Math.floor(u * SIZE), Math.floor(v * SIZE), 5);
+    c = mix(c, speck > 0.5 ? [220, 200, 160] : [120, 100, 72], Math.abs(speck - 0.5) * 0.5);
+    return mix(c, [132, 112, 82], clamp01((fbm(u, v, 12, 3, 37) - 0.6) * 3) * 0.5);
+  }
+  if (kind === 'paving') {
+    // Concrete paving slabs (a footpath): 0.6 m slabs with thin dark joints, each slab a slightly different grey, a few
+    // hairline cracks, grit and old stains. One tile is 2.4 m (4 x 4 slabs).
+    const n = 4;
+    const i = Math.floor(u * n);
+    const j = Math.floor(v * n);
+    const fu = (u * n) % 1;
+    const fv = (v * n) % 1;
+    if (fu < 0.018 || fu > 0.982 || fv < 0.018 || fv > 0.982) return [92, 90, 86];
+    const tone = 0.92 + hash(i, j, 17) * 0.14;
+    let c: Rgb = [176 * tone, 174 * tone, 168 * tone];
+    c = mix(c, [150, 146, 138], clamp01((fbm(u, v, 5, 4, 41) - 0.5) * 2.4) * 0.6);
+    const grit = hash(Math.floor(u * SIZE), Math.floor(v * SIZE), 23);
+    c = mix(c, grit > 0.5 ? [200, 198, 192] : [120, 118, 112], Math.abs(grit - 0.5) * 0.35);
+    const crack = clamp01((noise(u * 22 + v * 5, v * 22, 22, 91) - 0.9) * 14);
+    c = mix(c, [84, 82, 78], crack * 0.6);
+    return mix(c, [128, 120, 100], clamp01((fbm(u, v, 3, 3, 59) - 0.62) * 3) * 0.35);
   }
   if (kind === 'subway') {
     const cols = 4;

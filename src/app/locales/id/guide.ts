@@ -4,7 +4,6 @@ import type { GuidePage } from '../../guide';
 export const GUIDE_ID: readonly GuidePage[] = [
   {
     id: 'job',
-    note: { text: 'Hari pertama? Tarik napas. Nggak ada yang dipecat gara-gara query salah — pelanggannya cuma nanya lagi di hari lain.', from: '— Mira, yang jaga jendela ini sebelum kamu' },
     icon: '🚚',
     title: 'Tugasmu',
     paragraphs: [
@@ -17,7 +16,6 @@ export const GUIDE_ID: readonly GuidePage[] = [
   },
   {
     id: 'controls',
-    note: { text: 'Kalau mouse-nya kabur, tekan Esc. Aku kehilangan mouse dua kali di pagi pertamaku.', from: '— Mira, yang jaga jendela ini sebelum kamu' },
     icon: '🎮',
     title: 'Kontrol',
     paragraphs: ['Cukup gerakkan mouse untuk melihat sekeliling — tidak perlu klik dulu. Esc melepas mouse dan menjeda permainan.'],
@@ -32,7 +30,6 @@ export const GUIDE_ID: readonly GuidePage[] = [
   },
   {
     id: 'truck',
-    note: { text: 'Cek kulkas DULU sebelum janji croissant terakhir ke siapa pun. Percaya deh.', from: '— Mira, yang jaga jendela ini sebelum kamu' },
     icon: '🧭',
     title: 'Isi truck',
     paragraphs: [
@@ -50,22 +47,40 @@ export const GUIDE_ID: readonly GuidePage[] = [
         example: '"Ada apa saja di bawah $3?" · "Kopi mana yang bisa dipesan hari ini?"',
       },
       {
-        icon: '🧊',
-        object: 'fridge',
-        name: 'Kulkas — catatan stok',
-        where: 'Ujung kiri truck, depan',
-        tables: ['inventory'],
-        text: 'Apa yang dikirim setiap hari, berapa banyak, dan jam berapa habisnya (inventory). Pertanyaan soal stok dijawab di sini.',
-        example: '"Masih ada susu oat?"',
+        icon: '🖥️',
+        object: 'database',
+        name: 'Komputer — database',
+        where: 'Meja depan, di kanan stasiun pesanan',
+        text: 'Bidik lalu tekan E (atau tekan B saat Data Lens menyala) untuk membuka database: semua tabel di satu tempat. Pilih sebuah tabel untuk melihat kolom dan tipenya, lalu baca barisnya secara manual atau jalankan query sendiri. Hanya bisa dibaca, jadi tidak ada yang bisa kamu rusak. Pakai kapan saja kamu tidak yakin isi datanya.',
       },
       {
-        icon: '📦',
-        object: 'stock-shelves',
-        name: 'Rak stok — para pemasok',
-        where: 'Ujung kiri truck, belakang',
-        tables: ['suppliers'],
-        text: 'Perusahaan mana yang memasok setiap barang, kapan mengantarnya, dan sejak kapan (suppliers). Rak ini membuka buku catatan gudang yang sama dengan kulkas, jadi pertanyaan yang menggabungkan stok dan pemasok bisa dijawab di keduanya.',
-        example: '"Siapa yang mengantar susu sekarang, dan jam berapa?"',
+        icon: '📌',
+        object: 'badge-board',
+        name: 'Papan pin — badge & rahasia',
+        where: 'Dinding depan, di kanan jendela layanan',
+        text: 'Bidik lalu tekan E untuk melihat badge dan rahasia yang sudah kamu temukan.',
+      },
+      {
+        icon: '🚪',
+        object: 'back-door',
+        name: 'Pintu belakang — The Manager',
+        where: 'Ujung kanan truck',
+        text: 'Sekali sehari, sekitar jam 13.30, pintunya bergetar: The Manager mengetuk. Atasanmu (berjas, selalu terburu-buru) meminta angka: jumlah pesanan hari ini, pendapatan hari ini, channel penjualan terbaik bulan lalu. Buka pintunya, selidiki dengan query apa saja, sematkan 📌 hasil yang membuktikan setiap jawaban, lalu jawab. Inilah bagian analis dari pekerjaanmu: menjawab pertanyaan bisnis dengan data.',
+        example: '"Berapa pendapatan kita hari ini?"',
+      },
+      {
+        icon: '📅',
+        object: 'calendar',
+        name: 'Kalender — hari-harimu',
+        where: 'Dinding belakang, di kanan rak resep',
+        text: 'Bidik lalu tekan E untuk melihat semua hari yang sudah lewat, latihan hari lama, atau mulai hari ini lagi.',
+      },
+      {
+        icon: '☎️',
+        object: 'phone',
+        name: 'Telepon — toko truk',
+        where: 'Meja belakang, di kanan buku panduan',
+        text: 'Bidik lalu tekan E untuk memesan upgrade truk dengan koinmu: papan menu yang lebih bagus, kasir baru, tanaman, dan lainnya.',
       },
       {
         icon: '📚',
@@ -85,14 +100,6 @@ export const GUIDE_ID: readonly GuidePage[] = [
         text: 'Menu yang tergantung di dinding. Jalankan query apa saja pada menu_items untuk menjelajah dan berlatih. Tidak ada yang dinilai dan tidak ada pelanggan yang menunggu.',
       },
       {
-        icon: '🚪',
-        object: 'back-door',
-        name: 'Pintu belakang — The Manager',
-        where: 'Ujung kanan truck',
-        text: 'Sekali sehari, sekitar jam 13.30, pintunya bergetar: The Manager mengetuk. Atasanmu (berjas, selalu terburu-buru) meminta angka: jumlah pesanan hari ini, pendapatan hari ini, channel penjualan terbaik bulan lalu. Buka pintunya, selidiki dengan query apa saja, sematkan 📌 hasil yang membuktikan setiap jawaban, lalu jawab. Inilah bagian analis dari pekerjaanmu: menjawab pertanyaan bisnis dengan data.',
-        example: '"Berapa pendapatan kita hari ini?"',
-      },
-      {
         icon: '📖',
         object: 'guide-book',
         name: 'Buku panduan — panduan ini',
@@ -107,38 +114,27 @@ export const GUIDE_ID: readonly GuidePage[] = [
         text: 'Bidik lalu tekan E untuk ganti stasiun: Lo-fi, Café Bossa, Pixel Pop, atau mati. Pilihanmu diingat.',
       },
       {
-        icon: '🖥️',
-        object: 'database',
-        name: 'Komputer — database',
-        where: 'Meja depan, di kanan stasiun pesanan',
-        text: 'Bidik lalu tekan E (atau tekan B saat Data Lens menyala) untuk membuka database: semua tabel di satu tempat. Pilih sebuah tabel untuk melihat kolom dan tipenya, lalu baca barisnya secara manual atau jalankan query sendiri. Hanya bisa dibaca, jadi tidak ada yang bisa kamu rusak. Pakai kapan saja kamu tidak yakin isi datanya.',
+        icon: '📦',
+        object: 'stock-shelves',
+        name: 'Rak stok — para pemasok',
+        where: 'Ujung kiri truck, belakang',
+        tables: ['suppliers'],
+        text: 'Perusahaan mana yang memasok setiap barang, kapan mengantarnya, dan sejak kapan (suppliers). Rak ini membuka buku catatan gudang yang sama dengan kulkas, jadi pertanyaan yang menggabungkan stok dan pemasok bisa dijawab di keduanya.',
+        example: '"Siapa yang mengantar susu sekarang, dan jam berapa?"',
       },
       {
-        icon: '☎️',
-        object: 'phone',
-        name: 'Telepon — toko truk',
-        where: 'Meja belakang, di kanan buku panduan',
-        text: 'Bidik lalu tekan E untuk memesan upgrade truk dengan koinmu: papan menu yang lebih bagus, kasir baru, tanaman, dan lainnya.',
-      },
-      {
-        icon: '📅',
-        object: 'calendar',
-        name: 'Kalender — hari-harimu',
-        where: 'Dinding belakang, di kanan rak resep',
-        text: 'Bidik lalu tekan E untuk melihat semua hari yang sudah lewat, latihan hari lama, atau mulai hari ini lagi.',
-      },
-      {
-        icon: '📌',
-        object: 'badge-board',
-        name: 'Papan pin — badge & rahasia',
-        where: 'Dinding depan, di kanan jendela layanan',
-        text: 'Bidik lalu tekan E untuk melihat badge dan rahasia yang sudah kamu temukan.',
+        icon: '🧊',
+        object: 'fridge',
+        name: 'Kulkas — catatan stok',
+        where: 'Ujung kiri truck, depan',
+        tables: ['inventory'],
+        text: 'Apa yang dikirim setiap hari, berapa banyak, dan jam berapa habisnya (inventory). Pertanyaan soal stok dijawab di sini.',
+        example: '"Masih ada susu oat?"',
       },
     ],
   },
   {
     id: 'lens',
-    note: { text: 'Lupa nama kolom? Tekan L. Aku masih begitu tiap hari.', from: '— Mira, yang jaga jendela ini sebelum kamu' },
     icon: '🔍',
     title: 'Data Lens',
     paragraphs: [
@@ -149,7 +145,6 @@ export const GUIDE_ID: readonly GuidePage[] = [
   },
   {
     id: 'sql',
-    note: { text: 'Selalu akhiri dengan ; — Manager pasti lihat. Dia lihat semuanya.', from: '— Mira, yang jaga jendela ini sebelum kamu' },
     icon: '✍️',
     title: 'Menulis SQL',
     paragraphs: [
@@ -161,7 +156,6 @@ export const GUIDE_ID: readonly GuidePage[] = [
   },
   {
     id: 'days',
-    note: { text: 'Pertanyaan lama bakal balik lagi. Itu bukan bug — begitulah caranya jadi jago.', from: '— Mira, yang jaga jendela ini sebelum kamu' },
     icon: '📅',
     title: 'Hari & latihan',
     paragraphs: [
@@ -172,7 +166,6 @@ export const GUIDE_ID: readonly GuidePage[] = [
   },
   {
     id: 'weeks',
-    note: { text: 'Jumat itu harinya The Manager. Ngopi dulu sebelumnya.', from: '— Mira, yang jaga jendela ini sebelum kamu' },
     icon: '🗓️',
     title: 'Minggu & tingkat kesulitan',
     paragraphs: [

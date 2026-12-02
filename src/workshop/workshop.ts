@@ -34,7 +34,6 @@ export const LOOK_SLOTS: readonly { key: keyof TruckLookInput; label: string; ma
   { key: 'counters', label: 'Counter tops', max: 2 },
   { key: 'storage', label: 'Fridge & shelves', max: 2 },
   { key: 'rug', label: 'Rug', max: 3 },
-  { key: 'decor', label: 'Wall decor', max: 3 },
   { key: 'sink', label: 'Sink', max: 2 },
   { key: 'fryer', label: 'Fryer', max: 2 },
   { key: 'cabinets', label: 'Cabinets', max: 2 },
@@ -42,7 +41,6 @@ export const LOOK_SLOTS: readonly { key: keyof TruckLookInput; label: string; ma
   { key: 'board', label: 'Menu board', max: 3 },
   { key: 'machine', label: 'Espresso machine', max: 2 },
   { key: 'grinder', label: 'Grinder', max: 2 },
-  { key: 'plants', label: 'Plants', max: 2 },
   { key: 'bodywork', label: 'Bodywork', max: 2 },
 ];
 

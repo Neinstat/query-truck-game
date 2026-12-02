@@ -10,7 +10,7 @@ describe('workshop', () => {
   });
   it('lists every truck upgrade slot of the shop that changes the truck', () => {
     const ours = LOOK_SLOTS.map((s) => s.key as string);
-    for (const slot of SHOP_SLOTS) if (slot !== 'paint' && slot !== 'awning') expect(ours).toContain(slot === 'machine' ? 'machine' : slot);
+    for (const slot of SHOP_SLOTS) if (!['paint', 'awning', 'wallPaint', 'furniture', 'counterTone'].includes(slot)) expect(ours).toContain(slot === 'machine' ? 'machine' : slot);
     for (const key of ours) expect(key in DEFAULT_LOOK).toBe(true);
   });
   it('tiers stay within what the default look allows to be set', () => {

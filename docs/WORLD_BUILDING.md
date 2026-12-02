@@ -1,0 +1,35 @@
+# World-building rules
+
+Owner (2 Dec 2026): *no sloppy, no over-simple low poly, nothing that does not make sense in real life* (for example a blank
+white plate where a road should be). These rules apply to every place, prop, building and vehicle. **Every design change
+adds a line to the log at the bottom** (what was built, what real thing it copies, how it was checked).
+
+## The rules
+
+1. **Real things, real sizes.** A person is 1.7 m, the truck 2.4 m, a tree 6–9 m, a bench 1.6 m, a lamp post 3.3 m. Nothing is
+   person-sized that is not.
+2. **Nothing floats and nothing is buried.** Everything rests on the ground under it; flat things (trailers, pads, paving)
+   stand on level ground, graded for them (`terrain.ts`). The park test checks every group's bottom against the ground.
+3. **Every surface is a real material, not a plain colour plate.** Gravel, paving slabs, grass, bark, wood: painted with a
+   texture (`textures.ts`) or built from many pieces. A bare coloured box standing for a road, a floor or a wall is not accepted.
+4. **Roads and paths have edges, a kerb or a verge, and nothing grows through them.**
+5. **Closer to the truck means richer**, never emptier: more props, more variety, more detail, near the truck.
+6. **Variety.** No two neighbours alike: trees come in kinds (oak, spruce, birch, poplar, maple, cherry), seats and tables differ,
+   things come in groups and singles, never in tidy rows (except where real life does: hedges, lamps, bike racks).
+7. **Light is physical.** Lamps shine from a visible bulb or tube; shadows come from the sun; the sun disc casts none.
+8. **Upgrade tiers differ in shape or make, not only in colour.**
+9. **Check it before saying it is done:** render it from above and from the window, look for floating things, blank plates,
+   overlaps and empty ground; run the scans in `terrain.test.ts` and `overlaps.test.ts`.
+
+## Log
+
+| Date | Work | Copies | Checked by |
+|---|---|---|---|
+| 2 Dec 2026 | Park walks: pea-gravel texture (cellular stones) on ribbons along winding paths | a real park path | render + level-walk test |
+| 2 Dec 2026 | Trailer pads: level round gravel lots under the two other trailers | a food-truck lot | floating test |
+| 2 Dec 2026 | Footpath behind the truck: paving slabs with joints between two kerbs, graded level the whole width | a pavement | render, scan test |
+| 2 Dec 2026 | Trees: six kinds, 6–9 m, tapered trunks, root flares, branches, many leaf clumps | real trees | render |
+| 2 Dec 2026 | Near-truck dressing: pond with reeds and ducks, flower beds, picnic blankets, bike rack, hedges, shrubs, small flowering trees | a city park by a kiosk | render, prop spacing |
+| 2 Dec 2026 | Counter tops: laminate with chrome nosing and upstand; marble slab with brass edge, shadow gap and tiled splashback | real kitchen counters | overlap test |
+| 3 Dec 2026 | Trees rebuilt: trunk into crown, limbs to clumps, six kinds without red leaves, mix per place, scattered belt and groves | real trees | `scenery.test.ts` (connected, grounded, colours), render |
+| 3 Dec 2026 | Park walks: calm gravel texture, stone kerbs, lawn banked 22 cm above the walks; placement register so nothing overlaps; bushes scattered | a real park path | render, scans |

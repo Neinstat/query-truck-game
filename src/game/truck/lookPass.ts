@@ -30,6 +30,9 @@ const fragmentShader = /* glsl */ `
   uniform vec3 lensPaper;
   uniform vec3 lensLight;
   uniform vec3 lensDark;
+  /** The sun on the screen: x, y in 0–1 and how strong it shines (0 = not in view). */
+  uniform vec3 sun;
+  uniform vec3 sunColour;
   varying vec2 vUv;
 
   float viewDepth(vec2 uv) {
@@ -61,10 +64,44 @@ const fragmentShader = /* glsl */ `
     return mix(base, lensDark, e);
   }
 
+  /** How much of the sun's disc is not hidden behind something (the depth there is the far plane = open sky). */
+  float sunVisible() {
+    float v = 0.0;
+    for (int i = 0; i < 9; i++) {
+      vec2 o = vec2(float(i - 4) * 0.004, float(mod(float(i), 3.0) - 1.0) * 0.004);
+      vec2 p = sun.xy + o;
+      if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) continue;
+      v += step(0.9995, texture2D(tDepth, p).x);
+    }
+    return v / 9.0;
+  }
+
+  /** The cinematic grade (1 Dec 2026): a gentle S-curve for punchier lights and darks, a soft vignette, and a bright
+   *  sun: a hot core, a wide warm halo and a horizontal streak, added on top and hidden behind whatever is in front. */
+  vec3 grade(vec3 c) {
+    c = mix(c, c * c * (3.0 - 2.0 * c), 0.28);
+    vec2 q = vUv - 0.5;
+    c *= 1.0 - dot(q, q) * 0.45;
+    if (sun.z > 0.0) {
+      vec2 aspect = vec2(resolution.x / resolution.y, 1.0);
+      vec2 d = (vUv - sun.xy) * aspect;
+      float r2 = dot(d, d);
+      float core = exp(-r2 * 1400.0) * 2.2;
+      float halo = exp(-r2 * 14.0) * 0.42;
+      float bloom = exp(-r2 * 120.0) * 0.55;
+      float streak = exp(-abs(d.y) * 90.0) * exp(-abs(d.x) * 2.4) * 0.3;
+      float vis = sunVisible();
+      // Even behind a window frame or a tree, a little of the glare washes over the picture.
+      c += sunColour * (core + bloom + halo + streak) * sun.z * mix(0.18, 1.0, vis);
+      c += sunColour * sun.z * 0.05 * smoothstep(1.2, 0.0, length(d));
+    }
+    return c;
+  }
+
   void main() {
     vec3 c = texture2D(tColor, vUv).rgb;
     float e = edge(vUv);
-    vec3 world = mix(c, outlineInk, e * 0.55);
+    vec3 world = grade(mix(c, outlineInk, e * 0.55));
     if (lens <= 0.0) { gl_FragColor = vec4(world, 1.0); return; }
     vec3 data = blueprint(vUv * resolution, c, e);
     gl_FragColor = vec4(mix(world, data, smoothstep(0.0, 1.0, lens)), 1.0);
@@ -99,6 +136,8 @@ export class LookPass {
         lensPaper: { value: hexColour(RISO.paper) },
         lensLight: { value: hexColour(RISO.tealLight) },
         lensDark: { value: hexColour(RISO.tealDark) },
+        sun: { value: new THREE.Vector3(0.5, 0.5, 0) },
+        sunColour: { value: new THREE.Color(1, 0.86, 0.6) },
       },
       depthTest: false,
       depthWrite: false,
@@ -112,6 +151,12 @@ export class LookPass {
     this.target.setSize(width, height);
     this.material.uniforms.resolution.value.set(width, height);
     this.material.uniforms.pixelRatio.value = pixelRatio;
+  }
+
+  /** The sun's place on the screen (0–1 across and up) and how strongly it shines (0 hides it); its glare colour. */
+  setSun(x: number, y: number, strength: number, colour?: THREE.Color): void {
+    (this.material.uniforms.sun.value as THREE.Vector3).set(x, y, strength);
+    if (colour) (this.material.uniforms.sunColour.value as THREE.Color).copy(colour);
   }
 
   /** How far the Data Lens has faded in: 0 = the normal picture, 1 = all data view. */

@@ -1,6 +1,7 @@
+import { devAllowed } from './DevPanel';
 import { findEgg } from './eggs';
 import { konamiStep } from '../sql-core/truck/eggs';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import type { UiText } from '../i18n';
 import { LANGS, type Lang } from '../sql-core/feedback';
 import { OPENING } from '../sql-core/truck/day';
@@ -133,6 +134,11 @@ export function TitleScreen(props: {
           {t.settingsButton}
         </button>
         <LangSwitch lang={lang} setLang={setLang} t={t} />
+        {devAllowed() && (
+          <a className="menu-button menu-button-quiet" href="?dev">
+            🛠 Developer menu
+          </a>
+        )}
         </div>
         <button className="title-duck" onClick={() => findEgg('duck')} aria-label="🦆" title="🦆">
           🦆
@@ -197,6 +203,11 @@ export function PauseMenu(props: {
         <button className="menu-button menu-button-quiet" onClick={onTitle}>
           {t.toTitle}
         </button>
+        {devAllowed() && (
+          <a className="menu-button" href="?dev">
+            🛠 Developer menu
+          </a>
+        )}
       </div>
     </div>
   );
@@ -273,15 +284,9 @@ export function Guide({
             <h3>
               <span aria-hidden="true">{page.icon}</span> <mark>{page.title}</mark>
             </h3>
-            {page.paragraphs.map((text) => (
-              <p key={text}>{text}</p>
+            {page.paragraphs.map((text, i) => (
+              <GuideCard key={text} text={text} key1={i === 0} />
             ))}
-            {page.note && (
-              <aside className="guide-note">
-                <p>{page.note.text}</p>
-                <p className="guide-note-from">{page.note.from}</p>
-              </aside>
-            )}
             {!required && page.items?.some((item) => item.object) && (
               <button className="menu-button menu-button-main guide-tour-button" onClick={onTour}>
                 🎥 {t.tourStart}
@@ -319,6 +324,31 @@ export function Guide({
 }
 
 /** One object or control in the guide: its picture from the game (or an icon), and what it is for. */
+/**
+ * One paragraph of a guide page as a card (owner, 1 Dec 2026: plain paragraphs were too much to read). The card's first
+ * sentence is bold, so the point can be taken in at a glance; `**bold**` and `code` in the text are honoured, and the
+ * page's first card is the key idea (a gold edge). The sticky notes from "Mira" were removed: they were noise.
+ */
+function GuideCard({ text, key1 }: { text: string; key1: boolean }) {
+  const parts: (string | ReactElement)[] = [];
+  // A lead sentence: up to the first full stop, question or exclamation mark (or a colon), when it is short enough.
+  let body = text;
+  if (!text.includes('**')) {
+    const m = /^(.{12,110}?[.!?:])(\s|$)/.exec(text);
+    if (m) body = `**${m[1]}** ${text.slice(m[0].length)}`;
+  }
+  const pattern = /\*\*(.+?)\*\*|`([^`]+)`/g;
+  let last = 0;
+  for (const m of body.matchAll(pattern)) {
+    const at = m.index ?? 0;
+    if (at > last) parts.push(body.slice(last, at));
+    parts.push(m[1] !== undefined ? <strong key={at}>{m[1]}</strong> : <code key={at}>{m[2]}</code>);
+    last = at + m[0].length;
+  }
+  if (last < body.length) parts.push(body.slice(last));
+  return <p className={key1 ? 'guide-card guide-card-key' : 'guide-card'}>{parts}</p>;
+}
+
 function GuideEntry({ item, picture, t }: { item: GuideItem; picture?: string; t: UiText }) {
   return (
     <li className={picture || item.object ? 'guide-entry guide-entry-pictured' : 'guide-entry'}>
@@ -393,7 +423,7 @@ export function TruckTour({
   if (!item) return null;
   return (
     <div className="tour" role="dialog" aria-label={t.tourTitle}>
-      <section className="tour-card">
+      <section className="tour-card wood-panel">
         <header className="tour-header">
           <span className="tour-step">
             🎥 {t.tourTitle} · {step + 1}/{items.length}

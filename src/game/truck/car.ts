@@ -1,139 +1,178 @@
 /**
- * The tow car (owner's request, 30 Nov 2026): a dark-blue Kia Carnival minivan from about 2010 that pulls the
- * food trailer. Our own low-poly model, made from boxes: a long cabin with a sloped windscreen, a short bonnet,
- * sliding-door lines, roof rails, a tow bar at the back, four wheels with silver hubs. It faces −x (towards the
- * garage door and the road), with its rear bumper at x = 0 and its tow ball at x = +0.5; `buildCar` returns it
- * in its own coordinates, and exterior.ts puts it in front of the trailer. ⚠ Placeholder model (docs/ASSETS.md).
+ * The tow car (owner's request, 30 Nov 2026; rebuilt 1 Dec 2026 after the first model looked messy): a dark-blue
+ * Kia Carnival minivan from about 2010 that pulls the food trailer. The body is one clean **side profile
+ * extruded across the car's width** (a long glasshouse under a flat roof, a steep windscreen, a short sloped
+ * bonnet, a blunt nose), so the silhouette is always right; glass, pillars, door lines, lights, bumpers and wheels
+ * are thin flat parts laid on it, each at its own depth so nothing flickers. It faces −x (towards the garage door
+ * and the road), with its rear bumper at x = 0 and its tow ball at x = +0.5; `buildCar` returns it in its own
+ * coordinates, and exterior.ts puts it in front of the trailer. ⚠ Placeholder model (docs/ASSETS.md).
  */
 import * as THREE from 'three';
 import { block, mat } from './build';
 import { GROUND_Y } from './world';
 
 /** The car's length (rear bumper to front bumper), width and height in metres. */
-export const CAR = { length: 5.0, width: 1.96, height: 1.75, towBall: 0.5 } as const;
+export const CAR = { length: 5.0, width: 1.9, height: 1.75, towBall: 0.5 } as const;
 
 const L = CAR.length;
 const W = CAR.width / 2;
 const g = GROUND_Y;
+/** Wheel centres (x) and radius. */
+const WHEELS = [-0.95, -3.95] as const;
+const R = 0.34;
 
-function wheel(parent: THREE.Group, x: number, z: number): void {
-  const r = 0.34;
-  const side = Math.sign(z);
-  const spin = (geometry: THREE.BufferGeometry, ink: Parameters<typeof mat>[0], dz: number) => {
-    const m = new THREE.Mesh(geometry, mat(ink));
-    m.rotation.x = Math.PI / 2;
-    m.position.set(x, g + r, z + side * dz);
-    parent.add(m);
-  };
-  spin(new THREE.CylinderGeometry(r, r, 0.24, 16), 'ink', 0);
-  spin(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 14), 'concrete', 0.125);
-  spin(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 8), 'white', 0.14);
-  // Five spokes, as a small cross of thin boxes (low-poly).
-  for (let i = 0; i < 3; i++) {
-    const spoke = block(parent, 'white', [-0.2, -0.018, -0.004, 0.2, 0.018, 0.004]);
-    spoke.position.set(x, g + r, z + side * 0.138);
-    spoke.rotation.z = (i * Math.PI) / 3;
+/**
+ * The body's side profile as (x, y above the ground) points, clockwise from the rear bottom:
+ * tailgate, roof, windscreen, bonnet, nose, underside.
+ */
+export const PROFILE: readonly (readonly [number, number])[] = [
+  [0, 0.32], [0, 1.18], [-0.1, 1.62], [-0.2, 1.75], // rear, tailgate leaning forward to the roof
+  [-2.8, 1.75], [-3.55, 1.02], // roof, then the steep windscreen
+  [-4.7, 0.9], [-4.98, 0.82], [-5.0, 0.55], [-4.96, 0.32], // bonnet, nose
+];
+
+/** A flat shape in the side plane (x, y above the ground), as a mesh laid on the car's side at depth z. */
+function sidePart(parent: THREE.Group, ink: Parameters<typeof mat>[0], points: readonly (readonly [number, number])[], z: number): void {
+  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, g + y)));
+  for (const side of [1, -1]) {
+    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat(ink));
+    mesh.position.z = side * z;
+    // The far side is the same shape seen from the other way: mirrored in z, which flips its facing back.
+    if (side < 0) mesh.scale.z = -1;
+    parent.add(mesh);
+  }
+}
+
+/** A disc on the car's side (wheel arch, hub), lying flat on it. */
+function sideDisc(parent: THREE.Group, ink: Parameters<typeof mat>[0], x: number, y: number, radius: number, z: number, sides = 20): void {
+  for (const side of [1, -1]) {
+    const mesh = new THREE.Mesh(new THREE.CircleGeometry(radius, sides), mat(ink));
+    mesh.position.set(x, g + y, side * z);
+    if (side < 0) mesh.scale.z = -1;
+    parent.add(mesh);
+  }
+}
+
+function wheel(parent: THREE.Group, x: number): void {
+  for (const side of [1, -1]) {
+    const z = side * (W - 0.02);
+    const spin = (geometry: THREE.BufferGeometry, ink: Parameters<typeof mat>[0], dz: number) => {
+      const m = new THREE.Mesh(geometry, mat(ink));
+      m.rotation.x = Math.PI / 2;
+      m.position.set(x, g + R, z + side * dz);
+      parent.add(m);
+    };
+    spin(new THREE.CylinderGeometry(R, R, 0.26, 20), 'night', 0);
+    spin(new THREE.CylinderGeometry(0.235, 0.235, 0.02, 16), 'concrete', 0.135);
+    spin(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 8), 'white', 0.15);
+    // Five spokes: thin flat boxes turned round the axle.
+    for (let i = 0; i < 5; i++) {
+      const spoke = block(parent, 'white', [-0.2, -0.016, -0.004, 0.2, 0.016, 0.004]);
+      spoke.position.set(x, g + R, z + side * 0.152);
+      spoke.rotation.z = (i * Math.PI) / 5;
+    }
   }
 }
 
 export function buildCar(): THREE.Group {
   const car = new THREE.Group();
-  const sill = g + 0.28;
-  const belt = g + 1.0;
-  const roof = g + CAR.height;
 
-  // The lower body: sills to the beltline, rear to nose, with a lower bonnet at the front.
-  block(car, 'ink', [-L + 1.15, sill, -W, 0, belt, W]);
-  block(car, 'ink', [-L, sill + 0.08, -W + 0.02, -L + 1.15, g + 0.9, W - 0.02]);
-  // The bonnet, sloping up to the windscreen, with a crease down the middle.
-  const bonnet = block(car, 'inkSoft', [-0.62, -0.02, -W + 0.08, 0.62, 0.02, W - 0.08]);
-  bonnet.position.set(-L + 1.0, g + 0.94, 0);
-  bonnet.rotation.z = -0.1;
-  block(car, 'ink', [-L + 0.4, g + 0.935, -0.03, -L + 1.55, g + 0.975, 0.03]);
-  // Side skirts and the dark lower trim.
-  for (const s of [-1, 1]) {
-    const [z1, z2] = s < 0 ? [-W - 0.015, -W + 0.01] : [W - 0.01, W + 0.015];
-    block(car, 'inkSoft', [-L + 0.5, sill - 0.03, z1, -0.3, sill + 0.12, z2]);
-    // Door lines: front door, the sliding door and the rear quarter.
-    for (const x of [-L + 1.95, -L + 3.3, -0.55]) block(car, 'inkSoft', [x - 0.008, sill + 0.12, s < 0 ? -W - 0.012 : W, x + 0.008, belt, s < 0 ? -W : W + 0.012]);
-    // Door handles and a character line along the side.
-    for (const x of [-L + 2.2, -L + 3.0]) block(car, 'concrete', [x, belt - 0.2, s < 0 ? -W - 0.02 : W, x + 0.16, belt - 0.17, s < 0 ? -W : W + 0.02]);
-    block(car, 'inkSoft', [-L + 0.9, belt - 0.32, s < 0 ? -W - 0.008 : W, -0.2, belt - 0.3, s < 0 ? -W : W + 0.008]);
-  }
+  // ── The body: the profile pushed out across the width ──
+  const shape = new THREE.Shape(PROFILE.map(([x, y]) => new THREE.Vector2(x, g + y)));
+  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: CAR.width, bevelEnabled: false }), mat('ink'));
+  body.position.z = -W;
+  car.add(body);
 
-  // The cabin: one long glasshouse with pillars, from the windscreen to the tailgate.
-  const cabinFront = -L + 1.95;
-  const cabinBack = -0.12;
-  for (const s of [-1, 1]) {
-    const z = s * (W - 0.05);
-    const z1 = s < 0 ? z - 0.012 : z;
-    const z2 = s < 0 ? z : z + 0.012;
-    block(car, 'ink', [cabinFront, belt, z1, cabinBack, roof - 0.12, z2]);
-    // Four side windows between the A, B, C and D pillars.
-    const panes: [number, number][] = [[cabinFront + 0.12, -L + 2.9], [-L + 3.0, -L + 3.9], [-L + 4.0, -L + 4.55], [-L + 4.6, cabinBack - 0.05]];
-    for (const [a, b] of panes) block(car, 'tealLight', [a, belt + 0.06, s < 0 ? z1 - 0.012 : z2, b, roof - 0.2, s < 0 ? z1 : z2 + 0.012]);
-  }
-  // The roof, a touch narrower than the body, with two rails and cross bars.
-  block(car, 'ink', [cabinFront, roof - 0.14, -W + 0.06, cabinBack, roof, W - 0.06]);
-  for (const s of [-1, 1]) block(car, 'inkSoft', [cabinFront + 0.2, roof, s * (W - 0.2) - 0.02, cabinBack - 0.15, roof + 0.05, s * (W - 0.2) + 0.02]);
-  for (const x of [cabinFront + 0.9, -L + 3.1, -L + 4.2]) block(car, 'inkSoft', [x - 0.03, roof + 0.02, -W + 0.2, x + 0.03, roof + 0.06, W - 0.2]);
-  // The windscreen, leaning back from the bonnet to the roof; the tailgate window leans the other way.
-  const screen = block(car, 'tealLight', [-0.02, -0.5, -W + 0.12, 0.02, 0.5, W - 0.12]);
-  screen.position.set(cabinFront - 0.02, g + 1.27, 0);
-  screen.rotation.z = 0.78;
-  screen.scale.set(1, 0.94, 1);
-  const tail = block(car, 'tealLight', [-0.02, -0.4, -W + 0.2, 0.02, 0.4, W - 0.2]);
-  tail.position.set(cabinBack + 0.02, g + 1.28, 0);
-  tail.rotation.z = -0.25;
-  // A-pillars frame the windscreen.
-  for (const s of [-1, 1]) {
-    const pillar = block(car, 'ink', [-0.03, -0.46, -0.03, 0.03, 0.46, 0.03]);
-    pillar.position.set(cabinFront - 0.02, g + 1.27, s * (W - 0.1));
-    pillar.rotation.z = 0.78;
-  }
+  // ── Side glass and pillars (depth: glass first, pillars on top of it) ──
+  const belt = 1.04;
+  const top = 1.64;
+  // One long strip of glass under the roof, from the rear quarter to the windscreen pillar.
+  sidePart(car, 'tealLight', [[-0.34, belt], [-0.3, top], [-2.88, top], [-3.5, belt]], W + 0.004);
+  // The B, C and D pillars, and the sill of the windows, as dark strips on the glass.
+  for (const x of [-0.9, -2.3]) sidePart(car, 'ink', [[x - 0.05, belt - 0.02], [x - 0.05, top + 0.02], [x + 0.05, top + 0.02], [x + 0.05, belt - 0.02]], W + 0.008);
+  sidePart(car, 'ink', [[-0.34, belt - 0.03], [-0.34, belt + 0.04], [-3.52, belt + 0.04], [-3.52, belt - 0.03]], W + 0.008);
+  // The wheel arches: dark discs behind the wheels, and the body's lower trim.
+  for (const x of WHEELS) sideDisc(car, 'night', x, R + 0.06, R + 0.06, W + 0.004);
+  sidePart(car, 'inkSoft', [[-0.3, 0.32], [-0.3, 0.46], [-4.7, 0.46], [-4.7, 0.32]], W + 0.004);
+  // Door lines (front door, sliding door, tailgate gap) and handles.
+  for (const x of [-0.9, -2.3, -3.5]) sidePart(car, 'night', [[x - 0.008, 0.46], [x - 0.008, belt - 0.03], [x + 0.008, belt - 0.03], [x + 0.008, 0.46]], W + 0.006);
+  for (const x of [-1.9, -2.7]) sidePart(car, 'concrete', [[x, 0.9], [x, 0.94], [x + 0.16, 0.94], [x + 0.16, 0.9]], W + 0.006);
+  // A character line along the side.
+  sidePart(car, 'inkSoft', [[-0.2, 0.72], [-0.2, 0.745], [-4.5, 0.745], [-4.5, 0.72]], W + 0.003);
 
-  // The front: a short nose with the grille, bumper, headlights and fog lights.
-  block(car, 'inkSoft', [-L - 0.03, g + 0.42, -W + 0.18, -L + 0.02, g + 0.86, W - 0.18]);
-  block(car, 'concrete', [-L - 0.045, g + 0.6, -0.55, -L - 0.03, g + 0.64, 0.55]);
-  for (const y of [0.5, 0.56, 0.7, 0.76]) block(car, 'ink', [-L - 0.04, g + y, -0.5, -L - 0.03, g + y + 0.025, 0.5]);
-  block(car, 'ink', [-L - 0.06, g + 0.28, -W + 0.04, -L + 0.18, g + 0.46, W - 0.04]);
-  block(car, 'inkSoft', [-L - 0.075, g + 0.3, -0.55, -L - 0.05, g + 0.4, 0.55]);
-  for (const s of [-1, 1]) {
-    const lamp = s * (W - 0.3);
-    block(car, 'white', [-L - 0.052, g + 0.7, lamp - 0.22, -L + 0.01, g + 0.88, lamp + 0.22]);
-    block(car, 'mustard', [-L - 0.035, g + 0.46, s * 0.66 - 0.08, -L - 0.06, g + 0.54, s * 0.66 + 0.08]);
-  }
-  // The Kia-style badge on the grille.
-  block(car, 'white', [-L - 0.05, g + 0.64, -0.1, -L - 0.04, g + 0.7, 0.1]);
+  // ── Windscreen and tailgate glass, flat panels leaning like the body ──
+  windscreen(car);
+  tailgateGlass(car);
 
-  // The rear: a bumper, tail lights up the corners, and a plate.
-  block(car, 'ink', [0.0, g + 0.28, -W + 0.04, 0.1, g + 0.5, W - 0.04]);
+  // ── Front: grille, headlights, fog lights, bumper, badge, plate ──
+  const nose = -L;
+  block(car, 'night', [nose - 0.02, g + 0.56, -0.52, nose, g + 0.78, 0.52]); // grille opening
+  for (const y of [0.6, 0.66, 0.72]) block(car, 'inkSoft', [nose - 0.03, g + y, -0.48, nose - 0.02, g + y + 0.025, 0.48]);
+  block(car, 'concrete', [nose - 0.035, g + 0.66 - 0.03, -0.05, nose - 0.03, g + 0.66 + 0.03, 0.05]); // badge
   for (const s of [-1, 1]) {
-    block(car, 'red', [0.0, g + 0.78, s < 0 ? -W + 0.02 : W - 0.2, 0.025, g + 1.2, s < 0 ? -W + 0.2 : W - 0.02]);
-    block(car, 'white', [0.0, g + 0.5, s * 0.6 - 0.07, 0.03, g + 0.56, s * 0.6 + 0.07]);
+    const zc = s * 0.72;
+    block(car, 'white', [nose - 0.03, g + 0.62, zc - 0.18, nose, g + 0.8, zc + 0.18]); // headlight
+    block(car, 'mustard', [nose - 0.03, g + 0.42, s * 0.66 - 0.08, nose - 0.01, g + 0.5, s * 0.66 + 0.08]); // fog light
   }
-  block(car, 'mustard', [0.025, g + 0.58, -0.25, 0.04, g + 0.7, 0.25]);
-  block(car, 'ink', [0.03, g + 0.62, -0.2, 0.045, g + 0.66, 0.2]);
-  // Wing mirrors on short arms, at the A pillars.
-  for (const s of [-1, 1]) {
-    block(car, 'ink', [cabinFront + 0.04, belt + 0.1, s * (W + 0.14) - 0.04, cabinFront + 0.2, belt + 0.28, s * (W + 0.14) + 0.04]);
-    block(car, 'inkSoft', [cabinFront + 0.08, belt + 0.12, s * W - 0.02, cabinFront + 0.14, belt + 0.16, s * (W + 0.14) + 0.02]);
-  }
+  block(car, 'inkSoft', [nose - 0.06, g + 0.3, -W + 0.03, nose + 0.2, g + 0.52, W - 0.03]); // bumper
+  block(car, 'mustard', [nose - 0.075, g + 0.34, -0.26, nose - 0.06, g + 0.46, 0.26]); // plate
+  // ── Rear: bumper, tail lights up the corners, plate ──
+  block(car, 'inkSoft', [0, g + 0.3, -W + 0.03, 0.08, g + 0.52, W - 0.03]);
+  for (const s of [-1, 1]) block(car, 'red', [0, g + 0.78, s < 0 ? -W + 0.02 : W - 0.24, 0.02, g + 1.22, s < 0 ? -W + 0.24 : W - 0.02]);
+  block(car, 'mustard', [0.08, g + 0.34, -0.26, 0.095, g + 0.46, 0.26]);
 
-  // The wheels, with dark arches over them.
-  for (const x of [-0.85, -L + 1.1]) {
-    for (const s of [-1, 1]) {
-      block(car, 'inkSoft', [x - 0.42, g + 0.55, s < 0 ? -W - 0.012 : W - 0.1, x + 0.42, g + 0.78, s < 0 ? -W + 0.1 : W + 0.012]);
-      wheel(car, x, s * (W - 0.1));
-    }
+  // ── Roof rails and mirrors ──
+  for (const s of [-1, 1]) {
+    block(car, 'inkSoft', [-2.7, g + 1.75, s * 0.78 - 0.025, -0.35, g + 1.8, s * 0.78 + 0.025]);
+    // A mirror: an arm and a small housing, at the foot of the windscreen pillar.
+    block(car, 'ink', [-3.28, g + 1.0, s * (W + 0.02) - 0.02, -3.18, g + 1.04, s * (W + 0.14) + 0.02]);
+    block(car, 'ink', [-3.34, g + 1.02, s * (W + 0.14) - 0.04, -3.14, g + 1.2, s * (W + 0.17) + 0.04]);
   }
-  // Under the body: a dark floor so nothing shows through, and the tow bar with its ball.
-  block(car, 'inkSoft', [-L + 0.2, g + 0.2, -W + 0.1, -0.1, sill, W - 0.1]);
-  block(car, 'inkSoft', [0.1, g + 0.38, -0.05, CAR.towBall - 0.08, g + 0.46, 0.05]);
+  for (const x of [-1.1, -2.0]) block(car, 'inkSoft', [x - 0.025, g + 1.75, -0.78, x + 0.025, g + 1.79, 0.78]);
+
+  // ── Wheels ──
+  for (const x of WHEELS) wheel(car, x);
+
+  // ── Underneath: a dark floor, and the tow bar with its ball ──
+  block(car, 'night', [-L + 0.3, g + 0.2, -W + 0.12, -0.1, g + 0.32, W - 0.12]);
+  block(car, 'inkSoft', [0.1, g + 0.4, -0.05, CAR.towBall - 0.06, g + 0.46, 0.05]);
+  block(car, 'ink', [CAR.towBall - 0.025, g + 0.43, -0.025, CAR.towBall + 0.025, g + 0.5, 0.025]);
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), mat('concrete'));
   ball.position.set(CAR.towBall, g + 0.52, 0);
   car.add(ball);
-  block(car, 'ink', [CAR.towBall - 0.025, g + 0.43, -0.025, CAR.towBall + 0.025, g + 0.5, 0.025]);
-
   return car;
+}
+
+/** The windscreen: a flat panel lying on the sloped front of the glasshouse, a little inside the body's width. */
+function windscreen(car: THREE.Group): void {
+  // Both ends lie on the body's sloped face (from (−2.8, 1.75) to (−3.55, 1.02)), so the glass sits just outside it.
+  const x = (y: number) => -2.8 + (-0.75 * (1.75 - y)) / 0.73;
+  const [x1, y1] = [x(1.64), 1.64];
+  const [x2, y2] = [x(1.04), 1.04];
+  placeGlass(car, x1, y1, x2, y2, W - 0.1, -1);
+}
+
+/** The tailgate glass, leaning forward like the tailgate. */
+function tailgateGlass(car: THREE.Group): void {
+  const x = (y: number) => (-0.1 * (y - 1.18)) / 0.44; // the tailgate's face, from (0, 1.18) to (−0.1, 1.62)
+  placeGlass(car, x(1.56), 1.56, x(1.28), 1.28, W - 0.22, 1);
+}
+
+/**
+ * A flat panel from (x1, y1) (its top edge) to (x2, y2) (its bottom edge) in the side plane, spanning ±`half`
+ * across the car and sitting a hair outside the body's sloped face. `facing` is −1 for the front (the outside looks
+ * forward and up, towards −x) and +1 for the rear (backwards and up). The panel's own axes are set directly: its
+ * width runs along z, its length up the slope, and its normal points out of the body.
+ */
+function placeGlass(car: THREE.Group, x1: number, y1: number, x2: number, y2: number, half: number, facing: -1 | 1): void {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  const up = new THREE.Vector3(x1 - x2, y1 - y2, 0).normalize(); // up the slope
+  const across = new THREE.Vector3(0, 0, -facing); // chosen so that across × up points out of the body
+  const normal = new THREE.Vector3().crossVectors(across, up);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2 * half, len), mat('tealLight'));
+  mesh.matrixAutoUpdate = false;
+  mesh.matrix.makeBasis(across, up, normal);
+  const mid = new THREE.Vector3((x1 + x2) / 2, g + (y1 + y2) / 2, 0).addScaledVector(normal, 0.008);
+  mesh.matrix.setPosition(mid);
+  car.add(mesh);
 }

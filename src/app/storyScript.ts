@@ -13,26 +13,35 @@ import { STORY_ID } from './locales/id/story';
 export type StoryScene = PixelScene | 'garage';
 export type Speaker = 'narrator' | 'you' | 'grandpa' | 'manager';
 
-export type StoryBeat =
+/** Extras shown over the picture: the phone ringing or in a call (Grandpa), or something to inspect (the letter). */
+export type BeatExtra = { phone?: 'ring' | 'call' | 'end'; inspect?: 'letter' };
+
+export type StoryBeat = BeatExtra &
+  (
   | { kind: 'line'; scene: StoryScene; who: Speaker; text: string }
   /** The player types their name here; `text` is the question. */
   | { kind: 'name'; scene: StoryScene; who: Speaker; text: string }
   /** The player picks a reply; the speaker answers it. */
-  | { kind: 'choice'; scene: StoryScene; who: Speaker; text: string; replies: { label: string; answer: string }[] };
+  | { kind: 'choice'; scene: StoryScene; who: Speaker; text: string; replies: { label: string; answer: string }[] }
+  );
 
 export const STORY_EN: StoryBeat[] = [
+  { kind: 'line', scene: 'office-day', who: 'narrator', text: 'Tuesday, 15:30. The office is full: keyboards clacking, phones ringing, a printer that never stops.' },
+  { kind: 'line', scene: 'office-day', who: 'narrator', text: 'Colleagues come and go. A meeting here, a coffee there. Nobody looks up.' },
+  { kind: 'line', scene: 'office-evening', who: 'narrator', text: 'The hours slide by. The sun gets low, and one by one, people pack up and go home.' },
   { kind: 'line', scene: 'office-night', who: 'narrator', text: 'Tuesday, 18:42. The office is empty again. Everyone went home, except you.' },
   { kind: 'line', scene: 'office-night', who: 'narrator', text: 'The same desk, the same grey spreadsheet, since nine this morning. Like every day.' },
   { kind: 'name', scene: 'office-night', who: 'narrator', text: 'Before we go on… what is your name?' },
   { kind: 'line', scene: 'office-night', who: 'you', text: 'One more report, {name}. One more report, and then you can go home…' },
-  { kind: 'line', scene: 'office-night', who: 'narrator', text: 'Then your phone buzzes on the desk. It is Grandpa.' },
-  { kind: 'line', scene: 'office-night', who: 'grandpa', text: '{name}! Are you still at that office? It is nearly seven o’clock!' },
-  { kind: 'line', scene: 'office-night', who: 'grandpa', text: 'Listen, kiddo. The doctor says my back cannot take another year of standing in the truck.' },
-  { kind: 'line', scene: 'office-night', who: 'grandpa', text: 'Query Truck has served coffee in this city for forty years. I do not want to sell her to a stranger.' },
+  { kind: 'line', scene: 'office-night', who: 'narrator', text: 'Then your phone buzzes on the desk. It is Grandpa.', phone: 'ring' },
+  { kind: 'line', scene: 'office-night', who: 'grandpa', text: '{name}! Are you still at that office? It is nearly seven o’clock!', phone: 'call' },
+  { kind: 'line', scene: 'office-night', who: 'grandpa', text: 'Listen, kiddo. The doctor says my back cannot take another year of standing in the truck.', phone: 'call' },
+  { kind: 'line', scene: 'office-night', who: 'grandpa', text: 'Query Truck has served coffee in this city for forty years. I do not want to sell her to a stranger.', phone: 'call' },
   {
     kind: 'choice',
     scene: 'office-night',
     who: 'grandpa',
+    phone: 'call',
     text: 'So I am asking you. Leave the nine-to-five, and take over the family business?',
     replies: [
       { label: 'Me? I cannot even make coffee!', answer: 'Ha! The recipes are all written down. What the truck really needs is someone who is good with numbers. That is you.' },
@@ -40,7 +49,7 @@ export const STORY_EN: StoryBeat[] = [
       { label: 'Let me sleep on it.', answer: 'Sleep on it, then. But I already know what you will say.' },
     ],
   },
-  { kind: 'line', scene: 'office-morning', who: 'narrator', text: 'The next morning, you print one last page: your resignation letter.' },
+  { kind: 'line', scene: 'office-morning', who: 'narrator', text: 'The next morning, you print one last page: your resignation letter.', inspect: 'letter' },
   { kind: 'line', scene: 'office-morning', who: 'you', text: 'Goodbye, grey spreadsheet. Goodbye, Monday meetings.' },
   { kind: 'line', scene: 'office-morning', who: 'narrator', text: 'You pack your things in a box and walk out at ten past nine. It feels strange. It feels good.' },
   { kind: 'line', scene: 'garage', who: 'grandpa', text: 'There you are! Welcome to the garage. And there she is: Query Truck.' },

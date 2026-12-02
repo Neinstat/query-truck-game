@@ -39,12 +39,12 @@ export const LAYOUT = {
   window: box(-1.5, 1.05, -HZ - 0.05, 1.5, 2.05, -HZ + 0.05),
   frontCounter: box(-1.8, 0, -HZ, 1.8, 1.0, -HZ + 0.45),
   tablet: box(0.7, 1.0, -HZ + 0.12, 1.06, 1.26, -HZ + 0.3),
-  tipJar: box(-1.3, 1.0, -HZ + 0.15, -1.12, 1.22, -HZ + 0.33),
-  fridge: box(-HX, 0, -HZ + 0.05, -HX + 0.75, 2.0, -0.65),
-  stockShelves: box(-HX, 0, 0.55, -HX + 0.55, 2.0, HZ),
+  // The left end wall is shared by the fridge and the stock shelves, half each (owner, 1 Dec 2026: use all of it), both facing along the aisle.
+  fridge: box(-HX, 0, -HZ + 0.02, -HX + 0.62, 2.0, -0.01),
+  stockShelves: box(-HX, 0, 0.01, -HX + 0.55, 2.0, HZ - 0.035),
   backCounter: box(-1.6, 0, HZ - 0.45, 1.8, 0.95, HZ),
   coffeeMachine: box(-1.25, 0.95, HZ - 0.4, -0.6, 1.5, HZ - 0.05),
-  menuBoard: box(-0.1, 1.35, HZ - 0.05, 1.0, 2.1, HZ),
+  menuBoard: box(-0.1, 1.3, HZ - 0.05, 1.0, 1.95, HZ),
   recipeShelf: box(1.15, 1.42, HZ - 0.3, 1.75, 1.78, HZ),
   door: box(HX - 0.05, 0, -0.5, HX, 2.1, 0.5),
   /** The how-to-play book, open on the back counter, with a little "GUIDE" sign. */
@@ -54,7 +54,7 @@ export const LAYOUT = {
   /** The desk phone on the back counter: opens the truck shop. */
   phone: box(1.15, 0.95, HZ - 0.34, 1.5, 1.1, HZ - 0.1),
   /** The wall calendar on the back wall, right of the recipe binders: opens the days. */
-  calendar: box(1.975, 1.25, HZ - 0.05, 2.675, 2.15, HZ),
+  calendar: box(2.05, 1.5, HZ - 0.05, 2.6, 2.28, HZ),
   /** The computer on the front counter, right of the tablet: opens the database browser (9.14). */
   database: box(1.2, 1.0, -HZ + 0.1, 1.6, 1.3, -HZ + 0.34),
   /** The pinboard on the front wall, right of the window: opens badges and secrets. */
@@ -189,19 +189,23 @@ const centre = (b: Box3): Vec3 => ({ x: (b.min.x + b.max.x) / 2, y: (b.min.y + b
  * straight at it (a step back where that frames it better, so not always within reach). Also used for the pictures in the how-to-play guide. In tour order.
  */
 export const TOUR_STOPS: readonly { object: InteractableId; eye: Vec3; target: Vec3 }[] = [
-  { object: 'tablet', eye: { x: 0.2, y: EYE_Y, z: 0.15 }, target: centre(LAYOUT.tablet) },
-  // The fridge and the stock shelves are two objects (9.8), each with its own stop.
-  { object: 'fridge', eye: { x: -1.0, y: EYE_Y, z: -0.35 }, target: { x: -2.7, y: 1.1, z: -0.9 } },
-  { object: 'stock-shelves', eye: { x: -1.0, y: EYE_Y, z: 0.25 }, target: { x: -2.7, y: 1.1, z: 0.9 } },
-  { object: 'recipe-shelf', eye: { x: 1.2, y: EYE_Y, z: -0.25 }, target: centre(LAYOUT.recipeShelf) },
-  { object: 'menu-board', eye: { x: 0.45, y: EYE_Y, z: -0.35 }, target: centre(LAYOUT.menuBoard) },
-  { object: 'back-door', eye: { x: 0.4, y: EYE_Y, z: 0 }, target: centre(LAYOUT.door) },
-  { object: 'guide-book', eye: { x: 0.4, y: EYE_Y, z: -0.05 }, target: centre(LAYOUT.guideBook) },
-  { object: 'radio', eye: { x: -0.25, y: EYE_Y, z: -0.1 }, target: centre(LAYOUT.radio) },
-  { object: 'database', eye: { x: 1.4, y: EYE_Y, z: 0.1 }, target: centre(LAYOUT.database) },
-  { object: 'phone', eye: { x: 1.3, y: EYE_Y, z: -0.1 }, target: centre(LAYOUT.phone) },
-  { object: 'calendar', eye: { x: 2.3, y: EYE_Y, z: -0.1 }, target: centre(LAYOUT.calendar) },
-  { object: 'badge-board', eye: { x: 2.3, y: EYE_Y, z: 0.1 }, target: centre(LAYOUT.badgeBoard) },
+  // A walk round the truck, the way you would walk it: the front wall left to right (order station, computer,
+  // pinboard), the back door at the right end, the back wall right to left (calendar, phone, recipes, menu board, guide
+  // book, radio), then the left end (stock shelves, fridge). Each stop stands across the aisle, a step back, so the
+  // object sits in the middle with its neighbours around it and the player can see what to aim at.
+  { object: 'tablet', eye: { x: 0.9, y: EYE_Y, z: 0.45 }, target: centre(LAYOUT.tablet) },
+  { object: 'database', eye: { x: 1.5, y: EYE_Y, z: 0.5 }, target: centre(LAYOUT.database) },
+  { object: 'badge-board', eye: { x: 2.0, y: EYE_Y, z: 0.5 }, target: centre(LAYOUT.badgeBoard) },
+  { object: 'back-door', eye: { x: 0.6, y: EYE_Y, z: 0 }, target: centre(LAYOUT.door) },
+  { object: 'calendar', eye: { x: 1.9, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.calendar) },
+  { object: 'phone', eye: { x: 1.3, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.phone) },
+  { object: 'recipe-shelf', eye: { x: 1.3, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.recipeShelf) },
+  { object: 'menu-board', eye: { x: 0.4, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.menuBoard) },
+  { object: 'guide-book', eye: { x: 0.3, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.guideBook) },
+  { object: 'radio', eye: { x: -0.3, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.radio) },
+  // The left end wall is shared by the fridge and the stock shelves; both are seen from the middle of the truck.
+  { object: 'stock-shelves', eye: { x: -0.3, y: EYE_Y, z: -0.15 }, target: { x: -2.7, y: 1.1, z: 0.9 } },
+  { object: 'fridge', eye: { x: -0.3, y: EYE_Y, z: 0.15 }, target: { x: -2.7, y: 1.1, z: -0.5 } },
 ];
 
 // ── The queue in the park ───────────────────────────────────────────────────────────
@@ -368,20 +372,22 @@ export const PLACE_PROPS: Record<PlaceId, readonly Prop[]> = {
     { kind: 'bistroSet', x: -8, z: -6.5, yaw: 1.57 },
   ],
   school: [
-    // A hoop faces −z before turning: the far one turns round to face the court.
-    { kind: 'hoop', x: 4, z: -14, yaw: Math.PI },
-    { kind: 'hoop', x: 4, z: -8.4, yaw: 0 },
+    // The hoops stand just behind the two baselines of the court (z −16 and −6.5), in the middle of each, facing in
+    // (a hoop's pole is 0.6 m behind its backboard, which faces −z before turning; the far one turns round).
+    { kind: 'hoop', x: 4, z: -15.9, yaw: Math.PI },
+    { kind: 'hoop', x: 4, z: -6.6, yaw: 0 },
     { kind: 'bikeRack', x: -5.6, z: -3.4, yaw: 0.5 },
-    { kind: 'bikeRack', x: 9.5, z: -5.5, yaw: -1.2 },
+    { kind: 'bikeRack', x: 14.5, z: -4, yaw: -1.2 },
     { kind: 'flagPole', x: -3, z: -17 },
     { kind: 'bench', x: 8.8, z: -9.5, yaw: -1.3 },
-    { kind: 'tree', x: -7.5, z: -6.5, size: 1.1 },
-    { kind: 'tree', x: -9, z: -14, size: 1.3 },
-    { kind: 'tree', x: 11, z: -15, size: 1.2 },
+    { kind: 'tree', x: -16.5, z: -6.5, size: 1.1 }, // on the grass beside the yard, not on the asphalt
+    { kind: 'tree', x: -17.5, z: -13, size: 1.3 },
+    { kind: 'tree', x: 18.5, z: -13, size: 1.2 },
     { kind: 'bin', x: 2.6, z: -4.4 },
     { kind: 'aFrame', x: -1.3, z: -3.8, yaw: 0.4 },
-    { kind: 'bistroSet', x: 4.5, z: -5, yaw: -0.5 },
-    { kind: 'bistroSet', x: 7, z: -8, yaw: -0.5 },
+    { kind: 'bistroSet', x: 11.5, z: -6, yaw: -0.5 }, // beside the court, never on it
+    { kind: 'bistroSet', x: 12, z: -10.5, yaw: -0.5 },
+    { kind: 'bistroSet', x: -4, z: -9, yaw: 0.5 }, // west of the court
   ],
   harbour: [
     { kind: 'bollard', x: -6, z: -14 },
@@ -410,7 +416,7 @@ export const PLACE_PROPS: Record<PlaceId, readonly Prop[]> = {
     { kind: 'bench', x: 8.5, z: -14, yaw: -0.4 },
     { kind: 'lamp', x: -3.8, z: -4.4 },
     { kind: 'lamp', x: 6.5, z: -6.5 },
-    { kind: 'tree', x: -10, z: -8, size: 1.1 },
+    { kind: 'tree', x: -13, z: -14, size: 1.1 },
     { kind: 'aFrame', x: -1.3, z: -3.8, yaw: 0.3 },
     { kind: 'bistroSet', x: -2, z: -6.5, yaw: -0.5 },
     { kind: 'bistroSet', x: -8, z: -4.5, yaw: 0.5 },

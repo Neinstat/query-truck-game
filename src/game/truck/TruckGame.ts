@@ -20,7 +20,7 @@ import type { DevCommand, LensCard, TruckBridge } from './bridge';
 import { TruckQueue, type QueueCustomer } from './queue';
 import { alongPath, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
-import { buildCustomer, buildManager, buildTruck, type CustomerModel } from './build';
+import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerModel } from './build';
 import { buildPlace } from './scenery';
 import { buildExterior } from './exterior';
 import { setTruckLook, type TruckLookInput } from './look';
@@ -46,7 +46,9 @@ import {
   TRUCK,
   walkStep,
   type InteractableId,
+  INTERACTABLE_BOXES,
 } from './world';
+import { TourMarker } from './tourMarker';
 
 /** Around the wall clock's face, for "is the player looking at it?". */
 const CLOCK_BOX = {
@@ -67,7 +69,7 @@ const MOUSE_SENSITIVITY = 0.0024;
 const TOUCH_SENSITIVITY = 0.005;
 /** The camera's field of view: normally, zoomed in during the truck tour, and for the guide's pictures. */
 const FOV = 70;
-const TOUR_FOV = 50;
+const TOUR_FOV = 62;
 const PICTURE_FOV = 42;
 const MAX_PITCH = 1.25;
 /** Seconds for the Data Lens to dissolve in or out. */
@@ -147,6 +149,10 @@ export class TruckGame {
   private statsClock = 0;
   private frames = 0;
   private lastSkyMinute = -1;
+  /** Where the sun is (a direction from the world's middle), how hard it shines and its colour: for the glare in the picture. */
+  private sunDir = new THREE.Vector3(0, 1, -1).normalize();
+  private sunPower = 0;
+  private readonly sunGlare = new THREE.Color(1, 0.86, 0.6);
   private readonly observer: ResizeObserver;
   private readonly offs: (() => void)[] = [];
   private frame = 0;
@@ -184,7 +190,9 @@ export class TruckGame {
   private manager!: THREE.Group;
   private truckGroup!: THREE.Group;
   private placeGroup!: THREE.Group;
-  private lamps: THREE.PointLight[] = [];
+  private lamps: THREE.Light[] = [];
+  /** How much of the sky's soft light reaches the truck's inside (0 = only the lamps and the sun through the window light it). */
+  private readonly indoor = { value: 0.35 };
   private exteriorGroup!: THREE.Group;
   private managerDone = false;
   private knocking = false;
@@ -210,6 +218,8 @@ export class TruckGame {
   private tourView: Pose | null = null;
   private tourTarget: Pose | null = null;
   private tourReturning = false;
+  /** The white outline and arrow that point at the object the tour is explaining. */
+  private readonly tourMarker = new TourMarker();
 
   /** All of today's customers, in the order they arrive (their place sets their arrival time). */
   private readonly allOrders: readonly DayCustomer[];
@@ -259,14 +269,17 @@ export class TruckGame {
     // surface its own colour at full light.)
     this.scene.add(this.ambient, this.sun, this.hemi);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    // The shadows cover a wide patch round the truck (1 Dec 2026: trees further than 11 m out had none), so the map is bigger.
+    const touch = typeof window !== 'undefined' && 'ontouchstart' in window;
+    const reach = touch ? 20 : 28;
+    this.sun.shadow.mapSize.set(touch ? 2048 : 4096, touch ? 2048 : 4096);
     const cam = this.sun.shadow.camera;
-    cam.left = -11;
-    cam.right = 11;
-    cam.top = 11;
-    cam.bottom = -11;
+    cam.left = -reach;
+    cam.right = reach;
+    cam.top = reach;
+    cam.bottom = -reach;
     cam.near = 1;
-    cam.far = 45;
+    cam.far = 120;
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.03;
     this.sun.shadow.radius = 3;
@@ -275,8 +288,8 @@ export class TruckGame {
     this.veil.renderOrder = 999;
     this.veil.frustumCulled = false;
     this.camera.add(this.veil);
-    this.scene.add(this.camera);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.15 * Math.PI);
+    this.scene.add(this.camera, this.tourMarker.group);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.08 * Math.PI);
     fill.position.set(3, 4, 8);
     this.scene.add(fill);
     this.inside.position.set(0, TRUCK.height - 0.15, 0);
@@ -291,7 +304,7 @@ export class TruckGame {
     const place = this.makePlace();
     this.makeTruck();
     this.scene.add(place, this.manager, this.rain.group);
-    for (const group of [place, this.manager]) group.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    for (const group of [place, this.manager]) group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) { o.castShadow = true; o.receiveShadow = true; } });
     this.applySky();
 
     this.observer = new ResizeObserver(() => this.resize());
@@ -348,6 +361,11 @@ export class TruckGame {
   }
 
   // ── Setup ────────────────────────────────────────────────────────────────────────────
+
+  /** Short screens (phones on their side) have the tour's card at the side, not under the picture (styles.css). */
+  private tourBesideCard(): boolean {
+    return this.parent.clientHeight < 560;
+  }
 
   /** Shifts the picture right by a share of the width (the title card covers the left). */
   private setFilmOffset(share: number, force = false): void {
@@ -616,18 +634,32 @@ export class TruckGame {
     fog.near = 18 - wet * 10;
     fog.far = 80 - wet * 35;
     // Less flat fill, more direct light: surfaces facing the sun are bright, the rest fall into shade.
-    this.ambient.intensity = (sky.ambient * 0.5 * (1 - wet * 0.2) + this.flashLight * 0.9) * Math.PI;
+    this.ambient.intensity = (sky.ambient * 0.36 * (1 - wet * 0.2) + this.flashLight * 0.9) * Math.PI;
     this.hemi.color.set(sky.sky);
-    this.hemi.intensity = sky.ambient * 0.38 * Math.PI;
+    this.hemi.intensity = sky.ambient * 0.3 * Math.PI;
     this.sun.color.set(sky.sunColour);
-    this.sun.intensity = sky.sunLight * 1.9 * (1 - wet * 0.6) * Math.PI;
+    this.sun.intensity = sky.sunLight * 2.5 * (1 - wet * 0.6) * Math.PI;
     const up = (Math.max(sky.elevation, 5) * Math.PI) / 180;
-    this.sun.position.set(sky.across * 10, Math.sin(up) * 10, -Math.cos(up) * 10);
+    // Far away on purpose: the shadow camera sits here, and anything on the sun's side of it (the park's trees) would get no shadow.
+    this.sun.position.set(sky.across * 45, Math.sin(up) * 45, -Math.cos(up) * 45);
+    this.sunDir.copy(this.sun.position).normalize();
+    this.sunPower = sky.elevation > -2 ? Math.min(1, sky.sunLight) * (1 - wet) : 0;
+    this.sunGlare.set(sky.sunColour);
     // The lamps hang where their bulbs are (build.ts): each one glows warmer as it gets dark or rains.
     const dark = Math.max(sky.lamps, wet * 0.5);
     this.inside.intensity = dark * 0.5 * Math.PI;
-    for (const lamp of this.lamps) lamp.intensity = ((lamp.userData.base as number) ?? 1) * (0.35 + 0.65 * dark) * Math.PI;
+    for (const lamp of this.lamps) lamp.intensity = ((lamp.userData.base as number) ?? 1) * (1 + 0.5 * dark) * Math.PI;
     this.setSky(sky);
+  }
+
+  /** Tell the picture where the sun is on the screen, so the glare sits on it (and fades when it is behind us or off to the side). */
+  private updateGlare(): void {
+    if (this.sunPower <= 0) return this.look.setSun(0.5, 0.5, 0);
+    this.camera.updateMatrixWorld();
+    const p = this.camera.position.clone().addScaledVector(this.sunDir, 300).project(this.camera);
+    const edge = Math.max(Math.abs(p.x), Math.abs(p.y));
+    const strength = p.z < 1 ? this.sunPower * (1 - Math.max(0, edge - 0.9) * 5) : 0;
+    this.look.setSun(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, Math.max(0, strength), this.sunGlare);
   }
 
   /**
@@ -681,7 +713,8 @@ export class TruckGame {
     const stop = object ? stopPose(object) : null;
     // Look straight at the object, a touch low, so it sits in the middle of the view just above
     // the tour's card (owner's feedback: it used to sit too high).
-    const pose = stop ? { ...stop, pitch: stop.pitch - 0.06 } : null;
+    this.tourMarker.show(object ? INTERACTABLE_BOXES.find((b) => b.id === object)?.box ?? null : null);
+    const pose = stop ? { ...stop, pitch: stop.pitch - (this.tourBesideCard() ? 0.02 : 0.12) } : null;
     if (pose) {
       // From the title screen the tour starts where the camera is (outside, circling the truck).
       this.tourView ??= this.showcase ? this.cameraPose() : this.playerPose();
@@ -784,6 +817,7 @@ export class TruckGame {
     if (moving && stepPhase !== this.lastStep) this.bridge.emit('step', true);
     this.lastStep = stepPhase;
     this.updateTour(seconds);
+    this.tourMarker.update(this.time, !!this.tourView && !this.tourReturning);
     // Zoom in a little while touring, smoothly.
     const fovTarget = this.tourView && !this.tourReturning ? TOUR_FOV : FOV;
     if (Math.abs(this.camera.fov - fovTarget) > 0.05) {
@@ -798,7 +832,8 @@ export class TruckGame {
     });
     const filming = this.showcase && !this.tourView;
     // On a wide screen the title card covers the left third: frame the film to its right.
-    this.setFilmOffset(filming && this.parent.clientWidth >= 800 ? 0.17 : 0);
+    // On a short (phone) screen the tour's card stands at the right, so the object is framed in the free left part.
+    this.setFilmOffset(filming && this.parent.clientWidth >= 800 ? 0.17 : this.tourView && !this.tourReturning && this.tourBesideCard() ? -0.23 : 0);
     (this.veil.material as THREE.MeshBasicMaterial).opacity = 0;
     this.filmManager = false;
     if (filming) {
@@ -848,6 +883,7 @@ export class TruckGame {
     this.updateWeather(seconds);
     this.applySky();
     this.renderer.info.reset();
+    this.updateGlare();
     this.look.render(this.renderer, this.scene, this.camera);
     this.emitAnchor();
     this.emitLensCards();
@@ -969,7 +1005,7 @@ export class TruckGame {
       const customer = this.queue.join(order.id);
       if (customer) {
         this.bridge.emit('arrive', true);
-        // The order decides who comes: a low-poly person, a 2D cartoon or a brick toy.
+        // The order decides who comes: a low-poly person or a 2D cartoon.
         const model = buildCustomer(order.look, hashString(order.id));
         this.scene.add(model.root);
         model.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
@@ -1112,7 +1148,7 @@ export class TruckGame {
     const place = this.makePlace();
     this.scene.add(place);
     place.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) {
+      if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) {
         o.castShadow = true;
         o.receiveShadow = true;
       }
@@ -1134,6 +1170,7 @@ export class TruckGame {
     this.exteriorGroup = exterior;
     this.scene.add(truck, exterior);
     this.lamps = [];
+    lightFromLamps(truck, this.indoor);
     for (const group of [truck, exterior]) {
       group.traverse((o) => {
         if ((o as THREE.Mesh).isMesh) {
@@ -1141,7 +1178,7 @@ export class TruckGame {
           o.receiveShadow = true;
         }
         const light = o as THREE.PointLight;
-        if (light.isPointLight && light.userData.lamp) this.lamps.push(light);
+        if ((light as unknown as THREE.Light).isLight && light.userData.lamp) this.lamps.push(light);
       });
     }
     this.lastSkyMinute = -1;

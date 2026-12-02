@@ -25,7 +25,7 @@ describe('the shop', () => {
   it('starts plain: the starting items are owned and on the truck, and cost nothing', () => {
     const shop = newShop();
     expect(spent(shop)).toBe(0);
-    expect(truckLook(shop)).toEqual({ bodywork: 0, sink: 0, fryer: 0, cabinets: 0, grinder: 0, counters: 0, storage: 0, rug: 0, decor: 0, floor: 0, walls: 0, lights: 0, paint: 'paperShade', awning: 'paperShade', machine: 0, plants: 0, till: 0, board: 0 });
+    expect(truckLook(shop)).toEqual({ bodywork: 0, sink: 0, fryer: 0, cabinets: 0, grinder: 0, counters: 0, storage: 0, rug: 0, floor: 0, walls: 0, lights: 0, paint: 'paperShade', awning: 'paperShade', machine: 0, till: 0, board: 0, wallPaint: 'paper', furniture: 'wood', counterTone: 'white' });
     for (const slot of SHOP_SLOTS) expect(SHOP_ITEMS.filter((i) => i.slot === slot && i.start)).toHaveLength(1);
   });
 
@@ -99,7 +99,7 @@ describe('shop tabs', () => {
       expect(items.filter((i) => i.start), slot).toHaveLength(1);
       expect(items.filter((i) => !i.start).length, slot).toBeGreaterThanOrEqual(2);
       // Within a slot the tiers grow in price.
-      const prices = ['floor', 'walls', 'lights', 'counters', 'storage', 'rug', 'decor', 'sink', 'fryer', 'cabinets', 'grinder', 'till', 'board', 'machine', 'bodywork'].includes(slot) ? items.map((i) => i.price) : [];
+      const prices = ['floor', 'walls', 'lights', 'counters', 'storage', 'rug', 'sink', 'fryer', 'cabinets', 'grinder', 'till', 'board', 'machine', 'bodywork'].includes(slot) ? items.map((i) => i.price) : [];
       expect(prices, slot).toEqual([...prices].sort((a, b) => a - b));
     }
   });

@@ -13,7 +13,7 @@ import { block, mat } from './build';
 import { buildCar, CAR } from './car';
 import { dirtyBlock } from './textures';
 import { GROUND_Y, LAYOUT, TRUCK } from './world';
-import { truckLook } from './look';
+import { setTruckLook, truckLook } from './look';
 import { inkColour } from './colour';
 import type { Ink } from '../art/riso';
 import logoUrl from '../../assets/query-truck-logo.webp';
@@ -106,7 +106,7 @@ function edge(g: THREE.Group, axis: 'x' | 'z', length: number, r: number, x: num
   g.add(m);
 }
 
-export function buildExterior(): THREE.Group {
+export function buildExterior(rival = false): THREE.Group {
   const g = new THREE.Group();
   const look = truckLook();
   const main = look.paint;
@@ -177,30 +177,18 @@ export function buildExterior(): THREE.Group {
   block(g, 'concrete', [-1.85, H + 0.46, -0.24, -1.15, H + 0.5, 0.24]);
   block(g, 'inkSoft', [-0.4, H + 0.2, -0.16, 0.2, H + 0.3, 0.16]);
 
-  // ── The serving window: stainless frame, a wooden shelf outside it, and the awning above ──
-  block(g, 'wood', [w.min.x - 0.14, w.min.y - 0.1, front - P - 0.3, w.max.x + 0.14, w.min.y - 0.03, front - P]);
-  block(g, 'concrete', [w.min.x - 0.14, w.min.y - 0.03, front - P - 0.3, w.max.x + 0.14, w.min.y - 0.01, front - P - 0.27]);
+  // ── The serving window: a stainless frame and sill, and the awning above ──
+  // (The wooden shelf and the flower box outside the window were removed on 1 Dec 2026; the window keeps a thin steel sill.)
+  block(g, 'concrete', [w.min.x - 0.1, w.min.y - 0.03, front - P - 0.06, w.max.x + 0.1, w.min.y, front - P]);
   for (const x of [w.min.x - 0.12, w.max.x + 0.08]) block(g, 'concrete', [x, w.min.y, front - P - 0.03, x + 0.04, w.max.y + 0.12, front - P]);
   block(g, 'concrete', [w.min.x - 0.12, w.max.y + 0.08, front - P - 0.03, w.max.x + 0.12, w.max.y + 0.12, front - P]);
   awning(g, w.min.x - 0.25, w.max.x + 0.25, w.max.y + 0.22, front - P);
-  if (look.plants === 2) {
-    // A flower box on the window ledge (7.2b).
-    const y = w.min.y - 0.03;
-    block(g, 'woodDark', [w.min.x + 0.05, y, front - P - 0.26, w.min.x + 0.65, y + 0.12, front - P - 0.06]);
-    block(g, 'grass', [w.min.x + 0.07, y + 0.12, front - P - 0.24, w.min.x + 0.63, y + 0.17, front - P - 0.08]);
-    [['red', 0.15], ['mustard', 0.3], ['pink', 0.45], ['white', 0.57]].forEach(([ink, dx], i) =>
-      block(g, ink as Ink, [w.min.x + (dx as number) - 0.035, y + 0.17, front - P - 0.19 - (i % 2) * 0.02, w.min.x + (dx as number) + 0.035, y + 0.25, front - P - 0.13 - (i % 2) * 0.02]),
-    );
-  }
 
   // ── The running gear: tandem wheels under fenders, stabiliser legs, bumper and lights at the back ──
   const axles = [HX - 1.95, HX - 1.05];
   for (const z of [-HZ - T - 0.14, HZ + T + 0.14]) {
     for (const x of axles) wheel(g, x, z);
-    const s = Math.sign(z);
-    const [z1, z2] = s < 0 ? [front - P - 0.3, front - P] : [back + P, back + P + 0.3];
-    block(g, 'inkSoft', [axles[0] - 0.55, 0.43, z1, axles[1] + 0.55, 0.5, z2]);
-    block(g, 'ink', [axles[1] + 0.5, GROUND_Y + 0.12, s < 0 ? z1 + 0.02 : z2 - 0.05, axles[1] + 0.54, 0.43, s < 0 ? z1 + 0.07 : z2 - 0.02]);
+    // The arches over each tyre (see wheel()) are the fenders; no flat plate across the wheels (it cut through the tyres).
   }
   for (const [x, z] of [[left + 0.35, front - 0.02], [left + 0.35, back + 0.02], [end - 0.35, front - 0.02], [end - 0.35, back + 0.02]] as const) {
     block(g, 'inkSoft', [x - 0.04, GROUND_Y + 0.04, z - 0.04, x + 0.04, -0.14, z + 0.04]);
@@ -246,9 +234,11 @@ export function buildExterior(): THREE.Group {
   }
   block(g, 'inkSoft', [left - P - 0.6, 0.15, -0.34, left - P - 0.3, 0.19, 0.34]);
   // The car, hitched on.
-  const car = buildCar();
-  car.position.x = CAR_X;
-  g.add(car);
+  if (!rival) {
+    const car = buildCar();
+    car.position.x = CAR_X;
+    g.add(car);
+  }
 
   // An OPEN / CLOSED sign hanging beside the window; the game turns it at closing time.
   const openSign = (text: string, colour: string) =>
@@ -275,8 +265,10 @@ export function buildExterior(): THREE.Group {
   };
 
   // The logo: a small plaque on each long side (left of the window, and on the back wall).
-  logoPlaque(g, -2.3, front - P, -1);
-  logoPlaque(g, 0, back + P, 1);
+  if (!rival) {
+    logoPlaque(g, -2.3, front - P, -1);
+    logoPlaque(g, 0, back + P, 1);
+  }
   g.userData.steam = [];
   return g;
 }
@@ -332,10 +324,13 @@ function awning(g: THREE.Group, x1: number, x2: number, y: number, z: number): v
     flap.position.set(x + width / 2, frontY + 0.005, frontZ - 0.004 - 0.002 * (i % 2));
     g.add(flap);
   }
-  // A string of warm bulbs along the front edge, as on real food trailers.
-  for (let i = 0; i <= stripes * 2; i++) {
-    const x = x1 + (i * (x2 - x1)) / (stripes * 2);
-    const sag = Math.sin((i / (stripes * 2)) * Math.PI) * 0.06;
-    block(g, 'mustard', [x - 0.025, frontY - 0.1 - sag, frontZ - 0.03, x + 0.025, frontY - 0.05 - sag, frontZ + 0.02]);
-  }
+}
+
+/** Another food trailer in other colours, parked on its own (no tow car, no Query Truck logo): the park's other tenants. */
+export function buildRivalTrailer(paint: Ink, awning: Ink): THREE.Group {
+  const before = truckLook();
+  setTruckLook({ ...before, paint, awning, bodywork: 2 });
+  const g = buildExterior(true);
+  setTruckLook(before);
+  return g;
 }

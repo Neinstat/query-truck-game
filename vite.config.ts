@@ -21,5 +21,7 @@ export default defineConfig({
     // Most test files build their own PGlite database in beforeAll. They run in parallel, and on a
     // busy machine (e.g. with the 3D game open) that can take longer than the default 10 s.
     hookTimeout: 60_000,
+    // Tests that build a whole place (the park has thousands of grass tufts) take a few seconds, more on a slow CI machine.
+    testTimeout: 60_000,
   },
 });

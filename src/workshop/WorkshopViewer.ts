@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { inkColour } from '../game/truck/colour';
-import { buildCustomer, buildManager, buildTruck } from '../game/truck/build';
+import { buildCustomer, buildManager, buildTruck, lightFromLamps } from '../game/truck/build';
 import { buildGrandpa } from '../game/truck/character';
 import { buildExterior } from '../game/truck/exterior';
 import { kindFor, lookFor, type Look } from '../game/truck/looks';
@@ -8,13 +8,33 @@ import { LookPass } from '../game/truck/lookPass';
 import { setTruckLook, type TruckLookInput } from '../game/truck/look';
 import { buildPlace } from '../game/truck/scenery';
 import type { CustomerLook } from '../sql-core/truck/orders';
-import { PLACES } from '../sql-core/truck/places';
+import { PLACES, type PlaceId } from '../sql-core/truck/places';
+import type { Sky } from '../game/truck/sky';
+import { CLOSING, OPENING } from '../sql-core/truck/day';
+import { skyAt } from '../game/truck/sky';
 import { FIGURE_SPOT, SECTIONS, cameraFor, placeSpot, type SectionId } from './workshop';
 
+/** Where customers stand in the queue at the serving window (the game's line, world.ts). */
+const QUEUE_SPOTS = [
+  { x: 0.3, z: -1.8 },
+  { x: 0.5, z: -2.85 },
+  { x: 0.7, z: -3.9 },
+];
+const skyAtNow = (at: number): Sky => skyAt(OPENING + at * (CLOSING - OPENING));
 /** The lowest the camera and its target may go: just above the ground (so Q can take you right down to the wheels). */
 const MIN_Y = -0.3;
 export type Label = { section: SectionId; text: string; pos: THREE.Vector3; sub?: boolean };
 type Mode = 'outside' | 'inside';
+/** The two ways to look: the plain design view (even light, nothing hidden) or the in-game view (the game's sun, sky, shade and shadows). */
+export type View = 'plain' | 'game';
+/** Times of the game's day to see the in-game view at (0 = opening, 1 = closing). */
+export const TIMES = [
+  { label: 'Morning 10:00', at: 0 },
+  { label: 'Noon', at: 0.35 },
+  { label: 'Afternoon', at: 0.62 },
+  { label: 'Sunset', at: 0.82 },
+  { label: 'Night', at: 1 },
+] as const;
 
 /**
  * The workshop's flat world: every 3D thing of the game laid out in rows on one floor, so the developer
@@ -27,6 +47,26 @@ export class WorkshopViewer {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(55, 1, 0.1, 1500);
   private readonly look = new LookPass();
+  private readonly ambient = new THREE.AmbientLight(0xffffff, 0.5 * Math.PI);
+  private readonly hemi = new THREE.HemisphereLight(0xcfe6ff, 0xb08a64, 0.38 * Math.PI);
+  private readonly sun = new THREE.DirectionalLight(0xffffff, 0.7 * Math.PI);
+  private readonly indoor = { value: 1 };
+  private view: View = 'plain';
+  private timeAt = 0.35;
+  private sunDir = new THREE.Vector3(0.4, 1, 0.6).normalize();
+  private sunPower = 0;
+  private sunColour = new THREE.Color(0xffffff);
+  private shadowReach = 0;
+  /** The plain view's floor, and the places laid out in a row (both hidden in the in-game view). */
+  private floor!: THREE.Mesh;
+  private placeRow: THREE.Group[] = [];
+  /** The in-game view: the chosen place built round the truck like in the game, with people queuing at the window. */
+  private gamePlace: THREE.Group | null = null;
+  private gamePlaceId: PlaceId = 'park';
+  private queue: THREE.Group | null = null;
+  private setPlaceSky: ((sky: Sky) => void) | null = null;
+  private updatePlace: ((time: number, rain: number) => void) | null = null;
+  private clock = 0;
   private readonly target = new THREE.Vector3(0, 1, 0);
   private yaw = 0;
   private pitch = 0.4;
@@ -60,20 +100,26 @@ export class WorkshopViewer {
     this.renderer.domElement.className = 'workshop-canvas';
     parent.appendChild(this.renderer.domElement);
     this.scene.background = inkColour('peach');
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.5 * Math.PI), new THREE.HemisphereLight(0xcfe6ff, 0xb08a64, 0.38 * Math.PI));
-    const sun = new THREE.DirectionalLight(0xffffff, 0.7 * Math.PI);
-    sun.position.set(30, 60, 40);
-    this.scene.add(sun);
+    this.sun.position.set(30, 60, 40);
+    this.sun.shadow.mapSize.set(4096, 4096);
+    this.sun.shadow.bias = -0.0006;
+    this.sun.shadow.normalBias = 0.03;
+    this.sun.shadow.radius = 3;
+    this.sun.shadow.camera.near = 1;
+    this.sun.shadow.camera.far = 400;
+    this.scene.add(this.ambient, this.hemi, this.sun, this.sun.target);
 
     // The flat floor everything stands on.
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshLambertMaterial({ color: inkColour('concrete') }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.5;
+    this.floor = floor;
     this.scene.add(floor);
 
     this.buildTrucks();
     this.buildStage();
     this.buildPlaces();
+    this.applyView();
 
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(parent);
@@ -93,9 +139,11 @@ export class WorkshopViewer {
     }
     setTruckLook(this.lookInput);
     this.truck = buildTruck();
+    lightFromLamps(this.truck, this.indoor); // lit by its lamps like in the game (in the in-game view)
     this.exterior = buildExterior();
     this.scene.add(this.truck, this.exterior);
     this.applyMode();
+    this.applyView();
   }
 
   private buildTrucks(): void {
@@ -105,8 +153,10 @@ export class WorkshopViewer {
 
   /** Outside: the shell only. Inside: the interior only (its roof is skipped by standing the camera inside). */
   private applyMode(): void {
-    if (this.truck) this.truck.visible = this.mode === 'inside';
-    if (this.exterior) this.exterior.visible = this.mode === 'outside';
+    // In the in-game view the truck is whole, as in the game: the shell with its awning and the inside together.
+    const whole = this.view === 'game';
+    if (this.truck) this.truck.visible = whole || this.mode === 'inside';
+    if (this.exterior) this.exterior.visible = whole || this.mode === 'outside';
   }
 
   /** Inside the truck the camera stands at the middle, eye height, and turns: `yaw` 0 = serving window, π = back counter, ±π/2 = the ends. */
@@ -117,6 +167,100 @@ export class WorkshopViewer {
     this.camera.updateProjectionMatrix();
     if (mode === 'inside') this.flyTo(new THREE.Vector3(0, 1.6, 0), 0.1, yaw, 0.9, true);
     else this.goTo('trucks');
+  }
+
+  /** Plain design view or the in-game view (the game's own light, sky, shade and shadows). */
+  setView(view: View, time = this.timeAt): void {
+    this.view = view;
+    this.timeAt = time;
+    this.applyView();
+  }
+
+  /** Sets the lights, sky, shadows and the inside's light to the chosen view. Called again whenever something new is built. */
+  private applyView(): void {
+    const game = this.view === 'game';
+    if (game) {
+      const sky = skyAt(OPENING + this.timeAt * (CLOSING - OPENING));
+      this.scene.background = new THREE.Color(sky.sky);
+      this.scene.fog = new THREE.Fog(sky.sky, 18, 80); // the game's own haze
+      this.ambient.intensity = sky.ambient * 0.36 * Math.PI;
+      this.hemi.color.set(sky.sky);
+      this.hemi.intensity = sky.ambient * 0.3 * Math.PI;
+      this.sun.color.set(sky.sunColour);
+      this.sun.intensity = sky.sunLight * 2.5 * Math.PI;
+      const up = (Math.max(sky.elevation, 5) * Math.PI) / 180;
+      this.sunDir.set(sky.across, Math.sin(up), -Math.cos(up)).normalize();
+      this.sunPower = sky.elevation > -2 ? Math.min(1, sky.sunLight) : 0;
+      this.sunColour.set(sky.sunColour);
+      this.indoor.value = 0.35;
+    } else {
+      this.scene.background = inkColour('peach');
+      this.scene.fog = null;
+      this.ambient.intensity = 0.5 * Math.PI;
+      this.hemi.color.set(0xcfe6ff);
+      this.hemi.intensity = 0.38 * Math.PI;
+      this.sun.color.set(0xffffff);
+      this.sun.intensity = 0.7 * Math.PI;
+      this.sunDir.set(30, 60, 40).normalize();
+      this.sunPower = 0;
+      this.indoor.value = 1;
+    }
+    this.floor.visible = !game;
+    for (const g of this.placeRow) g.visible = !game;
+    this.applyMode();
+    if (game) this.showGamePlace(skyAtNow(this.timeAt));
+    else this.hideGamePlace();
+    this.sun.castShadow = game;
+    this.shadowReach = 0;
+    const night = game ? skyAt(OPENING + this.timeAt * (CLOSING - OPENING)).lamps : 0;
+    this.scene.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) {
+        o.castShadow = game;
+        o.receiveShadow = game;
+      }
+      const light = o as THREE.Light;
+      if (light.isLight && light.userData.lamp) light.intensity = ((light.userData.base as number) ?? 1) * (game ? 1 + 0.5 * night : 0.35) * Math.PI;
+    });
+  }
+
+  /** Parks the truck at another place (the in-game view). */
+  setGamePlace(id: PlaceId): void {
+    this.gamePlaceId = id;
+    if (this.view === 'game') this.applyView();
+  }
+
+  /** The place round the truck, and a few customers in the queue at the window, as in the game. */
+  private showGamePlace(sky: Sky): void {
+    if (!this.gamePlace || this.gamePlace.userData.id !== this.gamePlaceId) {
+      this.hideGamePlace();
+      const place = buildPlace(this.gamePlaceId);
+      place.userData.id = this.gamePlaceId;
+      this.gamePlace = place;
+      this.setPlaceSky = place.userData.setSky as (sky: Sky) => void;
+      this.updatePlace = place.userData.update as (time: number, rain: number) => void;
+      this.scene.add(place);
+      const queue = new THREE.Group();
+      const kinds: CustomerLook[] = ['student', 'runner', 'office'];
+      QUEUE_SPOTS.forEach((spot, i) => {
+        const model = buildCustomer(kinds[i % kinds.length], 11 + i * 7);
+        model.root.position.set(spot.x, 0, spot.z);
+        model.root.rotation.y = Math.PI; // facing the window
+        queue.add(model.root);
+      });
+      this.queue = queue;
+      this.scene.add(queue);
+    }
+    this.setPlaceSky?.(sky);
+  }
+
+  private hideGamePlace(): void {
+    for (const g of [this.gamePlace, this.queue]) {
+      if (!g) continue;
+      this.scene.remove(g);
+      g.traverse((o) => ((o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined)?.dispose());
+    }
+    this.gamePlace = null;
+    this.queue = null;
   }
 
   setLook(look: TruckLookInput): void {
@@ -147,10 +291,11 @@ export class WorkshopViewer {
     root.rotation.y = Math.PI; // facing the camera, which starts at +z
     this.figure = root;
     this.scene.add(root);
+    this.applyView();
   }
 
   /** Show one customer: the order's look and seed decide who it is (as in the game). Returns what was built. */
-  showCustomer(kind: CustomerLook, seed: number): { figure: 'person' | 'cartoon' | 'brick'; look: Look | null } {
+  showCustomer(kind: CustomerLook, seed: number): { figure: 'person' | 'cartoon'; look: Look | null } {
     this.active = 'customers';
     const model = buildCustomer(kind, seed);
     this.placeFigure(model.root, FIGURE_SPOT.customers);
@@ -180,6 +325,7 @@ export class WorkshopViewer {
       const g = buildPlace(place.id);
       const spot = placeSpot(i);
       g.position.set(spot.x, 0, spot.z);
+      this.placeRow.push(g);
       this.scene.add(g);
       this.labels.push({ section: 'places', text: `${place.icon} ${place.name.en}`, pos: new THREE.Vector3(spot.x, 12, spot.z - 40) });
     });
@@ -340,6 +486,25 @@ export class WorkshopViewer {
       this.camera.far = 1500;
       this.camera.updateProjectionMatrix();
     }
+    this.clock += dt;
+    if (this.view === 'game') this.updatePlace?.(this.clock, 0);
+    // The sun's shadow window follows what is being looked at (a wide one for the rows of places).
+    this.sun.position.copy(this.target).addScaledVector(this.sunDir, 120);
+    this.sun.target.position.copy(this.target);
+    if (this.view === 'game') {
+      const reach = Math.round(Math.max(10, Math.min(80, this.dist * 0.9)) / 2) * 2;
+      if (reach !== this.shadowReach) {
+        const cam = this.sun.shadow.camera;
+        [cam.left, cam.right, cam.top, cam.bottom] = [-reach, reach, reach, -reach];
+        cam.updateProjectionMatrix();
+        this.shadowReach = reach;
+      }
+      this.camera.updateMatrixWorld();
+      const p = this.camera.position.clone().addScaledVector(this.sunDir, 300).project(this.camera);
+      const edge = Math.max(Math.abs(p.x), Math.abs(p.y));
+      const strength = p.z < 1 ? this.sunPower * (1 - Math.max(0, edge - 0.9) * 5) : 0;
+      this.look.setSun(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, Math.max(0, strength), this.sunColour);
+    } else this.look.setSun(0.5, 0.5, 0);
     for (const card of this.cartoons) card.lookAt(this.camera.position.x, card.position.y, this.camera.position.z);
     this.look.render(this.renderer, this.scene, this.camera);
     this.emitLabels();
