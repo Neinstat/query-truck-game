@@ -368,20 +368,22 @@ export const PLACE_PROPS: Record<PlaceId, readonly Prop[]> = {
     { kind: 'bistroSet', x: -8, z: -6.5, yaw: 1.57 },
   ],
   school: [
-    // A hoop faces −z before turning: the far one turns round to face the court.
-    { kind: 'hoop', x: 4, z: -14, yaw: Math.PI },
-    { kind: 'hoop', x: 4, z: -8.4, yaw: 0 },
+    // The hoops stand just behind the two baselines of the court (z −16 and −6.5), in the middle of each, facing in
+    // (a hoop's pole is 0.6 m behind its backboard, which faces −z before turning; the far one turns round).
+    { kind: 'hoop', x: 4, z: -15.9, yaw: Math.PI },
+    { kind: 'hoop', x: 4, z: -6.6, yaw: 0 },
     { kind: 'bikeRack', x: -5.6, z: -3.4, yaw: 0.5 },
-    { kind: 'bikeRack', x: 9.5, z: -5.5, yaw: -1.2 },
+    { kind: 'bikeRack', x: 14.5, z: -4, yaw: -1.2 },
     { kind: 'flagPole', x: -3, z: -17 },
     { kind: 'bench', x: 8.8, z: -9.5, yaw: -1.3 },
-    { kind: 'tree', x: -7.5, z: -6.5, size: 1.1 },
-    { kind: 'tree', x: -9, z: -14, size: 1.3 },
-    { kind: 'tree', x: 11, z: -15, size: 1.2 },
+    { kind: 'tree', x: -16.5, z: -6.5, size: 1.1 }, // on the grass beside the yard, not on the asphalt
+    { kind: 'tree', x: -17.5, z: -13, size: 1.3 },
+    { kind: 'tree', x: 18.5, z: -13, size: 1.2 },
     { kind: 'bin', x: 2.6, z: -4.4 },
     { kind: 'aFrame', x: -1.3, z: -3.8, yaw: 0.4 },
-    { kind: 'bistroSet', x: 4.5, z: -5, yaw: -0.5 },
-    { kind: 'bistroSet', x: 7, z: -8, yaw: -0.5 },
+    { kind: 'bistroSet', x: 11.5, z: -6, yaw: -0.5 }, // beside the court, never on it
+    { kind: 'bistroSet', x: 12, z: -10.5, yaw: -0.5 },
+    { kind: 'bistroSet', x: -4, z: -9, yaw: 0.5 }, // west of the court
   ],
   harbour: [
     { kind: 'bollard', x: -6, z: -14 },
@@ -410,7 +412,7 @@ export const PLACE_PROPS: Record<PlaceId, readonly Prop[]> = {
     { kind: 'bench', x: 8.5, z: -14, yaw: -0.4 },
     { kind: 'lamp', x: -3.8, z: -4.4 },
     { kind: 'lamp', x: 6.5, z: -6.5 },
-    { kind: 'tree', x: -10, z: -8, size: 1.1 },
+    { kind: 'tree', x: -13, z: -14, size: 1.1 },
     { kind: 'aFrame', x: -1.3, z: -3.8, yaw: 0.3 },
     { kind: 'bistroSet', x: -2, z: -6.5, yaw: -0.5 },
     { kind: 'bistroSet', x: -8, z: -4.5, yaw: 0.5 },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLACES } from '../../sql-core/truck/places';
-import { FLAT, PARK_PATHS, PATH_HALF, distanceFromFlat, distanceToPaths, groundHeight, parkHeight, pathBlend } from './terrain';
+import { FLAT, PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceFromFlat, distanceToPaths, groundHeight, parkHeight } from './terrain';
 import { PLACE_PROPS, PLACE_ROUTES, TRUCK } from './world';
 
 describe('the park terrain', () => {
@@ -20,7 +20,7 @@ describe('the park terrain', () => {
     }
     expect(max).toBeGreaterThan(2);
     expect(max).toBeLessThan(8);
-    expect(parkHeight(0, -45)).toBeGreaterThan(0.3); // already rolling a little behind the first row of trees
+    expect(parkHeight(-20, -45)).toBeGreaterThan(0.3); // already rolling a little behind the first row of trees
   });
   it('changes gently: no step bigger than 0.8 m over a metre (the thin terraces are ledges, not walls)', () => {
     for (let x = -80; x < 80; x += 1) for (let z = -100; z < 40; z += 1) {
@@ -46,22 +46,50 @@ describe('the park terrain', () => {
     expect(level / samples).toBeGreaterThan(0.25);
   });
 
-  it('has winding paths, clear of every tree, table and bench', () => {
+  it('has straight, perfectly level walks and a plaza, with no tree, table or bench on them', () => {
     expect(PARK_PATHS.length).toBeGreaterThanOrEqual(2);
     for (const line of PARK_PATHS) {
-      for (let i = 1; i < line.length; i++) {
-        const [ax, az] = line[i - 1];
-        const [bx, bz] = line[i];
-        for (let t = 0; t <= 1; t += 0.1) {
-          const x = ax + (bx - ax) * t;
-          const z = az + (bz - az) * t;
-          expect(pathBlend(x, z)).toBeGreaterThan(0.99);
+      expect(line.length, 'a straight walk has two ends').toBe(2);
+      const [[ax, az], [bx, bz]] = line;
+      for (let t = 0; t <= 1; t += 0.02) {
+        const x = ax + (bx - ax) * t;
+        const z = az + (bz - az) * t;
+        for (const side of [-PATH_HALF, 0, PATH_HALF]) {
+          const len = Math.hypot(bx - ax, bz - az);
+          const px = x - ((bz - az) / len) * side;
+          const pz = z + ((bx - ax) / len) * side;
+          expect(parkHeight(px, pz), `the walk at ${px.toFixed(1)}, ${pz.toFixed(1)} is level`).toBe(0);
         }
       }
     }
+    expect(parkHeight(PARK_PLAZA.x + PARK_PLAZA.r - 0.2, PARK_PLAZA.z)).toBe(0);
     for (const p of PLACE_PROPS.park) {
       if (!['tree', 'picnicTable', 'bench', 'bistroSet'].includes(p.kind)) continue;
-      expect(distanceToPaths(p.x, p.z), `${p.kind} at ${p.x}, ${p.z}`).toBeGreaterThan(PATH_HALF + 0.6);
+      expect(clearOfPaths(p.x, p.z, 0.5), `${p.kind} at ${p.x}, ${p.z}`).toBe(true);
     }
+  });
+
+  it('keeps every tree, bush and prop of the park off the walks (the park is built and scanned)', async () => {
+    const beforeAll = globalThis as unknown as { document?: unknown };
+    beforeAll.document = { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => undefined, set: () => true }) }) };
+    const THREE = await import('three');
+    const { buildPlace } = await import('./scenery');
+    const { GROUND_Y } = await import('./world');
+    const park = buildPlace('park');
+    park.updateMatrixWorld(true);
+    const standing: string[] = [];
+    park.traverse((o) => {
+      const mesh = o as import('three').Mesh;
+      if (!mesh.isMesh || (mesh as unknown as { isInstancedMesh?: boolean }).isInstancedMesh || mesh.userData.path || mesh.userData.ground) return;
+      const box = new THREE.Box3().setFromObject(mesh);
+      const size = box.getSize(new THREE.Vector3());
+      if (size.y > 60 || size.x > 30 || size.z > 30) return; // the sky, the skyline and the long strips
+      if (box.min.y > GROUND_Y + 3.5) return; // string lights, treetops high above
+      if (box.max.y < GROUND_Y + 0.3) return; // flat patches
+      const cx = (box.min.x + box.max.x) / 2;
+      const cz = (box.min.z + box.max.z) / 2;
+      if (distanceToPaths(cx, cz) < PATH_HALF - 0.1 && cz < -9) standing.push(`${cx.toFixed(1)}, ${cz.toFixed(1)} (${size.x.toFixed(1)} x ${size.y.toFixed(1)})`);
+    });
+    expect(standing, 'things standing on a walk').toEqual([]);
   });
 });

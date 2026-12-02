@@ -30,21 +30,25 @@ export function distanceFromFlat(x: number, z: number): number {
 }
 
 /**
- * The park's paths (1 Dec 2026): gravel walks that wind across the lawn, as centre lines (x, z). Their ground is smooth
- * (no bumps, no ledges), so a path never climbs a step. The main one leaves the truck's flat patch between
- * the picnic tables and heads for the back of the park; a second one crosses it, like the walks of a real park.
+ * The park's paths (2 Dec 2026, redone: the owner wanted them straight and level, the way a park's walks are): straight
+ * gravel walks as centre lines (x, z), crossing at a small round plaza. They are **exactly level** with the truck's
+ * ground; the lawn round them rises and falls, but never the walk, so the ground is graded away from the path edges.
  */
 export const PARK_PATHS: readonly (readonly [number, number][])[] = [
-  [[2, -9.5], [2, -14], [-0.5, -21], [-5, -29], [-5.5, -38], [-1, -48], [6, -58], [15, -68]],
-  [[-30, -26], [-18, -30], [-6, -31.5], [6, -34], [18, -33], [31, -27]],
-  [[8, -43], [16, -45], [27, -52], [36, -60]],
+  [[2, -9.5], [2, -54]], // the main walk, straight back from the truck's patch
+  [[-42, -32], [46, -32]], // the cross walk
+  [[2, -32], [28, -50]], // a diagonal branch to the far corner
 ];
+/** The round plaza where the walks meet (centre and radius). */
+export const PARK_PLAZA = { x: 2, z: -32, r: 4.2 } as const;
 /** Half the width of a path (m). */
 export const PATH_HALF = 1.5;
+/** How far from a path's edge the ground is levelled before the lawn is free to rise (m). */
+const GRADE = 9;
 
-/** How far a point is from the nearest path's centre line (m). */
+/** How far a point is from the nearest path's centre line or plaza edge (m; the plaza counts as a path 1.5 m from its rim). */
 export function distanceToPaths(x: number, z: number): number {
-  let best = Infinity;
+  let best = Math.hypot(x - PARK_PLAZA.x, z - PARK_PLAZA.z) - (PARK_PLAZA.r - PATH_HALF);
   for (const line of PARK_PATHS) {
     for (let i = 1; i < line.length; i++) {
       const [ax, az] = line[i - 1];
@@ -55,11 +59,14 @@ export function distanceToPaths(x: number, z: number): number {
       best = Math.min(best, Math.hypot(x - (ax + vx * t), z - (az + vz * t)));
     }
   }
-  return best;
+  return Math.max(0, best);
 }
 
 /** 1 on a path, 0 away from it, soft at the edge. */
-export const pathBlend = (x: number, z: number): number => 1 - smooth(PATH_HALF - 0.4, PATH_HALF + 0.5, distanceToPaths(x, z));
+export const pathBlend = (x: number, z: number): number => 1 - smooth(PATH_HALF - 0.1, PATH_HALF + 0.1, distanceToPaths(x, z));
+
+/** Is there room for a thing of radius `r` at (x, z) without standing on a path (or on the grading beside it)? */
+export const clearOfPaths = (x: number, z: number, r: number): boolean => distanceToPaths(x, z) > PATH_HALF + r + 0.3;
 
 /**
  * Soft terraces: the height is bent into low steps (a thin ledge every `step` metres, like the reference's layered
@@ -74,16 +81,13 @@ function terraces(h: number, step = 0.3): number {
 export function parkHeight(x: number, z: number): number {
   const d = distanceFromFlat(x, z);
   if (d <= 0) return 0;
-  const near = smooth(1, 20, d) * (0.18 + rolling(x, z) * 1.25);
+  const near = smooth(1, 20, d) * (0.18 + rolling(x, z) * 1.1);
   const far = smooth(24, 70, d) * (1.2 + rolling(x * 0.6 + 40, z * 0.6) * 4.8);
-  // Small, close bumps (a few metres across) so the lawn is never smooth.
-  const bumps = smooth(1.5, 9, d) * 0.1 * (Math.sin(x * 0.9 + z * 0.4) * Math.cos(z * 0.8 - x * 0.3) + 0.4 * Math.sin(x * 1.7 - z * 1.3));
-  const smoothBase = near + far;
-  const stepped = terraces(Math.max(0, smoothBase + bumps));
-  // On a path the ground follows the slope smoothly, with no bumps and no ledges (a walkway is never stepped), so it
-  // never cuts a trench through a hill either.
-  const onPath = pathBlend(x, z);
-  return stepped * (1 - onPath) + smoothBase * onPath;
+  // Small, close bumps (a few metres across), gentle, so the lawn is never smooth but never messy either.
+  const bumps = smooth(1.5, 9, d) * 0.07 * (Math.sin(x * 0.55 + z * 0.3) * Math.cos(z * 0.5 - x * 0.2) + 0.3);
+  // The ground is levelled round the paths: exactly 0 within the path and a little beyond, then free to rise.
+  const grade = smooth(PATH_HALF + 0.4, PATH_HALF + GRADE, distanceToPaths(x, z));
+  return terraces(Math.max(0, near + far + bumps) * grade);
 }
 
 /** The height of the ground at a point of a place: rolling in the park, flat everywhere else. */
