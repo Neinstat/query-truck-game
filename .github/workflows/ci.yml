@@ -5,6 +5,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # A button in the Actions tab: when GitHub skips the trigger of a push, the owner can start CI by hand.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
