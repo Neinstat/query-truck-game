@@ -395,46 +395,56 @@ function floor(g: THREE.Group): void {
   }
 }
 
-/** The ceiling lights (9.17): bare bulbs, shaded lamps, or shaded lamps plus a string of bulbs. */
+/**
+ * The ceiling lights (9.17, redone 2 Dec 2026: the light must come from a bulb or a tube, not from nowhere, and not from
+ * too many lamps): tier 0 two bare bulbs, tier 1 two shaded pendant lamps, tier 2 two long LED strips (and nothing else).
+ * Each lamp is a real light shining down from where its bulb or tube is; a shade or a ceiling does not light the ceiling.
+ */
 function ceilingLights(g: THREE.Group): void {
   const tier = truckLook().lights;
   let shadowed = false;
-  // Every lamp is also a light at the lamp's own place (9.21: the light used to come from the wrong spot).
-  const glow = (x: number, y: number, z: number, colour: number, base: number, distance: number) => {
-    // A real lamp: the light falls off with the square of the distance, so the lamp's own corner is bright and the far end is dim.
-    const light = new THREE.PointLight(colour, base * 2.6, distance * 1.8, 2);
-    light.userData = { lamp: true, base: base * 2.6 };
-    light.castShadow = !shadowed; // only the first lamp casts shadows (each one costs six extra renders of the scene)
-    shadowed = true;
-    light.shadow.mapSize.set(512, 512);
-    light.shadow.bias = -0.002;
-    light.shadow.radius = 4;
+  /** A light that shines down from (x, y, z): the light falls off with the square of the distance, so the lamp's own corner is bright and the far end dim. */
+  const shine = (x: number, y: number, z: number, colour: number, base: number, distance: number, angle: number) => {
+    const light = new THREE.SpotLight(colour, base * 3.2, distance, angle, 0.7, 2);
+    light.userData = { lamp: true, base: base * 3.2 };
     light.position.set(x, y, z);
-    g.add(light);
+    light.target.position.set(x, 0, z);
+    g.add(light, light.target);
+    light.castShadow = !shadowed; // only the first lamp casts shadows
+    shadowed = true;
+    light.shadow.mapSize.set(1024, 1024);
+    light.shadow.bias = -0.0015;
+    light.shadow.radius = 4;
+  };
+  const bulb = (x: number, y: number, z: number, colour: number, r = 0.06) => {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: colour }));
+    mesh.position.set(x, y, z);
+    g.add(mesh);
   };
   for (const x of [-1.2, 1.2]) {
     if (tier === 0) {
+      // A bare bulb on a flex.
       block(g, 'ink', [x - 0.008, H - 0.3, -0.008, x + 0.008, H, 0.008]);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd9c98e }));
-      bulb.position.set(x, H - 0.32, 0);
-      g.add(bulb);
-      glow(x, H - 0.36, 0, 0xe8d49a, 0.5, 2.6);
-      continue;
+      bulb(x, H - 0.32, 0, 0xfff0c0);
+      shine(x, H - 0.34, 0, 0xffe2a8, 0.8, 5, 1.5);
+    } else if (tier === 1) {
+      // A pendant lamp: a shade over the bulb, which hangs just below its rim.
+      block(g, 'inkSoft', [x - 0.02, H - 0.2, -0.02, x + 0.02, H, 0.02]);
+      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.17, 0.12, 10), mat('mustard'));
+      shade.position.set(x, H - 0.24, 0);
+      g.add(shade);
+      bulb(x, H - 0.33, 0, 0xfff0c0, 0.05);
+      shine(x, H - 0.34, 0, 0xffe2a8, 0.9, 5.5, 1.35);
     }
-    block(g, 'inkSoft', [x - 0.02, H - 0.2, -0.02, x + 0.02, H, 0.02]);
-    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.17, 0.12, 10), mat('mustard'));
-    shade.position.set(x, H - 0.24, 0);
-    g.add(shade);
-    block(g, 'paper', [x - 0.07, H - 0.31, -0.07, x + 0.07, H - 0.29, 0.07]);
-    glow(x, H - 0.36, 0, 0xffd9a0, tier === 1 ? 0.9 : 1.1, 3.4);
   }
   if (tier === 2) {
-    // Two flat LED panels set into the ceiling (the string of bulbs and the bunting were removed on 1 Dec 2026:
-    // they crowded the inside), each with a soft white light under it.
-    for (const x of [-2.1, 2.1]) {
-      block(g, 'inkSoft', [x - 0.42, H - 0.07, -0.3, x + 0.42, H - 0.04, 0.3]);
-      block(g, 'white', [x - 0.38, H - 0.085, -0.26, x + 0.38, H - 0.07, 0.26]);
-      glow(x, H - 0.2, 0, 0xfff1d8, 0.55, 2.8);
+    // Two long LED strips set into the ceiling, running along the truck; the light comes from the strip itself.
+    for (const x of [-1.5, 1.5]) {
+      block(g, 'inkSoft', [x - 0.8, H - 0.07, -0.14, x + 0.8, H - 0.04, 0.14]);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.012, 0.18), new THREE.MeshBasicMaterial({ color: 0xfff6e2 }));
+      strip.position.set(x, H - 0.08, 0);
+      g.add(strip);
+      shine(x, H - 0.1, 0, 0xfff1d8, 0.9, 5.5, 1.45);
     }
   }
 }

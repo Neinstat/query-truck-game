@@ -189,19 +189,23 @@ const centre = (b: Box3): Vec3 => ({ x: (b.min.x + b.max.x) / 2, y: (b.min.y + b
  * straight at it (a step back where that frames it better, so not always within reach). Also used for the pictures in the how-to-play guide. In tour order.
  */
 export const TOUR_STOPS: readonly { object: InteractableId; eye: Vec3; target: Vec3 }[] = [
-  { object: 'tablet', eye: { x: 0.2, y: EYE_Y, z: 0.15 }, target: centre(LAYOUT.tablet) },
-  // The fridge and the stock shelves are two objects (9.8), each with its own stop.
-  { object: 'fridge', eye: { x: -1.0, y: EYE_Y, z: 0.0 }, target: { x: -2.7, y: 1.1, z: -0.6 } },
-  { object: 'stock-shelves', eye: { x: -1.0, y: EYE_Y, z: 0.25 }, target: { x: -2.7, y: 1.1, z: 0.9 } },
-  { object: 'recipe-shelf', eye: { x: 1.2, y: EYE_Y, z: -0.25 }, target: centre(LAYOUT.recipeShelf) },
-  { object: 'menu-board', eye: { x: 0.45, y: EYE_Y, z: -0.35 }, target: centre(LAYOUT.menuBoard) },
-  { object: 'back-door', eye: { x: 0.4, y: EYE_Y, z: 0 }, target: centre(LAYOUT.door) },
-  { object: 'guide-book', eye: { x: 0.4, y: EYE_Y, z: -0.05 }, target: centre(LAYOUT.guideBook) },
-  { object: 'radio', eye: { x: -0.25, y: EYE_Y, z: -0.1 }, target: centre(LAYOUT.radio) },
-  { object: 'database', eye: { x: 1.4, y: EYE_Y, z: 0.1 }, target: centre(LAYOUT.database) },
-  { object: 'phone', eye: { x: 1.3, y: EYE_Y, z: -0.1 }, target: centre(LAYOUT.phone) },
-  { object: 'calendar', eye: { x: 2.3, y: EYE_Y, z: -0.1 }, target: centre(LAYOUT.calendar) },
-  { object: 'badge-board', eye: { x: 2.3, y: EYE_Y, z: 0.1 }, target: centre(LAYOUT.badgeBoard) },
+  // A walk round the truck, the way you would walk it: the front wall left to right (order station, computer,
+  // pinboard), the back door at the right end, the back wall right to left (calendar, phone, recipes, menu board, guide
+  // book, radio), then the left end (stock shelves, fridge). Each stop stands across the aisle, a step back, so the
+  // object sits in the middle with its neighbours around it and the player can see what to aim at.
+  { object: 'tablet', eye: { x: 0.9, y: EYE_Y, z: 0.45 }, target: centre(LAYOUT.tablet) },
+  { object: 'database', eye: { x: 1.5, y: EYE_Y, z: 0.5 }, target: centre(LAYOUT.database) },
+  { object: 'badge-board', eye: { x: 2.0, y: EYE_Y, z: 0.5 }, target: centre(LAYOUT.badgeBoard) },
+  { object: 'back-door', eye: { x: 0.6, y: EYE_Y, z: 0 }, target: centre(LAYOUT.door) },
+  { object: 'calendar', eye: { x: 1.9, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.calendar) },
+  { object: 'phone', eye: { x: 1.3, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.phone) },
+  { object: 'recipe-shelf', eye: { x: 1.3, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.recipeShelf) },
+  { object: 'menu-board', eye: { x: 0.4, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.menuBoard) },
+  { object: 'guide-book', eye: { x: 0.3, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.guideBook) },
+  { object: 'radio', eye: { x: -0.3, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.radio) },
+  // The left end wall is shared by the fridge and the stock shelves; both are seen from the middle of the truck.
+  { object: 'stock-shelves', eye: { x: -0.3, y: EYE_Y, z: -0.15 }, target: { x: -2.7, y: 1.1, z: 0.9 } },
+  { object: 'fridge', eye: { x: -0.3, y: EYE_Y, z: 0.15 }, target: { x: -2.7, y: 1.1, z: -0.5 } },
 ];
 
 // ── The queue in the park ───────────────────────────────────────────────────────────

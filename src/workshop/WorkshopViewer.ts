@@ -93,7 +93,7 @@ export class WorkshopViewer {
     }
     setTruckLook(this.lookInput);
     this.truck = buildTruck();
-    lightFromLamps(this.truck, { value: 0.12 }); // lit by its lamps like in the game
+    lightFromLamps(this.truck, { value: 0.22 }); // lit by its lamps like in the game
     this.exterior = buildExterior();
     this.scene.add(this.truck, this.exterior);
     this.applyMode();

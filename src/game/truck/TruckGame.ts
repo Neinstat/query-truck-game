@@ -67,7 +67,7 @@ const MOUSE_SENSITIVITY = 0.0024;
 const TOUCH_SENSITIVITY = 0.005;
 /** The camera's field of view: normally, zoomed in during the truck tour, and for the guide's pictures. */
 const FOV = 70;
-const TOUR_FOV = 50;
+const TOUR_FOV = 62;
 const PICTURE_FOV = 42;
 const MAX_PITCH = 1.25;
 /** Seconds for the Data Lens to dissolve in or out. */
@@ -188,9 +188,9 @@ export class TruckGame {
   private manager!: THREE.Group;
   private truckGroup!: THREE.Group;
   private placeGroup!: THREE.Group;
-  private lamps: THREE.PointLight[] = [];
+  private lamps: THREE.Light[] = [];
   /** How much of the sky's soft light reaches the truck's inside (0 = only the lamps and the sun through the window light it). */
-  private readonly indoor = { value: 0.12 };
+  private readonly indoor = { value: 0.22 };
   private exteriorGroup!: THREE.Group;
   private managerDone = false;
   private knocking = false;
@@ -357,6 +357,11 @@ export class TruckGame {
   }
 
   // ── Setup ────────────────────────────────────────────────────────────────────────────
+
+  /** Short screens (phones on their side) have the tour's card at the side, not under the picture (styles.css). */
+  private tourBesideCard(): boolean {
+    return this.parent.clientHeight < 560;
+  }
 
   /** Shifts the picture right by a share of the width (the title card covers the left). */
   private setFilmOffset(share: number, force = false): void {
@@ -704,7 +709,7 @@ export class TruckGame {
     const stop = object ? stopPose(object) : null;
     // Look straight at the object, a touch low, so it sits in the middle of the view just above
     // the tour's card (owner's feedback: it used to sit too high).
-    const pose = stop ? { ...stop, pitch: stop.pitch - 0.06 } : null;
+    const pose = stop ? { ...stop, pitch: stop.pitch - (this.tourBesideCard() ? 0.02 : 0.12) } : null;
     if (pose) {
       // From the title screen the tour starts where the camera is (outside, circling the truck).
       this.tourView ??= this.showcase ? this.cameraPose() : this.playerPose();
@@ -821,7 +826,8 @@ export class TruckGame {
     });
     const filming = this.showcase && !this.tourView;
     // On a wide screen the title card covers the left third: frame the film to its right.
-    this.setFilmOffset(filming && this.parent.clientWidth >= 800 ? 0.17 : 0);
+    // On a short (phone) screen the tour's card stands at the right, so the object is framed in the free left part.
+    this.setFilmOffset(filming && this.parent.clientWidth >= 800 ? 0.17 : this.tourView && !this.tourReturning && this.tourBesideCard() ? -0.23 : 0);
     (this.veil.material as THREE.MeshBasicMaterial).opacity = 0;
     this.filmManager = false;
     if (filming) {
@@ -1166,7 +1172,7 @@ export class TruckGame {
           o.receiveShadow = true;
         }
         const light = o as THREE.PointLight;
-        if (light.isPointLight && light.userData.lamp) this.lamps.push(light);
+        if ((light as unknown as THREE.Light).isLight && light.userData.lamp) this.lamps.push(light);
       });
     }
     this.lastSkyMinute = -1;

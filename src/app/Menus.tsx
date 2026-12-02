@@ -423,7 +423,7 @@ export function TruckTour({
   if (!item) return null;
   return (
     <div className="tour" role="dialog" aria-label={t.tourTitle}>
-      <section className="tour-card">
+      <section className="tour-card wood-panel">
         <header className="tour-header">
           <span className="tour-step">
             🎥 {t.tourTitle} · {step + 1}/{items.length}
