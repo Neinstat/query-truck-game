@@ -33,3 +33,4 @@ adds a line to the log at the bottom** (what was built, what real thing it copie
 | 2 Dec 2026 | Counter tops: laminate with chrome nosing and upstand; marble slab with brass edge, shadow gap and tiled splashback | real kitchen counters | overlap test |
 | 3 Dec 2026 | Trees rebuilt: trunk into crown, limbs to clumps, six kinds without red leaves, mix per place, scattered belt and groves | real trees | `scenery.test.ts` (connected, grounded, colours), render |
 | 3 Dec 2026 | Park walks: calm gravel texture, stone kerbs, lawn banked 22 cm above the walks; placement register so nothing overlaps; bushes scattered | a real park path | render, scans |
+| 2 Dec 2026 | Upgrade tiers: wall cornice by tier, brass threshold on tiled floor, board ledge / screen stand | real kitchens and shops | `tiers.test.ts` (every tier a different geometry), overlap scans |

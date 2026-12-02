@@ -9,13 +9,13 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | # | Request (owner) | Where | Notes |
 |---|---|---|---|
-| O7 | Every upgrade tier must differ in shape or make, never only in colour (counter tops done; audit sink, fryer, till, menu board, walls, grinder, machine, floor, rug, lights, cabinets, fridge) | `build.ts` | Counter tops and walls reworked 2 Dec; the rest still to audit slot by slot |
-| O8 | World-building quality bar: nothing floating, nothing meaningless (no blank white plates), real-world sizes and plausible design in every place; the closer to the truck, the richer | all places | See `docs/WORLD_BUILDING.md`; skatepark, school, harbour and square still to audit against it |
+| O8 | World-building quality bar: nothing floating, nothing meaningless (no blank white plates), real-world sizes and plausible design in every place; the closer to the truck, the richer | all places | See `docs/WORLD_BUILDING.md`; park done; skatepark, school, harbour and square still to audit against it |
 
 ## Done
 
 | Request | Done in |
 |---|---|
+| Every upgrade tier differs in shape or make: audited slot by slot with `tiers.test.ts` (fails if two tiers have the same geometry); walls got a cornice / crown moulding, floor tier 2 a brass threshold, menu board tiers a chalk ledge (painted) and a screen stand + power light (modern) | O7 |
 | "Week N begins" card shows on every week's first morning: it waited for the map and was skipped for good from week 2 | O6 |
 | Trees: trunk runs up into the crown with limbs to every clump (tested: every tree is one connected body, on the ground, taller than a person); no red or pink leaves (dark green to orange and yellow; tested); six kinds, a different mix per place; scattered in a deep far belt, groves and single trees, never in rows | 3 Dec |
 | Park: a register keeps benches, trailers, flower beds, rocks, bushes and trees from overlapping; bushes are scattered single clumps only where the ground is empty, not in rows, never on rocks | 3 Dec |

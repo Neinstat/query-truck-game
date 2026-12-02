@@ -361,6 +361,13 @@ function menuBoard(g: THREE.Group): void {
     bar(tier === 3 ? 'tealLight' : 'paper', left, left + lengths[i], y);
     if (tier >= 2) bar(i % 2 ? 'pink' : tier === 3 ? 'mustard' : 'tealLight', right - 0.1, right, y);
   }
+  // A screen has a power light and a slim stand below; a painted board a ledge for chalk and a marker.
+  if (tier === 3) {
+    block(g, 'tealLight', [m.max.x - 0.14, m.min.y + 0.02, z0, m.max.x - 0.1, m.min.y + 0.04, z1]);
+    block(g, 'white', [(m.min.x + m.max.x) / 2 - 0.06, m.min.y - 0.1, m.min.z - 0.005, (m.min.x + m.max.x) / 2 + 0.06, m.min.y - 0.04, m.min.z + 0.02]);
+  } else if (tier === 2) {
+    block(g, 'woodDark', [m.min.x - 0.04, m.min.y - 0.07, m.min.z - 0.05, m.max.x + 0.04, m.min.y - 0.04, m.min.z]);
+  }
 }
 
 /**
@@ -375,6 +382,31 @@ function wallPiece(g: THREE.Group, which: 'up' | 'lo', b: [number, number, numbe
   if (tier === 0) dirtyBlock(g, which === 'up' ? 'wall' : 'wallLow', b, 4.2, which === 'up' ? 0xc9b68a : 0x1c6b63);
   else if (tier === 2 && which === 'lo') dirtyBlock(g, 'subway', b, 1.2, 0xeef2f3);
   else block(g, which === 'up' ? truckLook().wallPaint : WALL_BAND[truckLook().wallPaint] ?? WALL_LO[tier], b);
+  if (which === 'up') wallTrim(g, tier, b);
+}
+
+/**
+ * Trim on the room side at the top of an upper wall piece, so the wall tiers differ in shape (O7):
+ * stained walls have a bare plaster edge, painted walls a slim cornice, tiled walls a deep crown
+ * moulding (at the ceiling, clear of the counters and cabinets that stand against the walls).
+ */
+function wallTrim(g: THREE.Group, tier: number, b: [number, number, number, number, number, number]): void {
+  if (tier === 0) return;
+  const [x1, y1, z1, x2, y2, z2] = b;
+  const alongX = x2 - x1 > z2 - z1;
+  // Which way is the room? The wall piece lies outside the floor, so the room is toward the centre.
+  const dir = alongX ? (z1 > 0 ? -1 : 1) : x1 > 0 ? -1 : 1;
+  const face = alongX ? (dir < 0 ? z1 : z2) : dir < 0 ? x1 : x2;
+  const strip = (h0: number, h1: number, depth: number, ink: Ink) => {
+    const a = face;
+    const c = face + dir * depth;
+    const lo = Math.min(a, c);
+    const hi = Math.max(a, c);
+    block(g, ink, alongX ? [x1, y1 + h0, lo, x2, y1 + h1, hi] : [lo, y1 + h0, z1, hi, y1 + h1, z2]);
+  };
+  const top = y2 - y1;
+  if (tier === 1) strip(top - 0.04, top, 0.02, 'paperShade');
+  else strip(top - 0.09, top, 0.05, 'white');
 }
 
 function floor(g: THREE.Group): void {
@@ -392,6 +424,11 @@ function floor(g: THREE.Group): void {
   }
   // Tiles: warm terracotta and cream squares with grout (tier 2), or polished veined marble with a mustard border (tier 3).
   dirtyBlock(g, tier === 2 ? 'tilesTerracotta' : 'marble', [-HX, -0.1, -HZ, HX, 0, HZ], 2.4, tier === 2 ? 0xd8c8a0 : 0xf0ede4);
+  if (tier === 2) {
+    // A brass threshold strip across the back doorway, where tiles meet the step.
+    const dr = LAYOUT.door;
+    block(g, 'mustardDark', [HX - 0.16, 0.002, dr.min.z, HX - 0.04, 0.012, dr.max.z]);
+  }
   if (tier === 3) {
     block(g, 'mustard', [-HX + 0.05, 0.002, -HZ + 0.07, HX - 0.05, 0.006, -HZ + 0.11]);
     block(g, 'mustard', [-HX + 0.05, 0.002, HZ - 0.06, HX - 0.05, 0.006, HZ - 0.02]);
