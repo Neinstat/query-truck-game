@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PLACES } from '../../sql-core/truck/places';
-import { FLAT, PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceFromFlat, distanceToPaths, groundHeight, parkHeight } from './terrain';
+import { FLAT, PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceFromFlat, distanceToWalks, groundHeight, parkHeight } from './terrain';
 import { PLACE_PROPS, PLACE_ROUTES, TRUCK } from './world';
 
 describe('the park terrain', () => {
@@ -95,8 +95,20 @@ describe('the park terrain', () => {
       if (box.max.y < GROUND_Y + 0.3) return; // flat patches
       const cx = (box.min.x + box.max.x) / 2;
       const cz = (box.min.z + box.max.z) / 2;
-      if (distanceToPaths(cx, cz) < PATH_HALF - 0.1 && cz < -9) standing.push(`${cx.toFixed(1)}, ${cz.toFixed(1)} (${size.x.toFixed(1)} x ${size.y.toFixed(1)})`);
+      if (distanceToWalks(cx, cz) < PATH_HALF - 0.1 && cz < -9) standing.push(`${cx.toFixed(1)}, ${cz.toFixed(1)} (${size.x.toFixed(1)} x ${size.y.toFixed(1)})`);
     });
     expect(standing, 'things standing on a walk').toEqual([]);
+    // Nothing floats (owner, 2 Dec 2026: a trailer hung in the air): every prop, tree and trailer rests on the ground under it.
+    const floating: string[] = [];
+    for (const child of park.children) {
+      if (!(child as import('three').Group).isGroup || child.userData.noShadow) continue;
+      const box = new THREE.Box3().setFromObject(child);
+      if (box.isEmpty()) continue;
+      const ground = GROUND_Y + parkHeight(child.position.x, child.position.z);
+      const base = ground;
+      if (child.position.x === 0 && child.position.z === 0) continue; // the festoon bulbs hang from their wires
+      if (box.min.y - base > 0.12 || box.min.y - ground < -0.8) floating.push(`${child.position.x.toFixed(1)}, ${child.position.z.toFixed(1)} (${child.children.length} parts, box ${box.min.x.toFixed(1)}..${box.max.x.toFixed(1)} x ${box.min.z.toFixed(1)}..${box.max.z.toFixed(1)}) bottom ${(box.min.y - base).toFixed(2)} m over the ground`);
+    }
+    expect(floating, 'things floating or sunk').toEqual([]);
   }, 120_000); // building the whole park takes a few seconds, more on a slow CI machine
 });

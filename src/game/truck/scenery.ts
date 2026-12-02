@@ -10,11 +10,12 @@ import { RISO, type Ink } from '../art/riso';
 import type { PlaceId } from '../../sql-core/truck/places';
 import { block, buildCustomer, mat } from './build';
 import { inkColour } from './colour';
+import { dirtTexture, dirtyBlock } from './textures';
 import type { Sky } from './sky';
 import { GROUND_Y, PLACE_PROPS, type Prop } from './world';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRivalTrailer } from './exterior';
-import { PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceToPaths, groundHeight, parkHeight, pathBlend } from './terrain';
+import { PARK_PADS, PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceToPaths, groundHeight, parkHeight, pathBlend } from './terrain';
 
 type Animate = (time: number, rain: number) => void;
 
@@ -48,37 +49,123 @@ const lampMaterials = {
 
 // ── Things near the truck ───────────────────────────────────────────────────────────
 
+// ── Trees ───────────────────────────────────────────────────────────────────────────
+
+const treeMaterials = new Map<number, THREE.MeshLambertMaterial>();
+const treeMaterial = (hex: number): THREE.MeshLambertMaterial => {
+  let m = treeMaterials.get(hex);
+  if (!m) treeMaterials.set(hex, (m = new THREE.MeshLambertMaterial({ color: hex, flatShading: true })));
+  return m;
+};
+
+const BROADLEAF = [0x5f9a46, 0x4f8a49, 0x79b25d, 0x3d7a4a, 0x8fb858, 0x6aa04a];
+const CONIFER = [0x2f6b55, 0x256052, 0x2c6a4a, 0x357a58];
+const AUTUMN = [0xe0892f, 0xd2562f, 0xe8b43a];
+const BLOSSOM = [0xf3a59a, 0xf6c1b8, 0xe98f86];
+const BARK = [0x6b4a34, 0x7a5538, 0x5a4030, 0x806046];
+
 /**
- * A tree, never quite like the next one: a seed picks its shape (a round crown, a crown of two
- * or three lumps, or a pine of stacked cones), its colour, its height and how it leans.
+ * A tree built like a real one (owner, 2 Dec 2026: trees were person-sized and too simple): a tapered trunk with a
+ * root flare and a few branches, and a crown made of many leaf clumps, in one of six kinds picked by the seed: a
+ * broad oak, a tiered spruce, a white birch, a tall narrow poplar, an autumn maple and a blossom tree. At size 1 a
+ * tree is 6–9 m high (a person is 1.7 m, the truck 2.4 m); the pieces are merged into a few meshes per tree.
  */
 function tree(g: THREE.Group, size: number, seed = 1): void {
   const r = seeded(Math.floor(seed * 9301 + size * 49297));
-  const greens: Ink[] = ['teal', 'tealDark', 'grass', 'grassDark'];
-  const green = greens[Math.floor(r() * greens.length)];
-  const trunkH = (1.1 + r() * 0.8) * size;
+  const parts = new Map<number, THREE.BufferGeometry[]>();
+  const add = (hex: number, geometry: THREE.BufferGeometry, x: number, y: number, z: number, scale: [number, number, number] = [1, 1, 1], rot: [number, number, number] = [0, 0, 0]) => {
+    const flat = geometry.index ? geometry.toNonIndexed() : geometry;
+    flat.deleteAttribute('uv');
+    flat.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...scale)));
+    if (!parts.has(hex)) parts.set(hex, []);
+    parts.get(hex)!.push(flat);
+  };
+  const pick = (list: number[]) => list[Math.floor(r() * list.length)];
   const kind = r();
-  shape(g, new THREE.CylinderGeometry(0.1 * size, 0.16 * size, trunkH, 6), 'woodDark', 0, trunkH / 2, 0);
-  if (kind < 0.25) {
-    // A pine: three cones, smaller towards the top.
-    for (let i = 0; i < 3; i++) {
-      const cone = shape(g, new THREE.ConeGeometry((1.1 - i * 0.28) * size, 1.2 * size, 7), green === 'grass' ? 'tealDark' : green, 0, trunkH + (0.3 + i * 0.65) * size, 0);
-      cone.rotation.y = r() * Math.PI;
+  const bark = pick(BARK);
+  /** The trunk: a cone-like taper with a wider foot, leaning a little. */
+  const trunk = (height: number, base: number, top: number, hex = bark) => {
+    add(hex, new THREE.CylinderGeometry(top * size, base * size, height * size, 7), 0, (height * size) / 2, 0);
+    add(hex, new THREE.CylinderGeometry(base * size, base * 1.7 * size, 0.45 * size, 7), 0, 0.22 * size, 0); // the root flare
+  };
+  /** A branch from the trunk at height y, leaning out by `lean` (radians) towards angle `dir`. */
+  const branch = (y: number, length: number, dir: number, lean: number, hex = bark) => {
+    const mid = (length * size) / 2;
+    add(hex, new THREE.CylinderGeometry(0.06 * size, 0.1 * size, length * size, 5), Math.sin(dir) * Math.sin(lean) * mid, y * size + Math.cos(lean) * mid, Math.cos(dir) * Math.sin(lean) * mid, [1, 1, 1], [Math.cos(dir) * lean, 0, -Math.sin(dir) * lean]);
+  };
+  const clump = (hex: number, radius: number, x: number, y: number, z: number, squash = 0.82) => {
+    add(hex, new THREE.IcosahedronGeometry(radius * size, 1), x * size, y * size, z * size, [1, squash, 1], [r() * 6, r() * 6, 0]);
+  };
+
+  if (kind < 0.3) {
+    // A broad oak or lime: a thick trunk, forked branches and a wide dome of many clumps.
+    const h = 3 + r() * 1.2;
+    trunk(h, 0.26, 0.2);
+    for (let i = 0; i < 4; i++) branch(h * 0.7, 1.7 + r() * 0.8, (i / 4) * Math.PI * 2 + r(), 0.7);
+    const leaf = pick(BROADLEAF);
+    const alt = pick(BROADLEAF);
+    const n = 8 + Math.floor(r() * 4);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + r() * 0.6;
+      const ring = i < 3 ? 0.3 : 1;
+      clump(i % 3 === 0 ? alt : leaf, 1.05 + r() * 0.7, Math.cos(a) * 1.7 * ring, h + 0.9 + r() * 1.4 + (i < 3 ? 0.9 : 0), Math.sin(a) * 1.7 * ring);
     }
-  } else if (kind < 0.6) {
-    // A crown of a few lumps.
-    const lumps = 2 + Math.floor(r() * 2);
-    for (let i = 0; i < lumps; i++) {
-      const a = (i / lumps) * Math.PI * 2 + r();
-      const lump = shape(g, new THREE.IcosahedronGeometry((0.65 + r() * 0.35) * size, 0), green, Math.cos(a) * 0.45 * size, trunkH + (0.45 + r() * 0.5) * size, Math.sin(a) * 0.45 * size);
-      lump.rotation.set(r(), r(), r());
+  } else if (kind < 0.5) {
+    // A spruce: tiers of cones, wide at the bottom, with a bare lower trunk and a spike on top.
+    const h = 1.4 + r() * 0.6;
+    trunk(h + 1, 0.2, 0.12);
+    const leaf = pick(CONIFER);
+    const tiers = 6 + Math.floor(r() * 2);
+    for (let i = 0; i < tiers; i++) {
+      const t = i / tiers;
+      add(leaf, new THREE.ConeGeometry((2.1 - t * 1.6) * size, 1.5 * size, 8), 0, (h + i * 0.8 + 0.7) * size, 0, [1, 1, 1], [0, r() * 3, 0]);
     }
+    add(leaf, new THREE.ConeGeometry(0.2 * size, 1 * size, 6), 0, (h + tiers * 0.8 + 0.7) * size, 0);
+  } else if (kind < 0.65) {
+    // A birch: a slim white trunk with dark marks, and a loose, light crown of oval clumps.
+    const h = 3.6 + r() * 1.2;
+    trunk(h, 0.16, 0.1, 0xe9e4d6);
+    for (let i = 0; i < 6; i++) add(0x3a3a3a, new THREE.BoxGeometry(0.18 * size, 0.05 * size, 0.18 * size), 0, (0.8 + i * 0.5 + r() * 0.2) * size, 0, [1, 1, 1], [0, r() * 3, 0]);
+    for (let i = 0; i < 3; i++) branch(h * (0.6 + i * 0.1), 1.2, r() * 6.28, 0.6, 0xe9e4d6);
+    const leaf = pick([0x8fb858, 0xa3c45c, 0x79b25d]);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + r();
+      clump(leaf, 0.75 + r() * 0.4, Math.cos(a) * 0.9, h + 0.4 + r() * 1.8, Math.sin(a) * 0.9, 1.35);
+    }
+  } else if (kind < 0.78) {
+    // A poplar: tall and narrow, a column of clumps up a short trunk.
+    const h = 1.6;
+    trunk(h + 1, 0.2, 0.13);
+    const leaf = pick(BROADLEAF);
+    for (let i = 0; i < 6; i++) clump(leaf, 1.05 - i * 0.07, (r() - 0.5) * 0.4, h + 0.8 + i * 1.05, (r() - 0.5) * 0.4, 1.3);
+  } else if (kind < 0.9) {
+    // A maple in its autumn colours.
+    const h = 2.6 + r() * 0.8;
+    trunk(h, 0.22, 0.17);
+    for (let i = 0; i < 3; i++) branch(h * 0.75, 1.5, (i / 3) * Math.PI * 2 + r(), 0.7);
+    const leaves = [pick(AUTUMN), pick(AUTUMN)];
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + r() * 0.5;
+      clump(leaves[i % 2], 0.95 + r() * 0.5, Math.cos(a) * 1.3, h + 0.8 + r() * 1.3, Math.sin(a) * 1.3);
+    }
+    clump(leaves[0], 1.1, 0, h + 2, 0);
   } else {
-    const crown = shape(g, new THREE.IcosahedronGeometry((0.9 + r() * 0.45) * size, 0), green, 0, trunkH + 0.55 * size, 0);
-    crown.scale.set(1, 0.8 + r() * 0.5, 1);
-    crown.rotation.y = r() * Math.PI;
+    // A flowering cherry: a low, wide crown of pink clumps on a dark, crooked trunk.
+    const h = 2.2 + r() * 0.5;
+    trunk(h, 0.2, 0.15, 0x5a4030);
+    for (let i = 0; i < 4; i++) branch(h * 0.65, 1.6, (i / 4) * Math.PI * 2 + r(), 0.85, 0x5a4030);
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + r() * 0.5;
+      clump(pick(BLOSSOM), 0.85 + r() * 0.5, Math.cos(a) * 1.6, h + 0.6 + r() * 1.1, Math.sin(a) * 1.6, 0.75);
+    }
   }
-  g.rotation.z = (r() - 0.5) * 0.08;
+  for (const [hex, geoms] of parts) {
+    const merged = mergeGeometries(geoms);
+    if (merged) g.add(new THREE.Mesh(merged, treeMaterial(hex)));
+  }
+  g.rotation.z = (r() - 0.5) * 0.05;
 }
 
 /** A thin rope or wire through points (for string lights and bunting). */
@@ -104,8 +191,23 @@ function sag(a: THREE.Vector3, b: THREE.Vector3, depth: number, steps = 14): THR
   });
 }
 
+/** A bush: three or four overlapping clumps of leaves, low and wide, in a mix of greens. */
 function bush(g: THREE.Group, size: number): void {
-  shape(g, new THREE.IcosahedronGeometry(0.6 * size, 0), 'grassDark', 0, 0.45 * size, 0).scale.set(1.1, 0.75, 1);
+  const colours = [0x4f8a49, 0x5f9a46, 0x3d7a4a];
+  const byColour = new Map<number, THREE.BufferGeometry[]>();
+  const n = 3 + (Math.floor(size * 7) % 2);
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.1 + size * 3;
+    const geometry = new THREE.IcosahedronGeometry((0.42 + (i % 2) * 0.1) * size, 1).toNonIndexed();
+    geometry.deleteAttribute('uv');
+    geometry.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * 0.38 * size, (0.3 + 0.1 * (i % 2)) * size, Math.sin(a) * 0.38 * size), new THREE.Quaternion().setFromEuler(new THREE.Euler(i, i * 2, 0)), new THREE.Vector3(1, 0.8, 1)));
+    const hex = colours[i % colours.length];
+    byColour.set(hex, [...(byColour.get(hex) ?? []), geometry]);
+  }
+  for (const [hex, geoms] of byColour) {
+    const merged = mergeGeometries(geoms);
+    if (merged) g.add(new THREE.Mesh(merged, treeMaterial(hex)));
+  }
 }
 
 function bench(g: THREE.Group): void {
@@ -548,8 +650,11 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
   };
 
   if (id === 'park') {
-    // A gravel path behind the truck, lamps along it, hedges and a belt of trees.
-    patch(g, 'paperShade', -45, 6.5, 45, 8.3, 0.005);
+    // A paved footpath behind the truck, lamps along it, hedges and a belt of trees.
+    // A real footpath: concrete paving slabs with joints, between two low kerbs (a bare white plate looked like nothing).
+    dirtyBlock(g, 'paving', [-45, GROUND_Y, 6.1, 45, GROUND_Y + 0.025, 8.3], 2.4, 0xa9a69e);
+    block(g, 'concrete', [-45, GROUND_Y, 5.92, 45, GROUND_Y + 0.1, 6.1]);
+    block(g, 'concrete', [-45, GROUND_Y, 8.3, 45, GROUND_Y + 0.1, 8.48]);
     for (let x = -24; x <= 24; x += 8) {
       const l = new THREE.Group();
       l.position.set(x, GROUND_Y, 9);
@@ -629,36 +734,22 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
 
 function park(g: THREE.Group, animations: Animate[]): void {
   lawn(g, animations);
-  // Two other food trailers parked on the lawn, serving windows towards the plaza (they never stand on a walk).
+  // Two other food trailers, each parked on its own level gravel pad (terrain.ts) with the serving window towards the plaza.
   const rivals: [Ink, Ink][] = [['mustard', 'red'], ['teal', 'white']];
   const taken: [number, number][] = [];
   const turned: number[] = [];
-  for (const [paint, awning] of rivals) {
-    // Look over the lawn for a spot (nearest to the plaza first) where the whole trailer fits clear of the walks.
-    const spots: [number, number][] = [];
-    for (let sx = -40; sx <= 40; sx += 2) for (let sz = -56; sz <= -24; sz += 2) spots.push([sx, sz]);
-    spots.sort((u, v) => Math.hypot(u[0] - PARK_PLAZA.x, u[1] - PARK_PLAZA.z) - Math.hypot(v[0] - PARK_PLAZA.x, v[1] - PARK_PLAZA.z));
-    for (const [x, z] of spots) {
-      if (Math.hypot(x - PARK_PLAZA.x, z - PARK_PLAZA.z) < 12) continue; // leave the plaza itself open
-      if (taken.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 24)) continue;
-      const toward = Math.atan2(-(PARK_PLAZA.x - x), -(PARK_PLAZA.z - z));
-      // The whole footprint (body, tongue, jack, awning and the step in front of the window) must be clear of every walk.
-      const corners: [number, number][] = [];
-      for (let lx = -4.8; lx <= 3.6; lx += 0.6) {
-        for (let lz = -3; lz <= 1.8; lz += 0.6) {
-          corners.push([x + lx * Math.cos(toward) + lz * Math.sin(toward), z - lx * Math.sin(toward) + lz * Math.cos(toward)]);
-        }
-      }
-      if (!corners.every(([cx, cz]) => clearOfPaths(cx, cz, 0.3) && cz < -22 && cz > -58)) continue;
-      const trailer = buildRivalTrailer(paint, awning);
-      trailer.position.set(x, Math.max(...corners.map(([cx, cz]) => groundHeight(building, cx, cz))), z);
-      trailer.rotation.y = toward;
-      g.add(trailer);
-      taken.push([x, z]);
-      turned.push(toward);
-      break;
-    }
-  }
+  PARK_PADS.forEach((pad, i) => {
+    const toward = Math.atan2(-(PARK_PLAZA.x - pad.x), -(PARK_PLAZA.z - pad.z));
+    // The trailer's own origin, so that the middle of its footprint (local −0.6, −0.6) is the pad's centre.
+    const x = pad.x + 0.6 * Math.cos(toward) + 0.6 * Math.sin(toward);
+    const z = pad.z - 0.6 * Math.sin(toward) + 0.6 * Math.cos(toward);
+    const trailer = buildRivalTrailer(rivals[i % rivals.length][0], rivals[i % rivals.length][1]);
+    trailer.position.set(x, groundHeight(building, pad.x, pad.z), z);
+    trailer.rotation.y = toward;
+    g.add(trailer);
+    taken.push([x, z]);
+    turned.push(toward);
+  });
   /** Is a point (with a margin r) on a parked trailer's footprint? Trees, benches and stalls keep out of it. */
   const onTrailer = (x: number, z: number, r: number): boolean =>
     taken.some(([tx, tz], i) => {
@@ -778,8 +869,7 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
   const colours = new Float32Array(p.count * 3);
   const light = new THREE.Color(RISO.grass);
   const dark = new THREE.Color(RISO.grassDark);
-  const sandy = new THREE.Color(RISO.paperShade);
-  const sandDark = new THREE.Color(RISO.grimeLight);
+  const packedEarth = new THREE.Color(0x9c8660); // under the gravel: one even colour, no patchwork
   const c = new THREE.Color();
   for (let t = 0; t < p.count; t += 3) {
     const cx = (p.getX(t) + p.getX(t + 1) + p.getX(t + 2)) / 3;
@@ -788,21 +878,69 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
     // Grass: lighter on high ground, with broad soft blotches and only a hint of shade per facet.
     const blotch = 0.5 * (Math.sin(cx * 0.13 + cz * 0.09) * Math.sin(cz * 0.11 - cx * 0.06) + 1);
     c.copy(dark).lerp(light, Math.min(1, 0.4 + blotch * 0.3 + cy * 0.05 + (rand() - 0.5) * 0.1));
-    const gravel = new THREE.Color().copy(sandy).lerp(sandDark, 0.35 + rand() * 0.3);
+    const gravel = packedEarth;
     for (let k = 0; k < 3; k++) {
       // The walks are painted gravel, level with the lawn; each corner blends by how deep in the walk it is, so the edge is soft.
       const into = Math.min(1, Math.max(0, (pathBlend(p.getX(t + k), p.getZ(t + k) - 40) - 0.4) / 0.25));
       const corner = new THREE.Color().copy(c).lerp(gravel, into);
       colours.set([corner.r, corner.g, corner.b], (t + k) * 3);
     }
-    continue;
-    for (let k = 0; k < 3; k++) colours.set([c.r, c.g, c.b], (t + k) * 3);
   }
   flat.setAttribute('color', new THREE.BufferAttribute(colours, 3));
   const ground = new THREE.Mesh(flat, new THREE.MeshLambertMaterial({ vertexColors: true }));
   ground.position.set(0, GROUND_Y, -40);
   ground.userData.ground = true;
   g.add(ground);
+
+  // ── The walks and the trailers' pads: real gravel (a texture of separate small stones), laid on the level ground ──
+  const gravelMap = dirtTexture('gravel');
+  const gravelMaterial = new THREE.MeshLambertMaterial(gravelMap ? { map: gravelMap } : { color: 0xb59a6c });
+  gravelMaterial.polygonOffset = true;
+  gravelMaterial.polygonOffsetFactor = -2;
+  gravelMaterial.polygonOffsetUnits = -2;
+  const layY = GROUND_Y + 0.012;
+  for (const line of PARK_PATHS) {
+    // A ribbon along the walk: two vertices per point, the texture laid in metres (u across, v along).
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+    let along = 0;
+    line.forEach(([x, z], i) => {
+      const [ax, az] = line[Math.max(0, i - 1)];
+      const [bx, bz] = line[Math.min(line.length - 1, i + 1)];
+      const len = Math.hypot(bx - ax, bz - az) || 1;
+      const nx = -(bz - az) / len;
+      const nz = (bx - ax) / len;
+      if (i > 0) along += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]);
+      positions.push(x - nx * PATH_HALF, layY, z - nz * PATH_HALF, x + nx * PATH_HALF, layY, z + nz * PATH_HALF);
+      uvs.push(0, along, 2 * PATH_HALF, along);
+      if (i > 0) indices.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
+    });
+    const ribbon = new THREE.BufferGeometry();
+    ribbon.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    ribbon.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    ribbon.setIndex(indices);
+    ribbon.computeVertexNormals();
+    // Triangles wind either way along a bend: make every normal point up.
+    const normals = ribbon.attributes.normal;
+    for (let i = 0; i < normals.count; i++) normals.setXYZ(i, 0, 1, 0);
+    const walk = new THREE.Mesh(ribbon, gravelMaterial);
+    walk.material = gravelMaterial.clone();
+    (walk.material as THREE.MeshLambertMaterial).side = THREE.DoubleSide;
+    walk.userData.path = true;
+    g.add(walk);
+  }
+  for (const disc of [{ x: PARK_PLAZA.x, z: PARK_PLAZA.z, r: PARK_PLAZA.r }, ...PARK_PADS]) {
+    const geometry = new THREE.CircleGeometry(disc.r, 48);
+    geometry.rotateX(-Math.PI / 2);
+    const uv = geometry.attributes.uv;
+    const pos = geometry.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) + disc.x, pos.getZ(i) + disc.z);
+    const pad = new THREE.Mesh(geometry, gravelMaterial);
+    pad.position.set(disc.x, layY + 0.002, disc.z);
+    pad.userData.path = true;
+    g.add(pad);
+  }
 
   // ── Small things that make it a park: rocks, tufts, flowers ──
   const m = new THREE.Matrix4();
@@ -897,7 +1035,7 @@ function lawn(g: THREE.Group, animations: Animate[]): void {
   for (let tries = 0; tries < 9000 && placed < tuftCount; tries++) {
     const x = (rand() - 0.5) * 96;
     const z = 8 - rand() * 76;
-    if (nearTruck(x, z) || distanceToPaths(x, z) < PATH_HALF + 0.5) continue;
+    if (nearTruck(x, z) || distanceToPaths(x, z) < PATH_HALF + 0.5 || (z > 5 && z < 10.5)) continue; // none on a walk or on the footpath behind the truck
     q.setFromAxisAngle(up, rand() * Math.PI * 2);
     sc.setScalar(0.9 + rand() * 1.4);
     m.compose(at.set(x, height(x, z) - 0.02, z), q, sc);
@@ -1515,6 +1653,7 @@ export function buildPlace(id: PlaceId): THREE.Group {
   // The sun, which crosses the sky over the day, and the moon at night.
   const sunMaterial = new THREE.MeshBasicMaterial({ color: inkColour('mustard'), fog: false });
   const sun = new THREE.Mesh(new THREE.CircleGeometry(6, 24), sunMaterial);
+  sun.userData.noShadow = true; // it hangs between the light and the ground: it would cast a big round shadow
   g.add(sun);
   g.userData.setSky = (sky: Sky) => {
     const distance = 90;

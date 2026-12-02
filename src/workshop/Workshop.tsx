@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { RISO } from '../game/art/riso';
 import type { TruckLookInput } from '../game/truck/look';
-import { DEFAULT_LOOK } from '../game/truck/look';
+import { COUNTER_TONES, DEFAULT_LOOK, FURNITURE_COLOURS, WALL_PAINTS } from '../game/truck/look';
 import { PLACES, type PlaceId } from '../sql-core/truck/places';
 import { Curriculum } from './Curriculum';
 import { TIMES, WorkshopViewer, type View } from './WorkshopViewer';
@@ -286,6 +286,22 @@ export function Workshop() {
                     <option key={i} value={i}>
                       tier {i}
                     </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            {(
+              [
+                ['wallPaint', 'Wall colour', WALL_PAINTS],
+                ['furniture', 'Furniture colour', FURNITURE_COLOURS],
+                ['counterTone', 'Counter top colour', COUNTER_TONES],
+              ] as const
+            ).map(([k, label, options]) => (
+              <label key={k}>
+                {label}
+                <select value={String(look[k] ?? DEFAULT_LOOK[k])} onChange={(e) => change({ ...look, [k]: e.target.value })}>
+                  {options.map((c) => (
+                    <option key={c}>{c}</option>
                   ))}
                 </select>
               </label>

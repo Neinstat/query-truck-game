@@ -11,6 +11,9 @@ import type { PlaceId } from '../../sql-core/truck/places';
 /** The flat patch (x from, to, z from, to): from behind the trailer out to the last seats and the first row of trees. */
 export const FLAT = { x1: -16, x2: 15, z1: -19, z2: 9 } as const;
 
+/** The level strip under the paved footpath behind the truck and its lamps and hedges (x from, to, z from, to). */
+export const FOOTPATH = { x1: -50, x2: 50, z1: 5.4, z2: 11.5 } as const;
+
 const smooth = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -26,7 +29,10 @@ function rolling(x: number, z: number): number {
 export function distanceFromFlat(x: number, z: number): number {
   const dx = Math.max(FLAT.x1 - x, 0, x - FLAT.x2);
   const dz = Math.max(FLAT.z1 - z, 0, z - FLAT.z2);
-  return Math.hypot(dx, dz);
+  // The footpath behind the truck (scenery.ts) runs the whole width of the park, so its strip is level too.
+  const rx = Math.max(FOOTPATH.x1 - x, 0, x - FOOTPATH.x2);
+  const rz = Math.max(FOOTPATH.z1 - z, 0, z - FOOTPATH.z2);
+  return Math.min(Math.hypot(dx, dz), Math.hypot(rx, rz));
 }
 
 /** A gently winding walk: a Catmull-Rom curve through the points, cut into short straight pieces about a metre long. */
@@ -60,6 +66,14 @@ export const PARK_PATHS: readonly (readonly [number, number][])[] = [
 ];
 /** The round plaza where the walks meet (centre and radius). */
 export const PARK_PLAZA = { x: 2, z: -32, r: 4.2 } as const;
+/**
+ * Gravel lots where other food trailers park (2 Dec 2026: a parked trailer floated over the uneven lawn). Each is a
+ * round, perfectly level pad, like a path: the ground is graded flat under it and no tree, bench or stall stands on it.
+ */
+export const PARK_PADS: readonly { x: number; z: number; r: number }[] = [
+  { x: -7, z: -24, r: 5.4 },
+  { x: 15, z: -25, r: 5.4 },
+];
 /** Half the width of a path (m). */
 export const PATH_HALF = 1.5;
 /** How far from a path's edge the ground is levelled before the lawn is free to rise (m). */
@@ -67,6 +81,13 @@ const GRADE = 9;
 
 /** How far a point is from the nearest path's centre line or plaza edge (m; the plaza counts as a path 1.5 m from its rim). */
 export function distanceToPaths(x: number, z: number): number {
+  let best = distanceToWalks(x, z);
+  for (const pad of PARK_PADS) best = Math.min(best, Math.hypot(x - pad.x, z - pad.z) - (pad.r - PATH_HALF));
+  return Math.max(0, best);
+}
+
+/** The same, for the walks and the plaza only (not the trailers' pads, where vehicles may stand). */
+export function distanceToWalks(x: number, z: number): number {
   let best = Math.hypot(x - PARK_PLAZA.x, z - PARK_PLAZA.z) - (PARK_PLAZA.r - PATH_HALF);
   for (const line of PARK_PATHS) {
     for (let i = 1; i < line.length; i++) {
@@ -100,7 +121,7 @@ function terraces(h: number, step = 0.3): number {
 export function parkHeight(x: number, z: number): number {
   const d = distanceFromFlat(x, z);
   if (d <= 0) return 0;
-  const near = smooth(1, 20, d) * (0.18 + rolling(x, z) * 1.1);
+  const near = smooth(1, 18, d) * (0.4 + rolling(x, z) * 2.3);
   const far = smooth(24, 70, d) * (1.2 + rolling(x * 0.6 + 40, z * 0.6) * 4.8);
   // Small, close bumps (a few metres across), gentle, so the lawn is never smooth but never messy either.
   const bumps = smooth(1.5, 9, d) * 0.07 * (Math.sin(x * 0.55 + z * 0.3) * Math.cos(z * 0.5 - x * 0.2) + 0.3);

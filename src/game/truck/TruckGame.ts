@@ -300,7 +300,7 @@ export class TruckGame {
     const place = this.makePlace();
     this.makeTruck();
     this.scene.add(place, this.manager, this.rain.group);
-    for (const group of [place, this.manager]) group.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    for (const group of [place, this.manager]) group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) { o.castShadow = true; o.receiveShadow = true; } });
     this.applySky();
 
     this.observer = new ResizeObserver(() => this.resize());
@@ -1142,7 +1142,7 @@ export class TruckGame {
     const place = this.makePlace();
     this.scene.add(place);
     place.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) {
+      if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) {
         o.castShadow = true;
         o.receiveShadow = true;
       }

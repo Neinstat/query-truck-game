@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { RISO, type Ink } from '../art/riso';
 import { hexColour } from './colour';
 import { inkColour } from './colour';
-import { truckLook } from './look';
+import { FURNITURE_DARK, WALL_BAND, truckLook } from './look';
 import { dirtyBlock } from './textures';
 import { CLOCK3D, LAYOUT, TRUCK, type Box3 } from './world';
 
@@ -109,11 +109,15 @@ function espressoMachine(g: THREE.Group, c: Box3): void {
 const KX1 = 1.9;
 const KX2 = HX - 0.05;
 
+/** The furniture's own colour (cabinets, shelves, counter bodies) and its darker partner for doors and trim. */
+const furniture = (): Ink => truckLook().furniture;
+const furnitureDark = (): Ink => FURNITURE_DARK[truckLook().furniture] ?? 'woodDark';
+
 function cabinetBody(g: THREE.Group, z1: number, z2: number, doorZ: number, top = 0.91): void {
-  block(g, 'wood', [KX1, 0, z1, KX2, top, z2]);
-  block(g, 'woodDark', [KX1, 0, z1 < 0 ? z2 - 0.001 : z1 - 0.001, KX2, 0.08, z1 < 0 ? z2 + 0.012 : z1]);
+  block(g, furniture(), [KX1, 0, z1, KX2, top, z2]);
+  block(g, furnitureDark(), [KX1, 0, z1 < 0 ? z2 - 0.001 : z1 - 0.001, KX2, 0.08, z1 < 0 ? z2 + 0.012 : z1]);
   for (const [a, b] of [[KX1 + 0.06, KX1 + 0.5], [KX1 + 0.56, KX1 + 1.0]]) {
-    block(g, 'woodDark', [a, 0.14, doorZ < 0 ? doorZ : doorZ - 0.012, b, top - 0.07, doorZ < 0 ? doorZ + 0.012 : doorZ]);
+    block(g, furnitureDark(), [a, 0.14, doorZ < 0 ? doorZ : doorZ - 0.012, b, top - 0.07, doorZ < 0 ? doorZ + 0.012 : doorZ]);
     block(g, 'mustard', [a + 0.36, 0.4, doorZ < 0 ? doorZ + 0.014 : doorZ - 0.026, a + 0.4, 0.54, doorZ < 0 ? doorZ + 0.026 : doorZ - 0.014]);
   }
 }
@@ -218,19 +222,19 @@ function wallCabinets(g: THREE.Group): void {
   const spans: [number, number][] = tier === 1 ? [[-2.3, -0.25]] : [[-2.4, -0.25], [0.25, 1.9]];
   const z1 = HZ - 0.3;
   for (const [a, b] of spans) {
-    block(g, 'wood', [a, 2.1, z1, b, 2.38, HZ - 0.004]);
+    block(g, furniture(), [a, 2.1, z1, b, 2.38, HZ - 0.004]);
     const doors = Math.round((b - a) / 0.5);
     const w = (b - a) / doors;
     for (let i = 0; i < doors; i++) {
       const x1 = a + i * w + 0.03;
       const x2 = a + (i + 1) * w - 0.03;
       if (tier === 2) {
-        block(g, 'woodDark', [x1, 2.13, z1 - 0.012, x2, 2.35, z1]);
+        block(g, furnitureDark(), [x1, 2.13, z1 - 0.012, x2, 2.35, z1]);
         block(g, 'tealLight', [x1 + 0.03, 2.16, z1 - 0.016, x2 - 0.03, 2.32, z1 - 0.012]);
         // Rows of tins and jars seen through the glass.
         for (let k = 0; k < 3; k++) block(g, (['red', 'mustard', 'teal'] as const)[(i + k) % 3], [x1 + 0.06 + k * 0.1, 2.17, z1 + 0.02, x1 + 0.12 + k * 0.1, 2.27 + (k % 2) * 0.03, z1 + 0.09]);
       } else {
-        block(g, 'woodDark', [x1, 2.13, z1 - 0.012, x2, 2.35, z1]);
+        block(g, furnitureDark(), [x1, 2.13, z1 - 0.012, x2, 2.35, z1]);
       }
       block(g, 'mustard', [x2 - 0.05, 2.14, z1 - 0.026, x2 - 0.03, 2.22, z1 - 0.014]);
     }
@@ -363,7 +367,6 @@ function menuBoard(g: THREE.Group): void {
  * The inside of the truck is earned (9.17, owner's request 29 Nov 2026): the floor, the walls and the lights
  * start grimy and dim, and coins buy cleaner, then nicer ones. Tier 1 of each is the original truck.
  */
-const WALL_UP: Record<number, Ink> = { 0: 'paperShade', 1: 'paper', 2: 'tealLight' };
 const WALL_LO: Record<number, Ink> = { 0: 'tealDark', 1: 'teal', 2: 'white' };
 
 /** A wall piece: plain paint, or on stained walls (walls tier 0) a painted dirt texture. */
@@ -371,7 +374,7 @@ function wallPiece(g: THREE.Group, which: 'up' | 'lo', b: [number, number, numbe
   const tier = truckLook().walls;
   if (tier === 0) dirtyBlock(g, which === 'up' ? 'wall' : 'wallLow', b, 4.2, which === 'up' ? 0xc9b68a : 0x1c6b63);
   else if (tier === 2 && which === 'lo') dirtyBlock(g, 'subway', b, 1.2, 0xeef2f3);
-  else block(g, which === 'up' ? WALL_UP[tier] : WALL_LO[tier], b);
+  else block(g, which === 'up' ? truckLook().wallPaint : WALL_BAND[truckLook().wallPaint] ?? WALL_LO[tier], b);
 }
 
 function floor(g: THREE.Group): void {
@@ -469,23 +472,45 @@ function rug(g: THREE.Group): void {
   }
 }
 
-/** Counter tops (9.18): worn and ringed with old coffee, the original white, or marble-look with a mustard edge. */
+/**
+ * Counter tops (9.18, redone 2 Dec 2026: the tiers must differ in what they are made of, not only in colour):
+ * 0 worn wood, thin, with coffee rings and a bare edge; 1 a white laminate top with a chrome nosing along the front edge and
+ * a low laminate upstand on the wall; 2 a thick marble slab with a veined face, a brass edge strip, a thick overhang with
+ * a dark shadow gap under it, and a tall tiled splashback on the back counter. Laminate takes the chosen counter tone;
+ * the marble is tinted by it.
+ */
 function counterTop(g: THREE.Group, b: Box3, frontOverhang: number): void {
   const tier = truckLook().counters;
-  const box: [number, number, number, number, number, number] = [b.min.x - 0.02, b.max.y - 0.04, b.min.z - frontOverhang, b.max.x + 0.02, b.max.y, b.max.z + (frontOverhang === 0.05 ? 0.03 : 0)];
+  const tone = truckLook().counterTone;
+  const back = b.min.z >= 0; // the back counter (against the back wall) or the front one (under the window)
+  const z0 = back ? b.min.z - 0.03 : b.min.z - frontOverhang; // the edge facing the aisle or the street
+  const wallZ = back ? b.max.z : b.min.z;
   if (tier === 0) {
-    // Old wood with coffee rings, burns and chips: a painted texture.
-    dirtyBlock(g, 'counter', box, 1.1);
+    // Old wood with coffee rings, burns and chips: a thin painted texture, and a bare, chipped edge.
+    dirtyBlock(g, 'counter', [b.min.x - 0.02, b.max.y - 0.04, b.min.z - frontOverhang, b.max.x + 0.02, b.max.y, b.max.z + (frontOverhang === 0.05 ? 0.03 : 0)], 1.1);
     return;
   }
-  block(g, tier === 1 ? 'white' : 'tealLight', box);
-  if (tier === 2) {
-    // Mint stone with a mustard strip along the edge facing the player.
-    const z0 = b.min.z < 0 ? b.min.z - frontOverhang : b.min.z - 0.03;
-    block(g, 'mustard', [b.min.x - 0.02, b.max.y - 0.04, z0 - 0.012, b.max.x + 0.02, b.max.y, z0]);
+  if (tier === 1) {
+    const box: [number, number, number, number, number, number] = [b.min.x - 0.02, b.max.y - 0.04, b.min.z - frontOverhang, b.max.x + 0.02, b.max.y, b.max.z + (frontOverhang === 0.05 ? 0.03 : 0)];
+    block(g, tone, box);
+    // A chrome nosing wrapped round the aisle edge.
+    block(g, 'concrete', [b.min.x - 0.022, b.max.y - 0.05, z0 - 0.014, b.max.x + 0.022, b.max.y + 0.004, z0]);
+    // A low laminate upstand against the wall (the back counter only: the front one stands under the window).
+    if (back) block(g, tone, [b.min.x, b.max.y + 0.004, wallZ - 0.022, b.max.x, b.max.y + 0.1, wallZ - 0.004]);
+    return;
+  }
+  // Tier 2: a thick marble slab (a face with veins), its overhang, a brass edge and a shadow gap under it.
+  const slab = dirtyBlock(g, 'marble', [b.min.x - 0.03, b.max.y - 0.075, b.min.z - frontOverhang - 0.02, b.max.x + 0.03, b.max.y, b.max.z + (frontOverhang === 0.05 ? 0.03 : -0.004)], 2.4, 0xf0ede4);
+  (slab.material as THREE.MeshLambertMaterial).color.set(inkColour(tone));
+  const edge = back ? z0 - 0.02 : b.min.z - frontOverhang - 0.02;
+  block(g, 'mustardDark', [b.min.x - 0.032, b.max.y - 0.03, edge - 0.012, b.max.x + 0.032, b.max.y, edge]);
+  block(g, 'night', [b.min.x, b.max.y - 0.105, edge + 0.01, b.max.x, b.max.y - 0.075, edge + 0.05]);
+  if (back) {
+    // A tiled splashback up the wall behind the counter: subway tile with a thin cap.
+    dirtyBlock(g, 'subway', [b.min.x, b.max.y + 0.002, wallZ - 0.03, b.max.x, b.max.y + 0.3, wallZ - 0.006], 1.2, 0xeef2f3);
+    block(g, 'mustardDark', [b.min.x, b.max.y + 0.3, wallZ - 0.034, b.max.x, b.max.y + 0.318, wallZ - 0.004]);
   }
 }
-
 
 /**
  * The fridge on the left end wall, right next to the stock shelves (owner, 1 Dec 2026: berdempetan, but different, and
@@ -588,9 +613,9 @@ function shelvesUnit(g: THREE.Group): void {
     }
     sack(s.min.x + 0.25, 0.84, z1 + 0.3);
     block(g, 'paperShade', [s.min.x + 0.08, 1.39, z1 + 0.1, s.min.x + 0.38, 1.6, z1 + 0.42]);
-    block(g, 'wood', [s.min.x, 0, z1 + 0.05, fx - 0.05, 0.3, z1 + 0.35]);
+    block(g, furniture(), [s.min.x, 0, z1 + 0.05, fx - 0.05, 0.3, z1 + 0.35]);
     block(g, 'woodDark', [s.min.x, 0.3, z1 + 0.12, fx - 0.12, 0.58, z1 + 0.4]);
-    block(g, 'wood', [s.min.x, 0, z1 + 0.38, fx - 0.08, 0.28, z1 + 0.78]);
+    block(g, furniture(), [s.min.x, 0, z1 + 0.38, fx - 0.08, 0.28, z1 + 0.78]);
     block(g, 'woodDark', [s.min.x, 0, z1 + 0.82, fx - 0.12, 0.34, z2 - 0.03]);
   } else if (tier === 1) {
     // A steel rack: four posts, four wire shelves and a skirting of bins.
@@ -608,11 +633,11 @@ function shelvesUnit(g: THREE.Group): void {
   } else {
     // A built-in pantry unit.
     const t = 0.03;
-    block(g, 'wood', [s.min.x, 0, z1, fx + 0.02, 2.0, z1 + t]);
-    block(g, 'wood', [s.min.x, 0, z2 - t, fx + 0.02, 2.0, z2]);
+    block(g, furniture(), [s.min.x, 0, z1, fx + 0.02, 2.0, z1 + t]);
+    block(g, furniture(), [s.min.x, 0, z2 - t, fx + 0.02, 2.0, z2]);
     block(g, 'woodDark', [s.min.x, 0, z1 + t, s.min.x + 0.02, 2.0, z2 - t]);
     // The cupboard: a plinth, a steel top and two doors with handles.
-    block(g, 'wood', [s.min.x + 0.02, 0.08, z1 + t, fx - 0.04, 0.9, z2 - t]);
+    block(g, furniture(), [s.min.x + 0.02, 0.08, z1 + t, fx - 0.04, 0.9, z2 - t]);
     block(g, 'inkSoft', [s.min.x + 0.02, 0, z1 + t, fx - 0.06, 0.08, z2 - t]);
     block(g, 'concrete', [s.min.x + 0.02, 0.9, z1 + t, fx + 0.03, 0.94, z2 - t]);
     const mid = (z1 + z2) / 2;
@@ -623,7 +648,7 @@ function shelvesUnit(g: THREE.Group): void {
     // Three open shelves above, with clear tubs (labels on the front) and a row of jars.
     for (let level = 0; level < 3; level++) {
       const y = 1.2 + level * 0.36;
-      block(g, 'wood', [s.min.x + 0.02, y, z1 + t, fx, y + 0.03, z2 - t]);
+      block(g, furniture(), [s.min.x + 0.02, y, z1 + t, fx, y + 0.03, z2 - t]);
       for (let i = 0; i < 4; i++) {
         const z = z1 + t + 0.03 + i * 0.27;
         block(g, 'tealLight', [s.min.x + 0.1, y + 0.03, z, fx - 0.1, y + 0.3, z + 0.23]);
@@ -631,7 +656,7 @@ function shelvesUnit(g: THREE.Group): void {
         block(g, 'white', [fx - 0.1, y + 0.1, z + 0.05, fx - 0.092, y + 0.2, z + 0.18]);
       }
     }
-    block(g, 'wood', [s.min.x + 0.02, 1.95, z1 + t, fx + 0.02, 2.0, z2 - t]);
+    block(g, furniture(), [s.min.x + 0.02, 1.95, z1 + t, fx + 0.02, 2.0, z2 - t]);
   }
 }
 
@@ -733,9 +758,9 @@ export function buildTruck(): THREE.Group {
 
   // Front counter (under the window) with a white top.
   const fc = LAYOUT.frontCounter;
-  block(g, 'wood', [fc.min.x, 0, fc.min.z, fc.max.x, fc.max.y - 0.04, fc.max.z]);
+  block(g, furniture(), [fc.min.x, 0, fc.min.z, fc.max.x, fc.max.y - 0.04, fc.max.z]);
   counterTop(g, fc, 0.05);
-  for (let x = fc.min.x + 0.1; x < fc.max.x - 0.5; x += 0.6) block(g, 'woodDark', [x, 0.12, fc.max.z, x + 0.5, 0.8, fc.max.z + 0.01]);
+  for (let x = fc.min.x + 0.1; x < fc.max.x - 0.5; x += 0.6) block(g, furnitureDark(), [x, 0.12, fc.max.z, x + 0.5, 0.8, fc.max.z + 0.01]);
 
   till(g);
 
@@ -745,7 +770,7 @@ export function buildTruck(): THREE.Group {
 
   // Back counter, red espresso machine, menu board, recipe binders.
   const bc = LAYOUT.backCounter;
-  block(g, 'wood', [bc.min.x, 0, bc.min.z, bc.max.x, bc.max.y - 0.04, bc.max.z]);
+  block(g, furniture(), [bc.min.x, 0, bc.min.z, bc.max.x, bc.max.y - 0.04, bc.max.z]);
   counterTop(g, bc, 0.03);
   const c = LAYOUT.coffeeMachine;
   espressoMachine(g, c);

@@ -56,14 +56,14 @@ export function nextGoal(shop: ShopState, balance: number): { item: ShopItem; mi
   return best ? { item: best, missing: Math.max(0, best.price - balance) } : null;
 }
 
-export type ShopSlot = 'bodywork' | 'sink' | 'fryer' | 'cabinets' | 'grinder' | 'floor' | 'walls' | 'lights' | 'counters' | 'storage' | 'rug' | 'till' | 'board' | 'machine' | 'paint' | 'awning';
+export type ShopSlot = 'bodywork' | 'sink' | 'fryer' | 'cabinets' | 'grinder' | 'floor' | 'walls' | 'lights' | 'counters' | 'storage' | 'rug' | 'till' | 'board' | 'machine' | 'paint' | 'awning' | 'wallPaint' | 'furniture' | 'counterTone';
 /** The inside first (9.17: it starts grimy), then the till and the menu board (9.7), the machine and the looks. */
-export const SHOP_SLOTS: readonly ShopSlot[] = ['floor', 'walls', 'lights', 'counters', 'rug', 'sink', 'fryer', 'cabinets', 'storage', 'till', 'board', 'machine', 'grinder', 'bodywork', 'paint', 'awning'];
+export const SHOP_SLOTS: readonly ShopSlot[] = ['floor', 'walls', 'lights', 'counters', 'rug', 'sink', 'fryer', 'cabinets', 'storage', 'till', 'board', 'machine', 'grinder', 'bodywork', 'paint', 'awning', 'wallPaint', 'furniture', 'counterTone'];
 
 /** The shop's three tabs (9.18): the inside first, because that is where the player spends the day. */
 export type ShopGroup = 'inside' | 'kitchen' | 'equipment' | 'outside';
 export const SHOP_GROUPS: Record<ShopGroup, readonly ShopSlot[]> = {
-  inside: ['floor', 'walls', 'lights', 'counters', 'rug'],
+  inside: ['floor', 'walls', 'wallPaint', 'lights', 'counters', 'counterTone', 'furniture', 'rug'],
   kitchen: ['sink', 'fryer', 'cabinets', 'storage'],
   equipment: ['till', 'board', 'machine', 'grinder'],
   outside: ['bodywork', 'paint', 'awning'],
@@ -245,6 +245,57 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
   { id: 'awning-pink', slot: 'awning', value: 'pink', price: 450,
     name: { en: 'Pink trim', id: 'List merah muda' },
     text: { en: 'Pink awning stripes, wheel caps and trim. Pastel and friendly.', id: 'Garis tenda, tutup roda, dan list merah muda. Pastel dan ramah.' } },
+  { id: 'wallpaint-cream', slot: 'wallPaint', value: 'paper', price: 0, start: true,
+    name: { en: 'Cream walls', id: 'Dinding krem' },
+    text: { en: 'The walls are painted cream, with a band along the bottom.', id: 'Dinding dicat krem, dengan pita di bagian bawah.' } },
+  { id: 'wallpaint-mint', slot: 'wallPaint', value: 'tealLight', price: 150,
+    name: { en: 'Mint walls', id: 'Dinding mint' },
+    text: { en: 'Soft mint paint with a dark teal band. Needs fresh paint (walls above stained).', id: 'Cat mint lembut dengan pita toska tua. Butuh dinding yang sudah dicat (bukan yang bernoda).' } },
+  { id: 'wallpaint-blush', slot: 'wallPaint', value: 'pink', price: 200,
+    name: { en: 'Blush walls', id: 'Dinding merah muda' },
+    text: { en: 'Warm blush paint with a deep red band.', id: 'Cat merah muda hangat dengan pita merah tua.' } },
+  { id: 'wallpaint-lilac', slot: 'wallPaint', value: 'lilac', price: 250,
+    name: { en: 'Lilac walls', id: 'Dinding ungu lilac' },
+    text: { en: 'Pale lilac paint with a slate band.', id: 'Cat ungu lilac pucat dengan pita abu kebiruan.' } },
+  { id: 'wallpaint-apricot', slot: 'wallPaint', value: 'peach', price: 300,
+    name: { en: 'Apricot walls', id: 'Dinding aprikot' },
+    text: { en: 'Sunny apricot paint with a wood-brown band.', id: 'Cat aprikot cerah dengan pita coklat kayu.' } },
+  { id: 'furniture-wood', slot: 'furniture', value: 'wood', price: 0, start: true,
+    name: { en: 'Natural wood', id: 'Kayu alami' },
+    text: { en: 'Cabinets, shelves and counter bodies in plain wood.', id: 'Lemari, rak, dan badan meja dari kayu polos.' } },
+  { id: 'furniture-teal', slot: 'furniture', value: 'teal', price: 200,
+    name: { en: 'Teal furniture', id: 'Furnitur toska' },
+    text: { en: 'Cabinets, shelves and counter bodies painted teal.', id: 'Lemari, rak, dan badan meja dicat toska.' } },
+  { id: 'furniture-red', slot: 'furniture', value: 'red', price: 250,
+    name: { en: 'Red furniture', id: 'Furnitur merah' },
+    text: { en: 'Cabinets, shelves and counter bodies painted red.', id: 'Lemari, rak, dan badan meja dicat merah.' } },
+  { id: 'furniture-mustard', slot: 'furniture', value: 'mustard', price: 300,
+    name: { en: 'Mustard furniture', id: 'Furnitur mustard' },
+    text: { en: 'Cabinets, shelves and counter bodies painted mustard.', id: 'Lemari, rak, dan badan meja dicat kuning mustard.' } },
+  { id: 'furniture-white', slot: 'furniture', value: 'white', price: 350,
+    name: { en: 'White furniture', id: 'Furnitur putih' },
+    text: { en: 'Cabinets, shelves and counter bodies painted white.', id: 'Lemari, rak, dan badan meja dicat putih.' } },
+  { id: 'furniture-slate', slot: 'furniture', value: 'inkSoft', price: 400,
+    name: { en: 'Slate furniture', id: 'Furnitur abu tua' },
+    text: { en: 'Cabinets, shelves and counter bodies painted slate grey.', id: 'Lemari, rak, dan badan meja dicat abu tua.' } },
+  { id: 'countertone-white', slot: 'counterTone', value: 'white', price: 0, start: true,
+    name: { en: 'White counter tops', id: 'Meja putih' },
+    text: { en: 'The counter tops keep their white.', id: 'Permukaan meja tetap putih.' } },
+  { id: 'countertone-mint', slot: 'counterTone', value: 'tealLight', price: 150,
+    name: { en: 'Mint counter tops', id: 'Meja mint' },
+    text: { en: 'Mint tops. Shows on clean tops, not on the old worn wood.', id: 'Permukaan meja mint. Terlihat di meja bersih, bukan di kayu lama yang aus.' } },
+  { id: 'countertone-blush', slot: 'counterTone', value: 'pink', price: 200,
+    name: { en: 'Blush counter tops', id: 'Meja merah muda' },
+    text: { en: 'Blush pink tops.', id: 'Permukaan meja merah muda.' } },
+  { id: 'countertone-sunny', slot: 'counterTone', value: 'mustard', price: 250,
+    name: { en: 'Sunny counter tops', id: 'Meja kuning cerah' },
+    text: { en: 'Mustard-yellow tops.', id: 'Permukaan meja kuning mustard.' } },
+  { id: 'countertone-lilac', slot: 'counterTone', value: 'lilac', price: 300,
+    name: { en: 'Lilac counter tops', id: 'Meja ungu lilac' },
+    text: { en: 'Pale lilac tops.', id: 'Permukaan meja ungu lilac pucat.' } },
+  { id: 'countertone-apricot', slot: 'counterTone', value: 'peach', price: 350,
+    name: { en: 'Apricot counter tops', id: 'Meja aprikot' },
+    text: { en: 'Warm apricot tops.', id: 'Permukaan meja aprikot hangat.' } },
 ];
 
 export const shopItem = (id: string): ShopItem | undefined => SHOP_ITEMS.find((i) => i.id === id);
@@ -302,12 +353,15 @@ export function equip(shop: ShopState, id: string): ShopState {
 }
 
 /** What the 3D truck shows (game/truck/look.ts reads this). */
-export type TruckLook = { bodywork: 0 | 1 | 2; sink: 0 | 1 | 2; fryer: 0 | 1 | 2; cabinets: 0 | 1 | 2; grinder: 0 | 1 | 2; counters: 0 | 1 | 2; storage: 0 | 1 | 2; rug: 0 | 1 | 2 | 3; floor: 0 | 1 | 2 | 3; walls: 0 | 1 | 2; lights: 0 | 1 | 2; paint: string; awning: string; machine: 0 | 1 | 2; till: 0 | 1 | 2; board: 0 | 1 | 2 | 3 };
+export type TruckLook = { bodywork: 0 | 1 | 2; sink: 0 | 1 | 2; fryer: 0 | 1 | 2; cabinets: 0 | 1 | 2; grinder: 0 | 1 | 2; counters: 0 | 1 | 2; storage: 0 | 1 | 2; rug: 0 | 1 | 2 | 3; floor: 0 | 1 | 2 | 3; walls: 0 | 1 | 2; lights: 0 | 1 | 2; paint: string; awning: string; machine: 0 | 1 | 2; till: 0 | 1 | 2; board: 0 | 1 | 2 | 3; wallPaint: string; furniture: string; counterTone: string };
 
 export function truckLook(shop: ShopState): TruckLook {
   const value = (slot: ShopSlot) => shopItem(shop.equipped[slot])!.value;
   return { bodywork: Number(value('bodywork')) as 0 | 1 | 2, sink: Number(value('sink')) as 0 | 1 | 2, fryer: Number(value('fryer')) as 0 | 1 | 2, cabinets: Number(value('cabinets')) as 0 | 1 | 2, grinder: Number(value('grinder')) as 0 | 1 | 2, counters: Number(value('counters')) as 0 | 1 | 2, storage: Number(value('storage')) as 0 | 1 | 2, rug: Number(value('rug')) as 0 | 1 | 2 | 3, floor: Number(value('floor')) as 0 | 1 | 2 | 3, walls: Number(value('walls')) as 0 | 1 | 2, lights: Number(value('lights')) as 0 | 1 | 2, paint: value('paint'), awning: value('awning'), machine: Number(value('machine')) as 0 | 1 | 2,
     till: Number(value('till')) as 0 | 1 | 2,
     board: Number(value('board')) as 0 | 1 | 2 | 3,
+    wallPaint: value('wallPaint'),
+    furniture: value('furniture'),
+    counterTone: value('counterTone'),
   };
 }

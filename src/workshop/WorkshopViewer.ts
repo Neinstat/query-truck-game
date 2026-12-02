@@ -214,7 +214,7 @@ export class WorkshopViewer {
     this.shadowReach = 0;
     const night = game ? skyAt(OPENING + this.timeAt * (CLOSING - OPENING)).lamps : 0;
     this.scene.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) {
+      if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) {
         o.castShadow = game;
         o.receiveShadow = game;
       }
