@@ -12,7 +12,8 @@ import { block, buildCustomer, mat } from './build';
 import { inkColour } from './colour';
 import type { Sky } from './sky';
 import { GROUND_Y, PLACE_PROPS, type Prop } from './world';
-import { groundHeight, parkHeight } from './terrain';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { groundHeight, parkHeight, pathBlend } from './terrain';
 
 type Animate = (time: number, rain: number) => void;
 
@@ -652,35 +653,82 @@ function park(g: THREE.Group, animations: Animate[]): void {
 }
 
 /**
- * The park's lawn (1 Dec 2026): a mesh with real hills (terrain.ts), flat where the truck stands. Mowing stripes and soft
- * patches of lighter and darker grass are painted on it in vertex colours, so they follow the hills; the hills show
- * through the sun's light and the shadows.
+ * The park's lawn (1 Dec 2026, redone after the owner's reference): a **faceted low-poly** ground, every triangle its own
+ * flat shade, with small bumps, thin terraces (terrain.ts) and winding gravel paths painted on it; the flat patch round
+ * the truck stays flat. Hundreds of small grass tufts stand on it. The old mowing stripes are gone.
  */
 function lawn(g: THREE.Group): void {
   const size = 160;
   const cells = 200;
-  const geometry = new THREE.PlaneGeometry(size, size, cells, cells);
-  geometry.rotateX(-Math.PI / 2);
-  const pos = geometry.attributes.position;
-  const colours = new Float32Array(pos.count * 3);
+  const plane = new THREE.PlaneGeometry(size, size, cells, cells);
+  plane.rotateX(-Math.PI / 2);
+  const rand = seeded(41);
+  // Nudge each corner a little sideways (the same nudge for every triangle that shares it), so the facets are not a grid.
+  const pos = plane.attributes.position;
+  const cell = size / cells;
+  for (let i = 0; i < pos.count; i++) {
+    pos.setX(i, pos.getX(i) + (rand() - 0.5) * cell * 0.7);
+    pos.setZ(i, pos.getZ(i) + (rand() - 0.5) * cell * 0.7);
+  }
+  for (let i = 0; i < pos.count; i++) pos.setY(i, parkHeight(pos.getX(i), pos.getZ(i) - 40));
+  const flat = plane.toNonIndexed(); // one set of corners per triangle: flat shading
+  flat.computeVertexNormals();
+  const p = flat.attributes.position;
+  const colours = new Float32Array(p.count * 3);
   const light = new THREE.Color(RISO.grass);
   const dark = new THREE.Color(RISO.grassDark);
+  const sandy = new THREE.Color(RISO.paperShade);
+  const sandDark = new THREE.Color(RISO.grimeLight);
   const c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i) - 40; // the lawn's middle is at z = −40, as the old plane was
-    pos.setY(i, parkHeight(x, z));
-    // Mowing stripes across the lawn (as before, from z = −6 back), a soft blotch pattern, and a little more shade on high ground.
-    const stripe = z < -6 && z > -42 && Math.floor((-z - 6) / 2) % 2 === 1 ? 0.55 : 0;
-    const blotch = 0.5 * (Math.sin(x * 0.31 + z * 0.17) * Math.sin(z * 0.23 - x * 0.11) + 1) * 0.35;
-    c.copy(light).lerp(dark, Math.min(1, stripe + blotch + parkHeight(x, z) * 0.06));
-    colours.set([c.r, c.g, c.b], i * 3);
+  for (let t = 0; t < p.count; t += 3) {
+    const cx = (p.getX(t) + p.getX(t + 1) + p.getX(t + 2)) / 3;
+    const cz = (p.getZ(t) + p.getZ(t + 1) + p.getZ(t + 2)) / 3 - 40;
+    const cy = (p.getY(t) + p.getY(t + 1) + p.getY(t + 2)) / 3;
+    const onPath = pathBlend(cx, cz) > 0.5;
+    if (onPath) c.copy(sandy).lerp(sandDark, rand() * 0.3);
+    else {
+      // Grass: lighter on high ground, with soft blotches and a random shade per facet.
+      const blotch = 0.5 * (Math.sin(cx * 0.21 + cz * 0.13) * Math.sin(cz * 0.17 - cx * 0.09) + 1);
+      c.copy(dark).lerp(light, Math.min(1, 0.35 + blotch * 0.35 + cy * 0.06 + (rand() - 0.5) * 0.28));
+    }
+    for (let k = 0; k < 3; k++) colours.set([c.r, c.g, c.b], (t + k) * 3);
   }
-  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
-  geometry.computeVertexNormals();
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  flat.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  const mesh = new THREE.Mesh(flat, new THREE.MeshLambertMaterial({ vertexColors: true }));
   mesh.position.set(0, GROUND_Y, -40);
   g.add(mesh);
+
+  // Grass tufts: three little cones leaning out, many times over, none on the paths, the truck, the car or the queue.
+  const blade = (tiltX: number, tiltZ: number) => {
+    const cone = new THREE.ConeGeometry(0.045, 0.34, 4).translate(0, 0.17, 0);
+    cone.rotateX(tiltX);
+    cone.rotateZ(tiltZ);
+    return cone;
+  };
+  const tuft = mergeGeometries([blade(0, 0), blade(0.35, 0.2), blade(-0.3, -0.35)]);
+  const count = 900;
+  const tufts = new THREE.InstancedMesh(tuft, new THREE.MeshLambertMaterial(), count);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const sc = new THREE.Vector3();
+  const colour = new THREE.Color();
+  let placed = 0;
+  for (let tries = 0; tries < 4000 && placed < count; tries++) {
+    const x = (rand() - 0.5) * 90;
+    const z = -rand() * 70 + 6;
+    if (x > -12 && x < 5 && z > -19 && z < 4) continue; // the truck, the car, the queue and the seats
+    if (pathBlend(x, z) > 0.05) continue;
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * Math.PI * 2);
+    sc.setScalar(0.7 + rand() * 0.9);
+    m.compose(new THREE.Vector3(x, GROUND_Y + parkHeight(x, z) - 0.02, z), q, sc);
+    tufts.setMatrixAt(placed, m);
+    colour.set(rand() < 0.5 ? RISO.grassDark : RISO.grass).lerp(new THREE.Color(RISO.mustard), rand() < 0.12 ? 0.35 : 0);
+    tufts.setColorAt(placed, colour);
+    placed++;
+  }
+  tufts.count = placed;
+  tufts.frustumCulled = false;
+  g.add(tufts);
 }
 
 function stringLights(g: THREE.Group, points: THREE.Vector3[]): void {
