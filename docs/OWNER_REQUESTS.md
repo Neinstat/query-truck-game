@@ -15,6 +15,7 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | Request | Done in |
 |---|---|
+| The opening story's office redrawn as a real open-plan office (owner, 3 Dec 2026: the picture was a flat wall with a huge desk and tiny people; reference photo of cubicles, glass partitions, ceiling lights, windows): one-point perspective at 320×180, ceiling light panels, windows on three walls, exit door and clock, a polished aisle, cubicles with frosted partitions, monitors and chairs, people in real proportion (a standing person is twice a desk's height), a copier corner, and the player's own desk in front; still animated (day to night, people leave through the door, clock, spreadsheet, ringing phone, morning boxes and the letter to tap) | 3 Dec |
 | Title film checked shot by shot: no big bush on the footpath behind the truck, no shot starting inside or behind a tree (place, hitch and awning shots moved; automated test `filmClear.test.ts`); back and front counters are real kitchen units (toe-kick, drawer over door, handles) instead of a slab with crates half sunk in it | 3 Dec |
 | Every upgrade tier differs in shape or make: audited slot by slot with `tiers.test.ts` (fails if two tiers have the same geometry); walls got a cornice / crown moulding, floor tier 2 a brass threshold, menu board tiers a chalk ledge (painted) and a screen stand + power light (modern) | O7 |
 | "Week N begins" card shows on every week's first morning: it waited for the map and was skipped for good from week 2 | O6 |

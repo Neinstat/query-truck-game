@@ -1,15 +1,13 @@
-import { PALETTE, type PaletteKey } from './palette';
-
 /**
  * The story's pixel-art backdrops (9.16, redone 2 Dec 2026: the owner wanted them alive, not a still picture): our own
- * art, drawn from rectangles on a 160×90 canvas and scaled up with sharp pixels, **redrawn a few times a second** with
+ * art, drawn from rectangles on a 320×180 canvas and scaled up with sharp pixels, **redrawn a few times a second** with
  * stepped animation. The office goes through the afternoon, the evening and the night while the story is told: the sky
  * changes colour, the sun sets and the moon rises, windows light up, the clock's hands run, the spreadsheet scrolls
  * and a cursor blinks, colleagues work, walk about and leave one by one, the printer prints. The next morning the office
  * is full again and the player's things are packed in boxes beside the resignation letter.
  */
-export const SCENE_W = 160;
-export const SCENE_H = 90;
+export const SCENE_W = 320;
+export const SCENE_H = 180;
 
 export type PixelScene = 'office-day' | 'office-evening' | 'office-night' | 'office-morning';
 
@@ -31,7 +29,6 @@ export type SceneState = {
   ringing?: boolean;
 };
 
-type Fill = (key: PaletteKey, x: number, y: number, w: number, h: number) => void;
 type FillHex = (hex: string, x: number, y: number, w: number, h: number) => void;
 
 /** A small seeded random, so the city's lit windows are the same every time. */
@@ -59,52 +56,110 @@ function along(stops: string[], t: number): string {
 const SKY = ['#8cc4e6', '#a9d0e4', '#f2b27a', '#c47c8c', '#3a4262', '#2c3640'];
 const SKY_WALL = ['#cfe0d8', '#c9d6cc', '#d9b79a', '#8a7a86', '#4c6170', '#4c6170'];
 
-/** A person, 8 px wide and 18 tall: head, hair, shirt, trousers, and a walking or typing frame. `dir` is 1 (right) or −1. */
-function person(f: FillHex, x: number, y: number, look: { skin: string; hair: string; shirt: string; legs: string }, frame: number, dir: number, mode: 'walk' | 'stand' | 'type' = 'walk') {
-  const px = Math.round(x);
-  const py = Math.round(y);
-  f(look.hair, px + 2, py, 5, 2);
-  f(look.skin, px + 2, py + 2, 5, 4);
-  f(look.hair, dir > 0 ? px + 2 : px + 5, py + 2, 2, 2);
-  f(look.shirt, px + 1, py + 6, 7, 6);
-  const step = mode === 'walk' ? frame % 2 : 0;
-  f(look.legs, px + 2, py + 12, 2, 5 - step);
-  f(look.legs, px + 5, py + 12, 2, 4 + step);
-  f('#2b1d19', px + 2, py + 17 - step, 3, 1);
-  f('#2b1d19', px + 5, py + 16 + step, 3, 1);
-  if (mode === 'type') {
-    f(look.skin, px + 7, py + 8 + (frame % 2), 3, 1);
-    f(look.shirt, px + 6, py + 7, 2, 2);
-  } else {
-    f(look.shirt, px, py + 7 + (frame % 2 && mode === 'walk' ? 1 : 0), 1, 4);
-    f(look.skin, px, py + 11, 1, 1);
+// ── The room (owner, 3 Dec 2026: the old picture was a flat wall with a huge desk and tiny people; make it a real open-plan
+// office like a photo of one). One-point perspective, seen from the player's own desk at the front: a ceiling with light
+// panels, a back wall with windows, a clock and the exit door, two side walls with windows and shelves, a polished
+// aisle down the middle between rows of cubicles (a frosted partition, a monitor and a chair each, people in proportion:
+// a standing person is about twice as tall as a desk), and the player's desk across the foreground. ──
+const VPX = 160; // the aisle's vanishing line
+/** How big things are at a floor line y (1 at y = 102). */
+const scaleAt = (y: number) => Math.max(0.2, (y - 56) / 46);
+/** The floor lines the cubicle rows stand on, back to front. */
+const ROW_Y = [90, 102, 118, 140];
+
+type Look = { skin: string; hair: string; shirt: string; legs: string };
+
+/** A standing or walking person with their feet at (cx, footY): 44 px tall at scale 1. `back`: seen from behind. */
+function human(h: FillHex, cx: number, footY: number, s: number, look: Look, frame: number, back: boolean): void {
+  const R = (c: string, x: number, y: number, w: number, ht: number) => h(c, Math.round(cx + x * s), Math.round(footY - y * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(ht * s)));
+  const swing = frame % 2 ? 1 : -1;
+  // Legs and shoes.
+  R(look.legs, -5, 22, 4, 22 - 2 + swing);
+  R(look.legs, 1, 22, 4, 22 - 2 - swing);
+  R('#2b1d19', -6, 2 - swing, 5, 2);
+  R('#2b1d19', 1, 2 + swing, 5, 2);
+  // Torso, arms (swinging), neck, head, hair.
+  R(look.shirt, -7, 37, 14, 16);
+  R(look.shirt, -9, 36, 3, 13 - swing);
+  R(look.shirt, 6, 36, 3, 13 + swing);
+  R(look.skin, -9, 23 - swing, 3, 3);
+  R(look.skin, 6, 23 + swing, 3, 3);
+  R(look.skin, -2, 39, 4, 2);
+  R(back ? look.hair : look.skin, -4, 46, 8, 8);
+  R(look.hair, -4, 46, 8, back ? 8 : 3);
+  if (!back) {
+    R('#2b1d19', -2, 42, 1, 1);
+    R('#2b1d19', 1, 42, 1, 1);
   }
 }
 
-const CAST = [
+/** A cubicle: a frosted partition, a chair, the person (head and shoulders above the desk) and the desk with its monitor. */
+function cubicle(h: FillHex, cx: number, baseY: number, look: Look | null, screen: string | null, mug: boolean): void {
+  const s = scaleAt(baseY);
+  const R = (c: string, x: number, y: number, w: number, ht: number) => h(c, Math.round(cx + x * s), Math.round(baseY - y * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(ht * s)));
+  // Partition behind the desk, with a metal frame.
+  R('#8d9ea3', -26, 36, 52, 12);
+  R('#b7c6c8', -25, 35, 50, 10);
+  R('#8d9ea3', -26, 36, 52, 1);
+  // The chair back, the person, the desk.
+  R('#3b4650', -6, 30, 12, 12);
+  if (look) {
+    R(look.shirt, -7, 33, 14, 9);
+    R(look.skin, -3, 40, 6, 6);
+    R(look.hair, -3, 41, 6, 2);
+    R(look.hair, -3, 40, 1, 4);
+  }
+  // The desk: top surface, front edge, a drawer pedestal on one side and a modesty panel.
+  R('#c89e6a', -23, 26, 46, 6);
+  R('#a67a4c', -23, 20, 46, 3);
+  R('#7a5a3c', -23, 17, 46, 1);
+  R('#6a4a30', -23, 17, 3, 17);
+  R('#6a4a30', 20, 17, 3, 17);
+  R('#8a6a48', 8, 17, 12, 17);
+  R('#6a4a30', 8, 17, 12, 1);
+  R('#c9b080', 13, 12, 3, 1);
+  R('#8a6a48', -20, 17, 28, 10);
+  // The monitor seen from behind: a dark case with a glow at its edge when it is on; the stand; a keyboard's edge.
+  R('#2f363c', -9, 34, 18, 11);
+  R('#464f56', -8, 33, 16, 9);
+  if (screen) {
+    R(screen, -9, 32, 1, 8);
+    R(screen, 8, 32, 1, 8);
+    R(screen, -8, 34, 16, 1);
+  }
+  R('#2f363c', -2, 25, 4, 3);
+  if (mug) R('#f4f1ea', 12, 29, 4, 4);
+  R('#e0d6c0', -18, 28, 7, 2);
+}
+
+/** The cubicle columns: the centre x of a desk in a row on one side of the aisle (−1 left, 1 right). */
+const deskX = (side: number, baseY: number) => VPX + side * 62 * scaleAt(baseY);
+
+/** Colleagues: which cubicle they sit in, and when (phase) they go home. */
+const CUBICLES: { side: -1 | 1; row: number; look: number; leaves: number }[] = [
+  { side: 1, row: 0, look: 2, leaves: 0.7 },
+  { side: 1, row: 1, look: 1, leaves: 0.5 },
+  { side: 1, row: 2, look: 0, leaves: 0.3 },
+  { side: -1, row: 3, look: 3, leaves: 0.85 },
+  { side: -1, row: 0, look: 4, leaves: 0.6 },
+  { side: -1, row: 2, look: 5, leaves: 0.4 },
+  { side: -1, row: 1, look: 3, leaves: -1 }, // an empty one that is full in the morning (see `morning`)
+];
+
+export const CAST = [
   { skin: '#f2c9a2', hair: '#4a2c22', shirt: '#b1532f', legs: '#2c3640' },
   { skin: '#d39c74', hair: '#2b1d19', shirt: '#4c6170', legs: '#4a2c22' },
   { skin: '#a86b4a', hair: '#2b1d19', shirt: '#d9783d', legs: '#2f3b25' },
   { skin: '#f2c9a2', hair: '#eda552', shirt: '#2b9c8e', legs: '#2c3640' },
   { skin: '#80503a', hair: '#2b1d19', shirt: '#a5494f', legs: '#6e4430' },
   { skin: '#d39c74', hair: '#6e4430', shirt: '#f6e7c8', legs: '#4c6170' },
-];
+] as const;
 
-/** Colleagues: where they work or walk, and when (phase) they go home. */
-const COLLEAGUES: { look: number; leaves: number; kind: 'desk' | 'walk' | 'print'; from: number; to: number; y: number; speed: number }[] = [
-  { look: 0, leaves: 0.3, kind: 'walk', from: 2, to: 36, y: 66, speed: 7 },
-  { look: 1, leaves: 0.5, kind: 'walk', from: 118, to: 154, y: 68, speed: 5 },
-  { look: 2, leaves: 0.7, kind: 'desk', from: 128, to: 128, y: 58, speed: 0 },
-  { look: 3, leaves: 0.4, kind: 'print', from: 6, to: 6, y: 64, speed: 0 },
-  { look: 4, leaves: 0.85, kind: 'walk', from: 0, to: 40, y: 72, speed: 4 },
-];
+/** The resignation letter in the morning picture (scene pixels): it can be tapped to read it. */
+export const LETTER_RECT = { x: 128, y: 126, w: 50, h: 17 };
 
 /** The scene's office, one frame. */
 function office(ctx: CanvasRenderingContext2D, state: SceneState, morning: boolean) {
-  const f: Fill = (key, x, y, w, h) => {
-    ctx.fillStyle = PALETTE[key];
-    ctx.fillRect(x, y, w, h);
-  };
   const h: FillHex = (color, x, y, w, ht) => {
     ctx.fillStyle = color;
     ctx.fillRect(Math.round(x), Math.round(y), w, ht);
@@ -112,202 +167,308 @@ function office(ctx: CanvasRenderingContext2D, state: SceneState, morning: boole
   const phase = morning ? 0 : state.phase;
   const step = Math.floor(state.time * 8); // the whole picture moves in 8 steps a second
   const dusk = Math.min(1, phase / 0.9);
+  /** A colour of the day, darkening as the evening goes. */
+  const tone = (day: string, night: string) => mixHex(day, night, dusk);
+  const line = (color: string, x0: number, y0: number, x1: number, y1: number) => {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let i = 0; i <= n; i++) h(color, x0 + ((x1 - x0) * i) / (n || 1), y0 + ((y1 - y0) * i) / (n || 1), 1, 1);
+  };
+  /** A vertical strip of a side wall: x columns xa..xb, filled between two fractions of the wall's height there. */
+  const wallStrip = (side: -1 | 1, xa: number, xb: number, f0: number, f1: number, color: string) => {
+    for (let x = xa; x < xb; x++) {
+      const d = side < 0 ? x : SCENE_W - 1 - x; // distance in from the screen edge (0…70)
+      const top = 14 * (d / 70);
+      const bottom = 125 - 45 * (d / 70);
+      const hgt = bottom - top;
+      h(color, x, top + hgt * f0, 1, Math.max(1, Math.round(hgt * (f1 - f0))));
+    }
+  };
 
-  // The wall and the big window: the sky changes with the day.
-  h(along(SKY_WALL, phase * 0.9 + (morning ? 0 : 0)), 0, 0, SCENE_W, 62);
-  h(morning ? '#9fd0e8' : along(SKY, phase), 14, 6, 92, 44);
-  // The sun crosses and sets; the moon comes up. A few clouds drift.
-  const sunX = 30 + phase * 70;
-  const sunY = 14 + Math.max(0, phase - 0.4) * 60 + Math.sin(phase * 3) * 2;
+  // ── Ceiling with light panels and ducts ──
+  h(tone('#d3d9cf', '#3b4552'), 0, 0, SCENE_W, 14);
+  for (let y = 0; y < 14; y++) {
+    const half = 160 - (90 * y) / 14; // 160 at the top, 70 at the back wall
+    h(tone('#e6e2d6', '#3a3f4a'), VPX - half, y, half * 2, 1);
+  }
+  for (let r = 0; r < 4; r++) {
+    const y0 = 1 + r * 3 + r * r * 0.4;
+    const w = 150 - r * 28;
+    const lamp = tone('#fffbe8', '#f5cd78');
+    for (const side of [-1, 1]) h(lamp, VPX + side * (w * 0.55) - (side < 0 ? w * 0.34 : 0), y0, w * 0.34, 2);
+    h(lamp, VPX - w * 0.17, y0, w * 0.34, 2);
+  }
+
+  // ── Back wall, its window band, the clock and the exit door ──
+  h(along(SKY_WALL, phase * 0.9), 70, 14, 180, 66);
+  // The sky across all the window panes (the sun crosses, the moon rises, clouds drift), city blocks with lit windows.
+  const wx0 = 80;
+  const wx1 = 240;
+  const wy0 = 34;
+  const wy1 = 66;
+  h(morning ? '#9fd0e8' : along(SKY, phase), wx0, wy0, wx1 - wx0, wy1 - wy0);
+  const sunX = wx0 + 8 + phase * 130;
+  const sunY = wy0 + 3 + Math.max(0, phase - 0.4) * 38 + Math.sin(phase * 3) * 1.5;
   if (morning || phase < 0.85) {
-    h(morning ? '#f5cd78' : mixHex('#f5e08a', '#e9703a', Math.max(0, phase - 0.3) * 1.6), morning ? 84 : sunX, morning ? 12 : sunY, 10, 10);
-    h(morning ? '#fff2b8' : mixHex('#fff6c8', '#f5a05a', Math.max(0, phase - 0.3) * 1.6), (morning ? 84 : sunX) + 2, (morning ? 12 : sunY) + 2, 6, 6);
+    const sc = morning ? '#f5cd78' : mixHex('#f5e08a', '#e9703a', Math.max(0, phase - 0.3) * 1.6);
+    h(sc, morning ? 214 : sunX, morning ? 38 : sunY, 8, 8);
+    h(morning ? '#fff2b8' : mixHex('#fff6c8', '#f5a05a', Math.max(0, phase - 0.3) * 1.6), (morning ? 214 : sunX) + 2, (morning ? 38 : sunY) + 2, 4, 4);
   }
   if (!morning && phase > 0.6) {
-    const my = 34 - (phase - 0.6) * 55;
-    h('#d8d0c4', 89, my, 6, 8);
-    h('#d8d0c4', 88, my + 1, 8, 6);
-    h('#a59e94', 92, my + 3, 2, 2);
+    const my = wy1 - 14 - (phase - 0.6) * 24;
+    h('#d8d0c4', 100, my, 5, 7);
+    h('#d8d0c4', 99, my + 1, 7, 5);
+    h('#a59e94', 102, my + 3, 2, 2);
   }
   if (!morning) {
-    const clouds: [number, number][] = [[20, 16], [58, 24], [82, 12]];
-    for (const [cx, cy] of clouds) {
-      const x = 14 + ((cx + state.time * 1.5) % 100);
-      if (x > 100) continue;
+    for (const [cx, cy] of [[10, 38], [60, 45], [110, 40]] as const) {
+      const x = wx0 + ((cx + state.time * 1.5) % 150);
       const col = mixHex('#ffffff', '#4a5878', dusk);
       h(col, x, cy, 9, 2);
       h(col, x + 2, cy - 1, 5, 1);
     }
-    // Stars, twinkling.
     if (phase > 0.55) {
-      for (const [sx, sy, o] of [[22, 9, 0], [40, 13, 3], [60, 8, 5], [75, 16, 1], [100, 12, 7], [30, 20, 2]] as const) {
-        if (((step + o) % 9) < 7) h(mixHex('#2c3640', '#f5cd78', (phase - 0.55) * 2.2), sx, sy, 1, 1);
+      for (const [sx, sy, o] of [[92, 38, 0], [120, 42, 3], [188, 37, 5], [232, 44, 1], [150, 40, 7]] as const) {
+        if ((step + o) % 9 < 7) h(mixHex('#2c3640', '#f5cd78', (phase - 0.55) * 2.2), sx, sy, 1, 1);
       }
     }
   }
-  // City blocks with windows: they light up as it gets dark, and light by light go out again late at night.
   const rand = seeded(morning ? 7 : 3);
-  const blocks: [number, number, number][] = [[14, 30, 14], [28, 22, 12], [40, 34, 16], [56, 18, 10], [66, 28, 14], [80, 24, 12], [92, 32, 14]];
+  const blocks: [number, number, number][] = [[80, 52, 14], [95, 47, 12], [108, 54, 16], [126, 49, 10], [182, 50, 12], [196, 45, 14], [212, 52, 12], [226, 48, 14]];
   for (const [x, top, w] of blocks) {
-    h(morning ? '#86a6ac' : mixHex('#86a6ac', '#2b1d19', dusk), x, top, w, 50 - top);
-    for (let wy = top + 3; wy < 48; wy += 4) {
+    h(morning ? '#86a6ac' : tone('#86a6ac', '#2b1d19'), x, top, w, wy1 - top);
+    for (let wy = top + 2; wy < wy1 - 2; wy += 3) {
       for (let wx = x + 2; wx < x + w - 2; wx += 3) {
-        const threshold = rand();
-        const lit = morning ? threshold < 0.15 : threshold < phase * 0.55 + 0.05;
-        if (lit) h(morning ? '#cfe0d8' : '#f5cd78', wx, wy, 1, 2);
-        else h(morning ? '#4c6170' : mixHex('#6a8c92', '#1a1210', dusk), wx, wy, 1, 2);
+        const t = rand();
+        const lit = morning ? t < 0.15 : t < phase * 0.55 + 0.05;
+        if (lit) h(morning ? '#cfe0d8' : '#f5cd78', wx, wy, 1, 1);
       }
     }
   }
-  // The window frame and the blinds' cord.
-  f('x', 12, 4, 96, 2);
-  f('x', 12, 50, 96, 2);
-  f('x', 12, 4, 2, 48);
-  f('x', 106, 4, 2, 48);
-  f('x', 58, 4, 2, 48);
-  for (let x = 14; x < 106; x += 2) h(morning ? '#d8d0c4' : mixHex('#d8d0c4', '#a59e94', dusk), x, 6, 1, 3);
-
-  // The wall clock: its hands run (the minutes go by in the story's time).
-  f('k', 122, 7, 12, 14);
-  f('k', 121, 8, 14, 12);
-  f('8', 123, 8, 10, 12);
-  f('8', 122, 9, 12, 10);
+  // The wall between the two window groups, the mullions, the sill and the radiators.
+  h(along(SKY_WALL, phase * 0.9), 140, wy0, 40, wy1 - wy0);
+  for (const x of [wx0 - 2, 109, 139, 180, 209, wx1]) h(tone('#6f6a66', '#2c3036'), x, wy0 - 1, 2, wy1 - wy0 + 2);
+  h(tone('#6f6a66', '#2c3036'), wx0 - 2, wy0 - 2, wx1 - wx0 + 4, 2);
+  h(tone('#e8e4d8', '#4a4f5a'), wx0 - 3, wy1 + 1, wx1 - wx0 + 6, 3);
+  h(tone('#d8d4c8', '#3a3f4a'), 70, 74, 180, 6); // the skirting
+  for (let x = 84; x < 138; x += 4) h(tone('#bdb8a8', '#30343e'), x, 68, 2, 6);
+  for (let x = 184; x < 238; x += 4) h(tone('#bdb8a8', '#30343e'), x, 68, 2, 6);
+  // The clock above the door: its hands run (the minutes go by in the story's time).
+  h('#2b1d19', 151, 17, 18, 18);
+  h('#fff6e3', 152, 18, 16, 16);
+  h('#2b1d19', 150, 19, 1, 14);
+  h('#2b1d19', 169, 19, 1, 14);
+  h('#fff6e3', 152, 18, 16, 16);
+  for (const [dx, dy] of [[0, -6], [6, 0], [0, 6], [-6, 0]]) h('#2b1d19', 160 + dx, 26 + dy, 1, 1);
   const minutes = morning ? 9 * 60 + 10 + (step % 8) / 8 : clockMinutes(phase) + (state.time % 1);
-  const hand = (len: number, angle: number, key: PaletteKey) => {
-    for (let i = 0; i <= len; i++) f(key, 128 + Math.round(Math.sin(angle) * i), 14 - Math.round(Math.cos(angle) * i), 1, 1);
+  const hand = (len: number, angle: number, color: string) => {
+    for (let i = 0; i <= len; i++) h(color, 160 + Math.round(Math.sin(angle) * i), 26 - Math.round(Math.cos(angle) * i), 1, 1);
   };
-  hand(3, ((minutes / 60) % 12) * (Math.PI / 6), 'k');
-  hand(4, (minutes % 60) * (Math.PI / 30), 'r');
-  f('k', 128, 14, 1, 1);
+  hand(4, ((minutes / 60) % 12) * (Math.PI / 6), '#2b1d19');
+  hand(6, (minutes % 60) * (Math.PI / 30), '#7c3424');
+  h('#2b1d19', 160, 26, 1, 1);
+  // The exit door with its green sign.
+  h('#2b9c8e', 152, 38, 16, 5);
+  h('#fff6e3', 154, 40, 12, 1);
+  h(tone('#8a6a48', '#30343e'), 146, 45, 28, 35);
+  h(tone('#a67a4c', '#3a3f4a'), 148, 47, 11, 33);
+  h(tone('#a67a4c', '#3a3f4a'), 161, 47, 11, 33);
+  h(tone('#8d9ea3', '#4a525c'), 150, 51, 7, 12);
+  h(tone('#8d9ea3', '#4a525c'), 163, 51, 7, 12);
+  h('#c9c3b0', 157, 64, 1, 6);
+  h('#c9c3b0', 162, 64, 1, 6);
 
-  // A pin board with sticky notes.
-  f('4', 116, 26, 30, 20);
-  f('3', 116, 45, 30, 1);
-  for (const [x, y, k] of [[119, 29, 'Y'], [127, 28, 'p'], [136, 31, 'C'], [121, 37, 'L'], [131, 38, 'Y']] as [number, number, PaletteKey][]) f(k, x, y, 6, 5);
-
-  // The carpet.
-  h(morning ? '#a59e94' : mixHex('#a59e94', '#6f6a66', dusk), 0, 62, SCENE_W, 28);
-  for (let x = 0; x < SCENE_W; x += 8) h(morning ? '#d8d0c4' : mixHex('#d8d0c4', '#a59e94', dusk), x, 70 + ((x / 8) % 2) * 6, 3, 1);
-
-  // Colleagues (they leave one by one as the evening goes; the morning office is full again).
-  const staff = morning
-    ? COLLEAGUES.map((c) => ({ ...c, leaves: 2 }))
-    : COLLEAGUES;
-  if (morning) {
-    staff.push({ look: 5, leaves: 2, kind: 'walk', from: 44, to: 110, y: 74, speed: 6 }, { look: 1, leaves: 2, kind: 'walk', from: 150, to: 100, y: 78, speed: 5 }, { look: 3, leaves: 2, kind: 'desk', from: 2, to: 2, y: 58, speed: 0 });
+  // ── Side walls: a row of windows to the city, shelves and a pin board on the right ──
+  for (const side of [-1, 1] as const) {
+    wallStrip(side, side < 0 ? 0 : SCENE_W - 70, side < 0 ? 70 : SCENE_W, 0, 1, tone('#d3d9cf', '#3b4552'));
+    // The skirting.
+    wallStrip(side, side < 0 ? 0 : SCENE_W - 70, side < 0 ? 70 : SCENE_W, 0.93, 1, tone('#bdb8a8', '#2c3036'));
   }
+  const winSky = morning ? '#9fd0e8' : along(SKY, phase);
+  for (const [xa, xb] of [[4, 20], [26, 42], [48, 64]] as const) {
+    wallStrip(-1, xa - 1, xb + 1, 0.16, 0.7, tone('#8a8f94', '#22262c'));
+    wallStrip(-1, xa, xb, 0.19, 0.67, winSky);
+    wallStrip(-1, xa, xb, 0.5, 0.67, morning ? '#86a6ac' : tone('#86a6ac', '#1a1210'));
+    wallStrip(-1, xa, xb, 0.67, 0.7, tone('#e8e4d8', '#4a4f5a'));
+  }
+  // Right wall: shelves with binders, a notice board, and a plant at the near end.
+  for (const [xa, xb] of [[SCENE_W - 64, SCENE_W - 46], [SCENE_W - 42, SCENE_W - 24]] as const) {
+    wallStrip(1, xa, xb, 0.2, 0.62, tone('#a67a4c', '#3a2c20'));
+    for (const [f0, f1] of [[0.3, 0.32], [0.45, 0.47], [0.6, 0.62]] as const) wallStrip(1, xa, xb, f0, f1, tone('#6a4a30', '#2a2018'));
+    const binders = ['#b1532f', '#2b9c8e', '#eda552', '#4c6170', '#a5494f'];
+    for (let x = xa + 1; x < xb - 1; x += 3) {
+      wallStrip(1, x, x + 2, 0.34, 0.45, binders[(x * 7) % 5]);
+      wallStrip(1, x, x + 2, 0.5, 0.6, binders[(x * 3 + 1) % 5]);
+    }
+  }
+  wallStrip(1, SCENE_W - 20, SCENE_W - 6, 0.2, 0.55, '#b98154');
+  for (const [x, f, color] of [[SCENE_W - 18, 0.25, '#f5cd78'], [SCENE_W - 13, 0.3, '#d98c7f'], [SCENE_W - 18, 0.4, '#a2ad5c'], [SCENE_W - 12, 0.42, '#f5cd78']] as const) wallStrip(1, x, x + 4, f, f + 0.08, color);
+
+  // ── The floor: carpet with a polished aisle down the middle, tile lines running to the vanishing point ──
+  h(tone('#8f9aa0', '#4a525c'), 0, 80, SCENE_W, 100);
+  for (let y = 80; y < 180; y++) {
+    const left = 70 - (70 * (y - 80)) / 45; // the wall's foot runs out to the screen edge by y = 125
+    if (left > 0) {
+      h(tone('#8f9aa0', '#4a525c'), 0, y, 70, 1);
+    }
+  }
+  // The aisle: a lighter polished strip, narrowing towards the door.
+  for (let y = 80; y < 180; y++) {
+    const half = 12 + (y - 80) * 0.62;
+    h(tone('#cfd3cc', '#5b626c'), VPX - half, y, half * 2, 1);
+    h(tone('#b8bdb6', '#4a525c'), VPX - half, y, 1, 1);
+    h(tone('#b8bdb6', '#4a525c'), VPX + half - 1, y, 1, 1);
+  }
+  // The side walls' foot: the carpet starts where the wall ends (below the wall's bottom edge).
+  for (let x = 0; x < 70; x++) {
+    for (const side of [-1, 1] as const) {
+      const d = x;
+      const bottom = 125 - 45 * (d / 70);
+      const sx = side < 0 ? x : SCENE_W - 1 - x;
+      h(tone('#8f9aa0', '#4a525c'), sx, bottom, 1, 2);
+    }
+  }
+  for (let k = -5; k <= 5; k++) line(tone('#7e898f', '#3d444e'), VPX + k * 6, 81, VPX + k * 34, 179);
+  for (let y = 84, gap = 4; y < 180; y += gap, gap += 1.1) line(tone('#7e898f', '#3d444e'), 70 - (y - 80) * 1.4, y, SCENE_W - 70 + (y - 80) * 1.4, y);
+
+  // ── The cubicles, back to front, with their people ──
+  const staff = CUBICLES.map((c) => ({ ...c, leaves: morning ? 2 : c.leaves }));
+  type Slot = { side: -1 | 1; row: number; c: (typeof staff)[number] | null };
+  const slots: Slot[] = [];
+  for (let row = 0; row < 4; row++) {
+    for (const side of [-1, 1] as const) {
+      if (side > 0 && row === 3) continue; // the copier corner stands here
+      slots.push({ side, row, c: staff.find((c) => c.side === side && c.row === row) ?? null });
+    }
+  }
+  /** Who walks the aisle now: people on their way home (from their cubicle to the door), and a few who stroll. */
+  const walkers: { look: Look; x: number; y: number; frame: number; back: boolean }[] = [];
   for (const c of staff) {
-    const look = CAST[c.look];
-    if (phase >= c.leaves) continue;
-    const leaving = phase > c.leaves - 0.07; // walking out through the door on the right
-    if (c.kind === 'walk' || leaving) {
-      const span = Math.abs(c.to - c.from) || 1;
-      const t = (state.time * c.speed) % (span * 2);
-      const px = leaving ? Math.min(SCENE_W, c.from + ((phase - (c.leaves - 0.07)) / 0.07) * (SCENE_W - c.from)) : c.from + (t < span ? t : span * 2 - t);
-      const dir = leaving ? 1 : t < span ? 1 : -1;
-      if (!(leaving && px >= SCENE_W - 1)) person(h, px, c.y, look, step >> 1, c.to >= c.from ? dir : -dir);
-    } else if (c.kind === 'desk') {
-      // Sitting at a small desk, typing, with a glowing screen.
-      h('#6e4430', c.from - 4, c.y + 10, 20, 2);
-      h('#4a2c22', c.from - 2, c.y + 12, 2, 12);
-      h('#2b1d19', c.from + 6, c.y + 2, 11, 8);
-      h(phase > 0.4 ? '#9fd8ff' : '#cfe0d8', c.from + 7, c.y + 3, 9, 6);
-      person(h, c.from, c.y, look, step >> 1, 1, 'type');
-    } else {
-      // At the printer: pages slide out now and then.
-      h('#a59e94', c.from + 10, c.y + 8, 14, 9);
-      h('#6f6a66', c.from + 10, c.y + 8, 14, 2);
-      h('#fff6e3', c.from + 13, c.y + 4 - (step % 6 < 3 ? 1 : 0), 8, 5);
-      person(h, c.from, c.y, look, step >> 2, 1, 'stand');
-    }
+    const gone = phase >= c.leaves;
+    const leaveStart = c.leaves - 0.07;
+    if (c.leaves > 1 || phase < leaveStart || gone) continue;
+    const p = (phase - leaveStart) / 0.07;
+    const y0 = ROW_Y[c.row];
+    const x0 = deskX(c.side, y0) - c.side * 30 * scaleAt(y0);
+    walkers.push({ look: CAST[c.look], x: x0 + (VPX - x0) * Math.min(1, p * 2), y: y0 + (82 - y0) * Math.max(0, p * 1.3 - 0.2), frame: step >> 1, back: true });
   }
+  // Strollers: one carries on up and down the aisle until she leaves; in the morning there are three.
+  const strolls: { look: number; leaves: number; period: number; offset: number; lane: number }[] = morning
+    ? [{ look: 0, leaves: 2, period: 14, offset: 0, lane: -6 }, { look: 5, leaves: 2, period: 17, offset: 5, lane: 8 }, { look: 1, leaves: 2, period: 11, offset: 9, lane: 0 }]
+    : [{ look: 1, leaves: 0.35, period: 14, offset: 0, lane: -6 }, { look: 4, leaves: 0.9, period: 18, offset: 6, lane: 8 }];
+  for (const w of strolls) {
+    if (phase >= w.leaves) continue;
+    const t = ((state.time + w.offset) % w.period) / w.period; // 0…1 there, 1…2 back
+    const there = t < 0.5;
+    const k = there ? t * 2 : 2 - t * 2;
+    const y = 160 - k * 70; // from the front of the aisle to the back
+    walkers.push({ look: CAST[w.look], x: VPX + w.lane * scaleAt(y), y, frame: step >> 1, back: there });
+  }
+  // The printer corner against the right wall: a copier on a stand, and someone waiting for the pages.
+  const printerY = 142;
+  const ps = scaleAt(printerY);
+  const drawPrinter = () => {
+    const px = 284;
+    const R = (c: string, x: number, y: number, w: number, ht: number) => h(c, Math.round(px + x * ps), Math.round(printerY - y * ps), Math.max(1, Math.round(w * ps)), Math.max(1, Math.round(ht * ps)));
+    R('#8a8f94', -14, 18, 28, 18);
+    R('#c9ccc8', -15, 38, 30, 20);
+    R('#6f757a', -15, 38, 30, 3);
+    R('#4c6170', 4, 36, 8, 3);
+    R('#f4f1ea', -9, 44 + (step % 6 < 3 ? 1 : 0), 16, 4);
+    h(step % 12 < 6 ? '#9fd8ff' : '#2b9c8e', Math.round(px + 6 * ps), Math.round(printerY - 36 * ps), 2, 1);
+  };
+  const waitsAtPrinter = !morning && phase < 0.45;
 
-  // The desk.
-  f('2', 18, 60, 104, 4);
-  f('1', 18, 64, 104, 2);
-  f('1', 22, 66, 4, 22);
-  f('1', 114, 66, 4, 22);
+  const screenColor = (on: boolean) => (on ? (phase > 0.4 || morning ? '#9fd8ff' : '#cfe0d8') : null);
+  for (let row = 0; row < 4; row++) {
+    // Walkers behind this row's desks first, then the desks, then the people who have come level with them.
+    for (const slot of slots.filter((q) => q.row === row)) {
+      const y = ROW_Y[row];
+      const c = slot.c;
+      const seated = !!c && phase < c.leaves - 0.07;
+      cubicle(h, deskX(slot.side, y), y, seated && c ? CAST[c.look] : null, screenColor(seated), !!c && !(c.look % 2));
+    }
+    for (const w of walkers.filter((q) => q.y >= ROW_Y[row] - 6 && (row === 3 || q.y < ROW_Y[row + 1] - 6))) human(h, w.x, w.y, scaleAt(w.y), w.look, w.frame, w.back);
+  }
+  drawPrinter();
+  if (waitsAtPrinter) human(h, 276, printerY + 8, ps, CAST[5], 0, true);
 
-  // The monitor: the grey spreadsheet. The rows scroll, numbers appear, a cursor blinks, the total at the bottom ticks.
-  f('k', 44, 30, 40, 26);
-  h(morning ? '#d8d0c4' : mixHex('#cfe0d8', '#9fd8ff', dusk), 46, 32, 36, 22);
-  const line = morning ? '#a59e94' : mixHex('#a8c0c8', '#5d9fd1', dusk);
+  // ── The player's own desk across the foreground, the monitor facing the player ──
+  const dx0 = 92;
+  const dx1 = 228;
+  h(tone('#c89e6a', '#7a5a3c'), dx0, 126, dx1 - dx0, 10); // the top
+  h(tone('#a67a4c', '#5a3f2a'), dx0, 136, dx1 - dx0, 8); // the front edge
+  h('#6a4a30', dx0, 144, 6, 36);
+  h('#6a4a30', dx1 - 6, 144, 6, 36);
+  // The monitor with the spreadsheet: rows scroll, a cursor blinks, numbers appear.
+  h('#2b1d19', 120, 80, 80, 44);
+  h(morning ? '#d8d0c4' : mixHex('#cfe0d8', '#9fd8ff', dusk), 123, 83, 74, 36);
+  const grid = morning ? '#a59e94' : mixHex('#a8c0c8', '#5d9fd1', dusk);
+  const cells = morning ? '#6f6a66' : mixHex('#4c6170', '#2c4a6a', dusk);
   const scroll = Math.floor(state.time * 2);
-  for (let row = 0; row < 6; row++) {
-    const y = 35 + row * 3;
-    h(line, 46, y, 36, 1);
-    for (let col = 0; col < 4; col++) {
+  h(cells, 123, 83, 74, 5);
+  for (let row = 0; row < 8; row++) {
+    const y = 90 + row * 4;
+    h(grid, 123, y + 2, 74, 1);
+    for (let col = 0; col < 5; col++) {
       const seed = (row + scroll) * 7 + col * 13;
-      const width = 2 + ((seed * 2654435761) >>> 0) % 5;
-      h(morning ? '#6f6a66' : mixHex('#4c6170', '#2c4a6a', dusk), 47 + col * 9, y - 2, width, 1);
+      const width = 3 + (((seed * 2654435761) >>> 0) % 8);
+      h(cells, 125 + col * 14, y, width, 1);
     }
   }
-  for (let x = 54; x < 82; x += 9) h(line, x, 32, 1, 22);
-  h(morning ? '#6f6a66' : mixHex('#a8c0c8', '#5d9fd1', dusk), 46, 32, 36, 3);
-  if (step % 6 < 3) f('Y', 55 + (Math.floor(state.time / 3) % 3) * 9, 38 + (Math.floor(state.time / 2) % 4) * 3, 8, 2); // the blinking cursor cell
-  f('k', 62, 56, 4, 4);
-  f('k', 56, 59, 16, 1);
-
-  // Keyboard (the keys move as the player types), mug with steam, papers, a desk lamp.
-  f('X', 50, 58, 26, 2);
-  if (!morning && step % 4 < 2) f('8', 52 + (step % 5) * 4, 58, 2, 1);
-  f('8', 90, 54, 6, 6);
-  f('8', 96, 55, 2, 3);
-  f('3', 91, 55, 4, 1);
-  if (!morning) for (let i = 0; i < 2; i++) h('#fff6e3', 92 + ((step + i * 3) % 3), 52 - ((step + i * 2) % 5), 1, 1);
-  f('8', 24, 56, 14, 4);
-  f('7', 26, 54, 14, 2);
-  f('k', 104, 40, 2, 20);
-  f('k', 100, 58, 10, 2);
-  f('y', 98, 36, 12, 6);
+  for (let x = 137; x < 197; x += 14) h(grid, x, 88, 1, 31);
+  if (step % 6 < 3) h('#f5cd78', 125 + (Math.floor(state.time / 3) % 4) * 14, 94 + (Math.floor(state.time / 2) % 5) * 4, 12, 3); // the blinking cursor cell
+  h('#2b1d19', 154, 124, 12, 3);
+  h('#464f56', 144, 126, 32, 2);
+  // Keyboard (the keys move as the player types), mug with steam, papers, the desk lamp.
+  if (!morning) {
+    h('#c9ccc8', 134, 129, 52, 5);
+    for (let x = 136; x < 184; x += 4) h('#8a8f94', x, 130, 3, 1);
+    if (step % 4 < 2) h('#fff6e3', 138 + (step % 5) * 8, 131, 3, 1);
+  }
+  h('#fff6e3', 208, 117, 10, 9);
+  h('#f4f1ea', 218, 119, 3, 5);
+  h('#6e4430', 210, 119, 6, 2);
+  if (!morning) for (let i = 0; i < 2; i++) h('#fff6e3', 211 + ((step + i * 3) % 3), 112 - ((step + i * 2) % 5), 1, 1);
+  h('#f6e7c8', 96, 118, 22, 8);
+  h('#fff6e3', 98, 116, 22, 3);
+  // Lamp.
+  h('#2b1d19', 218, 98, 2, 28);
+  h('#2b1d19', 212, 124, 14, 2);
+  h('#eda552', 208, 92, 18, 8);
   if (phase > 0.3 || morning) {
-    // The desk lamp's glow grows as it gets dark.
-    h(mixHex('#eda552', '#f5cd78', 0.5), 96, 42, 16, 2);
-    if (!morning) for (let i = 0; i < 8; i++) h(`rgba(245,205,120,${0.05 + (phase - 0.3) * 0.12})`, 90 - i, 44, 30 + i * 2, 2 + i);
+    h('#f5cd78', 208, 100, 18, 2);
+    if (!morning) for (let i = 0; i < 8; i++) h(`rgba(245,205,120,${0.05 + (phase - 0.3) * 0.12})`, 200 - i * 2, 102 + i, 36 + i * 4, 3);
   }
-
-  // The phone on the desk: it lies dark, then buzzes and lights up when Grandpa calls.
+  // The phone on the desk: dark, then buzzing and lit when Grandpa calls.
   const shake = state.ringing ? (step % 2 ? 1 : -1) : 0;
-  f('k', 62 + shake, 53, 7, 5);
-  h(state.ringing ? (step % 4 < 2 ? '#f5cd78' : '#fff6e3') : '#4c6170', 63 + shake, 54, 5, 3);
-  if (state.ringing) {
-    for (const [dx, dy] of [[-3, 52], [-5, 55], [8, 52], [10, 55]]) f('Y', 62 + dx, dy, 1, 2);
-  }
-
-  // A plant in the corner.
-  f('3', 140, 70, 10, 12);
-  f('2', 140, 70, 10, 2);
-  for (const [x, y, w, ht] of [[138, 58, 6, 12], [143, 52, 5, 18], [147, 60, 6, 10]]) f('G', x, y, w, ht);
-  f('l', 144, 54, 2, 10);
+  h('#2b1d19', 102 + shake, 127, 14, 8);
+  h(state.ringing ? (step % 4 < 2 ? '#f5cd78' : '#fff6e3') : '#4c6170', 104 + shake, 129, 10, 5);
+  if (state.ringing) for (const [x, y] of [[96, 124], [92, 130], [120, 124], [124, 130]]) h('#f5cd78', x, y, 2, 3);
 
   if (morning) {
-    // The resignation: three packed boxes of the player's things, and the letter on the desk (it shimmers: it can be read).
-    f('5', 70, 50, 16, 10);
-    f('4', 70, 50, 16, 2);
-    f('6', 76, 48, 4, 2);
-    f('t', 73, 44, 5, 6); // a mug and a plant peeping out
-    f('G', 81, 42, 4, 8);
-    f('l', 82, 40, 2, 4);
-    f('5', 8, 76, 18, 10);
-    f('4', 8, 76, 18, 2);
-    f('8', 12, 72, 8, 4); // a framed photo
-    f('B', 14, 73, 4, 2);
-    f('5', 30, 78, 14, 8);
-    f('4', 30, 78, 14, 2);
-    f('o', 33, 74, 6, 4); // books
-    f('Y', 40, 75, 2, 3);
-    f('8', 28, 52, 16, 9); // the letter
-    f('k', 27, 51, 18, 1);
-    f('k', 27, 61, 18, 1);
-    f('k', 27, 52, 1, 9);
-    f('k', 44, 52, 1, 9);
-    for (let y = 54; y < 60; y += 2) f('x', 30, y, 10 + (y % 3), 1);
-    if (step % 6 < 3) f('Y', 27, 50, 2, 2);
+    // The resignation: packed boxes of the player's things on the desk, and the letter in front of the monitor.
+    h('#d7a571', 200, 108, 26, 18);
+    h('#b98154', 200, 108, 26, 3);
+    h('#ecc995', 210, 105, 6, 3);
+    h('#2b9c8e', 204, 100, 8, 8); // a mug peeping out
+    h('#4c5e2f', 214, 98, 8, 10);
+    h('#75853d', 216, 94, 3, 6);
+    h('#d7a571', 94, 108, 24, 18);
+    h('#b98154', 94, 108, 24, 3);
+    h('#fff6e3', 100, 100, 12, 9); // a framed photo
+    h('#a5494f', 103, 102, 6, 5);
+    h('#fff6e3', 128, 127, 50, 16); // the letter
+    h('#2b1d19', 127, 126, 52, 1);
+    h('#2b1d19', 127, 143, 52, 1);
+    h('#2b1d19', 127, 127, 1, 16);
+    h('#2b1d19', 178, 127, 1, 16);
+    for (let y = 130; y < 140; y += 3) h('#6f6a66', 132, y, 28 + (y % 4) * 4, 1);
+    if (step % 6 < 3) h('#f5cd78', 126, 125, 3, 3);
   }
 
-  // Night falls over the room: a navy veil, lifted round the desk lamp and the screen.
+  // Night falls over the room: a navy veil.
   if (!morning && phase > 0.15) {
-    ctx.fillStyle = `rgba(20,24,44,${Math.min(0.42, (phase - 0.15) * 0.5)})`;
+    ctx.fillStyle = `rgba(20,24,44,${Math.min(0.32, (phase - 0.15) * 0.4)})`;
     ctx.fillRect(0, 0, SCENE_W, SCENE_H);
   }
 }

@@ -5,15 +5,12 @@ import type { Focus } from '../game/garage/garageRules';
 import type { UiText } from '../i18n';
 import type { Lang } from '../sql-core/feedback';
 import { portraitUrl } from './pixel/portraits';
-import { drawScene, SCENE_H, SCENE_PHASE, SCENE_W, type PixelScene } from './pixel/scenes';
+import { drawScene, LETTER_RECT, SCENE_H, SCENE_PHASE, SCENE_W, type PixelScene } from './pixel/scenes';
 import { cleanName, DEFAULT_NAME, MAX_NAME, withName } from './playerName';
 import { skipTarget, STORY, type Speaker, type StoryScene } from './storyScript';
 
 /** How fast a line types out (ms per letter). */
 const TYPE_MS = 24;
-
-/** Where the resignation letter lies in the morning picture (scene pixels): it can be tapped to read it. */
-const LETTER_RECT = { x: 27, y: 50, w: 19, h: 12 };
 
 /**
  * A pixel-art backdrop: a tiny canvas scaled up with sharp pixels and **redrawn eight times a second** (stepped, like
