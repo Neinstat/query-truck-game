@@ -1830,7 +1830,8 @@ body {
 }
 
 .tour-card {
-  width: min(36rem, 100%);
+  box-sizing: border-box;
+  width: min(38rem, 100%);
   padding: 0.8rem 1rem 0.9rem;
   box-shadow: 0 6px 0 rgba(30, 12, 4, 0.6);
   pointer-events: auto;
@@ -1847,20 +1848,24 @@ body {
 }
 
 .tour-step {
-  font-size: 0.85rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--gold-hi);
 }
 
 .tour-name {
   margin: 0.2rem 0 0.3rem;
-  font-size: 1.25rem;
+  font-size: 1.5rem;
 }
 
 .tour-text {
-  font-size: 0.95rem;
+  font-size: 1.1rem;
   line-height: 1.45;
 }
+
+.tour-card .guide-item-where,
+.tour-card .guide-item-tables,
+.tour-card .guide-item-example { font-size: 1.05rem; }
 
 .tour-card .guide-item-where,
 .tour-card .guide-item-tables,
@@ -1904,7 +1909,7 @@ body {
 @media (max-height: 560px) {
   .tour {
     inset: 0 0 0 auto;
-    width: min(48vw, 23rem);
+    width: min(54vw, 27rem);
     padding: 6px;
     align-items: stretch;
   }
@@ -1916,13 +1921,13 @@ body {
     display: flex;
     flex-direction: column;
   }
-  .tour-name { font-size: 1rem; margin: 0.1rem 0 0.2rem; }
-  .tour-text { font-size: 0.8rem; line-height: 1.35; }
-  .tour-card p { margin-bottom: 0.3rem; font-size: 0.78rem; }
-  .tour-card .tour-text { font-size: 0.8rem; }
+  .tour-name { font-size: 1.3rem; margin: 0.1rem 0 0.2rem; }
+  .tour-text { font-size: 1.05rem; line-height: 1.35; }
+  .tour-card p { margin-bottom: 0.3rem; font-size: 1rem; }
+  .tour-card .tour-text { font-size: 1.05rem; }
   .tour-dots { display: none; }
   .tour-nav { margin-top: auto; padding-top: 0.3rem; }
-  .tour-nav .nav-button, .tour-nav .menu-button { padding: 0.35rem 0.7rem; font-size: 0.9rem; }
+  .tour-nav .nav-button, .tour-nav .menu-button { padding: 0.45rem 0.9rem; font-size: 1.05rem; }
 }
 
 /* The HUD (21 Nov 2026): only what matters while playing. Top left: the clock card. */

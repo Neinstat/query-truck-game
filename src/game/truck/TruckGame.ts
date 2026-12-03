@@ -817,7 +817,7 @@ export class TruckGame {
     if (moving && stepPhase !== this.lastStep) this.bridge.emit('step', true);
     this.lastStep = stepPhase;
     this.updateTour(seconds);
-    this.tourMarker.update(this.time, !!this.tourView && !this.tourReturning);
+    this.tourMarker.update(this.time, !!this.tourView && !this.tourReturning, this.camera);
     // Zoom in a little while touring, smoothly.
     const fovTarget = this.tourView && !this.tourReturning ? TOUR_FOV : FOV;
     if (Math.abs(this.camera.fov - fovTarget) > 0.05) {
