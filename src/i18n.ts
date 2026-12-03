@@ -138,6 +138,10 @@ const en = {
   guideThenTour: 'On to the truck tour',
   guideDone: 'Got it',
   menuLabel: 'Menu',
+  hintsOnTitle: 'Hints are on: tap to hide them',
+  hintsOffTitle: 'Hints are off: tap to show them',
+  hintCustomer: 'Customer',
+  hintGo: 'Answer here',
   weekShort: (week: number, day: number, date: string) =>
     `Week ${week} · Day ${day} · ${new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}`,
   weekLabel: (week: number, day: number) => `Week ${week} · Day ${day}`,
@@ -536,6 +540,10 @@ const id: UiText = {
   guideThenTour: 'Lanjut ke tur truk',
   guideDone: 'Mengerti',
   menuLabel: 'Menu',
+  hintsOnTitle: 'Petunjuk nyala: ketuk untuk menyembunyikan',
+  hintsOffTitle: 'Petunjuk mati: ketuk untuk menampilkan',
+  hintCustomer: 'Pelanggan',
+  hintGo: 'Jawab di sini',
   weekShort: (week: number, day: number, date: string) =>
     `Minggu ${week} · Hari ${day} · ${new Date(`${date}T12:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}`,
   weekLabel: (week: number, day: number) => `Minggu ${week} · Hari ${day}`,

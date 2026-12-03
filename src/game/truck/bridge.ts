@@ -32,6 +32,8 @@
  *   game → app   'weather' how hard it rains now (0–1; sent when it changes noticeably)
  *   game → app   'thunder' lightning flashed over the city (heavy rain only)
  *   game → app   'lookClock' the player is (true) or is no longer (false) looking at the wall clock
+ *   app → game   'hint'    what to point at with a white outline (the customer at the window and/or the object to use), or null
+ *   game → app   'hintRects' where those outlines are on screen (0–1 from the top left)
  *   app → game   'showcase' show the truck from outside, the camera slowly circling it (title screen)
  *   app → game   'filmShot' keep the title film on one named shot (the backstory), or null to run the whole film
  *   app → game   'dev'     a developer command (the developer panel, DevPanel.tsx)
@@ -85,7 +87,13 @@ export type DevStats = {
   position: { x: number; z: number };
 };
 
+/** What the hint outlines: the customer at the window, or an object of the truck. */
+export type HintTarget = 'customer' | InteractableId;
+export type HintRect = { id: HintTarget; x: number; y: number; w: number; h: number };
+
 type TruckEvents = {
+  hint: HintTarget[] | null;
+  hintRects: HintRect[];
   front: FrontCustomer | null;
   anchor: { x: number; y: number } | null;
   hover: InteractableId | null;

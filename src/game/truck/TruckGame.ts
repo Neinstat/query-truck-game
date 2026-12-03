@@ -16,7 +16,7 @@ import {
 } from '../../sql-core/truck/day';
 import type { CustomerLook } from '../../sql-core/truck/orders';
 import { inkColour } from './colour';
-import type { DevCommand, LensCard, TruckBridge } from './bridge';
+import type { DevCommand, HintRect, HintTarget, LensCard, TruckBridge } from './bridge';
 import { TruckQueue, type QueueCustomer } from './queue';
 import { alongPath, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
@@ -180,6 +180,8 @@ export class TruckGame {
   private decided = new WeakSet<QueueCustomer>();
   private nextOrder = 0;
   private frontOrderId: string | null = null;
+  private hint: HintTarget[] | null = null;
+  private lastHint = '';
   /** The truck's clock: minutes since midnight. */
   private clock: number = OPENING;
   private lastClockMinute = -1;
@@ -343,6 +345,7 @@ export class TruckGame {
       }),
       bridge.on('touchUse', () => this.use()),
       bridge.on('dev', (c) => this.devCommand(c)),
+      bridge.on('hint', (h) => (this.hint = h && h.length ? h : null)),
       bridge.on('showcase', (on) => (this.showcase = on)),
       bridge.on('filmShot', (name) => {
         const span = name ? shotSpan(name) : null;
@@ -886,6 +889,7 @@ export class TruckGame {
     this.updateGlare();
     this.look.render(this.renderer, this.scene, this.camera);
     this.emitAnchor();
+    this.emitHints();
     this.emitLensCards();
   }
 
@@ -1094,6 +1098,44 @@ export class TruckGame {
     if (key !== this.lastAnchor) {
       this.lastAnchor = key;
       this.bridge.emit('anchor', anchor);
+    }
+  }
+
+  /**
+   * Where the hint's outlines are on screen (owner, 3 Dec 2026): the customer at the window and the object to use, as boxes
+   * from the corners of their 3D boxes. The app draws them flat, so nothing can hide them or cut through them.
+   */
+  private emitHints(): void {
+    const rects: HintRect[] = [];
+    if (this.hint && !this.paused && !this.tourView && !this.panelOpen) {
+      for (const id of this.hint) {
+        const box = new THREE.Box3();
+        if (id === 'customer') {
+          const front = this.queue.front();
+          const model = front ? this.customers.get(front) : undefined;
+          if (!model) continue;
+          box.setFromObject(model.root);
+        } else {
+          const b = INTERACTABLE_BOXES.find((x) => x.id === id)?.box;
+          if (!b) continue;
+          box.min.set(b.min.x, b.min.y, b.min.z);
+          box.max.set(b.max.x, b.max.y, b.max.z);
+        }
+        let [x1, y1, x2, y2] = [Infinity, Infinity, -Infinity, -Infinity];
+        let behind = false;
+        for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+          const p = new THREE.Vector3(x, y, z).project(this.camera);
+          if (p.z > 1) behind = true;
+          x1 = Math.min(x1, p.x); x2 = Math.max(x2, p.x); y1 = Math.min(y1, p.y); y2 = Math.max(y2, p.y);
+        }
+        if (behind || x2 < -1 || x1 > 1 || y2 < -1 || y1 > 1) continue;
+        rects.push({ id, x: (x1 + 1) / 2, y: (1 - y2) / 2, w: (x2 - x1) / 2, h: (y2 - y1) / 2 });
+      }
+    }
+    const key = rects.map((r) => `${r.id}${r.x.toFixed(3)},${r.y.toFixed(3)},${r.w.toFixed(3)},${r.h.toFixed(3)}`).join('|');
+    if (key !== this.lastHint) {
+      this.lastHint = key;
+      this.bridge.emit('hintRects', rects);
     }
   }
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { PixelIcon, type PixelIconName } from './pixel/icons';
 
 /** How long one star takes to fly to the counter (ms). */
 const FLIGHT = 900;
@@ -15,14 +16,14 @@ export function XpCounter({
   xp,
   label,
   onTick,
-  icon = '⭐',
+  icon = 'star',
   slot = 0,
   paused = false,
 }: {
   xp: number;
   label: string;
   onTick?: () => void;
-  icon?: string;
+  icon?: PixelIconName;
   /** Which row under the clock card (0 = XP, 1 = coins). */
   slot?: number;
   /** A menu is open: nothing flies, the number is simply right. */
@@ -101,7 +102,7 @@ export function XpCounter({
     <>
       <div className="hud-xp" data-slot={slot} style={{ top: 126 + slot * 40 }} title={label} aria-label={`${label}: ${shown}`}>
         <span ref={iconRef} key={bump} className={bump > 0 ? 'hud-xp-star hud-xp-bump' : 'hud-xp-star'} aria-hidden="true">
-          {icon}
+          <PixelIcon name={icon} size={22} />
         </span>
         <span className="hud-xp-label">{label}</span>
         <span className="hud-xp-value">{shown}</span>
@@ -114,7 +115,7 @@ export function XpCounter({
             style={{ animationDelay: `${s.delay}ms`, animationDuration: `${FLIGHT}ms`, ['--tx' as string]: `${s.x}px`, ['--ty' as string]: `${s.y}px` }}
             aria-hidden="true"
           >
-            {icon}
+            <PixelIcon name={icon} size={40} />
           </span>
         ))}
     </>
