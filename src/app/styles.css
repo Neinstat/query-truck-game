@@ -4518,3 +4518,13 @@ a.menu-button { text-align: center; text-decoration: none; }
 /* A hint over the garage: the player may drag to look round (3 Dec 2026). */
 .story-look-hint { position: absolute; z-index: 5; top: 64px; left: 50%; transform: translateX(-50%); padding: 8px 16px; background: #2b1d19; color: #fff6e3; border: 3px solid #d7a571; font-family: 'Pixelify Sans', monospace; font-size: 15px; box-shadow: 3px 3px 0 rgba(0,0,0,.35); pointer-events: none; animation: lookHint 2.4s ease-in-out infinite; }
 @keyframes lookHint { 0%, 100% { opacity: 1; } 50% { opacity: .65; } }
+
+/* The controls page (3 Dec 2026): two cards, computer and phone, each row a keycap and what it does. */
+.guide-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.8rem; margin-top: 0.4rem; }
+.guide-control-group { padding: 0.7rem 0.8rem; border: 3px solid rgba(74, 36, 18, 0.5); border-radius: 12px; background: rgba(255, 250, 235, 0.75); }
+.guide-control-group h4 { margin: 0 0 0.5rem; font-family: 'Pixelify Sans', monospace; font-size: 1.1rem; color: #4a2412; }
+.guide-control-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.guide-control-group li { display: grid; grid-template-columns: minmax(92px, auto) 1fr; gap: 0.7rem; align-items: center; }
+.guide-keys { display: flex; flex-wrap: wrap; gap: 4px; }
+.guide-keys kbd { min-width: 2rem; padding: 0.15rem 0.5rem; text-align: center; font: 700 0.95rem 'Pixelify Sans', monospace; color: #4a2412; background: linear-gradient(180deg, #fff6e3, #ecc995); border: 2px solid #4a2412; border-radius: 6px; box-shadow: 0 3px 0 #4a2412; }
+.guide-key-text { font-size: 0.95rem; line-height: 1.3; }

@@ -20,7 +20,7 @@ export const WEEK3_TEMPLATES_ID: Record<string, TemplateText> = {
     ],
     task: (p) => `Tampilkan name dan price dari setiap menu ${p.category}, ${p.dir === 'DESC' ? 'termahal' : 'termurah'} dulu.`,
     hints: [
-      () => 'Barisnya sudah benar — tinggal diurutkan.',
+      () => 'Barisnya sudah benar, tinggal diurutkan.',
       (p) => `ORDER BY price mengurutkan dari kecil ke besar (ASC). Untuk besar ke kecil tambahkan DESC. Di sini: ${p.dir}.`,
       (p) => `… WHERE category = '${p.category}' ORDER BY price ${p.dir};`,
     ],
@@ -63,7 +63,7 @@ export const WEEK3_TEMPLATES_ID: Record<string, TemplateText> = {
   'each-once': {
     title: () => 'Tiap kategori sekali',
     lines: [
-      () => 'Kamu jual apa saja? Kategorinya saja — masing-masing sekali, ya.',
+      () => 'Kamu jual apa saja? Kategorinya saja, masing-masing sekali, ya.',
       () => 'Aku menulis buletin. Daftar kategori di menumu, tanpa pengulangan.',
     ],
     task: () => 'Tampilkan setiap category di menu_items, masing-masing hanya sekali.',
@@ -136,12 +136,12 @@ export const WEEK3_TEMPLATES_ID: Record<string, TemplateText> = {
       (p) =>
         p.n === 1
           ? 'Apa yang paling mahal di menumu? Pastikan itu harga sungguhan, bukan yang kosong.'
-          : `${p.n} menu mana yang paling mahal? Hanya harga sungguhan — lewati yang tanpa harga.`,
+          : `${p.n} menu mana yang paling mahal? Hanya harga sungguhan, lewati yang tanpa harga.`,
       (p) => `${p.n} teratas menurut harga, tolong. Kalau menu tidak punya harga, jangan dihitung.`,
     ],
     task: (p) => `Tampilkan name dan price dari ${p.n === 1 ? 'menu' : `${p.n} menu`} termahal, tanpa menu yang tidak punya harga.`,
     hints: [
-      () => 'Urutkan harga dari besar ke kecil, ambil baris pertama — tapi lihat apa yang muncul pertama.',
+      () => 'Urutkan harga dari besar ke kecil, ambil baris pertama, tapi lihat apa yang muncul pertama.',
       () => 'Dengan DESC, PostgreSQL menaruh NULL di depan. Singkirkan harga kosong dengan WHERE price IS NOT NULL.',
       (p) => `… WHERE price IS NOT NULL ORDER BY price DESC LIMIT ${p.n};`,
     ],
@@ -158,7 +158,7 @@ export const WEEK3_TEMPLATES_ID: Record<string, TemplateText> = {
     ],
     task: (p) => `Tampilkan name dan cost dari ${p.n === 1 ? 'menu' : `${p.n} menu`} dengan biaya pembuatan terbesar, tanpa menu yang tidak punya cost.`,
     hints: [
-      () => 'Urutkan biaya dari besar ke kecil, ambil baris pertama — dan waspadai biaya yang kosong.',
+      () => 'Urutkan biaya dari besar ke kecil, ambil baris pertama, dan waspadai biaya yang kosong.',
       () => 'Dengan DESC, nilai NULL muncul duluan. Saring dengan IS NOT NULL.',
       (p) => `… WHERE cost IS NOT NULL ORDER BY cost DESC LIMIT ${p.n};`,
     ],

@@ -65,7 +65,7 @@ const everything = (id: string, place: Place, lines: TemplateText['lines'], buys
     hints: [
       () => `You want the whole ${place.table} table, with nothing left out.`,
       () => 'SELECT, then * for "every column", then FROM and the table name.',
-      () => `SELECT * FROM … — which table is it? Look at the tables in the lens.`,
+      () => `SELECT * FROM …, which table is it? Look at the tables in the lens.`,
     ],
     success: () => success,
   },
@@ -94,7 +94,7 @@ const columns = (
     lines,
     task: (p) => `Show only the ${String(p.columns).includes(',') ? 'columns' : 'column'} ${p.columns} from the ${place.table} table.`,
     hints: [
-      (p) => `Only ${String(p.columns).includes(',') ? 'these columns' : 'this one column'} — not the whole table.`,
+      (p) => `Only ${String(p.columns).includes(',') ? 'these columns' : 'this one column'}, not the whole table.`,
       (p) => (String(p.columns).includes(',') ? 'List the column names after SELECT, with a comma between them.' : 'Put the column name right after SELECT, instead of *.'),
       (p) => `SELECT ${p.columns} FROM …;`,
     ],

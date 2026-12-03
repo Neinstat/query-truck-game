@@ -33,7 +33,7 @@ export const WEEK4_TEMPLATES_ID: Record<string, TemplateText> = {
     title: (p) => `Seberapa sering: ${item(p.item)}`,
     lines: [
       (p) => `Semua orang pesan ${item(p.item)}, atau cuma aku? Berapa baris penjualannya (item_id ${p.item})?`,
-      (p) => `Hitungkan penjualan ${item(p.item)} untukku — item_id-nya ${p.item}.`,
+      (p) => `Hitungkan penjualan ${item(p.item)} untukku, item_id-nya ${p.item}.`,
     ],
     task: (p) => `Hitung baris di sales untuk item_id ${p.item} (${item(p.item)}).`,
     hints: [
@@ -61,7 +61,7 @@ export const WEEK4_TEMPLATES_ID: Record<string, TemplateText> = {
     title: (p) => `Unit terjual: ${item(p.item)}`,
     lines: [
       (p) => `Berapa ${item(p.item)} yang sebenarnya kita jual seluruhnya (item_id ${p.item})? Namai angkanya units.`,
-      (p) => `Total ${item(p.item)} yang terjual, tolong — jumlahkan quantity-nya. Namai units.`,
+      (p) => `Total ${item(p.item)} yang terjual, tolong, jumlahkan quantity-nya. Namai units.`,
     ],
     task: (p) => `Tampilkan total quantity item_id ${p.item} (${item(p.item)}) yang terjual, dinamai units.`,
     hints: [
@@ -83,7 +83,7 @@ export const WEEK4_TEMPLATES_ID: Record<string, TemplateText> = {
       () => 'COUNT(DISTINCT order_id) menghitung pesanan; ROUND(…, 2) menyisakan dua desimal.',
       (p) => `SELECT ROUND(${REVENUE} / COUNT(DISTINCT order_id), 2) AS avg_order_value FROM sales WHERE channel = '${p.channel}';`,
     ],
-    success: () => 'Pas — ini angka yang diminta manajer tiap minggu.',
+    success: () => 'Pas, ini angka yang diminta manajer tiap minggu.',
   },
   'per-group': {
     title: (p) => `${kapital(about(p))} per ${p.group === 'channel' ? 'channel' : 'item'}`,
@@ -145,7 +145,7 @@ export const WEEK4_TEMPLATES_ID: Record<string, TemplateText> = {
     title: (p) => `Pendapatan ${MONTHS_ID[String(p.month)]}`,
     lines: [
       (p) => `Berapa yang kita dapat di ${MONTHS_ID[String(p.month)]}? Satu angka, namanya revenue.`,
-      (p) => `Pendapatan ${MONTHS_ID[String(p.month)]} saja, tolong — dari tanggal satu sampai tanggal satu bulan berikutnya.`,
+      (p) => `Pendapatan ${MONTHS_ID[String(p.month)]} saja, tolong, dari tanggal satu sampai tanggal satu bulan berikutnya.`,
     ],
     task: (p) => `Tampilkan total pendapatan ${MONTHS_ID[String(p.month)]} 2026 (sold_at dari tanggal 1 sampai sebelum tanggal 1 bulan berikutnya), dinamai revenue.`,
     hints: [

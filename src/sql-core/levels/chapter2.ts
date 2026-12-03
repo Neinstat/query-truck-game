@@ -31,7 +31,7 @@ export const chapter2: Chapter = {
       input: { kind: 'free', starter: "SELECT name, price\nFROM menu_items\nWHERE category = 'sandwich'\n" },
       solution: "SELECT name, price FROM menu_items WHERE category = 'sandwich' ORDER BY price DESC;",
       hints: [
-        'The rows are right already — they just need sorting.',
+        'The rows are right already, they just need sorting.',
         'Add ORDER BY after the WHERE line. Which way: small to big, or big to small?',
         "… WHERE category = 'sandwich' ORDER BY price DESC;",
       ],
@@ -52,7 +52,7 @@ export const chapter2: Chapter = {
       },
       dialogue: [
         "I'd like to try a little dessert sampler plate on Sundays.",
-        'Find me our three cheapest desserts — those are the ones I can afford to give in small pieces.',
+        'Find me our three cheapest desserts, those are the ones I can afford to give in small pieces.',
       ],
       task: 'Show the name and price of the 3 cheapest desserts, cheapest first.',
       input: { kind: 'free' },
@@ -93,7 +93,7 @@ export const chapter2: Chapter = {
       soWhat: {
         question: 'One of the categories came out as NULL. What does that tell you?',
         choices: [
-          'Some items were never given a category — the data needs cleaning',
+          'Some items were never given a category, the data needs cleaning',
           'There is a secret category called NULL',
           'Those items are sold out',
         ],
@@ -129,17 +129,17 @@ export const chapter2: Chapter = {
         'Subtract cost from price, then give the result a name with AS.',
         'SELECT name, price - cost AS margin FROM …;',
       ],
-      success: 'So a Latte keeps us $2.80, but an Espresso only $1.90. And two items show nothing at all — the missing data again.',
+      success: 'So a Latte keeps us $2.80, but an Espresso only $1.90. And two items show nothing at all, the missing data again.',
       soWhat: {
         question: 'Avocado Toast keeps $4.45 per sale and an Espresso $1.90. Does Avocado Toast make Grandma more money overall?',
         choices: [
-          'Not necessarily — it depends on how many of each are sold',
-          'Yes — a bigger margin always means more money',
-          'No — cheap items always earn more in total',
+          'Not necessarily, it depends on how many of each are sold',
+          'Yes, a bigger margin always means more money',
+          'No, cheap items always earn more in total',
         ],
         answer: 0,
         explanation:
-          "Total profit is margin × how many were sold. If we sell ten espressos for every avocado toast, the espressos win. To know, we need sales data — that's Chapter 3.",
+          "Total profit is margin × how many were sold. If we sell ten espressos for every avocado toast, the espressos win. To know, we need sales data, that's Chapter 3.",
       },
     },
     {
@@ -157,14 +157,14 @@ export const chapter2: Chapter = {
       },
       dialogue: [
         "Grandma showed me your margin list. I'd love to know which items really pay the bills.",
-        'Give me our top five earners per sale. Leave out anything with a missing price or cost — those numbers lie.',
+        'Give me our top five earners per sale. Leave out anything with a missing price or cost, those numbers lie.',
       ],
       task: 'Show the name and margin of the 5 items with the biggest margin, biggest first, leaving out items with a missing price or cost.',
       input: { kind: 'free' },
       solution:
         'SELECT name, price - cost AS margin FROM menu_items WHERE price IS NOT NULL AND cost IS NOT NULL ORDER BY margin DESC LIMIT 5;',
       hints: [
-        'Calculate the margin, sort it from big to small, keep five — and keep the empty prices and costs out.',
+        'Calculate the margin, sort it from big to small, keep five, and keep the empty prices and costs out.',
         'If Hot Chocolate or Banana Bread appear at the top, their NULL margin was sorted first. Filter them out with WHERE.',
         '… WHERE price IS NOT NULL AND cost IS NOT NULL ORDER BY margin DESC LIMIT 5;',
       ],
@@ -178,7 +178,7 @@ export const chapter2: Chapter = {
       station: 'menu-board',
       dialogue: [
         'Grandma says I can feature one drink on the big chalkboard next week.',
-        "I want to pick one that actually earns us money — not just the one I like making.",
+        "I want to pick one that actually earns us money, not just the one I like making.",
         'Can you dig into the menu, pin your proof, and tell me what you find?',
       ],
       task: 'Find out which items earn the most, then choose the drink to feature. Pin your evidence 📌 for each answer.',
@@ -209,7 +209,7 @@ export const chapter2: Chapter = {
         "SELECT name, price - cost AS margin, is_available FROM menu_items WHERE category IN ('coffee', 'tea') ORDER BY margin DESC;",
       ],
       success:
-        "Caramel Macchiato it is! The Pumpkin Spice Latte earns a bit more, but it's not even on sale. Good catch — I'd have picked it.",
+        "Caramel Macchiato it is! The Pumpkin Spice Latte earns a bit more, but it's not even on sale. Good catch, I'd have picked it.",
     },
   ],
 };

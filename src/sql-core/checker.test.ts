@@ -74,7 +74,7 @@ describe('compareResults', () => {
     const actual = { columns: ['name', 'price'], rows: [['Espresso', '2.50']] };
     expect(said(compareResults(actual, expected))).toEqual({
       correct: false,
-      message: 'Your result has 1 row — expected 2.',
+      message: 'Your result has 1 row, expected 2.',
     });
   });
 
@@ -83,7 +83,7 @@ describe('compareResults', () => {
     expect(said(compareResults(actual, expected))).toEqual({
       correct: false,
       message:
-        'Your query found no rows — expected 2. Check the values in your condition: text must match exactly, including capital letters.',
+        'Your query found no rows, expected 2. Check the values in your condition: text must match exactly, including capital letters.',
     });
   });
 
@@ -170,7 +170,7 @@ describe('checkAnswer (on the café database)', () => {
 
   it('explains a wrong row count', async () => {
     const { verdict } = await checkAnswer(db, 'SELECT name, price FROM menu_items', cheapItems);
-    expect(said(verdict)).toEqual({ correct: false, message: 'Your result has 28 rows — expected 3.' });
+    expect(said(verdict)).toEqual({ correct: false, message: 'Your result has 28 rows, expected 3.' });
   });
 
   it('requires order when the solution uses ORDER BY', async () => {
@@ -202,13 +202,13 @@ describe('checkAnswer (on the café database)', () => {
     const { verdict } = await checkAnswer(db, 'SELECT name, price FROM menu_items WHERE price < 3', cheapItems);
     expect(said(verdict)).toEqual({
       correct: false,
-      message: 'Your result is right — now end the query with a semicolon `;`.',
+      message: 'Your result is right, now end the query with a semicolon `;`.',
     });
   });
 
   it('reports a wrong result before a missing semicolon', async () => {
     const { verdict } = await checkAnswer(db, 'SELECT name, price FROM menu_items', cheapItems);
-    expect(said(verdict)).toEqual({ correct: false, message: 'Your result has 28 rows — expected 3.' });
+    expect(said(verdict)).toEqual({ correct: false, message: 'Your result has 28 rows, expected 3.' });
   });
 
   it('can skip the semicolon rule', async () => {

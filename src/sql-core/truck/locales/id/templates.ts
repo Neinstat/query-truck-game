@@ -43,7 +43,7 @@ export const TEMPLATES_ID: Record<string, TemplateText> = {
     task: (p) => `Tampilkan name dan price dari setiap menu yang harganya di bawah ${money(p.max)}.`,
     hints: [
       () => 'Kamu membandingkan kolom price dengan sebuah angka.',
-      (p) => `"Di bawah ${money(p.max)}" artinya kurang dari — menu yang harganya tepat ${money(p.max)} tidak ikut.`,
+      (p) => `"Di bawah ${money(p.max)}" artinya kurang dari, menu yang harganya tepat ${money(p.max)} tidak ikut.`,
       (p) => `… WHERE price < ${p.max};`,
     ],
     success: () => 'Pas dengan isi dompetku. Makasih!',
@@ -108,7 +108,7 @@ export const TEMPLATES_ID: Record<string, TemplateText> = {
     title: (p: Params) => `${kapital(kat(p.a))} dan ${kat(p.b)}`,
     lines: [
       (p) => `Aku sekalian beli untuk pasanganku. Tunjukkan ${kat(p.a)} dan ${kat(p.b)} yang ada.`,
-      (p) => `${kapital(kat(p.a))} dan ${kat(p.b)} saja, ya — ada apa saja? Sama kategorinya, biar aku bisa membedakan.`,
+      (p) => `${kapital(kat(p.a))} dan ${kat(p.b)} saja, ya, ada apa saja? Sama kategorinya, biar aku bisa membedakan.`,
     ],
     task: (p) => `Tampilkan name dan category dari setiap menu di kategori ${p.a} atau ${p.b}.`,
     hints: [
@@ -135,7 +135,7 @@ export const TEMPLATES_ID: Record<string, TemplateText> = {
   'description-like': {
     title: (p) => `${kapital(bahanAtauTeks(p.text))} Tersembunyi`,
     lines: [
-      (p) => `Aku suka sekali ${bahanAtauTeks(p.text)}. Menu mana yang ada ${bahanAtauTeks(p.text)}nya? Baca deskripsinya — namanya tidak selalu memberi tahu.`,
+      (p) => `Aku suka sekali ${bahanAtauTeks(p.text)}. Menu mana yang ada ${bahanAtauTeks(p.text)}nya? Baca deskripsinya, namanya tidak selalu memberi tahu.`,
       (p) => `Ada ${bahanAtauTeks(p.text)} di salah satu menu? Cek apa kata deskripsi setiap menu.`,
     ],
     task: (p) => `Tampilkan name dari setiap menu yang deskripsinya menyebut ${p.text}.`,

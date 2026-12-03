@@ -40,7 +40,7 @@ export const chapter5Id: ChapterTranslation = {
         ],
       },
       dialogue: [
-        'Ini kantor Nenek, Nak. Komputer tua Kakek masih jalan — dan bisa melihat semuanya.',
+        'Ini kantor Nenek, Nak. Komputer tua Kakek masih jalan, dan bisa melihat semuanya.',
         'Sebelum kita menggali, tunjukkan gambaran besarnya: revenue dan jumlah order setiap bulan.',
       ],
       task: "Tampilkan setiap bulan (DATE_TRUNC('month', sold_at), bernama month) dengan revenue dan jumlah order-nya (bernama orders), urut tanggal.",
@@ -53,12 +53,12 @@ export const chapter5Id: ChapterTranslation = {
       soWhat: {
         question: 'Bandingkan Oktober dengan September. Apa yang paling berubah?',
         choices: [
-          'Order-nya lebih sedikit — besar tiap order hanya sedikit mengecil',
-          'Order-nya lebih kecil — orang yang sama belanja lebih sedikit',
+          'Order-nya lebih sedikit, besar tiap order hanya sedikit mengecil',
+          'Order-nya lebih kecil, orang yang sama belanja lebih sedikit',
           'Tidak ada yang penting: satu bulan buruk itu biasa',
         ],
         explanation:
-          'Jumlah order turun sekitar 15% (1.547 → 1.311), sedangkan rata-rata order hanya turun dari $6.83 ke $6.58. Orang berhenti datang — atau berhenti membeli sesuatu. Itu jejak yang harus diikuti.',
+          'Jumlah order turun sekitar 15% (1.547 → 1.311), sedangkan rata-rata order hanya turun dari $6.83 ke $6.58. Orang berhenti datang, atau berhenti membeli sesuatu. Itu jejak yang harus diikuti.',
       },
     },
     'ch5-3': {
@@ -74,7 +74,7 @@ export const chapter5Id: ChapterTranslation = {
       dialogue: [
         'Penjualan Oktober turun, dan Nenek sampai tidak bisa tidur. Kafe ini sudah berdiri empat puluh tahun.',
         'Tidak ada yang berubah, pikir Nenek. Menu sama, harga sama, senyum sama.',
-        'Kamu sudah menjadi analis sungguhan, Nak. Cari tahu apa yang terjadi — dan tunjukkan buktinya.',
+        'Kamu sudah menjadi analis sungguhan, Nak. Cari tahu apa yang terjadi, dan tunjukkan buktinya.',
       ],
       task: 'Cari tahu berapa besar revenue Oktober turun, apa yang turun, kapan, dan kenapa. Sematkan bukti 📌 untuk setiap jawaban.',
       questions: [
@@ -110,7 +110,7 @@ export const chapter5Id: ChapterTranslation = {
         "SELECT day, delivered_at, sold_out_at FROM inventory WHERE ingredient = 'milk' AND day >= '2026-09-25' ORDER BY day;",
       ],
       success:
-        'Susunya! Menghemat beberapa sen per liter membuat Nenek kehilangan seperlima penjualan. Besok pagi Nenek langsung menelepon Meadow Dairy. Terima kasih, Nak — Kakek pasti sangat bangga padamu.',
+        'Susunya! Menghemat beberapa sen per liter membuat Nenek kehilangan seperlima penjualan. Besok pagi Nenek langsung menelepon Meadow Dairy. Terima kasih, Nak, Kakek pasti sangat bangga padamu.',
     },
   },
 };

@@ -24,7 +24,7 @@ export const chapter4: Chapter = {
         example: 'SELECT m.name, r.ingredient FROM recipes r JOIN menu_items m ON m.item_id = r.item_id;',
       },
       dialogue: [
-        'The kitchen is open now, dear! My recipe book is on the stand in there — mind the stove.',
+        'The kitchen is open now, dear! My recipe book is on the stand in there, mind the stove.',
         'We go through so much milk. Which menu items use milk, and how much does each one take?',
       ],
       task: 'Show the name of every menu item that uses milk, with the amount of milk it takes.',
@@ -64,7 +64,7 @@ export const chapter4: Chapter = {
         'LEFT JOIN recipes, then WHERE r.recipe_id IS NULL.',
         'SELECT m.name FROM menu_items m LEFT JOIN recipes r ON r.item_id = m.item_id WHERE r.recipe_id IS NULL;',
       ],
-      success: "Grandma's Secret Cake! Of course — she never wrote it down. It's in her head only.",
+      success: "Grandma's Secret Cake! Of course, she never wrote it down. It's in her head only.",
     },
     {
       id: 'ch4-3',
@@ -92,7 +92,7 @@ export const chapter4: Chapter = {
         'GROUP BY m.category, SUM(s.quantity) AS units, ORDER BY units DESC.',
         'SELECT m.category, SUM(s.quantity) AS units FROM sales s JOIN menu_items m ON m.item_id = s.item_id GROUP BY m.category ORDER BY units DESC;',
       ],
-      success: 'Coffee is miles ahead. And that NULL row again — Lemonade and Iced Tea still need a category!',
+      success: 'Coffee is miles ahead. And that NULL row again, Lemonade and Iced Tea still need a category!',
     },
     {
       id: 'ch4-4',
@@ -173,7 +173,7 @@ export const chapter4: Chapter = {
       dialogue: [
         'You know, some of my old café friends stopped coming. I used to see them every week.',
         'Lily, Noah… I miss our afternoon chats. Did something happen?',
-        "You have the till's memory. Find out who stopped coming, and why — and show me the proof.",
+        "You have the till's memory. Find out who stopped coming, and why, and show me the proof.",
       ],
       task: 'Find the regulars who stopped coming and what they used to order. Pin your evidence 📌 for each answer.',
       starters: [
@@ -203,7 +203,7 @@ export const chapter4: Chapter = {
             choices: [
               "Bring back Grandma's Secret Cake, even as a weekend special",
               'Send them a discount on lattes',
-              'Nothing — regulars always drift away in the end',
+              'Nothing, regulars always drift away in the end',
             ],
             correct: 0,
           },

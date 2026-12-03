@@ -33,7 +33,7 @@ export const EGGS: readonly Egg[] = [
     text: { en: 'The Manager, from the back door: "Did someone just type DROP TABLE?! That is the whole menu!" (Do not worry: nothing was changed. BI analysts only read.)', id: 'Manajer, dari pintu belakang: "Barusan ada yang mengetik DROP TABLE?! Itu seluruh menu kita!" (Tenang: tidak ada yang berubah. Analis BI hanya membaca.)' },
     hint: { en: 'Do something the Manager would not like.', id: 'Lakukan sesuatu yang tidak disukai Manajer.' } },
   { id: 'answer', title: { en: 'The answer', id: 'Jawabannya' },
-    text: { en: 'SELECT 42; The answer to life, the universe and everything — and, today, to one very philosophical customer.', id: 'SELECT 42; Jawaban untuk kehidupan, alam semesta dan segalanya — dan hari ini, untuk satu pelanggan yang sangat filosofis.' },
+    text: { en: 'SELECT 42; The answer to life, the universe and everything, and, today, to one very philosophical customer.', id: 'SELECT 42; Jawaban untuk kehidupan, alam semesta dan segalanya, dan hari ini, untuk satu pelanggan yang sangat filosofis.' },
     hint: { en: 'A famous number needs no table.', id: 'Angka yang terkenal tidak butuh tabel.' } },
   { id: 'coffee', title: { en: 'The truck\'s motto', id: 'Semboyan truck' },
     text: { en: 'SELECT * FROM coffee; There is no such table, but the truck\'s roof sign says it, so Mira keeps a cup ready anyway. Real answer: SELECT * FROM menu_items;', id: 'SELECT * FROM coffee; Tabel itu tidak ada, tapi papan di atap truck menulisnya, jadi Mira tetap menyiapkan secangkir. Jawaban aslinya: SELECT * FROM menu_items;' },

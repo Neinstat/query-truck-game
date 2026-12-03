@@ -12,7 +12,9 @@ import { PLACES, type PlaceId } from '../sql-core/truck/places';
 import type { Sky } from '../game/truck/sky';
 import { CLOSING, OPENING } from '../sql-core/truck/day';
 import { skyAt } from '../game/truck/sky';
-import { FIGURE_SPOT, SECTIONS, cameraFor, placeSpot, type SectionId } from './workshop';
+import { GROUND_Y } from '../game/truck/world';
+import { buildGarageRoom, type GarageRoom } from '../game/garage/garageRoom';
+import { GARAGE_SPOT, FIGURE_SPOT, SECTIONS, cameraFor, placeSpot, type SectionId } from './workshop';
 
 /** Where customers stand in the queue at the serving window (the game's line, world.ts). */
 const QUEUE_SPOTS = [
@@ -119,6 +121,7 @@ export class WorkshopViewer {
     this.buildTrucks();
     this.buildStage();
     this.buildPlaces();
+    this.buildGarage();
     this.applyView();
 
     this.observer = new ResizeObserver(() => this.resize());
@@ -266,6 +269,23 @@ export class WorkshopViewer {
   setLook(look: TruckLookInput): void {
     this.lookInput = look;
     this.rebuildTruckModels();
+  }
+
+  /** Grandpa's garage: the room, the truck and both people, as at the end of the story (the door shut). */
+  private garage: GarageRoom | null = null;
+  private buildGarage(): void {
+    const root = new THREE.Group();
+    root.position.z = GARAGE_SPOT.z;
+    this.garage = buildGarageRoom();
+    root.add(this.garage.group, buildTruck(), buildExterior());
+    const grandpa = buildGrandpa();
+    grandpa.position.set(-3.9, GROUND_Y, -4.4);
+    grandpa.rotation.y = Math.PI * 0.12;
+    const manager = buildManager();
+    manager.position.set(-0.4, GROUND_Y, -4.6);
+    manager.rotation.y = -Math.PI * 0.1;
+    root.add(grandpa, manager);
+    this.scene.add(root);
   }
 
   /** The turntable the figures stand on (customers and characters are shown one at a time, on it). */
@@ -488,6 +508,7 @@ export class WorkshopViewer {
     }
     this.clock += dt;
     if (this.view === 'game') this.updatePlace?.(this.clock, 0);
+    this.garage?.update(this.clock, 0);
     // The sun's shadow window follows what is being looked at (a wide one for the rows of places).
     this.sun.position.copy(this.target).addScaledVector(this.sunDir, 120);
     this.sun.target.position.copy(this.target);

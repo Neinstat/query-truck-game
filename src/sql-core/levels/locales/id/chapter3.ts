@@ -73,7 +73,7 @@ export const chapter3Id: ChapterTranslation = {
       soWhat: {
         question: 'Kenapa tidak pakai AVG(quantity * unit_price) saja untuk rata-rata nilai order?',
         choices: [
-          'AVG merata-ratakan baris (satu item), bukan order utuh — jadi hasilnya terlalu kecil',
+          'AVG merata-ratakan baris (satu item), bukan order utuh, jadi hasilnya terlalu kecil',
           'AVG hanya bisa untuk bilangan bulat',
           'Hasilnya sama persis, hanya lebih lambat',
         ],
@@ -118,19 +118,19 @@ export const chapter3Id: ChapterTranslation = {
       task: "Tampilkan setiap bulan (DATE_TRUNC('month', sold_at), bernama month) dengan revenue-nya (bernama revenue), urut tanggal.",
       hints: [
         'Kelompokkan penjualan per bulan, jumlahkan revenue di tiap bulan, lalu urutkan berdasarkan bulan.',
-        "GROUP BY DATE_TRUNC('month', sold_at) — atau alias-nya, month — lalu ORDER BY month.",
+        "GROUP BY DATE_TRUNC('month', sold_at), atau alias-nya, month, lalu ORDER BY month.",
         "SELECT DATE_TRUNC('month', sold_at) AS month, SUM(quantity * unit_price) AS revenue FROM sales GROUP BY month ORDER BY month;",
       ],
       success: 'Agustus, September… dan Oktober paling rendah. Sudah Nenek duga. Ada sesuatu yang terjadi di bulan Oktober.',
       soWhat: {
         question: 'Oktober jauh di bawah September. Apa yang sebaiknya Nenek lakukan lebih dulu?',
         choices: [
-          'Cari tahu dari mana penurunannya — menu apa, hari apa, jam berapa',
+          'Cari tahu dari mana penurunannya, menu apa, hari apa, jam berapa',
           'Turunkan semua harga supaya pelanggan kembali',
           'Tunggu November: mungkin akan membaik sendiri',
         ],
         explanation:
-          'Angka total hanya memberi tahu bahwa ada yang berubah, bukan apa yang berubah. Analis menelusuri lebih dalam — per menu, hari, jam, channel — sebelum bertindak. Kesempatanmu datang di Chapter 5.',
+          'Angka total hanya memberi tahu bahwa ada yang berubah, bukan apa yang berubah. Analis menelusuri lebih dalam, per menu, hari, jam, channel, sebelum bertindak. Kesempatanmu datang di Chapter 5.',
       },
     },
     'ch3-6': {
@@ -152,7 +152,7 @@ export const chapter3Id: ChapterTranslation = {
         'SUM tidak bisa dipakai di WHERE. Saring kelompoknya dengan HAVING SUM(quantity) > 400.',
         'SELECT item_id, SUM(quantity) AS units FROM sales GROUP BY item_id HAVING SUM(quantity) > 400;',
       ],
-      success: 'Menu 1 sampai 4 — espresso, americano, cappuccino, dan latte. Kopi yang menghidupi kafe ini. Dan menu 6 nyaris masuk!',
+      success: 'Menu 1 sampai 4, espresso, americano, cappuccino, dan latte. Kopi yang menghidupi kafe ini. Dan menu 6 nyaris masuk!',
     },
     'ch3-7': {
       title: 'Hari yang Sepi',
@@ -165,7 +165,7 @@ export const chapter3Id: ChapterTranslation = {
       },
       dialogue: [
         'Ada hari-hari kafe terasa begitu sepi sampai Nenek bisa mendengar detak jam.',
-        'Apa itu cuma perasaan Nenek, atau memang ada satu hari yang lebih sepi? Kalau iya — kenapa?',
+        'Apa itu cuma perasaan Nenek, atau memang ada satu hari yang lebih sepi? Kalau iya, kenapa?',
         'Telusuri catatan kasir, sematkan buktimu, lalu ceritakan apa yang sebaiknya kita lakukan.',
       ],
       task: 'Temukan hari yang sepi dan alasannya. Sematkan bukti 📌 untuk setiap jawaban.',
@@ -174,13 +174,13 @@ export const chapter3Id: ChapterTranslation = {
         {
           prompt: 'Kenapa hari itu sepi?',
           choices: [
-            'Order-nya lebih sedikit — tapi besar tiap order kurang lebih biasa',
-            'Order-nya lebih kecil — jumlah orangnya sama tapi belanjanya lebih sedikit',
+            'Order-nya lebih sedikit, tapi besar tiap order kurang lebih biasa',
+            'Order-nya lebih kecil, jumlah orangnya sama tapi belanjanya lebih sedikit',
             'Lebih sedikit dan lebih kecil sekaligus',
           ],
         },
         {
-          prompt: 'Kata pelanggan tetap, hari Selasa adalah hari pasar — seisi lembah pergi ke pasar. Ide apa yang paling baik?',
+          prompt: 'Kata pelanggan tetap, hari Selasa adalah hari pasar, seisi lembah pergi ke pasar. Ide apa yang paling baik?',
           choices: [
             'Promo bawa pulang hari pasar untuk orang yang lewat menuju pasar',
             'Naikkan harga di hari Selasa untuk menutup selisihnya',
@@ -194,7 +194,7 @@ export const chapter3Id: ChapterTranslation = {
         'SELECT EXTRACT(DOW FROM sold_at) AS weekday, SUM(quantity * unit_price) AS revenue, COUNT(DISTINCT order_id) AS orders FROM sales GROUP BY weekday ORDER BY weekday;',
       ],
       success:
-        'Orangnya yang lebih sedikit, bukan belanjanya — tentu saja, semua sedang di pasar! Promo bawa pulang hari pasar… Nenek akan melukis papannya malam ini.',
+        'Orangnya yang lebih sedikit, bukan belanjanya, tentu saja, semua sedang di pasar! Promo bawa pulang hari pasar… Nenek akan melukis papannya malam ini.',
     },
   },
 };

@@ -19,14 +19,14 @@ export const chapter0Id: ChapterTranslation = {
       },
       dialogue: [
         'Oh, kamu sudah datang! Selamat datang di kafe, Nak.',
-        'Semua yang kita jual tercatat rapi — menunya ada di tabel bernama menu_items.',
+        'Semua yang kita jual tercatat rapi, menunya ada di tabel bernama menu_items.',
         'Coba kamu lihat seluruh isinya.',
       ],
       task: 'Tampilkan semua kolom dari semua menu di tabel menu_items.',
       hints: [
         'Kamu ingin melihat seluruh tabel menu_items, tanpa ada yang terlewat.',
         'Mulai dengan SELECT, lalu * untuk "semua kolom", lalu FROM dan nama tabelnya.',
-        'SELECT * FROM … — tabel mana yang berisi menu?',
+        'SELECT * FROM …, tabel mana yang berisi menu?',
       ],
       success: 'Itu dia seluruh menunya! Agak berantakan, ya. Nanti kita rapikan sama-sama.',
     },
@@ -92,7 +92,7 @@ export const chapter0Id: ChapterTranslation = {
         'SELECT name, price, cost FROM …;',
       ],
       success:
-        'Lihat itu — Avocado Toast butuh hampir tiga dolar untuk membuatnya! Dan Banana Bread tidak punya cost sama sekali? Kita harus cek itu nanti.',
+        'Lihat itu, Avocado Toast butuh hampir tiga dolar untuk membuatnya! Dan Banana Bread tidak punya cost sama sekali? Kita harus cek itu nanti.',
       soWhat: {
         question: 'Dengan price dan cost berdampingan, apa yang bisa Nenek ketahui untuk tiap menu?',
         choices: [
@@ -101,7 +101,7 @@ export const chapter0Id: ChapterTranslation = {
           'Menu mana yang paling disukai pelanggan',
         ],
         explanation:
-          'Price dikurangi cost adalah keuntungan tiap penjualan — kamu akan menghitungnya di Chapter 2. Jumlah terjual atau menu favorit pelanggan butuh data penjualan: datanya tidak ada di tabel ini.',
+          'Price dikurangi cost adalah keuntungan tiap penjualan, kamu akan menghitungnya di Chapter 2. Jumlah terjual atau menu favorit pelanggan butuh data penjualan: datanya tidak ada di tabel ini.',
       },
     },
   },

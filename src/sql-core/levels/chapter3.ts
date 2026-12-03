@@ -94,7 +94,7 @@ export const chapter3: Chapter = {
       soWhat: {
         question: 'Why not just use AVG(quantity * unit_price) for the average order value?',
         choices: [
-          'It averages the rows (single items), not whole orders — so it comes out too low',
+          'It averages the rows (single items), not whole orders, so it comes out too low',
           'AVG only works on whole numbers',
           'It gives exactly the same answer, just slower',
         ],
@@ -154,20 +154,20 @@ export const chapter3: Chapter = {
         "SELECT DATE_TRUNC('month', sold_at) AS month, SUM(quantity * unit_price) AS revenue FROM sales GROUP BY month ORDER BY month;",
       hints: [
         'Group the sales by month, add up the revenue in each, and sort by the month.',
-        "GROUP BY DATE_TRUNC('month', sold_at) — or by its alias month — then ORDER BY month.",
+        "GROUP BY DATE_TRUNC('month', sold_at), or by its alias month, then ORDER BY month.",
         "SELECT DATE_TRUNC('month', sold_at) AS month, SUM(quantity * unit_price) AS revenue FROM sales GROUP BY month ORDER BY month;",
       ],
       success: 'August, September… and October is the lowest of all. I knew it. Something happened in October.',
       soWhat: {
         question: 'October came in well below September. What should Grandma do first?',
         choices: [
-          'Find out where the drop came from — which items, days, hours',
+          'Find out where the drop came from, which items, days, hours',
           'Lower all prices to bring customers back',
           'Wait for November: it will probably fix itself',
         ],
         answer: 0,
         explanation:
-          "A total only tells you that something changed, not what. Analysts drill down — by item, day, hour, channel — before acting. You'll get your chance in Chapter 5.",
+          "A total only tells you that something changed, not what. Analysts drill down, by item, day, hour, channel, before acting. You'll get your chance in Chapter 5.",
       },
     },
     {
@@ -195,7 +195,7 @@ export const chapter3: Chapter = {
         'You cannot use SUM in WHERE. Filter the groups with HAVING SUM(quantity) > 400.',
         'SELECT item_id, SUM(quantity) AS units FROM sales GROUP BY item_id HAVING SUM(quantity) > 400;',
       ],
-      success: 'Items 1 to 4 — espresso, americano, cappuccino and latte. Coffee keeps this place alive. And item 6 just missed it!',
+      success: 'Items 1 to 4, espresso, americano, cappuccino and latte. Coffee keeps this place alive. And item 6 just missed it!',
     },
     {
       id: 'ch3-7',
@@ -213,7 +213,7 @@ export const chapter3: Chapter = {
       },
       dialogue: [
         'Some days the café feels so empty I can hear the clock ticking.',
-        'Is it my imagination, or is one day of the week really quieter? And if so — why?',
+        'Is it my imagination, or is one day of the week really quieter? And if so, why?',
         'Dig through the till, pin your proof, and tell me what you think we should do.',
       ],
       task: 'Find the quiet day of the week and why it is quiet. Pin your evidence 📌 for each answer.',
@@ -232,8 +232,8 @@ export const chapter3: Chapter = {
           answer: {
             kind: 'choice',
             choices: [
-              'Fewer orders — but each order is about the usual size',
-              'Smaller orders — the same number of people spend less',
+              'Fewer orders, but each order is about the usual size',
+              'Smaller orders, the same number of people spend less',
               'Both fewer and smaller orders',
             ],
             correct: 0,
@@ -244,7 +244,7 @@ export const chapter3: Chapter = {
           },
         },
         {
-          prompt: "The Regular says Tuesday is market day — the whole town is at the market. What's the best idea?",
+          prompt: "The Regular says Tuesday is market day, the whole town is at the market. What's the best idea?",
           answer: {
             kind: 'choice',
             choices: [
@@ -266,7 +266,7 @@ export const chapter3: Chapter = {
         'SELECT EXTRACT(DOW FROM sold_at) AS weekday, SUM(quantity * unit_price) AS revenue, COUNT(DISTINCT order_id) AS orders FROM sales GROUP BY weekday ORDER BY weekday;',
       ],
       success:
-        "Fewer people, not smaller spending — of course, they're all at the market! A takeaway deal for market day… I'll paint a sign tonight.",
+        "Fewer people, not smaller spending, of course, they're all at the market! A takeaway deal for market day… I'll paint a sign tonight.",
     },
   ],
 };

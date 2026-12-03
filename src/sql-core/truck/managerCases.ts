@@ -688,10 +688,10 @@ export function dailyIntro(c: DailyCase, lang: Lang): ManagerIntro {
 const EN_INTRO: ManagerIntro = {
   lines: ['*Knock knock.*', "Query Truck Co., regional manager. I don't do small talk, {name}.", ''],
   replies: [
-    { label: 'Right away.', answer: "Good, {name}. One question at a time. Show me the rows — I don't trust feelings." },
+    { label: 'Right away.', answer: "Good, {name}. One question at a time. Show me the rows, I don't trust feelings." },
     {
       label: 'Can I finish with this customer first?',
-      answer: "No. Numbers first. Your customer's clock is stopped anyway — mine isn't.",
+      answer: "No. Numbers first. Your customer's clock is stopped anyway, mine isn't.",
     },
   ],
   open: 'Open the case 📋',
@@ -700,8 +700,8 @@ const EN_INTRO: ManagerIntro = {
 const ID_INTRO: ManagerIntro = {
   lines: ['*Tok tok.*', 'Query Truck Co., manajer wilayah. Saya tidak suka basa-basi, {name}.', ''],
   replies: [
-    { label: 'Siap, sekarang juga.', answer: 'Bagus. Satu pertanyaan sekali jalan. Tunjukkan barisnya — saya tidak percaya perasaan.' },
-    { label: 'Boleh saya selesaikan pelanggan ini dulu?', answer: 'Tidak. Angka dulu. Jam pelangganmu toh sedang berhenti — jam saya tidak.' },
+    { label: 'Siap, sekarang juga.', answer: 'Bagus. Satu pertanyaan sekali jalan. Tunjukkan barisnya, saya tidak percaya perasaan.' },
+    { label: 'Boleh saya selesaikan pelanggan ini dulu?', answer: 'Tidak. Angka dulu. Jam pelangganmu toh sedang berhenti, jam saya tidak.' },
   ],
   open: 'Buka kasusnya 📋',
 };
@@ -756,8 +756,8 @@ export async function buildDailyCase(db: CafeDatabase, c: DailyCase, lang: Lang 
       (id ? ID_INTRO : EN_INTRO).lines[1],
       text.ask,
       id
-        ? 'Satu pertanyaan sekali jalan. Tunjukkan barisnya — saya tidak percaya perasaan.'
-        : "One question at a time. Show me the rows — I don't trust feelings.",
+        ? 'Satu pertanyaan sekali jalan. Tunjukkan barisnya, saya tidak percaya perasaan.'
+        : "One question at a time. Show me the rows, I don't trust feelings.",
     ],
     task: text.task,
     guided: true,

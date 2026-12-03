@@ -451,7 +451,7 @@ function chalkboard(): THREE.CanvasTexture {
   ctx.fillText('OPEN', 128, 57);
   ctx.font = 'bold 30px system-ui, sans-serif';
   ctx.fillStyle = '#f2b234';
-  ctx.fillText('— MENU —', 128, 122);
+  ctx.fillText(',  MENU , ', 128, 122);
   ctx.font = '24px system-ui, sans-serif';
   ctx.fillStyle = '#fffaf0';
   ctx.textAlign = 'left';

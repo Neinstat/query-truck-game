@@ -30,10 +30,10 @@ export const MANAGER_INTRO: ManagerIntro = {
     'Three numbers before I leave: how many orders today, how much revenue today, and our best channel last month.',
   ],
   replies: [
-    { label: 'Right away.', answer: "Good. One question at a time. Show me the rows — I don't trust feelings." },
+    { label: 'Right away.', answer: "Good. One question at a time. Show me the rows, I don't trust feelings." },
     {
       label: 'Can I finish with this customer first?',
-      answer: "No. Numbers first. Your customer's clock is stopped anyway — mine isn't.",
+      answer: "No. Numbers first. Your customer's clock is stopped anyway, mine isn't.",
     },
     {
       label: "What's a channel?",
@@ -98,7 +98,7 @@ export async function buildManagerCase(db: CafeDatabase, date: string): Promise<
       '*Knock knock.*',
       "Query Truck Co., regional manager. I don't do small talk, {name}.",
       'Three numbers before I leave: how many orders today, how much revenue today, and our best channel last month.',
-      "One question at a time. Show me the rows — I don't trust feelings.",
+      "One question at a time. Show me the rows, I don't trust feelings.",
     ],
     task: "Answer the Manager's three questions, one at a time: fill the blank in the query, run it, and type the number you see.",
     guided: true,
@@ -109,7 +109,7 @@ export async function buildManagerCase(db: CafeDatabase, date: string): Promise<
         answer: { kind: 'number', value: orders },
         evidence: [{ sql: q.orders, exact: true }, { sql: q.orderIds, exact: true }],
         guide: {
-          goal: "Count today's truck orders. Every item sold is one row in sales, and one order can have several rows — so the query counts the different order_id values, only for the truck's sales today.",
+          goal: "Count today's truck orders. Every item sold is one row in sales, and one order can have several rows, so the query counts the different order_id values, only for the truck's sales today.",
           read: 'The result is one row with one number, orders. That number is your answer.',
           starter: starters[0],
           hints: [
@@ -133,7 +133,7 @@ export async function buildManagerCase(db: CafeDatabase, date: string): Promise<
             `A date is written like text, in single quotes: replace ___ with '${date}'.`,
             `The whole query: ${q.revenue}`,
           ],
-          reply: 'Acceptable. Last one — and this is the one that matters.',
+          reply: 'Acceptable. Last one, and this is the one that matters.',
         },
       },
       {

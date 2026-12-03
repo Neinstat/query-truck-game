@@ -287,6 +287,27 @@ export function Guide({
             {page.paragraphs.map((text, i) => (
               <GuideCard key={text} text={text} key1={i === 0} />
             ))}
+            {page.controls && (
+              <div className="guide-controls">
+                {page.controls.map((group) => (
+                  <section key={group.title} className="guide-control-group">
+                    <h4>{group.title}</h4>
+                    <ul>
+                      {group.rows.map((row) => (
+                        <li key={row.keys.join('+')}>
+                          <span className="guide-keys">
+                            {row.keys.map((k) => (
+                              <kbd key={k}>{k}</kbd>
+                            ))}
+                          </span>
+                          <span className="guide-key-text">{row.text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            )}
             {!required && page.items?.some((item) => item.object) && (
               <button className="menu-button menu-button-main guide-tour-button" onClick={onTour}>
                 🎥 {t.tourStart}
