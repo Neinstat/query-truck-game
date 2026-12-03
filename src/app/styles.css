@@ -4514,3 +4514,7 @@ a.menu-button { text-align: center; text-decoration: none; }
   .story-screen-garage .story-box { left: auto; right: 8px; bottom: 8px; transform: none; width: min(50vw, 24rem); max-height: calc(100% - 16px); overflow-y: auto; animation: none; }
   .story-screen-garage .story-portrait { width: 56px; height: 56px; }
 }
+
+/* A hint over the garage: the player may drag to look round (3 Dec 2026). */
+.story-look-hint { position: absolute; z-index: 5; top: 64px; left: 50%; transform: translateX(-50%); padding: 8px 16px; background: #2b1d19; color: #fff6e3; border: 3px solid #d7a571; font-family: 'Pixelify Sans', monospace; font-size: 15px; box-shadow: 3px 3px 0 rgba(0,0,0,.35); pointer-events: none; animation: lookHint 2.4s ease-in-out infinite; }
+@keyframes lookHint { 0%, 100% { opacity: 1; } 50% { opacity: .65; } }

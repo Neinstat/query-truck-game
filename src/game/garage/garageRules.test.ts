@@ -31,3 +31,32 @@ describe('the garage', () => {
     expect(rel(m.yaw)).toBeGreaterThan(0);
   });
 });
+
+import { DOOR, MANAGER_START, STAGES, standAt } from './garageRules';
+import { STORY_EN } from '../../app/storyScript';
+
+describe('the first meeting', () => {
+  it('has Grandpa walk up to you, and The Manager come in through the side door from outside', () => {
+    expect(standAt('grandpa', 'start')).not.toEqual(standAt('grandpa', 'greet'));
+    expect(inGarage(standAt('grandpa', 'greet'))).toBe(true);
+    expect(inGarage(MANAGER_START)).toBe(false);
+    expect(inGarage(standAt('manager', 'meet'))).toBe(true);
+    expect(DOOR.z).toBeGreaterThan(GARAGE.minZ);
+    expect(DOOR.z).toBeLessThan(GARAGE.maxZ);
+  });
+
+  it('goes through the stages in order, never back, with the Manager only after the door', () => {
+    const order = STORY_EN.filter((b) => b.scene === 'garage' && b.stage).map((b) => STAGES.indexOf(b.stage!));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    const firstManager = STORY_EN.findIndex((b) => b.who === 'manager');
+    const doorAt = STORY_EN.findIndex((b) => b.stage === 'door');
+    expect(doorAt).toBeGreaterThan(-1);
+    expect(firstManager).toBeGreaterThan(doorAt);
+  });
+
+  it('offers a look around before The Manager arrives', () => {
+    const lookAt = STORY_EN.findIndex((b) => b.hint === 'look');
+    expect(lookAt).toBeGreaterThan(-1);
+    expect(lookAt).toBeLessThan(STORY_EN.findIndex((b) => b.stage === 'door'));
+  });
+});

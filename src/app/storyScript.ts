@@ -1,4 +1,5 @@
 import type { PixelScene } from './pixel/scenes';
+import type { Focus, Stage } from '../game/garage/garageRules';
 import { STORY_ID } from './locales/id/story';
 
 /**
@@ -14,7 +15,16 @@ export type StoryScene = PixelScene | 'garage';
 export type Speaker = 'narrator' | 'you' | 'grandpa' | 'manager';
 
 /** Extras shown over the picture: the phone ringing or in a call (Grandpa), or something to inspect (the letter). */
-export type BeatExtra = { phone?: 'ring' | 'call' | 'end'; inspect?: 'letter' };
+export type BeatExtra = {
+  phone?: 'ring' | 'call' | 'end';
+  inspect?: 'letter';
+  /** In the garage: how far the meeting has got (who stands where, who walks in). */
+  stage?: Stage;
+  /** In the garage: where the camera looks (default: at whoever speaks); `free` leaves the view to the player. */
+  look?: Focus;
+  /** A hint over the picture: the player may drag to look round. */
+  hint?: 'look';
+};
 
 export type StoryBeat = BeatExtra &
   (
@@ -52,15 +62,21 @@ export const STORY_EN: StoryBeat[] = [
   { kind: 'line', scene: 'office-morning', who: 'narrator', text: 'The next morning, you print one last page: your resignation letter.', inspect: 'letter' },
   { kind: 'line', scene: 'office-morning', who: 'you', text: 'Goodbye, grey spreadsheet. Goodbye, Monday meetings.' },
   { kind: 'line', scene: 'office-morning', who: 'narrator', text: 'You pack your things in a box and walk out at ten past nine. It feels strange. It feels good.' },
-  { kind: 'line', scene: 'garage', who: 'grandpa', text: 'There you are! Welcome to the garage. And there she is: Query Truck.' },
-  { kind: 'line', scene: 'garage', who: 'grandpa', text: 'She is old and a little dusty, but she starts every single morning.' },
-  { kind: 'line', scene: 'garage', who: 'grandpa', text: 'No papers to sign and nothing to pay. She is yours now, {name}. The keys are already in her.' },
-  { kind: 'line', scene: 'garage', who: 'you', text: 'Thank you, Grandpa. I will take good care of her.' },
-  { kind: 'line', scene: 'garage', who: 'grandpa', text: 'One more thing. Meet The Manager. He has run the business side with me for twenty years.' },
-  { kind: 'line', scene: 'garage', who: 'manager', text: 'So you are {name}. I do not care about feelings. I care about numbers.' },
-  { kind: 'line', scene: 'garage', who: 'manager', text: 'Every sale goes into the database. When I knock on the back door, I want answers. In SQL.' },
-  { kind: 'line', scene: 'garage', who: 'grandpa', text: 'Do not mind him. He is harder on numbers than on people. Mostly.' },
-  { kind: 'line', scene: 'garage', who: 'grandpa', text: 'Every day you park somewhere new in the city. Go on, get in. Your first customers are waiting!' },
+  { kind: 'line', scene: 'garage', who: 'grandpa', stage: 'greet', text: 'There you are, {name}! Come in, come in!' },
+  { kind: 'line', scene: 'garage', who: 'grandpa', stage: 'greet', text: 'Let me look at you. Thin as a rail! You work too hard, kiddo. Come, I have something to show you.' },
+  { kind: 'line', scene: 'garage', who: 'grandpa', stage: 'present', look: 'truck', text: 'Welcome to the garage. And there she is: Query Truck.' },
+  { kind: 'line', scene: 'garage', who: 'grandpa', stage: 'present', look: 'truck', text: 'She is old and a little dusty, but she starts every single morning.' },
+  { kind: 'line', scene: 'garage', who: 'grandpa', stage: 'present', text: 'No papers to sign and nothing to pay. She is yours now, {name}. The keys are already in her.' },
+  { kind: 'line', scene: 'garage', who: 'you', stage: 'present', look: 'truck', text: 'Thank you, Grandpa. I will take good care of her.' },
+  { kind: 'line', scene: 'garage', who: 'grandpa', stage: 'free', look: 'free', hint: 'look', text: 'Go on, have a look around if you like. Take a minute, or do not, it is up to you. I am in no hurry.' },
+  { kind: 'line', scene: 'garage', who: 'grandpa', stage: 'door', look: 'door', text: 'Ah, that will be him now. Right on time, as always.' },
+  { kind: 'line', scene: 'garage', who: 'grandpa', stage: 'meet', look: 'manager', text: 'Meet The Manager. He has kept the books of this business with me for twenty years.' },
+  { kind: 'line', scene: 'garage', who: 'manager', stage: 'meet', text: 'So you are {name}! At last. Your grandfather never stops talking about you. Welcome aboard.' },
+  { kind: 'line', scene: 'garage', who: 'manager', stage: 'meet', text: 'I have looked after this old business for twenty years, and I would like to keep it going for twenty more.' },
+  { kind: 'line', scene: 'garage', who: 'manager', stage: 'meet', text: 'So, to the point. Every sale goes into the database. When I knock on the back door, I want answers. In SQL.' },
+  { kind: 'line', scene: 'garage', who: 'manager', stage: 'meet', text: 'Not roughly, not tomorrow. Exactly, and now. Feelings are lovely, {name}. Numbers pay the rent.' },
+  { kind: 'line', scene: 'garage', who: 'grandpa', stage: 'meet', text: 'Do not mind him. He is harder on numbers than on people. Mostly.' },
+  { kind: 'line', scene: 'garage', who: 'grandpa', stage: 'meet', text: 'Every day you park somewhere new in the city. Go on, get in. Your first customers are waiting!' },
 ];
 
 export const STORY: Record<'en' | 'id', StoryBeat[]> = { en: STORY_EN, id: STORY_ID };
