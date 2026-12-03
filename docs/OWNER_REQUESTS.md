@@ -15,6 +15,7 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | Request | Done in |
 |---|---|
+| Title film checked shot by shot: no big bush on the footpath behind the truck, no shot starting inside or behind a tree (place, hitch and awning shots moved; automated test `filmClear.test.ts`); back and front counters are real kitchen units (toe-kick, drawer over door, handles) instead of a slab with crates half sunk in it | 3 Dec |
 | Every upgrade tier differs in shape or make: audited slot by slot with `tiers.test.ts` (fails if two tiers have the same geometry); walls got a cornice / crown moulding, floor tier 2 a brass threshold, menu board tiers a chalk ledge (painted) and a screen stand + power light (modern) | O7 |
 | "Week N begins" card shows on every week's first morning: it waited for the map and was skipped for good from week 2 | O6 |
 | Trees: trunk runs up into the crown with limbs to every clump (tested: every tree is one connected body, on the ground, taller than a person); no red or pink leaves (dark green to orange and yellow; tested); six kinds, a different mix per place; scattered in a deep far belt, groves and single trees, never in rows | 3 Dec |

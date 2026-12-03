@@ -886,7 +886,7 @@ function park(g: THREE.Group, animations: Animate[]): void {
   // Bushes (never a row): in single clumps wherever the ground still feels empty, away from everything claimed, and not on rocks.
   for (let tries = 0, n = 0; tries < 1200 && n < 34; tries++) {
     const x = -50 + rand() * 100;
-    const z = -56 + rand() * 66;
+    const z = -56 + rand() * 60.4; // up to z = 4.4: the paved footpath behind the truck starts at 5.4 and stays free of bushes
     if (occupied.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 3.2)) continue; // only where it is empty
     if (!claim(x, z, 1.0)) continue;
     n++;

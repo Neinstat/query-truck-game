@@ -24,13 +24,13 @@ export const SHOTS: readonly Shot[] = [
   // The whole truck from the front, sliding along.
   { name: 'truck', from: v(-2.5, 1.6, -9), to: v(2.5, 1.9, -8.4), lookFrom: v(-0.8, 1.5, 0), lookTo: v(0.3, 1.5, 0), seconds: 7 },
   // Close on the serving window, the awning and the logo plaque beside it (the roof sign is gone, so no shot looks up at the roof).
-  { name: 'awning', from: v(3.0, 1.5, -4.2), to: v(0.6, 1.55, -3.7), lookFrom: v(-0.9, 1.5, -1.2), lookTo: v(-1.7, 1.5, -1.2), seconds: 6 },
+  { name: 'awning', from: v(3.0, 1.5, -3.3), to: v(0.6, 1.55, -3.0), lookFrom: v(-0.9, 1.5, -1.2), lookTo: v(-1.7, 1.5, -1.2), seconds: 6 },
   // Inside: past the till and the tablet towards the coffee machine and the radio.
   { name: 'inside', from: v(1.9, 1.55, -0.55), to: v(0.9, 1.5, -0.6), lookFrom: v(-0.9, 1.25, 1.0), lookTo: v(-1.2, 1.25, 1.0), seconds: 6 },
   // The place from high up, the truck small in the middle of it.
-  { name: 'place', from: v(-7, 9, -15), to: v(5, 10.5, -17), lookFrom: v(0, 0, -4), lookTo: v(0, 0, -3), seconds: 8 },
+  { name: 'place', from: v(4, 7.5, -14.5), to: v(7, 8, -12), lookFrom: v(-1, 0, -3), lookTo: v(0, 0, -3), seconds: 8 },
   // Low by the car's wheel and the hitch.
-  { name: 'hitch', from: v(-9.6, 0.45, -3.4), to: v(-7.4, 0.55, -2.8), lookFrom: v(-4.6, 0.3, 0), lookTo: v(-4.2, 0.3, 0), seconds: 6 },
+  { name: 'hitch', from: v(-9.8, 0.45, -6.2), to: v(-7.6, 0.55, -5.8), lookFrom: v(-4.6, 0.3, 0), lookTo: v(-4.2, 0.3, 0), seconds: 6 },
   // The whole rig from the back corner: the trailer, the tongue and the car in front of it.
   { name: 'rig', from: v(7.5, 1.6, 6), to: v(6.0, 1.7, 7.5), lookFrom: v(-3.5, 0.9, 0), lookTo: v(-4.5, 0.9, -0.5), seconds: 6 },
   // The back door opens on The Manager, waiting on the step in a suit.
