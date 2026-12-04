@@ -10,7 +10,7 @@ import { RISO, type Ink } from '../art/riso';
 import type { PlaceId } from '../../sql-core/truck/places';
 import { block, buildCustomer, mat } from './build';
 import { inkColour } from './colour';
-import { dirtTexture, dirtyBlock } from './textures';
+import { dirtTexture, dirtyBlock, type DirtKind } from './textures';
 import type { Sky } from './sky';
 import { GROUND_Y, PLACE_PROPS, distanceToQueuePath, propRadius, type Prop } from './world';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -603,6 +603,11 @@ function patch(g: THREE.Group, ink: Ink, x1: number, z1: number, x2: number, z2:
   block(g, ink, [x1, GROUND_Y + lift - 0.003, z1, x2, GROUND_Y + lift, z2]);
 }
 
+/** A thin slab of a real surface (asphalt, concrete slabs, setts, paint) on the ground, textured in metres (O8: no blank plates). */
+function slab(g: THREE.Group, kind: DirtKind, x1: number, z1: number, x2: number, z2: number, lift: number, tile: number, fallback: number): void {
+  dirtyBlock(g, kind, [x1, GROUND_Y + lift - 0.012, z1, x2, GROUND_Y + lift, z2], tile, fallback);
+}
+
 /** A far-away city skyline. */
 function skyline(g: THREE.Group, z = -58, inks: [Ink, Ink] = ['lilac', 'inkSoft']): void {
   for (let i = 0, x = -70; x < 70; i++) {
@@ -732,7 +737,7 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     block(g, 'ink', [-40, GROUND_Y + 1.05, 7.92, 40, GROUND_Y + 1.12, 7.98]);
     block(g, 'ink', [-40, GROUND_Y + 0.4, 7.92, 40, GROUND_Y + 0.47, 7.98]);
     trees(10, 13, -40, 40, [0.9, 1.0]);
-    patch(g, 'inkSoft', -60, 14.5, 60, 20.5, 0.004);
+    slab(g, 'asphalt', -60, 14.5, 60, 20.5, 0.012, 4, 0x45474b);
     facingTruck(27, -60, 60, ['peach', 'pink', 'mustard', 'tealLight', 'white']);
     farSkyline(62);
   } else if (id === 'harbour') {
@@ -760,7 +765,7 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     farSkyline(66);
   } else {
     // The far side of the square: a pavement with trees and benches, and colourful shophouses.
-    patch(g, 'concrete', -44, 6, 44, 14, 0.006);
+    slab(g, 'paving', -44, 9, 44, 14, 0.012, 2.4, 0xa9a69e);
     trees(8, 9, -40, 40, [0.8, 0.6]);
     for (let x = -30; x <= 30; x += 10) {
       const b = new THREE.Group();
@@ -1375,14 +1380,9 @@ function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): v
   ground(g, 'grassDark');
   // The yard: grey concrete near the truck, dark asphalt in the overpass's shadow (no paint
   // on the ground: the owner found the stripes and the ring confusing).
-  patch(g, 'concrete', -30, -26, 30, 6, 0.004);
-  patch(g, 'inkSoft', -30, -23, 30, -13.5, 0.008);
-  // Lighter and darker grey tiles near the truck.
-  for (let i = 0; i < 10; i++) {
-    for (let j = 0; j < 5; j++) {
-      if ((i + j) % 2 === 0) patch(g, 'inkSoft', -14 + i * 3, -12 + j * 3, -11 + i * 3, -9 + j * 3, 0.006);
-    }
-  }
+  // Real surfaces (O8): poured concrete slabs with sawn joints and wax streaks, and asphalt under the overpass.
+  slab(g, 'concrete', -30, -26, 30, 6, 0.012, 6, 0x9a9a96);
+  slab(g, 'asphalt', -30, -23, 30, -13.5, 0.024, 4, 0x45474b);
 
   // Painted ends on the ramps' decks and coping colours come from the props; here, the
   // street details: traffic cones, a crate stage, a vending machine, a boombox, planters,
@@ -1526,8 +1526,8 @@ function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): v
 function school(g: THREE.Group, animations: Animate[], rand: () => number): void {
   ground(g, 'grass');
   // The yard: asphalt with a basketball court painted on it.
-  patch(g, 'inkSoft', -14, -20, 16, 2, 0.004);
-  patch(g, 'teal', 0, -16, 8, -6.5, 0.008);
+  slab(g, 'asphalt', -14, -20, 16, 2, 0.012, 4, 0x45474b);
+  slab(g, 'court', 0, -16, 8, -6.5, 0.024, 4, 0x2c6678);
   for (const [x1, z1, x2, z2] of [
     [0, -16, 8, -15.9],
     [0, -6.6, 8, -6.5],
@@ -1535,7 +1535,7 @@ function school(g: THREE.Group, animations: Animate[], rand: () => number): void
     [7.9, -16, 8, -6.5],
     [0, -11.3, 8, -11.2],
   ] as const) {
-    patch(g, 'white', x1, z1, x2, z2, 0.012);
+    patch(g, 'white', x1, z1, x2, z2, 0.04);
   }
   // A basketball bouncing under the far hoop.
   const ball = shape(g, new THREE.IcosahedronGeometry(0.13, 1), 'mustardDark', 4, GROUND_Y + 0.13, -12.8);
@@ -1786,13 +1786,12 @@ function square(g: THREE.Group, animations: Animate[], rand: () => number): void
   // the square itself in grey paving stones with lighter bands; and lawns with hedges, trees
   // and flower beds (owner's feedback: the cream tiles were dull, a town square needs green).
   ground(g, 'grass');
-  patch(g, 'inkSoft', -45, -2.1, 45, 9, 0.004);
-  patch(g, 'white', -45, -2.0, 45, -1.92, 0.007);
-  for (let x = -44; x < 44; x += 4) patch(g, 'white', x, 4.1, x + 2, 4.22, 0.007);
+  slab(g, 'asphalt', -45, -2.1, 45, 9, 0.012, 4, 0x45474b);
+  patch(g, 'white', -45, -2.0, 45, -1.92, 0.02);
+  for (let x = -44; x < 44; x += 4) patch(g, 'white', x, 4.1, x + 2, 4.22, 0.02);
   patch(g, 'paperShade', -45, -2.35, 45, -2.1, 0.03);
-  patch(g, 'concrete', -26, -23.9, 26, -2.35, 0.006);
-  for (let i = 0; i <= 17; i++) patch(g, 'paperShade', -25.5 + i * 3, -23.9, -25.38 + i * 3, -2.35, 0.009);
-  for (let j = 0; j <= 7; j++) patch(g, 'paperShade', -26, -23.4 + j * 3, 26, -23.28 + j * 3, 0.009);
+  // The square itself: granite setts in staggered rows (O8: it was a plain pale plate with a grid of lines).
+  slab(g, 'cobble', -26, -23.9, 26, -2.35, 0.024, 1.6, 0x9c9c9c);
   // Lawns, each with a low kerb.
   const lawn = (x1: number, z1: number, x2: number, z2: number) => {
     patch(g, 'paperShade', x1 - 0.15, z1 - 0.15, x2 + 0.15, z2 + 0.15, 0.06);

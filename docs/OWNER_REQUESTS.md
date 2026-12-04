@@ -9,7 +9,7 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | # | Request (owner) | Where | Notes |
 |---|---|---|---|
-| O8 | World-building quality bar: nothing floating, nothing meaningless (no blank white plates), real-world sizes and plausible design in every place; the closer to the truck, the richer | all places | See `docs/WORLD_BUILDING.md`; park done; skatepark, school, harbour and square still to audit against it |
+| O8 | World-building quality bar: nothing floating, nothing meaningless (no blank white plates), real-world sizes and plausible design in every place; the closer to the truck, the richer | all places | See `docs/WORLD_BUILDING.md`; park, skatepark, school and square done (real surfaces, no blank plates; 4 Dec); the harbour is checked for floating things but its quay, hills and sea still need a richer pass |
 
 ## Done
 

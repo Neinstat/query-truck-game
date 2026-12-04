@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * painted at start-up from layered noise (our own, no files, no licence): stains, grease, drips, scuffs and rust.
  * Without a browser (tests) the textures stay empty, so models can still be built.
  */
-export type DirtKind = 'floor' | 'wall' | 'wallLow' | 'counter' | 'rust' | 'tilesTerracotta' | 'marble' | 'subway' | 'bodyDirt' | 'diamond' | 'gravel' | 'paving' | 'sand';
+export type DirtKind = 'floor' | 'wall' | 'wallLow' | 'counter' | 'rust' | 'tilesTerracotta' | 'marble' | 'subway' | 'bodyDirt' | 'diamond' | 'gravel' | 'paving' | 'sand' | 'asphalt' | 'concrete' | 'court' | 'cobble';
 
 const SIZE = 384;
 
@@ -263,6 +263,61 @@ function cleanTile(kind: DirtKind, u: number, v: number): Rgb | null {
     const crack = clamp01((noise(u * 22 + v * 5, v * 22, 22, 91) - 0.9) * 14);
     c = mix(c, [84, 82, 78], crack * 0.6);
     return mix(c, [128, 120, 100], clamp01((fbm(u, v, 3, 3, 59) - 0.62) * 3) * 0.35);
+  }
+  if (kind === 'asphalt') {
+    // Road and yard asphalt (O8): dark grey bitumen with pale aggregate, a darker worn lane, tar-filled hairline cracks and
+    // a few oil stains. One tile is 4 m.
+    let c: Rgb = mix([66, 68, 72], [84, 86, 90], fbm(u, v, 4, 4, 301));
+    const grit = hash(Math.floor(u * SIZE), Math.floor(v * SIZE), 303);
+    c = mix(c, grit > 0.55 ? [150, 150, 150] : [44, 46, 50], Math.abs(grit - 0.5) * 0.5);
+    c = mix(c, [40, 40, 44], clamp01((fbm(u, v, 3, 3, 311) - 0.6) * 3) * 0.5);
+    const crack = clamp01((noise(u * 18 + v * 4, v * 18, 18, 321) - 0.9) * 16);
+    return mix(c, [28, 28, 30], crack * 0.8);
+  }
+  if (kind === 'concrete') {
+    // Poured concrete slabs (a skate yard): 3 m slabs with sawn joints, each a slightly different grey, trowel marks,
+    // rubber and wax streaks where boards slide, and cracks. One tile is 6 m (2 x 2 slabs).
+    const n = 2;
+    const i = Math.floor(u * n);
+    const j = Math.floor(v * n);
+    const fu = (u * n) % 1;
+    const fv = (v * n) % 1;
+    if (fu < 0.008 || fu > 0.992 || fv < 0.008 || fv > 0.992) return [88, 88, 86];
+    const tone = 0.93 + hash(i, j, 331) * 0.12;
+    let c: Rgb = mix([170, 170, 166], [150, 150, 148], fbm(u, v, 6, 4, 333));
+    c = [c[0] * tone, c[1] * tone, c[2] * tone];
+    const grit = hash(Math.floor(u * SIZE), Math.floor(v * SIZE), 337);
+    c = mix(c, grit > 0.5 ? [196, 196, 192] : [118, 118, 114], Math.abs(grit - 0.5) * 0.3);
+    const streak = clamp01((noise(u * 3, v * 60, 60, 341) - 0.78) * 4);
+    c = mix(c, [112, 108, 104], streak * 0.35);
+    const crack = clamp01((noise(u * 26 + v * 6, v * 26, 26, 347) - 0.9) * 14);
+    return mix(c, [76, 76, 74], crack * 0.7);
+  }
+  if (kind === 'court') {
+    // A school court: acrylic paint over asphalt (blue-green), a fine grain, scuffed pale where feet and the ball wear
+    // it, and a few hairline cracks. One tile is 4 m.
+    let c: Rgb = mix([44, 102, 122], [56, 118, 136], fbm(u, v, 4, 4, 351));
+    const grain = hash(Math.floor(u * SIZE), Math.floor(v * SIZE), 353);
+    c = mix(c, grain > 0.5 ? [90, 150, 164] : [30, 78, 98], Math.abs(grain - 0.5) * 0.4);
+    c = mix(c, [112, 150, 150], clamp01((fbm(u, v, 5, 3, 357) - 0.62) * 3) * 0.4);
+    const crack = clamp01((noise(u * 20 + v * 3, v * 20, 20, 359) - 0.91) * 16);
+    return mix(c, [28, 60, 74], crack * 0.7);
+  }
+  if (kind === 'cobble') {
+    // Square setts laid in staggered rows (a town square): 0.2 x 0.1 m granite blocks, each its own grey or warm tone,
+    // dark mortar joints, worn pale in the middle of the square. One tile is 1.6 m (8 x 16 setts).
+    const rows = 16;
+    const row = Math.floor(v * rows);
+    const uu = u * 8 + (row % 2 ? 0.5 : 0);
+    const col = Math.floor(uu);
+    const fu = uu % 1;
+    const fv = (v * rows) % 1;
+    if (fu < 0.07 || fu > 0.93 || fv < 0.1 || fv > 0.9) return [96, 92, 88];
+    const tone = 0.86 + hash(col, row, 361) * 0.3;
+    const warm = hash(col, row, 363) > 0.6;
+    const base: Rgb = warm ? [178, 160, 140] : [156, 158, 160];
+    const wear = fbm(u, v, 3, 3, 367);
+    return mix([base[0] * tone, base[1] * tone, base[2] * tone], [200, 196, 188], clamp01(wear - 0.5) * 0.5);
   }
   if (kind === 'subway') {
     const cols = 4;
