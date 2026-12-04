@@ -9,7 +9,7 @@ import { loadBonus, saveBonus } from './devBonus';
 import { mouseLossMeansPause } from './pauseRules';
 import { Coach } from './Coach';
 import { DatabaseBrowser } from './DatabaseBrowser';
-import { HintFrames } from './HintFrames';
+import { HintGuide } from './HintGuide';
 import { PixelIcon } from './pixel/icons';
 import { RewardPop } from './RewardPop';
 import { servedReward } from './objectives';
@@ -592,7 +592,6 @@ export function TruckApp() {
               </p>
             )}
             <p className="order-bubble-text">{orderLine(order, lang)}</p>
-            {answerWhere && <p className="order-bubble-hint">👉 {t.truckAnswerAt(answerWhere)}</p>}
           </div>
         )}
         {touchMode && ready && !dayDone && !menuOpen && !consoleOpen && !lens && screen === 'playing' && (
@@ -622,7 +621,7 @@ export function TruckApp() {
           />
         )}
         {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
-        {ready && hintTargets && <HintFrames bridge={bridge} t={t} />}
+        {ready && hintTargets && <HintGuide bridge={bridge} t={t} touch={touchMode} />}
         {overlays}
         {devOpen && (
           <DevPanel

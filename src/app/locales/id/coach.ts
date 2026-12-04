@@ -10,7 +10,7 @@ export const COACH_ID: Record<CoachStepId, CoachText> = {
   aim: {
     icon: '👉',
     title: 'Pelanggan pertamamu',
-    text: 'Baca pesanan di gelembung ucapan. Bingkai putih menunjukkan pelanggan dan tempat menjawab. Jalan ke sana, arahkan titik ke benda itu, lalu tekan E. Tombol bohlam menyembunyikan petunjuk ini.',
+    text: 'Baca pesanan di gelembung ucapan. Garis putih menunjukkan pelanggan, dan penanda di layar menunjukkan ke mana harus melihat. Arahkan titik ke benda yang ditandai, lalu tekan E. Tombol bohlam menyembunyikan petunjuk ini.',
   },
   lens: {
     icon: '🔍',
