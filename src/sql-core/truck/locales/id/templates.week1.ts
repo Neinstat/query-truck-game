@@ -30,7 +30,7 @@ const everything = (table: string, title: string, lines: TemplateText['lines'], 
   hints: [
     () => `Kamu ingin seluruh tabel ${table}, tanpa ada yang dilewatkan.`,
     () => 'SELECT, lalu * untuk "semua kolom", lalu FROM dan nama tabelnya.',
-    () => 'SELECT * FROM … — tabel yang mana? Lihat tabel-tabel lewat lensa.',
+    () => 'SELECT * FROM …, tabel yang mana? Lihat tabel-tabel lewat lensa.',
   ],
   success: () => success,
 });
@@ -40,7 +40,7 @@ const columns = (table: string, single: boolean, lines: TemplateText['lines'], s
   lines,
   task: (p) => `Tampilkan hanya ${single ? 'kolom' : 'kolom-kolom'} ${p.columns} dari tabel ${table}.`,
   hints: [
-    () => (single ? 'Hanya satu kolom — bukan seluruh tabel.' : 'Hanya kolom-kolom ini — bukan seluruh tabel.'),
+    () => (single ? 'Hanya satu kolom, bukan seluruh tabel.' : 'Hanya kolom-kolom ini, bukan seluruh tabel.'),
     () => (single ? 'Taruh nama kolom tepat setelah SELECT, sebagai ganti *.' : 'Tulis nama-nama kolom setelah SELECT, dengan koma di antaranya.'),
     (p) => `SELECT ${p.columns} FROM …;`,
   ],

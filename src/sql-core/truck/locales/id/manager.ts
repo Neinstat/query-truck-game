@@ -8,7 +8,7 @@ export const MANAGER_CASE_ID: LevelText = {
     '*Tok tok.*',
     'Query Truck Co., manajer wilayah. Saya tidak suka basa-basi, {name}.',
     'Tiga angka sebelum saya pergi: berapa pesanan hari ini, berapa pendapatan hari ini, dan channel terbaik kita bulan lalu.',
-    'Satu pertanyaan sekali jalan. Tunjukkan barisnya — saya tidak percaya perasaan.',
+    'Satu pertanyaan sekali jalan. Tunjukkan barisnya, saya tidak percaya perasaan.',
   ],
   task: 'Jawab tiga pertanyaan The Manager satu per satu: isi bagian kosong di query, jalankan, lalu ketik angka yang kamu lihat.',
   hints: [
@@ -21,7 +21,7 @@ export const MANAGER_CASE_ID: LevelText = {
     {
       prompt: 'Berapa pesanan yang dilayani truck hari ini?',
       guide: {
-        goal: 'Hitung pesanan truck hari ini. Setiap barang yang terjual adalah satu baris di sales, dan satu pesanan bisa punya beberapa baris — jadi query-nya menghitung order_id yang berbeda, hanya untuk penjualan truck hari ini.',
+        goal: 'Hitung pesanan truck hari ini. Setiap barang yang terjual adalah satu baris di sales, dan satu pesanan bisa punya beberapa baris, jadi query-nya menghitung order_id yang berbeda, hanya untuk penjualan truck hari ini.',
         read: 'Hasilnya satu baris dengan satu angka, orders. Angka itulah jawabanmu.',
         hints: [
           "Bagian kosong itu channel mana yang dihitung. Penjualan truck sendiri punya channel = 'truck'.",
@@ -41,7 +41,7 @@ export const MANAGER_CASE_ID: LevelText = {
           'Tanggal ditulis seperti teks, dalam tanda kutip satu: ganti ___ dengan tanggal hari ini, misalnya \'2026-11-01\'.',
           "Query lengkapnya: SELECT COALESCE(SUM(quantity * unit_price), 0) AS revenue FROM sales WHERE channel = 'truck' AND sold_at::date = tanggal hari ini;",
         ],
-        reply: 'Lumayan. Terakhir — dan ini yang paling penting.',
+        reply: 'Lumayan. Terakhir, dan ini yang paling penting.',
       },
     },
     {
@@ -68,10 +68,10 @@ export const MANAGER_INTRO_ID: ManagerIntro = {
     'Tiga angka sebelum saya pergi: berapa pesanan hari ini, berapa pendapatan hari ini, dan channel terbaik kita bulan lalu.',
   ],
   replies: [
-    { label: 'Siap, sekarang juga.', answer: 'Bagus. Satu pertanyaan sekali jalan. Tunjukkan barisnya — saya tidak percaya perasaan.' },
+    { label: 'Siap, sekarang juga.', answer: 'Bagus. Satu pertanyaan sekali jalan. Tunjukkan barisnya, saya tidak percaya perasaan.' },
     {
       label: 'Boleh saya selesaikan pelanggan ini dulu?',
-      answer: 'Tidak. Angka dulu. Jam pelangganmu toh sedang berhenti — jam saya tidak.',
+      answer: 'Tidak. Angka dulu. Jam pelangganmu toh sedang berhenti, jam saya tidak.',
     },
     {
       label: 'Channel itu apa?',

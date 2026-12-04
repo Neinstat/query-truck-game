@@ -9,7 +9,8 @@ import { loadBonus, saveBonus } from './devBonus';
 import { mouseLossMeansPause } from './pauseRules';
 import { Coach } from './Coach';
 import { DatabaseBrowser } from './DatabaseBrowser';
-import { Objectives } from './Objectives';
+import { HintGuide } from './HintGuide';
+import { PixelIcon } from './pixel/icons';
 import { RewardPop } from './RewardPop';
 import { servedReward } from './objectives';
 import { coachStep, loadCoach, saveCoach, stepsDone, type CoachStepId } from './coach';
@@ -146,7 +147,7 @@ export function TruckApp() {
   const eggs = useEggs();
   const [eggToast, closeEggToast] = useEggToast();
   const menuOpen = introOpen || difficultyOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk;
-  const { setParking, front, order, answerWhere, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, overlays, devServe } =
+  const { setParking, front, order, answerWhere, answerObject, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, overlays, devServe } =
     useTruckShift(bridge, lang, t, menuOpen, difficulty ?? 'grow');
   /** The day number shown: today's, or the day a practice run comes from. */
   const dayNumber = practice ? practice.from : past.length + 1;
@@ -199,8 +200,11 @@ export function TruckApp() {
   // later in the day, and not in practice runs).
   useEffect(() => {
     if (weekCardChecked.current) return;
+    // From week 2 the map opens first: wait until a place is chosen, then show the card
+    // (it used to be skipped for good, so only week 1 ever showed it).
+    if (!practice && needsMap(dayNumber, day, OPENING)) return;
     weekCardChecked.current = true;
-    if (!practice && !needsMap(dayNumber, day, OPENING) && isWeekStart(dayNumber) && day.clock <= OPENING && day.served.length === 0 && day.missed.length === 0) {
+    if (!practice && isWeekStart(dayNumber) && day.clock <= OPENING && day.served.length === 0 && day.missed.length === 0) {
       setWeekCardOpen(true);
     }
   }, [practice, dayNumber, day]);
@@ -245,7 +249,34 @@ export function TruckApp() {
     setCoachSeen(next);
     saveCoach(next);
   });
-  const coachNow = coachSeen === null || practice || menuOpen ? null : coachStep(coachState, coachSeen);
+  /** The hints (the coach cards and the white outlines): on by default, switched off with the lightbulb (3 Dec 2026). */
+  const [hintsOn, setHintsOn] = useState(() => {
+    try {
+      return localStorage.getItem('qt-hints') !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const toggleHints = () =>
+    setHintsOn((on) => {
+      try {
+        localStorage.setItem('qt-hints', on ? 'off' : 'on');
+      } catch {
+        /* no storage: the choice lasts until the page closes */
+      }
+      return !on;
+    });
+  const coachNow = !hintsOn || coachSeen === null || practice || menuOpen ? null : coachStep(coachState, coachSeen);
+  // What to outline: the Manager's door when he knocks, otherwise the customer at the window and where to answer them.
+  const hintTargets = useMemo(() => {
+    if (!hintsOn || practice || menuOpen || consoleOpen || lens || dayDone || screen !== 'playing') return null;
+    if (knocking) return ['back-door' as const];
+    if (front) return answerObject ? (['customer', answerObject] as const).slice() : ['customer' as const];
+    return null;
+  }, [hintsOn, practice, menuOpen, consoleOpen, lens, dayDone, screen, knocking, front, answerObject]);
+  useEffect(() => {
+    bridge.emit('hint', hintTargets ? [...hintTargets] : null);
+  }, [bridge, hintTargets]);
   // The lens and rewards cards go away by themselves: they never take the mouse, so there is no button.
   useEffect(() => {
     if ((coachNow !== 'rewards' && coachNow !== 'lens') || coachSeen === null) return;
@@ -442,7 +473,7 @@ export function TruckApp() {
               t={t}
             />
             <XpCounter xp={xp} label={t.levelShort(levelFor(xp).level, lang === 'id' ? levelFor(xp).title.id : levelFor(xp).title.en)} paused={menuOpen} onTick={() => sound.play('xp')} />
-            <XpCounter xp={balance} label={t.coinsLabel} icon="🪙" slot={1} paused={menuOpen} onTick={() => sound.play('xp')} />
+            <XpCounter xp={balance} label={t.coinsLabel} icon="coin" slot={1} paused={menuOpen} onTick={() => sound.play('xp')} />
             {newItem && (
               <div className="truck-toast" role="status">
                 ✨ {t.shopNew(itemName(newItem, lang))}
@@ -458,11 +489,21 @@ export function TruckApp() {
                 }}
                 title="Developer tools (T)"
               >
-                🛠 Dev
+                <PixelIcon name="wrench" size={16} /> Dev
               </button>
             )}
+            <button
+              className={hintsOn ? 'hud-hint hud-hint-on' : 'hud-hint'}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={toggleHints}
+              title={hintsOn ? t.hintsOnTitle : t.hintsOffTitle}
+              aria-label={hintsOn ? t.hintsOnTitle : t.hintsOffTitle}
+              aria-pressed={hintsOn}
+            >
+              <PixelIcon name="bulb" size={22} />
+            </button>
             <button className="hud-menu" onMouseDown={(e) => e.preventDefault()} onClick={() => setScreen('paused')} title={t.pausedTitle}>
-              ☰ {t.menuLabel}
+              <PixelIcon name="menu" size={18} /> {t.menuLabel}
             </button>
           </>
         )}
@@ -551,7 +592,6 @@ export function TruckApp() {
               </p>
             )}
             <p className="order-bubble-text">{orderLine(order, lang)}</p>
-            {answerWhere && <p className="order-bubble-hint">👉 {t.truckAnswerAt(answerWhere)}</p>}
           </div>
         )}
         {touchMode && ready && !dayDone && !menuOpen && !consoleOpen && !lens && screen === 'playing' && (
@@ -562,16 +602,12 @@ export function TruckApp() {
             {infoOpen && (
               <div className="info-sheet" role="dialog" aria-label={t.touchInfo}>
                 {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
-                {practice === null && <Objectives day={day} orders={orders} frontId={front?.orderId ?? null} lang={lang} t={t} />}
                 <button className="info-sheet-close" onClick={() => setInfoOpen(false)}>
                   {t.touchInfoClose}
                 </button>
               </div>
             )}
           </>
-        )}
-        {!touchMode && ready && !dayDone && !menuOpen && !consoleOpen && !lens && practice === null && (
-          <Objectives day={day} orders={orders} frontId={front?.orderId ?? null} lang={lang} t={t} />
         )}
         {ready && practice === null && (
           <RewardPop
@@ -585,6 +621,7 @@ export function TruckApp() {
           />
         )}
         {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
+        {ready && hintTargets && <HintGuide bridge={bridge} t={t} touch={touchMode} />}
         {overlays}
         {devOpen && (
           <DevPanel
@@ -748,11 +785,9 @@ function bubbleStyle(anchor: { x: number; y: number }, viewWidth: number, viewHe
 
 
 /** The time of day as a little picture, from the clock (morning → night, like the sky). */
-function skyIcon(clock: number): string {
-  if (clock >= CLOSING - 20) return '🌙';
-  if (clock >= CLOSING - 75) return '🌇';
-  if (clock >= 12 * 60 && clock < 14 * 60 + 30) return '☀️';
-  return '🌤';
+function skyIcon(clock: number): 'moon' | 'sun' | 'cloud' {
+  if (clock >= CLOSING - 20) return 'moon';
+  return clock < 11 * 60 ? 'cloud' : 'sun';
 }
 
 /** Top left: the clock, how far through the day it is, the day, and the orders served. */
@@ -780,11 +815,15 @@ function ClockWidget(props: {
     <div className={shut ? 'hud-clock hud-clock-shut' : 'hud-clock'} title={t.clockTitle}>
       <div className="hud-clock-top">
         <span className="hud-clock-icon" aria-hidden="true">
-          {raining ? '🌧' : skyIcon(clock)}
+          <PixelIcon name={raining ? 'cloud' : skyIcon(clock)} size={26} />
         </span>
         <span className="hud-clock-time">{formatClock(clock)}</span>
         {shut && <span className="hud-clock-closed">{t.closedLabel}</span>}
-        {lens && <span className="hud-clock-lens">🔍 {t.dataLens}</span>}
+        {lens && (
+          <span className="hud-clock-lens">
+            <PixelIcon name="lens" size={14} /> {t.dataLens}
+          </span>
+        )}
         {raining && !lens && !shut && <span className="hud-clock-rain">{t.raining}</span>}
       </div>
       <div className="hud-clock-bar" aria-hidden="true">
@@ -796,7 +835,7 @@ function ClockWidget(props: {
           {practice && <span className="hud-clock-practice">{t.practiceTag}</span>}
         </span>
         <span className="hud-clock-served">
-          ☕ {served}/{total}
+          <PixelIcon name="cup" size={16} /> {served}/{total}
         </span>
       </div>
       <div className="hud-clock-place">{place}</div>

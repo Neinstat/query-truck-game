@@ -18,7 +18,7 @@ export const chapter4Id: ChapterTranslation = {
         ],
       },
       dialogue: [
-        'Dapur sudah dibuka, Nak! Buku resep Nenek ada di atas penyangga di sana — hati-hati dengan kompornya.',
+        'Dapur sudah dibuka, Nak! Buku resep Nenek ada di atas penyangga di sana, hati-hati dengan kompornya.',
         'Kita menghabiskan banyak sekali susu. Menu apa saja yang memakai susu, dan berapa banyak untuk masing-masing?',
       ],
       task: 'Tampilkan name dari setiap menu yang memakai susu, beserta jumlah susunya.',
@@ -48,7 +48,7 @@ export const chapter4Id: ChapterTranslation = {
         'LEFT JOIN recipes, lalu WHERE r.recipe_id IS NULL.',
         'SELECT m.name FROM menu_items m LEFT JOIN recipes r ON r.item_id = m.item_id WHERE r.recipe_id IS NULL;',
       ],
-      success: 'Grandma\'s Secret Cake! Tentu saja — Nenek tidak pernah menuliskannya. Resepnya hanya ada di kepala Nenek.',
+      success: 'Grandma\'s Secret Cake! Tentu saja, Nenek tidak pernah menuliskannya. Resepnya hanya ada di kepala Nenek.',
     },
     'ch4-3': {
       title: 'Penjualan per Kategori',
@@ -69,7 +69,7 @@ export const chapter4Id: ChapterTranslation = {
         'GROUP BY m.category, SUM(s.quantity) AS units, ORDER BY units DESC.',
         'SELECT m.category, SUM(s.quantity) AS units FROM sales s JOIN menu_items m ON m.item_id = s.item_id GROUP BY m.category ORDER BY units DESC;',
       ],
-      success: 'Kopi jauh di depan. Dan baris NULL itu lagi — Lemonade dan Iced Tea masih butuh kategori!',
+      success: 'Kopi jauh di depan. Dan baris NULL itu lagi, Lemonade dan Iced Tea masih butuh kategori!',
     },
     'ch4-4': {
       title: 'Penghasil Uang',
@@ -124,7 +124,7 @@ export const chapter4Id: ChapterTranslation = {
       dialogue: [
         'Tahu tidak, beberapa teman ngopi saya berhenti datang. Dulu saya bertemu mereka setiap minggu.',
         'Lily, Noah… Saya rindu obrolan sore kami. Apa ada sesuatu yang terjadi?',
-        'Kamu memegang ingatan mesin kasir. Cari tahu siapa yang berhenti datang dan kenapa — lalu tunjukkan buktinya.',
+        'Kamu memegang ingatan mesin kasir. Cari tahu siapa yang berhenti datang dan kenapa, lalu tunjukkan buktinya.',
       ],
       task: 'Temukan pelanggan tetap yang berhenti datang dan apa yang dulu mereka pesan. Sematkan bukti 📌 untuk setiap jawaban.',
       questions: [
@@ -138,7 +138,7 @@ export const chapter4Id: ChapterTranslation = {
           choices: [
             "Hadirkan lagi Grandma's Secret Cake, walau hanya sebagai menu spesial akhir pekan",
             'Kirimi mereka diskon latte',
-            'Tidak perlu — pelanggan tetap memang akhirnya pergi',
+            'Tidak perlu, pelanggan tetap memang akhirnya pergi',
           ],
         },
       ],

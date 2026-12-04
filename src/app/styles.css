@@ -1830,7 +1830,8 @@ body {
 }
 
 .tour-card {
-  width: min(36rem, 100%);
+  box-sizing: border-box;
+  width: min(38rem, 100%);
   padding: 0.8rem 1rem 0.9rem;
   box-shadow: 0 6px 0 rgba(30, 12, 4, 0.6);
   pointer-events: auto;
@@ -1847,20 +1848,24 @@ body {
 }
 
 .tour-step {
-  font-size: 0.85rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--gold-hi);
 }
 
 .tour-name {
   margin: 0.2rem 0 0.3rem;
-  font-size: 1.25rem;
+  font-size: 1.5rem;
 }
 
 .tour-text {
-  font-size: 0.95rem;
+  font-size: 1.1rem;
   line-height: 1.45;
 }
+
+.tour-card .guide-item-where,
+.tour-card .guide-item-tables,
+.tour-card .guide-item-example { font-size: 1.05rem; }
 
 .tour-card .guide-item-where,
 .tour-card .guide-item-tables,
@@ -1904,7 +1909,7 @@ body {
 @media (max-height: 560px) {
   .tour {
     inset: 0 0 0 auto;
-    width: min(48vw, 23rem);
+    width: min(54vw, 27rem);
     padding: 6px;
     align-items: stretch;
   }
@@ -1916,13 +1921,13 @@ body {
     display: flex;
     flex-direction: column;
   }
-  .tour-name { font-size: 1rem; margin: 0.1rem 0 0.2rem; }
-  .tour-text { font-size: 0.8rem; line-height: 1.35; }
-  .tour-card p { margin-bottom: 0.3rem; font-size: 0.78rem; }
-  .tour-card .tour-text { font-size: 0.8rem; }
+  .tour-name { font-size: 1.3rem; margin: 0.1rem 0 0.2rem; }
+  .tour-text { font-size: 1.05rem; line-height: 1.35; }
+  .tour-card p { margin-bottom: 0.3rem; font-size: 1rem; }
+  .tour-card .tour-text { font-size: 1.05rem; }
   .tour-dots { display: none; }
   .tour-nav { margin-top: auto; padding-top: 0.3rem; }
-  .tour-nav .nav-button, .tour-nav .menu-button { padding: 0.35rem 0.7rem; font-size: 0.9rem; }
+  .tour-nav .nav-button, .tour-nav .menu-button { padding: 0.45rem 0.9rem; font-size: 1.05rem; }
 }
 
 /* The HUD (21 Nov 2026): only what matters while playing. Top left: the clock card. */
@@ -4514,3 +4519,80 @@ a.menu-button { text-align: center; text-decoration: none; }
   .story-screen-garage .story-box { left: auto; right: 8px; bottom: 8px; transform: none; width: min(50vw, 24rem); max-height: calc(100% - 16px); overflow-y: auto; animation: none; }
   .story-screen-garage .story-portrait { width: 56px; height: 56px; }
 }
+
+/* A hint over the garage: the player may drag to look round (3 Dec 2026). */
+.story-look-hint { position: absolute; z-index: 5; top: 64px; left: 50%; transform: translateX(-50%); padding: 8px 16px; background: #2b1d19; color: #fff6e3; border: 3px solid #d7a571; font-family: 'Pixelify Sans', monospace; font-size: 15px; box-shadow: 3px 3px 0 rgba(0,0,0,.35); pointer-events: none; animation: lookHint 2.4s ease-in-out infinite; }
+@keyframes lookHint { 0%, 100% { opacity: 1; } 50% { opacity: .65; } }
+
+/* The controls page (3 Dec 2026): two cards, computer and phone, each row a keycap and what it does. */
+.guide-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.8rem; margin-top: 0.4rem; }
+.guide-control-group { padding: 0.7rem 0.8rem; border: 3px solid rgba(74, 36, 18, 0.5); border-radius: 12px; background: rgba(255, 250, 235, 0.75); }
+.guide-control-group h4 { margin: 0 0 0.5rem; font-family: 'Pixelify Sans', monospace; font-size: 1.1rem; color: #4a2412; }
+.guide-control-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.guide-control-group li { display: grid; grid-template-columns: minmax(92px, auto) 1fr; gap: 0.7rem; align-items: center; }
+.guide-keys { display: flex; flex-wrap: wrap; gap: 4px; }
+.guide-keys kbd { min-width: 2rem; padding: 0.15rem 0.5rem; text-align: center; font: 700 0.95rem 'Pixelify Sans', monospace; color: #4a2412; background: linear-gradient(180deg, #fff6e3, #ecc995); border: 2px solid #4a2412; border-radius: 6px; box-shadow: 0 3px 0 #4a2412; }
+.guide-key-text { font-size: 0.95rem; line-height: 1.3; }
+
+/* ── The in-game HUD in the wooden board style (3 Dec 2026): the cream cards in the corners are gone. ── */
+.hud-clock, .hud-xp, .hud-menu, .hud-hint, .hud-dev, .info-fab, .coach {
+  --wd: #4a2412;
+  border: 3px solid var(--wd);
+  color: #fff3dc;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 22px, rgba(58, 24, 8, 0.4) 22px 24px, rgba(255, 210, 160, 0.1) 24px 25px),
+    linear-gradient(180deg, #b96a3a 0%, #a35a2e 55%, #8c4a25 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 214, 160, 0.45), inset 0 -3px 0 rgba(40, 15, 5, 0.35), 0 4px 0 #2f150a;
+}
+.hud-clock { border-radius: 14px; text-shadow: 0 2px 0 rgba(47, 21, 10, 0.7); }
+.hud-clock-time { color: #ffe7a0; }
+.hud-clock-shut .hud-clock-time { color: #ff9a85; }
+.hud-clock-bar { border: 2px solid #4a2412; background: #5e2f17; }
+.hud-clock-bar span { background: linear-gradient(90deg, #ffe7a0, #f6b93b 60%, #e4573d); }
+.hud-clock-bottom, .hud-clock-place { color: #fff3dc; }
+.hud-clock-served { display: inline-flex; align-items: center; gap: 0.25rem; }
+.hud-clock-icon { display: inline-flex; }
+.hud-clock-lens { display: inline-flex; align-items: center; gap: 0.25rem; background: #2b9c8e; color: #fff6e3; }
+.hud-xp { border-radius: 12px; font-weight: 600; text-shadow: 0 2px 0 rgba(47, 21, 10, 0.7); }
+.hud-xp-star { display: inline-flex; filter: drop-shadow(0 2px 0 rgba(47, 21, 10, 0.6)); }
+.hud-xp-value { color: #ffe7a0; font-size: 1.05rem; }
+.hud-xp-label { color: #fff3dc; }
+.xp-fly { display: inline-flex; }
+.hud-menu, .hud-hint, .hud-dev, .info-fab { border-radius: 12px; cursor: pointer; }
+.hud-menu { color: #4a2412; background: linear-gradient(180deg, #ffe7a0 0%, #f6b93b 55%, #d98a1c 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 0 rgba(120, 60, 10, 0.35), 0 4px 0 #2f150a; font-weight: 700; }
+.hud-menu:hover, .hud-hint:hover, .hud-dev:hover, .info-fab:hover { filter: brightness(1.08); }
+.hud-menu:active, .hud-hint:active { transform: translateY(2px); }
+.hud-menu kbd { background: #fff6e3; border-color: #4a2412; color: #4a2412; }
+.hud-hint { position: absolute; top: 14px; right: 9.2rem; z-index: 20; display: flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; padding: 0; opacity: 0.8; }
+.hud-hint-on { opacity: 1; background: linear-gradient(180deg, #ffe7a0 0%, #f6b93b 55%, #d98a1c 100%); }
+.hud-hint-on svg { filter: drop-shadow(0 0 4px rgba(255, 244, 180, 0.9)); }
+.hud-hint:not(.hud-hint-on) svg { filter: grayscale(1) brightness(0.8); }
+.hud-dev { display: flex; align-items: center; gap: 0.35rem; color: #fff3dc; font-weight: 600; }
+.info-fab { color: #4a2412; background: linear-gradient(180deg, #ffe7a0 0%, #f6b93b 55%, #d98a1c 100%); }
+.px-icon { display: inline-block; vertical-align: -0.2em; image-rendering: pixelated; flex: none; }
+.touch-ui .hud-clock, .touch-ui .hud-xp { box-shadow: inset 0 2px 0 rgba(255, 214, 160, 0.45), inset 0 -2px 0 rgba(40, 15, 5, 0.35), 0 3px 0 #2f150a; }
+.touch-ui .hud-hint { top: 6px; right: 9rem; width: 2.3rem; height: 2.3rem; }
+.touch-ui .info-fab { right: 11.7rem; }
+
+/* The first-day coach card in the same wood. */
+.coach { border-radius: 14px; padding: 0.8rem 1.1rem; }
+.coach-title { color: #ffe7a0; font-size: 1.15rem; display: flex; align-items: center; gap: 0.4rem; text-shadow: 0 2px 0 rgba(47, 21, 10, 0.7); }
+.coach-text, .coach-where { font-size: 1.05rem; color: #fff3dc; }
+.coach-points { font-size: 1rem; }
+
+/* The hint outlines: flat white frames over the picture, a label on each (the customer, and where to answer). */
+.hint-layer { position: absolute; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; }
+.hint-pin { position: absolute; width: 0; height: 0; }
+.hint-pin .hint-label { bottom: auto; top: 0; transform: translate(-50%, -150%); animation: hint-bob 1.1s ease-in-out infinite; }
+.hint-pin .hint-label::after { content: ''; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 7px solid transparent; border-top-color: #4a2412; }
+.hint-pin-on .hint-label { background: #ffe7a0; }
+.hint-label { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -6px); padding: 0.2rem 0.7rem; white-space: nowrap; border: 3px solid #4a2412; border-radius: 10px; background: #fff6e3; color: #4a2412; font: 700 1.05rem 'Fredoka', system-ui, sans-serif; box-shadow: 0 3px 0 #2f150a; }
+/* Off screen: a big arrow at the edge pointing the way to turn, with the object's name. */
+.hint-edge { position: absolute; width: 0; height: 0; }
+.hint-edge-arrow { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; animation: hint-pulse 1s ease-in-out infinite; }
+.hint-edge-arrow::before { content: ''; position: absolute; inset: 0; background: #ffffff; clip-path: polygon(100% 50%, 55% 0, 55% 30%, 0 30%, 0 70%, 55% 70%, 55% 100%); filter: drop-shadow(0 0 0 #2b1d19); }
+.hint-label-edge { bottom: auto; top: 34px; transform: translateX(-50%); }
+@keyframes hint-bob { 50% { transform: translate(-50%, -165%); } }
+@keyframes hint-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .hint-frame { animation: none; } }

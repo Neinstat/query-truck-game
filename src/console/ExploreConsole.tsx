@@ -120,13 +120,13 @@ export function ExploreConsole({ db, station, schema, lang, t, table }: Props) {
             <p className="explain-title">🔎 {t.exploreHowTitle}</p>
             <ol>
               <li>
-                <code>SELECT *</code> — {t.exploreSelect}
+                <code>SELECT *</code>, {t.exploreSelect}
               </li>
               <li>
-                <code>FROM {current}</code> — {t.exploreFrom(current)}
+                <code>FROM {current}</code>, {t.exploreFrom(current)}
               </li>
               <li>
-                <code>LIMIT 10;</code> — {t.exploreLimit(total)}
+                <code>LIMIT 10;</code>, {t.exploreLimit(total)}
               </li>
             </ol>
             <p className="explain-try">✏️ {t.exploreTry(schema.find((x) => x.table === current)?.columns[1]?.name ?? 'name')}</p>

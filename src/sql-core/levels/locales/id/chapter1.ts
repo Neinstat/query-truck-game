@@ -31,12 +31,12 @@ export const chapter1Id: ChapterTranslation = {
       soWhat: {
         question: 'Nenek ingin anak-anak lebih sering jajan di sini. Apa yang diceritakan daftar ini?',
         choices: [
-          'Semua menu di bawah $3 adalah minuman — tidak ada camilan murah untuk mereka',
+          'Semua menu di bawah $3 adalah minuman, tidak ada camilan murah untuk mereka',
           'Anak-anak tidak suka pastry',
           'Kafe sebaiknya menaikkan harga',
         ],
         explanation:
-          'Semua menu di bawah $3 adalah minuman, jadi camilan murah bisa jadi peluang. Tapi daftar ini tidak bisa memberi tahu apa yang disukai anak-anak — untuk itu kita butuh data penjualan.',
+          'Semua menu di bawah $3 adalah minuman, jadi camilan murah bisa jadi peluang. Tapi daftar ini tidak bisa memberi tahu apa yang disukai anak-anak, untuk itu kita butuh data penjualan.',
       },
     },
     'ch1-2': {
@@ -79,7 +79,7 @@ export const chapter1Id: ChapterTranslation = {
         'Kata apa yang menggabungkan dua syarat sehingga keduanya wajib terpenuhi?',
         "… WHERE category = 'coffee' AND is_available = TRUE;",
       ],
-      success: 'Delapan minuman. Papannya siap — tidak ada lagi penggemar pumpkin yang kecewa!',
+      success: 'Delapan minuman. Papannya siap, tidak ada lagi penggemar pumpkin yang kecewa!',
     },
     'ch1-4': {
       title: 'Waktunya Minum Teh',
@@ -100,7 +100,7 @@ export const chapter1Id: ChapterTranslation = {
         'Kata apa yang mencocokkan nilai dengan daftar di dalam kurung?',
         "… WHERE category IN ('tea', 'dessert');",
       ],
-      success: 'Bagus sekali. Seteko Earl Grey dan sepotong Apple Pie — klub buku pasti senang.',
+      success: 'Bagus sekali. Seteko Earl Grey dan sepotong Apple Pie, klub buku pasti senang.',
     },
     'ch1-5': {
       title: 'Pencinta Cokelat',
@@ -113,7 +113,7 @@ export const chapter1Id: ChapterTranslation = {
       },
       dialogue: [
         'Pagi! Aku datang ke sini setiap hari, lho. Dan aku punya satu kelemahan: cokelat.',
-        'Menu mana saja yang ada cokelatnya? Jangan cuma cek namanya — ada yang menyembunyikannya!',
+        'Menu mana saja yang ada cokelatnya? Jangan cuma cek namanya, ada yang menyembunyikannya!',
       ],
       task: 'Tampilkan name dari setiap menu yang description-nya menyebut chocolate.',
       hints: [
@@ -170,7 +170,7 @@ export const chapter1Id: ChapterTranslation = {
         {
           prompt: 'Menu dicetak besok. Apa yang harus diperbaiki lebih dulu?',
           choices: [
-            'Isi harga Hot Chocolate — kita tidak bisa menjualnya tanpa harga',
+            'Isi harga Hot Chocolate, kita tidak bisa menjualnya tanpa harga',
             'Perbaiki ejaan "Iced Capuccino"',
             'Hapus menu yang tidak tersedia dari daftar',
           ],
@@ -182,7 +182,7 @@ export const chapter1Id: ChapterTranslation = {
         'SELECT name, category, price, cost FROM menu_items WHERE category IS NULL OR price IS NULL OR cost IS NULL;',
       ],
       success:
-        'Empat yang kosong — dan Hot Chocolate tanpa harga sama sekali! Kamu berpikir seperti analis sungguhan, Nak. Nenek akan minta tukang cetak menunggu sehari lagi.',
+        'Empat yang kosong, dan Hot Chocolate tanpa harga sama sekali! Kamu berpikir seperti analis sungguhan, Nak. Nenek akan minta tukang cetak menunggu sehari lagi.',
     },
   },
 };

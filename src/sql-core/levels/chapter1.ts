@@ -43,13 +43,13 @@ export const chapter1: Chapter = {
       soWhat: {
         question: 'Grandma wants the children to buy more. What does this list tell her?',
         choices: [
-          "Every item under $3 is a drink — there's no cheap snack for them",
+          "Every item under $3 is a drink, there's no cheap snack for them",
           "The children don't like pastries",
           'The café should raise its prices',
         ],
         answer: 0,
         explanation:
-          "Every item under $3 is a drink, so a cheap snack could be an opportunity. But this list can't tell us what the children like — for that we'd need sales data.",
+          "Every item under $3 is a drink, so a cheap snack could be an opportunity. But this list can't tell us what the children like, for that we'd need sales data.",
       },
     },
     {
@@ -112,7 +112,7 @@ export const chapter1: Chapter = {
         'Which word joins two conditions so that both must hold?',
         "… WHERE category = 'coffee' AND is_available = TRUE;",
       ],
-      success: 'Eight drinks. The board is ready — no more disappointed pumpkin fans!',
+      success: 'Eight drinks. The board is ready, no more disappointed pumpkin fans!',
     },
     {
       id: 'ch1-4',
@@ -143,7 +143,7 @@ export const chapter1: Chapter = {
         'Which word checks a value against a list in brackets?',
         "… WHERE category IN ('tea', 'dessert');",
       ],
-      success: "Lovely. A pot of Earl Grey and a slice of Apple Pie — the book club will be very happy.",
+      success: "Lovely. A pot of Earl Grey and a slice of Apple Pie, the book club will be very happy.",
     },
     {
       id: 'ch1-5',
@@ -160,7 +160,7 @@ export const chapter1: Chapter = {
       },
       dialogue: [
         "Morning! I come here every day, you know. And I have a weakness: chocolate.",
-        "Which of your items have chocolate in them? Don't just check the names — some hide it!",
+        "Which of your items have chocolate in them? Don't just check the names, some hide it!",
       ],
       task: 'Show the name of every item whose description mentions chocolate.',
       input: {
@@ -251,7 +251,7 @@ export const chapter1: Chapter = {
           answer: {
             kind: 'choice',
             choices: [
-              "Add Hot Chocolate's price — we can't sell it without one",
+              "Add Hot Chocolate's price, we can't sell it without one",
               'Fix the spelling of "Iced Capuccino"',
               "Take the items that aren't available off the list",
             ],
@@ -266,7 +266,7 @@ export const chapter1: Chapter = {
         'SELECT name, category, price, cost FROM menu_items WHERE category IS NULL OR price IS NULL OR cost IS NULL;',
       ],
       success:
-        "Four gaps — and Hot Chocolate with no price at all! You think like a real analyst, dear. I'll ask the printer to wait one more day.",
+        "Four gaps, and Hot Chocolate with no price at all! You think like a real analyst, dear. I'll ask the printer to wait one more day.",
     },
   ],
 };

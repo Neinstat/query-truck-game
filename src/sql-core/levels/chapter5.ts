@@ -53,7 +53,7 @@ export const chapter5: Chapter = {
         ],
       },
       dialogue: [
-        "This is my office, dear. Grandpa's old computer still works — and it can see everything.",
+        "This is my office, dear. Grandpa's old computer still works, and it can see everything.",
         'Before we dig in, show me the big picture: revenue and number of orders for every month.',
       ],
       task: "Show each month (DATE_TRUNC('month', sold_at), named month) with its revenue and its number of orders (named orders), in date order.",
@@ -69,13 +69,13 @@ export const chapter5: Chapter = {
       soWhat: {
         question: 'Compare October with September. What changed most?',
         choices: [
-          'Fewer orders — the orders themselves got only a little smaller',
-          'Smaller orders — the same people spent less',
+          'Fewer orders, the orders themselves got only a little smaller',
+          'Smaller orders, the same people spent less',
           'Nothing important: one bad month is normal',
         ],
         answer: 0,
         explanation:
-          "Orders fell by about 15% (1,547 → 1,311), while the average order dropped only from $6.83 to $6.58. People stopped coming — or stopped buying something. That's the trail to follow.",
+          "Orders fell by about 15% (1,547 → 1,311), while the average order dropped only from $6.83 to $6.58. People stopped coming, or stopped buying something. That's the trail to follow.",
       },
     },
     {
@@ -95,7 +95,7 @@ export const chapter5: Chapter = {
       dialogue: [
         "October sales dropped, and I can't sleep for it. The café has been here forty years.",
         'Nothing changed, I thought. Same menu, same prices, same smiles.',
-        'You have become a real analyst, dear. Find out what happened — and show me the proof.',
+        'You have become a real analyst, dear. Find out what happened, and show me the proof.',
       ],
       task: 'Find out how much October revenue fell, what fell, when, and why. Pin your evidence 📌 for each answer.',
       starters: [
@@ -189,7 +189,7 @@ export const chapter5: Chapter = {
         "SELECT day, delivered_at, sold_out_at FROM inventory WHERE ingredient = 'milk' AND day >= '2026-09-25' ORDER BY day;",
       ],
       success:
-        "The milk! Saving a few cents a litre cost me a fifth of my sales. I'm calling Meadow Dairy first thing tomorrow. Thank you, dear — Grandpa would be so proud of you.",
+        "The milk! Saving a few cents a litre cost me a fifth of my sales. I'm calling Meadow Dairy first thing tomorrow. Thank you, dear, Grandpa would be so proud of you.",
     },
   ],
 };

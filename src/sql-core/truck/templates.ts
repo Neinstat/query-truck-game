@@ -98,7 +98,7 @@ export const TEMPLATES: readonly OrderTemplate[] = [
       task: (p) => `Show the name and price of every item priced under ${money(p.max)}.`,
       hints: [
         () => 'You are comparing the price column with a number.',
-        (p) => `"Under ${money(p.max)}" means less than — an item at exactly ${money(p.max)} doesn't count.`,
+        (p) => `"Under ${money(p.max)}" means less than, an item at exactly ${money(p.max)} doesn't count.`,
         (p) => `… WHERE price < ${p.max};`,
       ],
       success: () => 'That fits my budget. Thanks!',
@@ -247,7 +247,7 @@ export const TEMPLATES: readonly OrderTemplate[] = [
       title: (p) => `${word(p.a)} and ${word(p.b)}`.replace(/^./, (c) => c.toUpperCase()),
       lines: [
         (p) => `I'm buying for my partner too. Show me your ${word(p.a)} and your ${word(p.b)}.`,
-        (p) => `Just ${word(p.a)} and ${word(p.b)}, please — what do you have? With the category, so I can tell them apart.`,
+        (p) => `Just ${word(p.a)} and ${word(p.b)}, please, what do you have? With the category, so I can tell them apart.`,
       ],
       task: (p) => `Show the name and category of every item in the ${p.a} or ${p.b} category.`,
       hints: [
@@ -307,7 +307,7 @@ export const TEMPLATES: readonly OrderTemplate[] = [
     text: {
       title: (p) => `Hidden ${p.text}`,
       lines: [
-        (p) => `I love ${p.text}. Which items have it? Read the descriptions — the names don't tell you everything.`,
+        (p) => `I love ${p.text}. Which items have it? Read the descriptions, the names don't tell you everything.`,
         (p) => `Is there ${p.text} in anything? Check what each item's description says.`,
       ],
       task: (p) => `Show the name of every item whose description mentions ${p.text}.`,

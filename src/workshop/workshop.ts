@@ -5,7 +5,10 @@
  */
 import type { TruckLookInput } from '../game/truck/look';
 
-export type SectionId = 'trucks' | 'customers' | 'characters' | 'places' | 'curriculum';
+/** Where Grandpa's garage stands in the flat world (far from everything else). */
+export const GARAGE_SPOT = { z: -600 } as const;
+
+export type SectionId = 'trucks' | 'customers' | 'characters' | 'places' | 'garage' | 'curriculum';
 
 export type Section = {
   id: SectionId;
@@ -21,6 +24,7 @@ export const SECTIONS: readonly Section[] = [
   { id: 'customers', title: '🧑 Customers', hint: 'One customer at a time: pick the order look and step through the seeds. Arrow keys work too.', focus: { x: 0, z: -300, distance: 3.6 } },
   { id: 'characters', title: '🧓 Characters', hint: 'One character at a time. Arrow keys go to the next one.', focus: { x: 0, z: -400, distance: 3.6 } },
   { id: 'places', title: '🌳 Places', hint: 'The five places the truck parks at, side by side.', focus: { x: 0, z: 370, distance: 75 } },
+  { id: 'garage', title: '🏚 Garage', hint: 'Grandpa\'s old garage where the story ends: the room, the truck and both people. Drag to look round.', focus: { x: -2.5, z: GARAGE_SPOT.z - 2, distance: 9 } },
   { id: 'curriculum', title: '📚 SQL curriculum', hint: 'Every week, its concepts and the order templates. No 3D here.', focus: null },
 ];
 

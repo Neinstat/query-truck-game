@@ -50,7 +50,7 @@ export const WEEK3_TEMPLATES: readonly OrderTemplate[] = [
       task: (p) =>
         `Show the name and price of every ${p.category} item, ${p.dir === 'DESC' ? 'most expensive' : 'cheapest'} first.`,
       hints: [
-        () => 'The rows are right already — they only need sorting.',
+        () => 'The rows are right already, they only need sorting.',
         (p) => `ORDER BY price sorts small to big (ASC). For big to small add DESC. Here: ${p.dir}.`,
         (p) => `… WHERE category = '${p.category}' ORDER BY price ${p.dir};`,
       ],
@@ -138,7 +138,7 @@ export const WEEK3_TEMPLATES: readonly OrderTemplate[] = [
     text: {
       title: () => 'Each category once',
       lines: [
-        () => 'What kinds of things do you sell? Just the categories — each one only once, please.',
+        () => 'What kinds of things do you sell? Just the categories, each one only once, please.',
         () => "I'm writing a newsletter. List the categories on your menu, without repeats.",
       ],
       task: () => 'Show every category in menu_items, each one only once.',
@@ -276,12 +276,12 @@ export const WEEK3_TEMPLATES: readonly OrderTemplate[] = [
         (p) =>
           p.n === 1
             ? "What's the most expensive thing on your menu? Make sure it's a real price, not a blank."
-            : `Which ${count(p.n)} items cost the most? Only real prices — skip anything without one.`,
+            : `Which ${count(p.n)} items cost the most? Only real prices, skip anything without one.`,
         (p) => `Top ${p.n} by price, please. If an item has no price, it doesn't count.`,
       ],
       task: (p) => `Show the name and price of the ${p.n === 1 ? '' : `${p.n} `}most expensive ${p.n === 1 ? 'item' : 'items'}, leaving out items with no price.`,
       hints: [
-        () => 'Sort by price from big to small, keep the first rows — but look at what comes first.',
+        () => 'Sort by price from big to small, keep the first rows, but look at what comes first.',
         () => 'With DESC, PostgreSQL puts NULL first. Leave empty prices out with WHERE price IS NOT NULL.',
         (p) => `… WHERE price IS NOT NULL ORDER BY price DESC LIMIT ${p.n};`,
       ],
@@ -315,7 +315,7 @@ export const WEEK3_TEMPLATES: readonly OrderTemplate[] = [
       ],
       task: (p) => `Show the name and cost of the ${p.n === 1 ? '' : `${p.n} `}items that cost the most to make, leaving out items with no cost.`,
       hints: [
-        () => 'Sort by cost from big to small, keep the first rows — and mind the empty costs.',
+        () => 'Sort by cost from big to small, keep the first rows, and mind the empty costs.',
         () => 'With DESC, NULL values come first. Filter them out with IS NOT NULL.',
         (p) => `… WHERE cost IS NOT NULL ORDER BY cost DESC LIMIT ${p.n};`,
       ],

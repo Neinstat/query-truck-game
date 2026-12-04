@@ -16,7 +16,8 @@ import {
 } from '../../sql-core/truck/day';
 import type { CustomerLook } from '../../sql-core/truck/orders';
 import { inkColour } from './colour';
-import type { DevCommand, LensCard, TruckBridge } from './bridge';
+import type { DevCommand, HintGuide, HintTarget, LensCard, TruckBridge } from './bridge';
+import { Outline, meshesInBox, meshesOf } from './outline';
 import { TruckQueue, type QueueCustomer } from './queue';
 import { alongPath, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
@@ -180,6 +181,11 @@ export class TruckGame {
   private decided = new WeakSet<QueueCustomer>();
   private nextOrder = 0;
   private frontOrderId: string | null = null;
+  private hint: HintTarget[] | null = null;
+  private lastHint = '';
+  private readonly outline = new Outline();
+  private outlineKey = '';
+  private tourObject: InteractableId | null = null;
   /** The truck's clock: minutes since midnight. */
   private clock: number = OPENING;
   private lastClockMinute = -1;
@@ -288,7 +294,7 @@ export class TruckGame {
     this.veil.renderOrder = 999;
     this.veil.frustumCulled = false;
     this.camera.add(this.veil);
-    this.scene.add(this.camera, this.tourMarker.group);
+    this.scene.add(this.camera, this.tourMarker.group, this.outline.group);
     const fill = new THREE.DirectionalLight(0xffffff, 0.08 * Math.PI);
     fill.position.set(3, 4, 8);
     this.scene.add(fill);
@@ -343,6 +349,7 @@ export class TruckGame {
       }),
       bridge.on('touchUse', () => this.use()),
       bridge.on('dev', (c) => this.devCommand(c)),
+      bridge.on('hint', (h) => (this.hint = h && h.length ? h : null)),
       bridge.on('showcase', (on) => (this.showcase = on)),
       bridge.on('filmShot', (name) => {
         const span = name ? shotSpan(name) : null;
@@ -713,6 +720,7 @@ export class TruckGame {
     const stop = object ? stopPose(object) : null;
     // Look straight at the object, a touch low, so it sits in the middle of the view just above
     // the tour's card (owner's feedback: it used to sit too high).
+    this.tourObject = object;
     this.tourMarker.show(object ? INTERACTABLE_BOXES.find((b) => b.id === object)?.box ?? null : null);
     const pose = stop ? { ...stop, pitch: stop.pitch - (this.tourBesideCard() ? 0.02 : 0.12) } : null;
     if (pose) {
@@ -817,7 +825,7 @@ export class TruckGame {
     if (moving && stepPhase !== this.lastStep) this.bridge.emit('step', true);
     this.lastStep = stepPhase;
     this.updateTour(seconds);
-    this.tourMarker.update(this.time, !!this.tourView && !this.tourReturning);
+    this.tourMarker.update(this.time, !!this.tourView && !this.tourReturning, this.camera);
     // Zoom in a little while touring, smoothly.
     const fovTarget = this.tourView && !this.tourReturning ? TOUR_FOV : FOV;
     if (Math.abs(this.camera.fov - fovTarget) > 0.05) {
@@ -886,6 +894,7 @@ export class TruckGame {
     this.updateGlare();
     this.look.render(this.renderer, this.scene, this.camera);
     this.emitAnchor();
+    this.emitHints();
     this.emitLensCards();
   }
 
@@ -1094,6 +1103,53 @@ export class TruckGame {
     if (key !== this.lastAnchor) {
       this.lastAnchor = key;
       this.bridge.emit('anchor', anchor);
+    }
+  }
+
+  /**
+   * The white outline round what is being pointed at (the tour's object, or the hint's customer and object) and, for the
+   * object to use, where to look (owner, 3 Dec 2026). The outline follows the shape of the thing itself.
+   */
+  private emitHints(): void {
+    const ids: HintTarget[] = this.tourView ? (this.tourObject ? [this.tourObject] : []) : this.hint && !this.paused && !this.panelOpen ? this.hint : [];
+    const front = this.queue.front();
+    const key = ids.map((id) => (id === 'customer' ? `customer:${front ? front.orderId : ''}` : id)).join('|') + (this.truckGroup ? this.truckGroup.uuid : '');
+    if (key !== this.outlineKey) {
+      this.outlineKey = key;
+      const meshes: THREE.Mesh[] = [];
+      for (const id of ids) {
+        if (id === 'customer') {
+          const model = front ? this.customers.get(front) : undefined;
+          if (model) meshes.push(...meshesOf(model.root));
+        } else {
+          const b = INTERACTABLE_BOXES.find((x) => x.id === id)?.box;
+          if (b) meshes.push(...meshesInBox([this.truckGroup, this.exteriorGroup].filter(Boolean), b));
+        }
+      }
+      this.outline.set(meshes);
+    }
+    this.outline.update(this.time);
+
+    // Where to look: the object to use (not the customer), while playing.
+    let guide: HintGuide | null = null;
+    const target = this.tourView || this.paused || this.panelOpen ? null : this.hint?.find((id) => id !== 'customer');
+    const box = target ? INTERACTABLE_BOXES.find((x) => x.id === target)?.box : undefined;
+    if (target && box) {
+      const c = new THREE.Vector3((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2);
+      const cs = c.clone().applyMatrix4(this.camera.matrixWorldInverse);
+      const p = c.clone().project(this.camera);
+      const front = cs.z < 0;
+      const onScreen = front && Math.abs(p.x) < 0.88 && Math.abs(p.y) < 0.85;
+      let dx = cs.x;
+      let dy = cs.y;
+      if (!front && Math.abs(dx) < 0.2) dx = 1; // straight behind: turn either way
+      const len = Math.hypot(dx, dy) || 1;
+      guide = { id: target, onScreen, x: (p.x + 1) / 2, y: (1 - p.y) / 2, dx: dx / len, dy: dy / len, centred: onScreen && Math.abs(p.x) < 0.1 && Math.abs(p.y) < 0.18 };
+    }
+    const gkey = guide ? `${guide.id}${guide.onScreen}${guide.x.toFixed(2)}${guide.y.toFixed(2)}${guide.dx.toFixed(2)}${guide.dy.toFixed(2)}${guide.centred}` : '';
+    if (gkey !== this.lastHint) {
+      this.lastHint = gkey;
+      this.bridge.emit('hintGuide', guide);
     }
   }
 

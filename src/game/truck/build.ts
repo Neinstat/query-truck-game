@@ -361,6 +361,13 @@ function menuBoard(g: THREE.Group): void {
     bar(tier === 3 ? 'tealLight' : 'paper', left, left + lengths[i], y);
     if (tier >= 2) bar(i % 2 ? 'pink' : tier === 3 ? 'mustard' : 'tealLight', right - 0.1, right, y);
   }
+  // A screen has a power light and a slim stand below; a painted board a ledge for chalk and a marker.
+  if (tier === 3) {
+    block(g, 'tealLight', [m.max.x - 0.14, m.min.y + 0.02, z0, m.max.x - 0.1, m.min.y + 0.04, z1]);
+    block(g, 'white', [(m.min.x + m.max.x) / 2 - 0.06, m.min.y - 0.1, m.min.z - 0.005, (m.min.x + m.max.x) / 2 + 0.06, m.min.y - 0.04, m.min.z + 0.02]);
+  } else if (tier === 2) {
+    block(g, 'woodDark', [m.min.x - 0.04, m.min.y - 0.07, m.min.z - 0.05, m.max.x + 0.04, m.min.y - 0.04, m.min.z]);
+  }
 }
 
 /**
@@ -375,6 +382,31 @@ function wallPiece(g: THREE.Group, which: 'up' | 'lo', b: [number, number, numbe
   if (tier === 0) dirtyBlock(g, which === 'up' ? 'wall' : 'wallLow', b, 4.2, which === 'up' ? 0xc9b68a : 0x1c6b63);
   else if (tier === 2 && which === 'lo') dirtyBlock(g, 'subway', b, 1.2, 0xeef2f3);
   else block(g, which === 'up' ? truckLook().wallPaint : WALL_BAND[truckLook().wallPaint] ?? WALL_LO[tier], b);
+  if (which === 'up') wallTrim(g, tier, b);
+}
+
+/**
+ * Trim on the room side at the top of an upper wall piece, so the wall tiers differ in shape (O7):
+ * stained walls have a bare plaster edge, painted walls a slim cornice, tiled walls a deep crown
+ * moulding (at the ceiling, clear of the counters and cabinets that stand against the walls).
+ */
+function wallTrim(g: THREE.Group, tier: number, b: [number, number, number, number, number, number]): void {
+  if (tier === 0) return;
+  const [x1, y1, z1, x2, y2, z2] = b;
+  const alongX = x2 - x1 > z2 - z1;
+  // Which way is the room? The wall piece lies outside the floor, so the room is toward the centre.
+  const dir = alongX ? (z1 > 0 ? -1 : 1) : x1 > 0 ? -1 : 1;
+  const face = alongX ? (dir < 0 ? z1 : z2) : dir < 0 ? x1 : x2;
+  const strip = (h0: number, h1: number, depth: number, ink: Ink) => {
+    const a = face;
+    const c = face + dir * depth;
+    const lo = Math.min(a, c);
+    const hi = Math.max(a, c);
+    block(g, ink, alongX ? [x1, y1 + h0, lo, x2, y1 + h1, hi] : [lo, y1 + h0, z1, hi, y1 + h1, z2]);
+  };
+  const top = y2 - y1;
+  if (tier === 1) strip(top - 0.04, top, 0.02, 'paperShade');
+  else strip(top - 0.09, top, 0.05, 'white');
 }
 
 function floor(g: THREE.Group): void {
@@ -392,6 +424,11 @@ function floor(g: THREE.Group): void {
   }
   // Tiles: warm terracotta and cream squares with grout (tier 2), or polished veined marble with a mustard border (tier 3).
   dirtyBlock(g, tier === 2 ? 'tilesTerracotta' : 'marble', [-HX, -0.1, -HZ, HX, 0, HZ], 2.4, tier === 2 ? 0xd8c8a0 : 0xf0ede4);
+  if (tier === 2) {
+    // A brass threshold strip across the back doorway, where tiles meet the step.
+    const dr = LAYOUT.door;
+    block(g, 'mustardDark', [HX - 0.16, 0.002, dr.min.z, HX - 0.04, 0.012, dr.max.z]);
+  }
   if (tier === 3) {
     block(g, 'mustard', [-HX + 0.05, 0.002, -HZ + 0.07, HX - 0.05, 0.006, -HZ + 0.11]);
     block(g, 'mustard', [-HX + 0.05, 0.002, HZ - 0.06, HX - 0.05, 0.006, HZ - 0.02]);
@@ -708,11 +745,39 @@ function details(g: THREE.Group): void {
   block(g, 'tealLight', [HX - 0.3, 0, -0.69, HX - 0.1, 0.25, -0.52]);
   block(g, 'wood', [HX - 0.21, 0.25, -0.62, HX - 0.19, 1.3, -0.6]);
   block(g, 'paperShade', [HX - 0.27, 1.2, -0.67, HX - 0.13, 1.3, -0.55]);
-  // Crates under the back counter.
-  const bc = LAYOUT.backCounter;
-  for (const [x, ink] of [[-0.9, 'wood'], [0.2, 'woodDark'], [1.3, 'wood']] as const) {
-    block(g, ink, [x, 0, bc.min.z - 0.02, x + 0.5, 0.32, bc.min.z + 0.38]);
-    block(g, 'mustard', [x + 0.05, 0.32, bc.min.z + 0.05, x + 0.45, 0.4, bc.min.z + 0.35]);
+}
+
+/**
+ * The counters' cabinets (owner, 3 Dec 2026: a plain slab with crates half sunk in its face looked like random tiles):
+ * a real run of kitchen units along the back wall: a dark toe-kick at the foot, six units each with a drawer over a door,
+ * every front a slightly raised panel with an even gap round it and a metal handle, the carcass showing between them in the
+ * furniture colour. Nothing sticks out more than 3 cm, so the aisle stays clear. The front counter gets the same run.
+ */
+function cabinetRun(g: THREE.Group, c: Box3, face: 'z-' | 'z+'): void {
+  const out = face === 'z-' ? -1 : 1; // which way the aisle lies from the carcass
+  const zf = face === 'z-' ? c.min.z : c.max.z; // the aisle face
+  const top = c.max.y - 0.04;
+  /** A box standing on the face, from d1 to d2 metres out into the aisle. */
+  const front = (ink: Ink, x1: number, y1: number, x2: number, y2: number, d1: number, d2: number) =>
+    block(g, ink, [x1, y1, out < 0 ? zf - d2 : zf + d1, x2, y2, out < 0 ? zf - d1 : zf + d2]);
+  block(g, furniture(), [c.min.x, 0, c.min.z, c.max.x, top, c.max.z]);
+  // The toe-kick: a dark plinth, flush with the face, so the units seem to stand on it.
+  front('ink', c.min.x, 0, c.max.x, 0.1, -0.004, 0.004);
+  const units = Math.round((c.max.x - c.min.x) / 0.57);
+  const w = (c.max.x - c.min.x) / units;
+  const gap = 0.012;
+  for (let i = 0; i < units; i++) {
+    const x1 = c.min.x + i * w + gap;
+    const x2 = c.min.x + (i + 1) * w - gap;
+    const xm = (x1 + x2) / 2;
+    // The door below, the drawer above: raised fronts in the darker partner colour.
+    front(furnitureDark(), x1, 0.12, x2, 0.66, -0.004, 0.012);
+    front(furnitureDark(), x1, 0.69, x2, top - 0.03, -0.004, 0.012);
+    // A vertical bar handle on the door (on the side away from the hinge), a horizontal one on the drawer.
+    const hx = i % 2 === 0 ? x2 - 0.06 : x1 + 0.06;
+    front('concrete', hx - 0.008, 0.46, hx + 0.008, 0.62, 0.012, 0.03);
+    const hy = (0.69 + top - 0.03) / 2;
+    front('concrete', xm - 0.07, hy - 0.008, xm + 0.07, hy + 0.008, 0.012, 0.03);
   }
 }
 
@@ -758,9 +823,8 @@ export function buildTruck(): THREE.Group {
 
   // Front counter (under the window) with a white top.
   const fc = LAYOUT.frontCounter;
-  block(g, furniture(), [fc.min.x, 0, fc.min.z, fc.max.x, fc.max.y - 0.04, fc.max.z]);
+  cabinetRun(g, fc, 'z+');
   counterTop(g, fc, 0.05);
-  for (let x = fc.min.x + 0.1; x < fc.max.x - 0.5; x += 0.6) block(g, furnitureDark(), [x, 0.12, fc.max.z, x + 0.5, 0.8, fc.max.z + 0.01]);
 
   till(g);
 
@@ -770,7 +834,7 @@ export function buildTruck(): THREE.Group {
 
   // Back counter, red espresso machine, menu board, recipe binders.
   const bc = LAYOUT.backCounter;
-  block(g, furniture(), [bc.min.x, 0, bc.min.z, bc.max.x, bc.max.y - 0.04, bc.max.z]);
+  cabinetRun(g, bc, 'z-');
   counterTop(g, bc, 0.03);
   const c = LAYOUT.coffeeMachine;
   espressoMachine(g, c);

@@ -633,8 +633,9 @@ export function buildGrandpa(): THREE.Group {
     shoes: 'ink',
     extras: ['moustache', 'brows'],
   };
-  const { root } = buildPerson(look);
+  const { root, legs, arms } = buildPerson(look);
   root.position.y = 0;
+  root.userData.rig = { legs, arms };
   return root;
 }
 
@@ -659,7 +660,7 @@ export function buildManager(): THREE.Group {
     shoes: 'inkSoft',
     extras: ['brows'],
   };
-  const { root, arms } = buildPerson(look);
+  const { root, legs, arms } = buildPerson(look);
   root.position.y = 0;
   // The tie: a pointed blade and a knot lying on the chest (the blade is cut into small cells that follow the chest's
   // curve, so it can never float; owner, 2 Dec 2026).
@@ -671,5 +672,6 @@ export function buildManager(): THREE.Group {
   root.add(knot);
   // Both arms hang relaxed, slightly forward, and carry nothing (the report tablet was removed).
   for (const arm of arms) arm.rotation.x = 0.12;
+  root.userData.rig = { legs, arms };
   return root;
 }

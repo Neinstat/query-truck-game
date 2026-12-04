@@ -5,12 +5,12 @@ export const COACH_ID: Record<CoachStepId, CoachText> = {
   goal: {
     icon: '🎯',
     title: 'Tujuanmu',
-    text: 'Layani pelanggan yang antre di jendela. Masing-masing bertanya soal menu, stok, atau resep: cari jawabannya dengan SQL, dan jawaban itu adalah pesanan mereka. Tunggu pelanggan pertama maju.',
+    text: 'Layani pelanggan yang antre di jendela. Masing-masing bertanya: cari jawabannya dengan SQL lalu serahkan. Tunggu pelanggan pertama maju.',
   },
   aim: {
     icon: '👉',
     title: 'Pelanggan pertamamu',
-    text: 'Baca pesanan di gelembung ucapan. Di situ tertulis tempat menjawabnya. Jalan ke sana, arahkan titik di tengah layar ke benda itu (namanya muncul), lalu tekan E.',
+    text: 'Baca pesanan di gelembung ucapan. Garis putih menunjukkan pelanggan, dan penanda di layar menunjukkan ke mana harus melihat. Arahkan titik ke benda yang ditandai, lalu tekan E. Tombol bohlam menyembunyikan petunjuk ini.',
   },
   lens: {
     icon: '🔍',

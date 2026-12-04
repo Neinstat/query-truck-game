@@ -25,7 +25,7 @@ export const chapter0: Chapter = {
       },
       dialogue: [
         "Oh, you're here! Welcome to the café, dear.",
-        'Everything we sell is written down in our records — the menu lives in a table called menu_items.',
+        'Everything we sell is written down in our records, the menu lives in a table called menu_items.',
         "Why don't you take a look at the whole thing?",
       ],
       task: 'Show every column of every item in the menu_items table.',
@@ -34,7 +34,7 @@ export const chapter0: Chapter = {
       hints: [
         'You want to see the whole menu_items table, with nothing left out.',
         'Start with SELECT, then * for "every column", then FROM and the table name.',
-        'SELECT * FROM … — which table holds the menu?',
+        'SELECT * FROM …, which table holds the menu?',
       ],
       success: "That's the whole menu! A bit messy, I know. We'll tidy it up together.",
     },
@@ -120,7 +120,7 @@ export const chapter0: Chapter = {
         'SELECT name, price, cost FROM …;',
       ],
       success:
-        "Look at that — Avocado Toast costs almost three dollars to make! And Banana Bread has no cost at all? We'll have to look into that.",
+        "Look at that, Avocado Toast costs almost three dollars to make! And Banana Bread has no cost at all? We'll have to look into that.",
       soWhat: {
         question: 'With price and cost side by side, what can Grandma work out for each item?',
         choices: [
@@ -130,7 +130,7 @@ export const chapter0: Chapter = {
         ],
         answer: 0,
         explanation:
-          "Price minus cost is what each sale earns — you'll calculate it in Chapter 2. How many were sold, or what customers like, needs sales data: it isn't in this table.",
+          "Price minus cost is what each sale earns, you'll calculate it in Chapter 2. How many were sold, or what customers like, needs sales data: it isn't in this table.",
       },
     },
   ],

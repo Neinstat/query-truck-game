@@ -23,7 +23,7 @@ export const chapter2Id: ChapterTranslation = {
       ],
       task: 'Tampilkan name dan price dari setiap sandwich, dari yang paling mahal.',
       hints: [
-        'Barisnya sudah benar — tinggal diurutkan.',
+        'Barisnya sudah benar, tinggal diurutkan.',
         'Tambahkan ORDER BY setelah baris WHERE. Arahnya: kecil ke besar, atau besar ke kecil?',
         "… WHERE category = 'sandwich' ORDER BY price DESC;",
       ],
@@ -40,7 +40,7 @@ export const chapter2Id: ChapterTranslation = {
       },
       dialogue: [
         'Nenek mau mencoba piring cicip dessert setiap hari Minggu.',
-        'Carikan tiga dessert kita yang paling murah — itu yang bisa Nenek bagikan dalam potongan kecil.',
+        'Carikan tiga dessert kita yang paling murah, itu yang bisa Nenek bagikan dalam potongan kecil.',
       ],
       task: 'Tampilkan name dan price dari 3 dessert termurah, mulai dari yang termurah.',
       hints: [
@@ -73,7 +73,7 @@ export const chapter2Id: ChapterTranslation = {
       soWhat: {
         question: 'Salah satu category muncul sebagai NULL. Apa artinya?',
         choices: [
-          'Ada menu yang belum pernah diberi kategori — datanya perlu dirapikan',
+          'Ada menu yang belum pernah diberi kategori, datanya perlu dirapikan',
           'Ada kategori rahasia bernama NULL',
           'Menu-menu itu sedang habis',
         ],
@@ -102,17 +102,17 @@ export const chapter2Id: ChapterTranslation = {
         'SELECT name, price - cost AS margin FROM …;',
       ],
       success:
-        'Jadi Latte memberi kita $2.80, tapi Espresso hanya $1.90. Dan dua menu tidak menunjukkan apa-apa — data yang hilang lagi.',
+        'Jadi Latte memberi kita $2.80, tapi Espresso hanya $1.90. Dan dua menu tidak menunjukkan apa-apa, data yang hilang lagi.',
       soWhat: {
         question:
           'Avocado Toast memberi $4.45 per penjualan dan Espresso $1.90. Apakah Avocado Toast menghasilkan lebih banyak uang untuk Nenek secara keseluruhan?',
         choices: [
-          'Belum tentu — tergantung berapa banyak masing-masing terjual',
-          'Ya — margin lebih besar selalu berarti uang lebih banyak',
-          'Tidak — menu murah selalu menghasilkan lebih banyak secara total',
+          'Belum tentu, tergantung berapa banyak masing-masing terjual',
+          'Ya, margin lebih besar selalu berarti uang lebih banyak',
+          'Tidak, menu murah selalu menghasilkan lebih banyak secara total',
         ],
         explanation:
-          'Total keuntungan = margin × jumlah terjual. Kalau kita menjual sepuluh espresso untuk setiap avocado toast, espresso yang menang. Untuk tahu pastinya, kita butuh data penjualan — itu di Chapter 3.',
+          'Total keuntungan = margin × jumlah terjual. Kalau kita menjual sepuluh espresso untuk setiap avocado toast, espresso yang menang. Untuk tahu pastinya, kita butuh data penjualan, itu di Chapter 3.',
       },
     },
     'ch2-5': {
@@ -126,11 +126,11 @@ export const chapter2Id: ChapterTranslation = {
       },
       dialogue: [
         'Nenek menunjukkan daftar margin-mu. Aku ingin tahu menu mana yang benar-benar menghidupi kafe.',
-        'Beri aku lima menu dengan margin terbesar per penjualan. Buang yang price atau cost-nya kosong — angkanya menipu.',
+        'Beri aku lima menu dengan margin terbesar per penjualan. Buang yang price atau cost-nya kosong, angkanya menipu.',
       ],
       task: 'Tampilkan name dan margin dari 5 menu dengan margin terbesar, dari yang terbesar, tanpa menu yang price atau cost-nya kosong.',
       hints: [
-        'Hitung margin, urutkan dari besar ke kecil, ambil lima — dan jangan ikutkan price dan cost yang kosong.',
+        'Hitung margin, urutkan dari besar ke kecil, ambil lima, dan jangan ikutkan price dan cost yang kosong.',
         'Kalau Hot Chocolate atau Banana Bread muncul di atas, margin NULL mereka diurutkan duluan. Saring dengan WHERE.',
         '… WHERE price IS NOT NULL AND cost IS NOT NULL ORDER BY margin DESC LIMIT 5;',
       ],
@@ -140,7 +140,7 @@ export const chapter2Id: ChapterTranslation = {
       title: 'Apa yang Harus Kita Promosikan?',
       dialogue: [
         'Nenek bilang aku boleh menampilkan satu minuman di papan tulis besar minggu depan.',
-        'Aku mau pilih yang benar-benar menghasilkan uang — bukan cuma yang aku suka membuatnya.',
+        'Aku mau pilih yang benar-benar menghasilkan uang, bukan cuma yang aku suka membuatnya.',
         'Bisa selidiki menunya, sematkan buktimu, lalu ceritakan temuanmu?',
       ],
       task: 'Cari tahu menu mana yang paling menghasilkan, lalu pilih minuman yang ditampilkan. Sematkan bukti 📌 untuk setiap jawaban.',
@@ -161,7 +161,7 @@ export const chapter2Id: ChapterTranslation = {
         "SELECT name, price - cost AS margin, is_available FROM menu_items WHERE category IN ('coffee', 'tea') ORDER BY margin DESC;",
       ],
       success:
-        'Caramel Macchiato saja! Pumpkin Spice Latte memang sedikit lebih untung, tapi sedang tidak dijual. Jeli sekali — aku pasti memilihnya.',
+        'Caramel Macchiato saja! Pumpkin Spice Latte memang sedikit lebih untung, tapi sedang tidak dijual. Jeli sekali, aku pasti memilihnya.',
     },
   },
 };

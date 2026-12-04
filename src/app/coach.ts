@@ -15,12 +15,12 @@ export const COACH: Record<CoachStepId, CoachText> = {
   goal: {
     icon: '🎯',
     title: 'Your goal',
-    text: 'Serve the customers who queue at the window. Each one asks a question about the menu, the stock or the recipes: find the answer with SQL, and the answer is their order. Wait for the first customer to step up.',
+    text: 'Serve the customers who queue at the window. Each one asks a question: find the answer with SQL and hand it over. Wait for the first customer to step up.',
   },
   aim: {
     icon: '👉',
     title: 'Your first customer',
-    text: 'Read the order in the speech bubble. It says where to answer. Walk there, point the dot in the middle of the screen at it (a name appears) and press E.',
+    text: 'Read the order in the speech bubble. The white outline shows the customer, and a marker on the screen shows where to look. Point the dot at the marked object and press E. The lightbulb button hides these hints.',
   },
   lens: {
     icon: '🔍',

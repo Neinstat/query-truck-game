@@ -1,19 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sound } from '../audio/sound';
 import { GarageGame } from '../game/garage/GarageGame';
-import type { Focus } from '../game/garage/garageRules';
+import type { Focus, Stage } from '../game/garage/garageRules';
 import type { UiText } from '../i18n';
 import type { Lang } from '../sql-core/feedback';
 import { portraitUrl } from './pixel/portraits';
-import { drawScene, SCENE_H, SCENE_PHASE, SCENE_W, type PixelScene } from './pixel/scenes';
+import { drawScene, LETTER_RECT, SCENE_H, SCENE_PHASE, SCENE_W, type PixelScene } from './pixel/scenes';
 import { cleanName, DEFAULT_NAME, MAX_NAME, withName } from './playerName';
 import { skipTarget, STORY, type Speaker, type StoryScene } from './storyScript';
 
 /** How fast a line types out (ms per letter). */
 const TYPE_MS = 24;
-
-/** Where the resignation letter lies in the morning picture (scene pixels): it can be tapped to read it. */
-const LETTER_RECT = { x: 27, y: 50, w: 19, h: 12 };
 
 /**
  * A pixel-art backdrop: a tiny canvas scaled up with sharp pixels and **redrawn eight times a second** (stepped, like
@@ -64,7 +61,7 @@ function PixelBackdrop({ scene, ringing, onLetter, letterLabel }: { scene: Pixel
 }
 
 /** The 3D garage behind the story's last scene; the camera turns to whoever talks. */
-function GarageBackdrop({ focus }: { focus: Focus }) {
+function GarageBackdrop({ focus, stage }: { focus: Focus; stage: Stage }) {
   const host = useRef<HTMLDivElement>(null);
   const game = useRef<GarageGame | null>(null);
   useEffect(() => {
@@ -82,6 +79,7 @@ function GarageBackdrop({ focus }: { focus: Focus }) {
     }
   }, []);
   useEffect(() => game.current?.setFocus(focus), [focus]);
+  useEffect(() => game.current?.setStage(stage), [stage]);
   return <div className="story-garage" ref={host} aria-hidden="true" />;
 }
 
@@ -197,13 +195,22 @@ export function StoryScreen({ t, lang, onNamed, onDone }: { t: UiText; lang: Lan
   const speakerName = (who: Speaker) => (who === 'you' ? playerName : who === 'grandpa' ? t.storyGrandpa : who === 'manager' ? t.storyManager : '');
   const portrait = useMemo(() => (beat.who === 'narrator' ? '' : portraitUrl(beat.who)), [beat.who]);
   const scene: StoryScene = beat.scene;
-  const focus: Focus = beat.who === 'grandpa' || beat.who === 'manager' ? beat.who : 'truck';
+  const focus: Focus = beat.look ?? (beat.who === 'grandpa' || beat.who === 'manager' ? beat.who : 'truck');
+  // The meeting's stage carries on from the last beat that names one.
+  const stage: Stage = useMemo(() => {
+    for (let i = Math.min(index, beats.length - 1); i >= 0; i--) {
+      const s = beats[i].stage;
+      if (s) return s;
+    }
+    return 'start';
+  }, [beats, index]);
   const shownText = text.slice(0, typed);
 
   return (
     <div className={`story-screen${scene === 'garage' ? ' story-screen-garage' : ''}`} role="dialog" aria-label={t.storyTitle}>
+      {beat.hint === 'look' && <div className="story-look-hint">{t.storyLookHint}</div>}
       <div className="story-backdrop" key={scene === 'garage' ? 'garage' : 'pixel'}>
-        {scene === 'garage' ? <GarageBackdrop focus={focus} /> : <PixelBackdrop scene={scene} ringing={beat.phone === 'ring'} onLetter={beat.inspect === 'letter' ? () => setLetterOpen(true) : undefined} letterLabel={t.storyLetterTitle} />}
+        {scene === 'garage' ? <GarageBackdrop focus={focus} stage={stage} /> : <PixelBackdrop scene={scene} ringing={beat.phone === 'ring'} onLetter={beat.inspect === 'letter' ? () => setLetterOpen(true) : undefined} letterLabel={t.storyLetterTitle} />}
       </div>
       {beat.phone && (
         <div className={`story-phone story-phone-${beat.phone}`} role="status">

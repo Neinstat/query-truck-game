@@ -53,7 +53,7 @@ export const WEEK4_TEMPLATES: readonly OrderTemplate[] = [
       title: (p) => `How often: ${item(p.item)}`,
       lines: [
         (p) => `Everybody orders the ${item(p.item)}, or is it just me? How many sales lines are for it (item_id ${p.item})?`,
-        (p) => `Count the sales of the ${item(p.item)} for me — its item_id is ${p.item}.`,
+        (p) => `Count the sales of the ${item(p.item)} for me, its item_id is ${p.item}.`,
       ],
       task: (p) => `Count the rows in sales for item_id ${p.item} (${item(p.item)}).`,
       hints: [
@@ -105,7 +105,7 @@ export const WEEK4_TEMPLATES: readonly OrderTemplate[] = [
       title: (p) => `Units sold: ${item(p.item)}`,
       lines: [
         (p) => `How many ${item(p.item)}s did we actually sell in total (item_id ${p.item})? Call the number units.`,
-        (p) => `Total number of ${item(p.item)}s sold, please — add up the quantities. Name it units.`,
+        (p) => `Total number of ${item(p.item)}s sold, please, add up the quantities. Name it units.`,
       ],
       task: (p) => `Show the total quantity sold of item_id ${p.item} (${item(p.item)}), named units.`,
       hints: [
@@ -140,7 +140,7 @@ export const WEEK4_TEMPLATES: readonly OrderTemplate[] = [
         () => 'COUNT(DISTINCT order_id) counts orders; ROUND(…, 2) keeps two decimals.',
         (p) => `SELECT ROUND(${REVENUE} / COUNT(DISTINCT order_id), 2) AS avg_order_value FROM sales WHERE channel = '${p.channel}';`,
       ],
-      success: () => 'Perfect — that is the number the manager asks me for every week.',
+      success: () => 'Perfect, that is the number the manager asks me for every week.',
     },
   },
   {
@@ -287,7 +287,7 @@ export const WEEK4_TEMPLATES: readonly OrderTemplate[] = [
       title: (p) => `${MONTHS[String(p.month)]} revenue`,
       lines: [
         (p) => `How much did we make in ${MONTHS[String(p.month)]}? One number, called revenue.`,
-        (p) => `Revenue for ${MONTHS[String(p.month)]} only, please — from the first of the month up to the first of the next.`,
+        (p) => `Revenue for ${MONTHS[String(p.month)]} only, please, from the first of the month up to the first of the next.`,
       ],
       task: (p) => `Show the total revenue of ${MONTHS[String(p.month)]} 2026 (sold_at from the 1st up to, not including, the 1st of the next month), named revenue.`,
       hints: [
