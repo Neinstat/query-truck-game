@@ -357,6 +357,12 @@ export class WorkshopViewer {
   goToPlace(index: number): void {
     this.active = 'places';
     this.locked = false;
+    if (this.view === 'game') {
+      // In-game view: the row of places is hidden; the truck is parked at the chosen place, so look at it from the serving window.
+      this.setGamePlace(PLACES[index].id);
+      this.flyTo(new THREE.Vector3(0, 1.2, 0), 0.22, Math.PI, 17, true);
+      return;
+    }
     const spot = placeSpot(index);
     this.flyTo(new THREE.Vector3(spot.x, 0, spot.z - 30), 0.5, 0, 75, true);
   }
@@ -538,6 +544,7 @@ export class WorkshopViewer {
     const v = new THREE.Vector3();
     for (const l of this.labels) {
       if (l.section !== this.active) continue;
+      if (l.section === 'places' && this.view === 'game') continue; // the row of places is hidden in-game
       v.copy(l.pos).project(this.camera);
       if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) continue;
       if (l.sub && this.camera.position.distanceTo(l.pos) > 14) continue;
