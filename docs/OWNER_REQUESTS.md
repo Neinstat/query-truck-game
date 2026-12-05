@@ -9,12 +9,12 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | # | Request (owner) | Where | Notes |
 |---|---|---|---|
-| O8 | World-building quality bar: nothing floating, nothing meaningless (no blank white plates), real-world sizes and plausible design in every place; the closer to the truck, the richer | all places | See `docs/WORLD_BUILDING.md`; park, skatepark, school and square done (real surfaces, no blank plates; 4 Dec); the harbour is checked for floating things but its quay, hills and sea still need a richer pass |
 
 ## Done
 
 | Request | Done in |
 |---|---|
+| O8: world-building quality bar in every place: park, skatepark, school, square (real surfaces, no blank plates, nothing floating) and the harbour (textured quay, iron bollards with rope coils, tyre fenders, ladder, lobster pots, bin, bench, layered hills); scanned by `places.audit.test.ts` and `overlaps.test.ts` | O8, 5 Dec |
 | Tour and hint outline follows the shape of the thing itself (white rim round the customer, or round the fridge), not a box or brackets (`outline.ts`, an inverted hull; checked in a render); when you must look at an object, a marker with its name sits on it, or an arrow at the screen edge points which way to turn (`HintGuide.tsx`); this replaces the "answer at the fridge" line in the customer's bubble | 4 Dec |
 | In-game HUD in the wooden board style (no more cream corner cards); pixel-art icons for star, coin, cup, sun, moon, cloud, menu, lightbulb, wrench, lens, check, cross (`app/pixel/icons.tsx`); the *Today's customers* list is removed; *Your goal* is now guidance like the tour: white flat frames round the customer at the window and the object to answer at (and the Manager's door when he knocks), with labels, and a lightbulb button next to Menu turns the hints (frames and coach cards) on or off, remembered | 3 Dec |
 | Tour arrow (owner, 3 Dec 2026: it went through the roof at the calendar): now a flat 2D arrow that always faces the player, sits above the object or beside or below it when the ceiling or a wall is in the way, always inside the truck (tested for every object); tour card text bigger on phones (about 1.05 to 1.1 rem like the readable desktop card) | 3 Dec |

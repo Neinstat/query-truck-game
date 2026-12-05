@@ -1648,6 +1648,7 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
   const quay = { x1: 16, x2: 90, z1: -64, z2: -38 };
   const QUAY_TOP = GROUND_Y + 0.5;
   block(g, 'concrete', [quay.x1, SEA - 0.5, quay.z1, quay.x2, QUAY_TOP, quay.z2]);
+  slab(g, 'concrete', quay.x1 + 0.02, quay.z1 + 0.02, quay.x2 - 0.02, quay.z2 - 0.02, QUAY_TOP - GROUND_Y + 0.004, 6, 0x8d9094);
   block(g, 'mustard', [quay.x1, QUAY_TOP, quay.z2 - 0.3, quay.x2, QUAY_TOP + 0.02, quay.z2 - 0.2]);
   for (let x = quay.x1 + 1; x < quay.x2; x += 4) block(g, 'ink', [x, QUAY_TOP - 0.6, quay.z2, x + 0.5, QUAY_TOP - 0.1, quay.z2 + 0.15]);
   const containerInks: Ink[] = ['red', 'teal', 'mustard', 'tealDark', 'redDark', 'lilac', 'white'];
@@ -1735,6 +1736,44 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
     crates(c);
     g.add(c);
   }
+  // Pier edge furniture, richest next to the truck: iron bollards with a rope coil, tyre fenders hung on the edge,
+  // a ladder down to the water, lobster pots, a bin and a bench facing the sea.
+  for (let x = -27; x < 30; x += 6) {
+    const bx = x + 1.5;
+    shape(g, new THREE.CylinderGeometry(0.17, 0.22, 0.55, 8), 'inkSoft', bx, GROUND_Y + 0.275, -13.7);
+    shape(g, new THREE.CylinderGeometry(0.24, 0.24, 0.1, 8), 'inkSoft', bx, GROUND_Y + 0.6, -13.7);
+    if (Math.abs(bx) < 14) shape(g, new THREE.TorusGeometry(0.3, 0.06, 5, 12), 'wood', bx, GROUND_Y + 0.07, -13.7).rotation.x = Math.PI / 2;
+  }
+  for (let x = -24; x < 30; x += 4.5) {
+    const tyre = shape(g, new THREE.TorusGeometry(0.28, 0.1, 6, 12), 'ink', x, GROUND_Y - 0.45, -14.6);
+    tyre.rotation.y = 0;
+  }
+  for (const dx of [-0.25, 0.25]) block(g, 'inkSoft', [3 + dx - 0.03, GROUND_Y - 1.1, -14.58, 3 + dx + 0.03, GROUND_Y + 0.35, -14.5]);
+  for (let k = 0; k < 7; k++) block(g, 'inkSoft', [2.75, GROUND_Y - 1.0 + k * 0.22, -14.58, 3.25, GROUND_Y - 0.96 + k * 0.22, -14.5]);
+  for (const [px, pz] of [
+    [-6, -11.2],
+    [-5.1, -11.6],
+    [-5.5, -10.4],
+  ] as const) {
+    const pot = new THREE.Group();
+    block(pot, 'woodDark', [-0.35, 0, -0.25, 0.35, 0.5, 0.25]);
+    block(pot, 'wood', [-0.3, 0.5, -0.2, 0.3, 0.54, 0.2]);
+    pot.position.set(px, GROUND_Y, pz);
+    pot.rotation.y = px * 0.7;
+    g.add(pot);
+  }
+  const bin = new THREE.Group();
+  shape(bin, new THREE.CylinderGeometry(0.32, 0.27, 0.9, 10), 'tealDark', 0, 0.45, 0);
+  shape(bin, new THREE.CylinderGeometry(0.34, 0.34, 0.06, 10), 'inkSoft', 0, 0.93, 0);
+  bin.position.set(8.5, GROUND_Y, -12.4);
+  g.add(bin);
+  const bench = new THREE.Group();
+  block(bench, 'wood', [-0.9, 0.42, -0.25, 0.9, 0.48, 0.25]);
+  block(bench, 'wood', [-0.9, 0.7, -0.27, 0.9, 0.95, -0.22]);
+  for (const x of [-0.8, 0.8]) block(bench, 'inkSoft', [x - 0.04, 0, -0.22, x + 0.04, 0.42, 0.22]);
+  bench.position.set(-9, GROUND_Y, -12.6);
+  bench.rotation.y = Math.PI;
+  g.add(bench);
   // A row of lamps along the pier's edge, on both sides.
   for (const x of [-26, -20, 16, 22, 28]) {
     const l = new THREE.Group();
@@ -1750,6 +1789,7 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
     [60, 26, 12],
   ] as const) {
     shape(g, new THREE.ConeGeometry(r, h, 7), 'grassDark', x, GROUND_Y + h / 2, -95);
+    shape(g, new THREE.ConeGeometry(r * 0.7, h * 0.8, 6), 'grass', x + r * 0.6, GROUND_Y + h * 0.4, -88);
   }
   // Gulls circling.
   const gulls: THREE.Group[] = [];
