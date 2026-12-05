@@ -590,8 +590,16 @@ function buildProp(parent: THREE.Group, p: Prop, rand: () => number): Animate | 
 
 // ── Ground and backdrops ──────────────────────────────────────────────────────────────
 
-function ground(g: THREE.Group, ink: Ink, z = -40, size = 160): THREE.Mesh {
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat(ink));
+function ground(g: THREE.Group, ink: Ink, z = -40, size = 160, kind?: DirtKind): THREE.Mesh {
+  let material: THREE.Material = mat(ink);
+  const map = kind ? dirtTexture(kind) : null;
+  if (map) {
+    const m = map.clone();
+    m.needsUpdate = true;
+    m.repeat.set(size / 8, size / 8);
+    material = new THREE.MeshLambertMaterial({ map: m });
+  }
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(size, size), material);
   plane.rotation.x = -Math.PI / 2;
   plane.position.set(0, GROUND_Y, z);
   g.add(plane);
@@ -608,13 +616,19 @@ function slab(g: THREE.Group, kind: DirtKind, x1: number, z1: number, x2: number
   dirtyBlock(g, kind, [x1, GROUND_Y + lift - 0.012, z1, x2, GROUND_Y + lift, z2], tile, fallback);
 }
 
-/** A far-away city skyline. */
+/** A far-away city skyline: office and flat blocks with glazed facades, varied heights, flat roofs with plant rooms and masts. */
 function skyline(g: THREE.Group, z = -58, inks: [Ink, Ink] = ['lilac', 'inkSoft']): void {
+  const tint = [0xffffff, 0xe6ecf4, 0xf4e8e0, 0xd8e0ea];
   for (let i = 0, x = -70; x < 70; i++) {
-    const w = 3 + ((i * 7) % 5);
-    const h = 6 + ((i * 11) % 14);
-    block(g, i % 2 ? inks[0] : inks[1], [x, GROUND_Y, z - (i % 3) * 3, x + w, GROUND_Y + h, z + 3 - (i % 3) * 3]);
-    x += w + 0.6;
+    const w = 5 + ((i * 7) % 6);
+    const h = 8 + ((i * 11) % 18);
+    const zz = z - (i % 3) * 4;
+    const m = dirtyBlock(g, 'facade', [x, GROUND_Y, zz, x + w, GROUND_Y + h, zz + 6], 12, 0x8a96a8);
+    (m.material as THREE.MeshLambertMaterial).color.setHex(tint[i % tint.length]);
+    block(g, i % 2 ? inks[0] : inks[1], [x - 0.15, GROUND_Y + h, zz - 0.15, x + w + 0.15, GROUND_Y + h + 0.4, zz + 6.15]);
+    if (i % 3 === 0) block(g, 'inkSoft', [x + w * 0.3, GROUND_Y + h + 0.4, zz + 1.5, x + w * 0.7, GROUND_Y + h + 1.8, zz + 4]);
+    if (i % 4 === 1) block(g, 'ink', [x + w / 2 - 0.08, GROUND_Y + h + 0.4, zz + 3, x + w / 2 + 0.08, GROUND_Y + h + 4, zz + 3.16]);
+    x += w + 0.8;
   }
 }
 
@@ -1377,7 +1391,7 @@ function stringLights(g: THREE.Group, points: THREE.Vector3[]): void {
 }
 
 function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): void {
-  ground(g, 'grassDark');
+  ground(g, 'grassDark', -40, 160, 'lawn');
   // The yard: grey concrete near the truck, dark asphalt in the overpass's shadow (no paint
   // on the ground: the owner found the stripes and the ring confusing).
   // Real surfaces (O8): poured concrete slabs with sawn joints and wax streaks, and asphalt under the overpass.
@@ -1524,7 +1538,7 @@ function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): v
 }
 
 function school(g: THREE.Group, animations: Animate[], rand: () => number): void {
-  ground(g, 'grass');
+  ground(g, 'grass', -40, 160, 'lawn');
   // The yard: asphalt with a basketball court painted on it.
   slab(g, 'asphalt', -14, -20, 16, 2, 0.012, 4, 0x45474b);
   slab(g, 'court', 0, -16, 8, -6.5, 0.024, 4, 0x2c6678);
@@ -1825,7 +1839,7 @@ function square(g: THREE.Group, animations: Animate[], rand: () => number): void
   // Grass beyond the square; the road the truck parks on (asphalt with a kerb and white edge);
   // the square itself in grey paving stones with lighter bands; and lawns with hedges, trees
   // and flower beds (owner's feedback: the cream tiles were dull, a town square needs green).
-  ground(g, 'grass');
+  ground(g, 'grass', -40, 160, 'lawn');
   slab(g, 'asphalt', -45, -2.1, 45, 9, 0.012, 4, 0x45474b);
   patch(g, 'white', -45, -2.0, 45, -1.92, 0.02);
   for (let x = -44; x < 44; x += 4) patch(g, 'white', x, 4.1, x + 2, 4.22, 0.02);

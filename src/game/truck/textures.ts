@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * painted at start-up from layered noise (our own, no files, no licence): stains, grease, drips, scuffs and rust.
  * Without a browser (tests) the textures stay empty, so models can still be built.
  */
-export type DirtKind = 'floor' | 'wall' | 'wallLow' | 'counter' | 'rust' | 'tilesTerracotta' | 'marble' | 'subway' | 'bodyDirt' | 'diamond' | 'gravel' | 'paving' | 'sand' | 'asphalt' | 'concrete' | 'court' | 'cobble';
+export type DirtKind = 'floor' | 'wall' | 'wallLow' | 'counter' | 'rust' | 'tilesTerracotta' | 'marble' | 'subway' | 'bodyDirt' | 'diamond' | 'gravel' | 'paving' | 'sand' | 'asphalt' | 'concrete' | 'court' | 'cobble' | 'lawn' | 'facade';
 
 const SIZE = 384;
 
@@ -318,6 +318,27 @@ function cleanTile(kind: DirtKind, u: number, v: number): Rgb | null {
     const base: Rgb = warm ? [178, 160, 140] : [156, 158, 160];
     const wear = fbm(u, v, 3, 3, 367);
     return mix([base[0] * tone, base[1] * tone, base[2] * tone], [200, 196, 188], clamp01(wear - 0.5) * 0.5);
+  }
+  if (kind === 'lawn') {
+    // Mown grass seen from afar: patches of lighter and darker green, fine blades, a few clover and dry spots. One tile is 8 m.
+    let c: Rgb = mix([74, 132, 66], [96, 150, 74], fbm(u, v, 5, 4, 371));
+    const blade = hash(Math.floor(u * SIZE), Math.floor(v * SIZE), 373);
+    c = mix(c, blade > 0.5 ? [126, 176, 88] : [52, 100, 52], Math.abs(blade - 0.5) * 0.5);
+    c = mix(c, [150, 148, 84], clamp01((fbm(u, v, 3, 3, 377) - 0.66) * 3) * 0.45);
+    return c;
+  }
+  if (kind === 'facade') {
+    // A far office or flat: a grid of glazed windows (4 floors x 4 bays per tile), each lit or dark glass in a concrete frame,
+    // with a few warm lit rooms. One tile is 12 m wide.
+    const fu = (u * 4) % 1;
+    const fv = (v * 4) % 1;
+    const bay = Math.floor(u * 4);
+    const floor = Math.floor(v * 4);
+    const concrete: Rgb = mix([150, 152, 160], [130, 134, 144], fbm(u, v, 4, 4, 381));
+    if (fu < 0.16 || fu > 0.84 || fv < 0.2 || fv > 0.84) return concrete;
+    const lit = hash(bay, floor, 383) > 0.82;
+    const glass: Rgb = lit ? [236, 208, 140] : mix([86, 112, 138], [118, 150, 172], fv);
+    return mix(glass, [60, 78, 98], fu < 0.2 || fv < 0.24 ? 0.4 : 0);
   }
   if (kind === 'subway') {
     const cols = 4;
