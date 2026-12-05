@@ -519,7 +519,7 @@ export class WorkshopViewer {
     this.sun.position.copy(this.target).addScaledVector(this.sunDir, 120);
     this.sun.target.position.copy(this.target);
     if (this.view === 'game') {
-      const reach = Math.round(Math.max(10, Math.min(80, this.dist * 0.9)) / 2) * 2;
+      const reach = Math.round(Math.max(40, Math.min(90, this.dist * 0.9 + 30)) / 2) * 2;
       if (reach !== this.shadowReach) {
         const cam = this.sun.shadow.camera;
         [cam.left, cam.right, cam.top, cam.bottom] = [-reach, reach, reach, -reach];

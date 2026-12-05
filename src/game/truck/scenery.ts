@@ -1481,6 +1481,15 @@ function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): v
     const y = 0.3 + rand() * 1.6;
     block(g, inks[Math.floor(rand() * inks.length)], [x, GROUND_Y + y, -26.61, x + 1 + rand() * 1.5, GROUND_Y + y + 0.4 + rand() * 0.8, -26.58]);
   }
+  // The yard is fenced and flanked: chain-link along both ends and the far side, warehouses beyond.
+  const fences = new Batch();
+  fenceRun(fences, -30, -26, -30, 6);
+  fenceRun(fences, 30, -26, 30, 6);
+  fenceRun(fences, -30, -26, 30, -26);
+  fences.flush(g);
+  warehouseRow(g, new THREE.Vector3(-40, 0, 9), [14, 12, 12], ['concrete', 'inkSoft', 'lilac'], ['red', 'teal', 'mustard'], 151, Math.PI / 2);
+  warehouseRow(g, new THREE.Vector3(40, 0, -31), [14, 12, 12], ['inkSoft', 'concrete', 'tealLight'], ['teal', 'mustard', 'red'], 157, -Math.PI / 2);
+  warehouseRow(g, new THREE.Vector3(36, 0, -36), [18, 14, 18, 14, 18], ['concrete', 'inkSoft', 'lilac', 'tealLight'], ['red', 'teal', 'mustard'], 163, 0);
   skyline(g, -60);
   // Skaters rolling back and forth behind the ramps.
   const lanes = [
@@ -1534,7 +1543,13 @@ function school(g: THREE.Group, animations: Animate[], rand: () => number): void
   block(g, 'tealDark', [1.3, GROUND_Y + 1.75, -20.1, 16, GROUND_Y + 1.82, -20]);
   const schoolBlock = new Batch();
   schoolBuilding(schoolBlock);
+  playground(schoolBlock, -22, -9);
+  goal(schoolBlock, 26, -10, 'x');
+  schoolBlock.box('white', 24.4, GROUND_Y + 0.02, -18, 24.5, GROUND_Y + 0.03, 0);
   schoolBlock.flush(g);
+  // The neighbourhood each side of the grounds (houses facing in) so scrolling left or right is never empty.
+  shophouseRow(g, Math.PI / 2, new THREE.Vector3(-42, 0, 8), [7, 8, 7, 8], 131, false);
+  shophouseRow(g, -Math.PI / 2, new THREE.Vector3(44, 0, -16), [7, 8, 7, 8], 137, false);
   // A row of trees down each side and the city behind.
   for (const x of [-24, -20.5, -17, 19, 22.5, 26, 30]) {
     const t = new THREE.Group();
@@ -1914,6 +1929,68 @@ function shophouse(b: Batch, x: number, z: number, w: number, floors: number, bo
 }
 
 
+
+/** A school playground: swings, a slide, a see-saw, a roundabout and a sandpit on rubber matting, with a low fence. */
+function playground(b: Batch, cx: number, cz: number): void {
+  const y0 = GROUND_Y + 0.02;
+  b.box('mustardDark', cx - 4, y0, cz - 3, cx + 4, y0 + 0.03, cz + 3); // rubber matting
+  b.box('woodDark', cx - 4.1, y0, cz - 3.1, cx + 4.1, y0 + 0.35, cz - 3); // sleeper edging
+  b.box('woodDark', cx - 4.1, y0, cz + 3, cx + 4.1, y0 + 0.35, cz + 3.1);
+  b.box('woodDark', cx - 4.1, y0, cz - 3, cx - 4, y0 + 0.35, cz + 3);
+  b.box('woodDark', cx + 4, y0, cz - 3, cx + 4.1, y0 + 0.35, cz + 3);
+  // Swing frame: two A-legs, a top bar, two swings on chains.
+  for (const sx of [-3.4, -0.6]) for (const sz of [-1.6, -0.5]) b.box('red', cx + sx - 0.05, y0, cz + sz - 0.05, cx + sx + 0.05, y0 + 2.4, cz + sz + 0.05);
+  b.box('red', cx - 3.5, y0 + 2.4, cz - 1.1 - 0.05, cx - 0.5, y0 + 2.48, cz - 1.1 + 0.05);
+  for (const sx of [-2.8, -1.2]) {
+    b.box('ink', cx + sx - 0.01, y0 + 0.45, cz - 1.1 - 0.01, cx + sx + 0.01, y0 + 2.4, cz - 1.1 + 0.01);
+    b.box('ink', cx + sx + 0.28, y0 + 0.45, cz - 1.1 - 0.01, cx + sx + 0.3, y0 + 2.4, cz - 1.1 + 0.01);
+    b.box('woodDark', cx + sx - 0.05, y0 + 0.4, cz - 1.25, cx + sx + 0.35, y0 + 0.46, cz - 0.95); // seat
+  }
+  // Slide: a ladder tower and a sloping chute.
+  b.box('tealDark', cx + 1.4, y0 + 1.5, cz - 2.4, cx + 2.4, y0 + 1.58, cz - 1.5);
+  for (const [px, pz] of [[1.4, -2.4], [2.4, -2.4], [1.4, -1.5], [2.4, -1.5]] as const) b.box('teal', cx + px - 0.04, y0, cz + pz - 0.04, cx + px + 0.04, y0 + 2.1, cz + pz + 0.04);
+  b.box('teal', cx + 1.4, y0 + 1.5, cz - 2.4, cx + 2.4, y0 + 2.1, cz - 2.36);
+  for (let k = 0; k < 6; k++) b.box('mustard', cx + 1.5 + k * 0, y0 + 0.25 + k * 0.22, cz - 1.5 + 0.0, cx + 2.3, y0 + 0.29 + k * 0.22, cz - 1.46 + 0.0 + 0.02); // ladder rungs
+  for (let k = 0; k < 8; k++) b.box('tealLight', cx + 1.5, y0 + 1.5 - k * 0.16, cz - 1.5 + k * 0.3, cx + 2.3, y0 + 1.56 - k * 0.16, cz - 1.2 + k * 0.3); // stepped chute
+  // See-saw and a roundabout.
+  b.box('inkSoft', cx - 3.5, y0, cz + 1.4, cx - 3.4, y0 + 0.5, cz + 1.6);
+  b.box('inkSoft', cx - 2.0, y0, cz + 1.4, cx - 1.9, y0 + 0.5, cz + 1.6);
+  b.box('woodDark', cx - 3.6, y0 + 0.5, cz + 1.35, cx - 1.8, y0 + 0.58, cz + 1.65);
+  b.box('inkSoft', cx + 1.55, y0, cz + 1.45, cx + 1.65, y0 + 0.3, cz + 1.55);
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI;
+    b.box(k % 2 ? 'red' : 'mustard', cx + 1.6 - Math.cos(a) * 0.9, y0 + 0.3, cz + 1.5 - Math.sin(a) * 0.9, cx + 1.6 + Math.cos(a) * 0.9, y0 + 0.36, cz + 1.5 + Math.sin(a) * 0.9);
+  }
+  // Sandpit.
+  b.box('woodDark', cx + 0.5, y0, cz + 2.0, cx + 3.5, y0 + 0.2, cz + 2.9);
+  b.box('peach', cx + 0.6, y0, cz + 2.1, cx + 3.4, y0 + 0.16, cz + 2.8);
+}
+
+/** A football pitch edge: a mown strip with white lines and a goal. */
+function goal(b: Batch, x: number, z: number, yaw: 'x' | 'z'): void {
+  const y0 = GROUND_Y + 0.02;
+  const w = 3.6;
+  const h = 2.1;
+  const sx = yaw === 'x' ? 0 : 1;
+  const sz = yaw === 'x' ? 1 : 0;
+  for (const side of [-1, 1]) b.box('white', x + side * (w / 2) * sx - 0.05, y0, z + side * (w / 2) * sz - 0.05, x + side * (w / 2) * sx + 0.05, y0 + h, z + side * (w / 2) * sz + 0.05);
+  b.box('white', x - (w / 2) * sx - 0.05, y0 + h - 0.05, z - (w / 2) * sz - 0.05, x + (w / 2) * sx + 0.05, y0 + h + 0.05, z + (w / 2) * sz + 0.05);
+  b.box('inkSoft', x - (w / 2) * sx - 0.02 + (yaw === 'x' ? 0 : 1.0), y0, z - (w / 2) * sz - 0.02 + (yaw === 'x' ? 1.0 : 0), x + (w / 2) * sx + 0.02 + (yaw === 'x' ? 0 : 1.0) + 0.0, y0 + 0.02, z + (w / 2) * sz + 0.02 + (yaw === 'x' ? 1.0 : 0)); // goal-area line on the grass
+}
+
+/** Chain-link fence along a line with posts every 3 m (x or z run), 2.4 m high, with a top rail. */
+function fenceRun(b: Batch, x1: number, z1: number, x2: number, z2: number): void {
+  const y0 = GROUND_Y;
+  const n = Math.max(1, Math.round(Math.hypot(x2 - x1, z2 - z1) / 3));
+  for (let i = 0; i <= n; i++) {
+    const x = x1 + ((x2 - x1) * i) / n;
+    const z = z1 + ((z2 - z1) * i) / n;
+    b.box('ink', x - 0.05, y0, z - 0.05, x + 0.05, y0 + 2.4, z + 0.05);
+  }
+  b.box('inkSoft', Math.min(x1, x2) - 0.03, y0 + 2.38, Math.min(z1, z2) - 0.03, Math.max(x1, x2) + 0.03, y0 + 2.46, Math.max(z1, z2) + 0.03);
+  b.box('tealLight', Math.min(x1, x2) - 0.01, y0 + 0.3, Math.min(z1, z2) - 0.01, Math.max(x1, x2) + 0.01, y0 + 2.3, Math.max(z1, z2) + 0.01); // the mesh, a thin pale sheet
+}
+
 /** A warehouse facing +z (front at z): corrugated walls, roller doors with hazard stripes, a loading dock, a sawtooth roof, vents, pipes. */
 function warehouse(b: Batch, x: number, z: number, w: number, h: number, body: Ink, door: Ink, seed: number): void {
   const r = seeded(seed);
@@ -2180,7 +2257,7 @@ function squareFurniture(g: THREE.Group, b: Batch, rand: () => number): void {
 }
 
 /** A row of warehouses across the road, facing the truck (-z), starting at `at` and running toward -x. */
-function warehouseRow(g: THREE.Group, at: THREE.Vector3, widths: number[], bodies: Ink[], doors: Ink[], seed: number): void {
+function warehouseRow(g: THREE.Group, at: THREE.Vector3, widths: number[], bodies: Ink[], doors: Ink[], seed: number, rotation = Math.PI): void {
   const row = new THREE.Group();
   const b = new Batch();
   const r = seeded(seed);
@@ -2190,7 +2267,7 @@ function warehouseRow(g: THREE.Group, at: THREE.Vector3, widths: number[], bodie
     x += w + 0.6;
   }
   b.flush(row);
-  row.rotation.y = Math.PI;
+  row.rotation.y = rotation;
   row.position.copy(at);
   g.add(row);
 }
