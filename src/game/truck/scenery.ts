@@ -632,24 +632,6 @@ function skyline(g: THREE.Group, z = -58, inks: [Ink, Ink] = ['lilac', 'inkSoft'
   }
 }
 
-/** A row of low buildings with windows, facing the truck (+z). */
-function buildings(g: THREE.Group, z: number, from: number, to: number, rand: () => number, inks: Ink[]): void {
-  for (let x = from; x < to; ) {
-    const w = 5 + Math.floor(rand() * 4);
-    const floors = 2 + Math.floor(rand() * 3);
-    const h = floors * 3;
-    const ink = inks[Math.floor(rand() * inks.length)];
-    block(g, ink, [x, GROUND_Y, z - 6, x + w - 0.2, GROUND_Y + h, z]);
-    block(g, 'inkSoft', [x - 0.1, GROUND_Y + h, z - 6.1, x + w - 0.1, GROUND_Y + h + 0.25, z + 0.1]);
-    for (let f = 0; f < floors; f++) {
-      for (let wx = x + 0.8; wx < x + w - 1; wx += 1.5) {
-        block(g, f === 0 && wx < x + 2 ? 'woodDark' : 'tealLight', [wx, GROUND_Y + f * 3 + (f === 0 && wx < x + 2 ? 0 : 1), z, wx + 0.8, GROUND_Y + f * 3 + 2.2, z + 0.05]);
-      }
-    }
-    x += w;
-  }
-}
-
 // ── Behind the truck ────────────────────────────────────────────────────────────────
 
 /**
@@ -673,13 +655,6 @@ const treeKindFor = (place: PlaceId, rand: () => number): TreeKind => TREE_MIX[p
 const hashId = (id: string): number => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
-  // A row of buildings with their fronts towards the truck (−z).
-  const facingTruck = (z: number, from: number, to: number, inks: Ink[]) => {
-    const row = new THREE.Group();
-    row.rotation.y = Math.PI;
-    buildings(row, -z, -to, -from, rand, inks);
-    g.add(row);
-  };
   /** Trees in a band: scattered at random (never in a row), at least a few metres apart, in sizes and kinds that suit the place. */
   const trees = (z1: number, z2: number, from = -40, to = 40, sizes: [number, number] = [0.9, 1.3]) => {
     const placed: [number, number][] = [];
@@ -729,21 +704,14 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     trees(22, 30, -50, 50, [1.2, 1.2]);
     farSkyline(60);
   } else if (id === 'skatepark') {
-    // A long concrete wall covered in graffiti blocks, the overpass's ramp rising behind it.
-    block(g, 'concrete', [-40, GROUND_Y, 9, 40, GROUND_Y + 3, 9.6]);
-    block(g, 'inkSoft', [-40.1, GROUND_Y + 3, 8.9, 40.1, GROUND_Y + 3.2, 9.7]);
-    const tags: Ink[] = ['red', 'mustard', 'teal', 'pink', 'lilac', 'tealLight'];
-    // Tags may overlap: each sits a little further out than the one before (never the same plane).
-    for (let i = 0, x = -36; x < 36; i++, x += 2.2 + rand() * 2.5) {
-      const w = 1.2 + rand() * 2;
-      const y = GROUND_Y + 0.4 + rand() * 1.2;
-      const out = 0.004 + (i % 3) * 0.004;
-      block(g, tags[Math.floor(rand() * tags.length)], [x, y, 9 - out, x + w, y + 0.6 + rand() * 0.9, 9 - out + 0.002]);
-    }
+    // A long board-formed concrete wall with pilasters and murals, the overpass's ramp rising behind it.
+    const wall = new Batch();
+    muralWall(wall, 9, -40, 40, 5);
+    wall.flush(g);
     block(g, 'concrete', [-60, GROUND_Y + 4.5, 18, 60, GROUND_Y + 5.4, 23]);
     block(g, 'red', [-60, GROUND_Y + 5.4, 18, 60, GROUND_Y + 5.9, 18.3]);
     for (let x = -50; x <= 50; x += 12) block(g, 'inkSoft', [x - 0.6, GROUND_Y, 19.9, x + 0.6, GROUND_Y + 4.5, 21.1]);
-    facingTruck(30, -60, 60, ['inkSoft', 'concrete', 'lilac']);
+    warehouseRow(g, new THREE.Vector3(60, 0, 30), [14, 12, 16, 12, 14, 16, 12, 14], ['concrete', 'inkSoft', 'lilac', 'tealLight'], ['red', 'teal', 'mustard'], 41);
     farSkyline(62);
   } else if (id === 'school') {
     // A low fence, a strip of lawn with trees, and a row of houses across the street.
@@ -752,7 +720,8 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     block(g, 'ink', [-40, GROUND_Y + 0.4, 7.92, 40, GROUND_Y + 0.47, 7.98]);
     trees(10, 13, -40, 40, [0.9, 1.0]);
     slab(g, 'asphalt', -60, 14.5, 60, 20.5, 0.012, 4, 0x45474b);
-    facingTruck(27, -60, 60, ['peach', 'pink', 'mustard', 'tealLight', 'white']);
+    // Houses across the street (front steps, porches, framed windows, ridge or flat roofs, low front walls).
+    shophouseRow(g, Math.PI, new THREE.Vector3(60, 0, 27), [7, 8, 6, 9, 7, 8, 6, 7, 9, 8, 7, 6, 8, 9, 7, 6], 59, false);
     farSkyline(62);
   } else if (id === 'harbour') {
     // Across the water: a quay with container stacks, a crane, warehouses, and a ferry moored.
@@ -775,7 +744,7 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     block(ferry, 'mustard', [-0.4, 2.8, -0.4, 0.4, 3.8, 0.4]);
     ferry.position.set(-8, GROUND_Y - 0.6, 22);
     g.add(ferry);
-    facingTruck(42, -70, 70, ['concrete', 'inkSoft', 'tealLight']);
+    warehouseRow(g, new THREE.Vector3(70, 0, 42), [16, 14, 18, 14, 16, 18, 14, 12], ['concrete', 'tealLight', 'lilac', 'peach'], ['teal', 'red', 'tealDark'], 73);
     farSkyline(66);
   } else {
     // The far side of the square: a pavement with trees and benches, and colourful shophouses.
@@ -1563,23 +1532,9 @@ function school(g: THREE.Group, animations: Animate[], rand: () => number): void
   for (const x of [-2.2, 1.2]) block(g, 'mustard', [x - 0.08, GROUND_Y, -20.14, x + 0.08, GROUND_Y + 2.1, -19.96]);
   block(g, 'tealDark', [-14, GROUND_Y + 1.75, -20.1, -2.3, GROUND_Y + 1.82, -20]);
   block(g, 'tealDark', [1.3, GROUND_Y + 1.75, -20.1, 16, GROUND_Y + 1.82, -20]);
-  block(g, 'peach', [-26, GROUND_Y, -32, 26, GROUND_Y + 8, -24]);
-  block(g, 'red', [-26.5, GROUND_Y + 8, -32.5, 26.5, GROUND_Y + 8.6, -23.5]);
-  block(g, 'white', [-26.02, GROUND_Y + 3.9, -24.02, 26.02, GROUND_Y + 4.1, -23.95]);
-  for (let f = 0; f < 2; f++) {
-    for (let x = -24; x < 24; x += 3) {
-      if (f === 0 && Math.abs(x) < 2) continue;
-      block(g, 'white', [x - 0.1, GROUND_Y + 1.1 + f * 4 - 0.1, -24.02, x + 1.9, GROUND_Y + 3 + f * 4 + 0.1, -23.98]);
-      block(g, 'tealLight', [x, GROUND_Y + 1.1 + f * 4, -24.04, x + 1.8, GROUND_Y + 3 + f * 4, -23.97]);
-    }
-  }
-  block(g, 'woodDark', [-1.4, GROUND_Y, -24.05, 1.4, GROUND_Y + 2.6, -23.96]);
-  block(g, 'peach', [-3, GROUND_Y + 8, -25, 3, GROUND_Y + 11, -24]);
-  block(g, 'red', [-3.3, GROUND_Y + 11, -25.3, 3.3, GROUND_Y + 11.4, -23.7]);
-  const clock = shape(g, new THREE.CylinderGeometry(1, 1, 0.1, 16), 'white', 0, GROUND_Y + 9.5, -23.95);
-  clock.rotation.x = Math.PI / 2;
-  block(g, 'ink', [-0.04, GROUND_Y + 9.5, -23.88, 0.04, GROUND_Y + 10.2, -23.86]);
-  block(g, 'ink', [-0.04, GROUND_Y + 9.46, -23.88, 0.5, GROUND_Y + 9.54, -23.86]);
+  const schoolBlock = new Batch();
+  schoolBuilding(schoolBlock);
+  schoolBlock.flush(g);
   // A row of trees down each side and the city behind.
   for (const x of [-24, -20.5, -17, 19, 22.5, 26, 30]) {
     const t = new THREE.Group();
@@ -1874,7 +1829,7 @@ class Batch {
  * windows with sills, shutters and flower boxes above, a balcony on one floor, and a roof with a chimney, aircon units
  * and a water tank. Everything goes into `b`, so it merges with the rest of the street.
  */
-function shophouse(b: Batch, x: number, z: number, w: number, floors: number, body: Ink, trim: Ink, awning: Ink, seed: number): void {
+function shophouse(b: Batch, x: number, z: number, w: number, floors: number, body: Ink, trim: Ink, awning: Ink, seed: number, shop = true): void {
   const r = seeded(seed);
   const depth = 7;
   const fh = 3.2;
@@ -1886,21 +1841,36 @@ function shophouse(b: Batch, x: number, z: number, w: number, floors: number, bo
   b.box(trim, x - 0.15, y0 + top + 0.35, z - depth - 0.1, x + w + 0.15, y0 + top + 0.55, z + 0.1); // parapet lip
   // Floor bands.
   for (let f = 1; f < floors; f++) b.box(trim, x - 0.04, y0 + f * fh + 0.1, z, x + w + 0.04, y0 + f * fh + 0.3, z + 0.1);
-  // Shopfront: a big glass window, a door, an awning and a sign above.
   const doorLeft = r() < 0.5;
   const dw = 1.1;
   const dx = doorLeft ? x + 0.5 : x + w - 0.5 - dw;
-  b.box('woodDark', dx, y0 + 0.45, z, dx + dw, y0 + 2.4, z + 0.1);
-  b.box('tealLight', dx + 0.18, y0 + 1.1, z + 0.1, dx + dw - 0.18, y0 + 2.25, z + 0.13);
   const gx1 = doorLeft ? dx + dw + 0.3 : x + 0.4;
   const gx2 = doorLeft ? x + w - 0.4 : dx - 0.3;
-  b.box('ink', gx1, y0 + 0.7, z, gx2, y0 + 2.4, z + 0.08);
-  b.box('tealLight', gx1 + 0.08, y0 + 0.8, z + 0.08, gx2 - 0.08, y0 + 2.3, z + 0.1);
-  b.box('inkSoft', (gx1 + gx2) / 2 - 0.03, y0 + 0.8, z + 0.1, (gx1 + gx2) / 2 + 0.03, y0 + 2.3, z + 0.12); // mullion
-  for (let k = 0; k < 6; k++) b.box(k % 2 ? 'white' : awning, x + 0.1 + (k * (w - 0.2)) / 6, y0 + 2.45, z, x + 0.1 + ((k + 1) * (w - 0.2)) / 6, y0 + 2.75, z + 1.1); // striped awning
-  b.box(awning, x + 0.1, y0 + 2.42, z + 1.0, x + w - 0.1, y0 + 2.6, z + 1.15); // awning valance
-  b.box('woodDark', x + 0.3, y0 + 2.85, z, x + w - 0.3, y0 + 3.3, z + 0.12); // shop sign board
-  b.box('mustard', x + 0.6, y0 + 3.0, z + 0.12, x + w - 0.6, y0 + 3.15, z + 0.14);
+  if (shop) {
+    // Shopfront: a big glass window, a door, an awning and a sign above.
+    b.box('woodDark', dx, y0 + 0.45, z, dx + dw, y0 + 2.4, z + 0.1);
+    b.box('tealLight', dx + 0.18, y0 + 1.1, z + 0.1, dx + dw - 0.18, y0 + 2.25, z + 0.13);
+    b.box('ink', gx1, y0 + 0.7, z, gx2, y0 + 2.4, z + 0.08);
+    b.box('tealLight', gx1 + 0.08, y0 + 0.8, z + 0.08, gx2 - 0.08, y0 + 2.3, z + 0.1);
+    b.box('inkSoft', (gx1 + gx2) / 2 - 0.03, y0 + 0.8, z + 0.1, (gx1 + gx2) / 2 + 0.03, y0 + 2.3, z + 0.12); // mullion
+    for (let k = 0; k < 6; k++) b.box(k % 2 ? 'white' : awning, x + 0.1 + (k * (w - 0.2)) / 6, y0 + 2.45, z, x + 0.1 + ((k + 1) * (w - 0.2)) / 6, y0 + 2.75, z + 1.1); // striped awning
+    b.box(awning, x + 0.1, y0 + 2.42, z + 1.0, x + w - 0.1, y0 + 2.6, z + 1.15); // awning valance
+    b.box('woodDark', x + 0.3, y0 + 2.85, z, x + w - 0.3, y0 + 3.3, z + 0.12); // shop sign board
+    b.box('mustard', x + 0.6, y0 + 3.0, z + 0.12, x + w - 0.6, y0 + 3.15, z + 0.14);
+  } else {
+    // A house: front steps, a door with a small porch roof, a framed window and a low front wall.
+    b.box('concrete', dx - 0.2, y0, z, dx + dw + 0.2, y0 + 0.2, z + 0.9);
+    b.box('concrete', dx - 0.1, y0 + 0.2, z, dx + dw + 0.1, y0 + 0.4, z + 0.5);
+    b.box(awning, dx, y0 + 0.4, z, dx + dw, y0 + 2.5, z + 0.08);
+    b.box('white', dx + 0.2, y0 + 1.2, z + 0.08, dx + dw - 0.2, y0 + 2.2, z + 0.1);
+    b.box('mustard', dx + dw - 0.22, y0 + 1.3, z + 0.1, dx + dw - 0.14, y0 + 1.4, z + 0.16); // door handle
+    b.box(trim, dx - 0.25, y0 + 2.5, z, dx + dw + 0.25, y0 + 2.62, z + 0.9); // porch roof
+    b.box(trim, gx1 - 0.12, y0 + 0.88, z, gx2 + 0.12, y0 + 2.28, z + 0.08);
+    b.box('tealLight', gx1, y0 + 1.0, z + 0.08, gx2, y0 + 2.16, z + 0.1);
+    b.box('inkSoft', (gx1 + gx2) / 2 - 0.02, y0 + 1.0, z + 0.1, (gx1 + gx2) / 2 + 0.02, y0 + 2.16, z + 0.12);
+    b.box('concrete', gx1 - 0.2, y0 + 0.78, z, gx2 + 0.2, y0 + 0.88, z + 0.3);
+    b.box('concrete', x, y0, z + 2.4, x + w, y0 + 0.7, z + 2.55); // low front wall with a gap for the path
+  }
   // Upper floors.
   const bays = Math.max(2, Math.floor((w - 0.8) / 1.6));
   const step = (w - 0.8) / bays;
@@ -1941,6 +1911,130 @@ function shophouse(b: Batch, x: number, z: number, w: number, floors: number, bo
   b.box('ink', x + w * 0.7 - 0.06, y0 + top + 2.2, z - depth + 0.34, x + w * 0.7 + 0.56, y0 + top + 2.32, z - depth + 0.96);
   // Aircon units hanging off the front of the upper floors.
   if (floors > 2 && r() < 0.7) b.box('white', x + w - 0.7, y0 + 2 * fh - 0.4, z + 0.1, x + w - 0.1, y0 + 2 * fh + 0.1, z + 0.5);
+}
+
+
+/** A warehouse facing +z (front at z): corrugated walls, roller doors with hazard stripes, a loading dock, a sawtooth roof, vents, pipes. */
+function warehouse(b: Batch, x: number, z: number, w: number, h: number, body: Ink, door: Ink, seed: number): void {
+  const r = seeded(seed);
+  const y0 = GROUND_Y;
+  const depth = 9;
+  b.box(body, x, y0, z - depth, x + w, y0 + h, z);
+  for (let rx = x + 0.6; rx < x + w - 0.3; rx += 0.9) b.box('inkSoft', rx, y0 + 0.4, z, rx + 0.08, y0 + h - 0.2, z + 0.06); // corrugation ribs
+  b.box('concrete', x - 0.05, y0, z - 0.05, x + w + 0.05, y0 + 0.5, z + 0.2); // plinth
+  b.box('inkSoft', x - 0.1, y0 + h, z - depth - 0.1, x + w + 0.1, y0 + h + 0.3, z + 0.25); // eaves
+  const doors = Math.max(1, Math.floor(w / 5));
+  const dw = 3.2;
+  const gap = (w - doors * dw) / (doors + 1);
+  for (let i = 0; i < doors; i++) {
+    const dx = x + gap + i * (dw + gap);
+    b.box('ink', dx - 0.15, y0 + 0.5, z, dx + dw + 0.15, y0 + 3.9, z + 0.14);
+    b.box(door, dx, y0 + 0.5, z + 0.14, dx + dw, y0 + 3.75, z + 0.2);
+    for (let k = 0; k < 6; k++) b.box('inkSoft', dx, y0 + 0.5 + k * 0.54, z + 0.2, dx + dw, y0 + 0.55 + k * 0.54, z + 0.23); // roller slats
+    for (let k = 0; k < 4; k++) b.box(k % 2 ? 'ink' : 'mustard', dx - 0.5 + (k % 2) * 0, y0 + 0.5 + k * 0.5, z + 0.1, dx - 0.15, y0 + 1.0 + k * 0.5 - 0.05, z + 0.16); // hazard post stripes
+    b.box('ink', dx, y0 + 4.0, z + 0.15, dx + dw, y0 + 4.12, z + 0.45); // lamp bracket
+    b.box('mustard', dx + dw / 2 - 0.2, y0 + 3.95, z + 0.35, dx + dw / 2 + 0.2, y0 + 4.0, z + 0.55);
+    b.box('concrete', dx - 0.4, y0, z, dx + dw + 0.4, y0 + 0.9, z + 1.6); // loading dock
+    b.box('ink', dx - 0.4, y0 + 0.9, z + 1.58, dx + dw + 0.4, y0 + 0.95, z + 1.62);
+  }
+  b.box('white', x + 0.5, y0 + h - 1.6, z, x + w - 0.5, y0 + h - 0.5, z + 0.1); // sign band
+  b.box(door, x + 0.8, y0 + h - 1.3, z + 0.1, x + w * 0.5, y0 + h - 0.8, z + 0.12);
+  // Sawtooth roof: a row of slanted skylights, vents and a pipe down the side.
+  for (let k = 0; k < 3; k++) {
+    const rz = z - 1.6 - k * 2.8;
+    b.box('inkSoft', x + 0.3, y0 + h + 0.3, rz - 1.2, x + w - 0.3, y0 + h + 1.5, rz);
+    b.box('tealLight', x + 0.4, y0 + h + 1.5, rz - 1.2, x + w - 0.4, y0 + h + 1.56, rz);
+  }
+  for (let k = 0; k < 3; k++) if (r() < 0.8) b.box('ink', x + 1 + r() * (w - 2), y0 + h + 0.3, z - depth + 0.8, x + 1.7 + r() * (w - 2), y0 + h + 1.0, z - depth + 1.5);
+  b.box('inkSoft', x + w - 0.3, y0 + 0.5, z + 0.05, x + w - 0.18, y0 + h, z + 0.17); // downpipe
+  b.box('woodDark', x + 0.5, y0, z + 0.3, x + 1.9, y0 + 0.14, z + 1.5); // pallets
+  b.box('woodDark', x + 0.6, y0 + 0.14, z + 0.4, x + 1.8, y0 + 0.9, z + 1.4);
+}
+
+/** The school: a long brick-and-plaster block with a pitched roof, a projecting entrance with columns and steps, a gym wing, and a clock gable. Front at z = -24, door at the middle. */
+function schoolBuilding(b: Batch): void {
+  const y0 = GROUND_Y;
+  const z = -24;
+  const depth = 9;
+  b.box('peach', -26, y0, z - depth, 26, y0 + 8, z); // main block
+  b.box('redDark', -26.05, y0, z - 0.05, 26.05, y0 + 1.1, z + 0.1); // brick plinth
+  for (let k = 0; k < 4; k++) b.box('mustardDark', -26.06, y0 + 0.2 + k * 0.25, z - 0.06, 26.06, y0 + 0.24 + k * 0.25, z + 0.12); // brick courses
+  b.box('white', -26.1, y0 + 3.9, z - 0.1, 26.1, y0 + 4.2, z + 0.2); // floor band
+  b.box('white', -26.2, y0 + 8, z - depth - 0.2, 26.2, y0 + 8.4, z + 0.5); // eaves
+  b.prism('red', 0, y0 + 8.4, z - depth / 2, 53.4, depth + 1.8, 2.6); // pitched roof
+  for (const rx of [-18, -9, 9, 18]) b.box('redDark', rx - 0.4, y0 + 10.4, z - 6, rx + 0.4, y0 + 12, z - 5.2); // chimneys
+  for (let f = 0; f < 2; f++) {
+    for (let x = -24.5; x < 24.5; x += 3) {
+      if (Math.abs(x + 0.9) < 3.2) continue;
+      const wy = y0 + 1.4 + f * 4;
+      b.box('white', x - 0.15, wy - 0.15, z, x + 2.05, wy + 2.15, z + 0.08); // frame
+      b.box('tealLight', x, wy, z + 0.08, x + 1.9, wy + 1.9, z + 0.1);
+      b.box('white', x + 0.93, wy, z + 0.1, x + 0.97, wy + 1.9, z + 0.12); // mullion
+      b.box('white', x, wy + 0.93, z + 0.1, x + 1.9, wy + 0.97, z + 0.12);
+      b.box('concrete', x - 0.25, wy - 0.28, z, x + 2.15, wy - 0.15, z + 0.3); // sill
+      if (f === 1 && Math.floor((x + 24.5) / 3) % 3 === 0) b.box('mustard', x + 0.1, wy + 0.1, z + 0.12, x + 1.8, wy + 0.5, z + 0.14); // a poster behind glass
+    }
+  }
+  // Entrance: a projecting porch with a pediment, two columns, steps, double doors and a name board.
+  b.box('peach', -3.2, y0, z, 3.2, y0 + 8.6, z + 1.4);
+  b.box('woodDark', -1.5, y0 + 0.6, z + 1.4, 1.5, y0 + 3.2, z + 1.5); // doors
+  b.box('white', -0.04, y0 + 0.6, z + 1.5, 0.04, y0 + 3.2, z + 1.52);
+  b.box('tealLight', -1.3, y0 + 2.2, z + 1.5, -0.1, y0 + 3.0, z + 1.52);
+  b.box('tealLight', 0.1, y0 + 2.2, z + 1.5, 1.3, y0 + 3.0, z + 1.52);
+  b.box('white', -2.6, y0 + 3.4, z + 1.4, 2.6, y0 + 4.0, z + 1.6); // name board
+  b.box('red', -2.3, y0 + 3.55, z + 1.6, 2.3, y0 + 3.85, z + 1.62);
+  for (const cx of [-2.5, 2.5]) b.box('white', cx - 0.3, y0 + 0.4, z + 1.4, cx + 0.3, y0 + 4.2, z + 2.2); // porch columns
+  b.box('white', -3.2, y0 + 4.2, z + 1.4, 3.2, y0 + 4.7, z + 2.4);
+  b.prism('red', 0, y0 + 4.7, z + 1.9, 6.6, 1.2, 1.1);
+  for (let k = 0; k < 3; k++) b.box('concrete', -2.6 - k * 0.2, y0 + k * 0.14, z + 1.4 + (2 - k) * 0.0 + 0.8 + k * 0.1, 2.6 + k * 0.2, y0 + (k + 1) * 0.14, z + 2.4 + k * 0.3); // steps
+  // Clock gable above the entrance.
+  b.box('peach', -3.2, y0 + 8.4, z - 1.2, 3.2, y0 + 11, z + 0.3);
+  b.box('white', -3.4, y0 + 11, z - 1.4, 3.4, y0 + 11.3, z + 0.5);
+  b.prism('red', 0, y0 + 11.3, z - 0.5, 7, 2.4, 1.8);
+  b.box('white', -1.1, y0 + 8.9, z + 0.3, 1.1, y0 + 10.7, z + 0.36); // clock face
+  b.box('ink', -0.04, y0 + 9.8, z + 0.36, 0.04, y0 + 10.5, z + 0.4);
+  b.box('ink', -0.04, y0 + 9.76, z + 0.36, 0.5, y0 + 9.84, z + 0.4);
+  // Flagpole bracket on the gable, and a gym wing on the right: a taller flat block with big high windows.
+  b.box('inkSoft', 0.0, y0 + 13, z - 0.5, 0.06, y0 + 15.4, z - 0.44);
+  b.box('red', 0.06, y0 + 14.6, z - 0.5, 1.0, y0 + 15.2, z - 0.46);
+  b.box('white', 0.06, y0 + 14.0, z - 0.5, 1.0, y0 + 14.6, z - 0.46);
+  b.box('concrete', 27, y0, z - 12, 38, y0 + 7, z + 3);
+  b.box('inkSoft', 26.9, y0 + 7, z - 12.1, 38.1, y0 + 7.4, z + 3.1);
+  for (let wx = 28; wx < 37; wx += 2.4) {
+    b.box('white', wx - 0.1, y0 + 4.4, z + 3, wx + 1.7, y0 + 6.5, z + 3.08);
+    b.box('tealLight', wx, y0 + 4.5, z + 3.08, wx + 1.5, y0 + 6.4, z + 3.1);
+  }
+  b.box('redDark', 29, y0, z + 3, 31.4, y0 + 3.2, z + 3.08); // big gym door
+  b.box('mustard', 29.1, y0 + 0.1, z + 3.08, 31.3, y0 + 3.1, z + 3.1);
+  // A covered bike shed on the left with its roof on posts.
+  b.box('tealDark', -36, y0 + 2.6, z + 2, -27.5, y0 + 2.8, z + 6);
+  for (const px of [-35.8, -31.8, -27.7]) for (const pz of [z + 2.2, z + 5.8]) b.box('ink', px - 0.06, y0, pz - 0.06, px + 0.06, y0 + 2.6, pz + 0.06);
+  b.box('concrete', -36, y0, z + 2, -27.5, y0 + 0.04, z + 6);
+}
+
+/** A skatepark wall: board-formed concrete panels with pilasters, a coping, and murals of stacked blocks, stripes and stars. */
+function muralWall(b: Batch, z: number, from: number, to: number, seed: number): void {
+  const r = seeded(seed);
+  const y0 = GROUND_Y;
+  b.box('concrete', from, y0, z, to, y0 + 4.6, z + 0.3);
+  for (let x = from; x < to; x += 4) {
+    b.box('inkSoft', x - 0.15, y0, z - 0.14, x + 0.15, y0 + 4.9, z + 0.34); // pilaster
+    b.box('inkSoft', x - 0.2, y0 + 4.6, z - 0.2, x + 0.2, y0 + 4.9, z + 0.4);
+  }
+  b.box('inkSoft', from, y0 + 4.6, z - 0.1, to, y0 + 4.9, z + 0.4); // coping
+  b.box('ink', from, y0, z - 0.14, to, y0 + 0.5, z - 0.1); // dark base
+  const paints: Ink[] = ['teal', 'pink', 'mustard', 'red', 'lilac', 'white', 'tealLight'];
+  for (let x = from + 1; x < to - 4; x += 5 + r() * 3) {
+    const base = paints[Math.floor(r() * paints.length)];
+    const w = 2.5 + r() * 3;
+    const y = y0 + 0.8 + r() * 0.8;
+    const h = 1.6 + r() * 1.4;
+    b.box(base, x, y, z - 0.14, x + w, y + h, z - 0.1); // a painted piece
+    b.box('ink', x, y - 0.06, z - 0.15, x + w, y, z - 0.1); // outline
+    b.box('ink', x, y + h, z - 0.15, x + w, y + h + 0.06, z - 0.1);
+    for (let k = 0; k < 4; k++) b.box(paints[(k + 2) % paints.length], x + 0.2 + k * (w / 4.5), y + 0.3, z - 0.18, x + 0.2 + k * (w / 4.5) + w / 7, y + h - 0.3, z - 0.14); // block letters
+    if (r() < 0.5) b.box('white', x + w * 0.5, y + h + 0.3, z - 0.14, x + w * 0.5 + 0.6, y + h + 0.9, z - 0.1); // a star-ish tag
+  }
 }
 
 /** The clock tower: stone base with courses and an arched door, a shaft with clock faces on all four sides, a belfry and a spire. */
@@ -2085,8 +2179,24 @@ function squareFurniture(g: THREE.Group, b: Batch, rand: () => number): void {
   }
 }
 
+/** A row of warehouses across the road, facing the truck (-z), starting at `at` and running toward -x. */
+function warehouseRow(g: THREE.Group, at: THREE.Vector3, widths: number[], bodies: Ink[], doors: Ink[], seed: number): void {
+  const row = new THREE.Group();
+  const b = new Batch();
+  const r = seeded(seed);
+  let x = 0;
+  for (const w of widths) {
+    warehouse(b, x, 0, w, 6 + Math.floor(r() * 3), bodies[Math.floor(r() * bodies.length)], doors[Math.floor(r() * doors.length)], Math.floor(r() * 1e6));
+    x += w + 0.6;
+  }
+  b.flush(row);
+  row.rotation.y = Math.PI;
+  row.position.copy(at);
+  g.add(row);
+}
+
 /** A flanking row of shophouses facing the square from the side (+x or -x), built as a facade facing +z then turned. */
-function shophouseRow(g: THREE.Group, rotation: number, at: THREE.Vector3, widths: number[], seed: number): void {
+function shophouseRow(g: THREE.Group, rotation: number, at: THREE.Vector3, widths: number[], seed: number, shop = true): void {
   const row = new THREE.Group();
   const b = new Batch();
   const bodies: Ink[] = ['peach', 'mustard', 'pink', 'lilac', 'tealLight'];
@@ -2096,7 +2206,7 @@ function shophouseRow(g: THREE.Group, rotation: number, at: THREE.Vector3, width
   let x = 0;
   for (const w of widths) {
     const floors = 2 + Math.floor(r() * 3);
-    shophouse(b, x, 0, w, floors, bodies[Math.floor(r() * bodies.length)], trims[Math.floor(r() * trims.length)], awnings[Math.floor(r() * awnings.length)], Math.floor(r() * 1e6));
+    shophouse(b, x, 0, w, floors, bodies[Math.floor(r() * bodies.length)], trims[Math.floor(r() * trims.length)], awnings[Math.floor(r() * awnings.length)], Math.floor(r() * 1e6), shop);
     x += w;
   }
   b.flush(row);
