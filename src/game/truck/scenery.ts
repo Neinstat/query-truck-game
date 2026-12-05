@@ -788,7 +788,8 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
       bench(b);
       g.add(b);
     }
-    facingTruck(20, -60, 60, ['peach', 'mustard', 'pink', 'lilac', 'tealLight']);
+    // Detailed shophouses (shopfronts, awnings, balconies, roofs) across the road, facing the truck.
+    shophouseRow(g, Math.PI, new THREE.Vector3(60, 0, 20), [8, 7, 9, 6, 8, 7, 9, 8, 6, 7, 8, 9, 7, 6, 8, 7], 97);
     farSkyline(64);
   }
 }
@@ -1834,6 +1835,276 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
   });
 }
 
+
+// ── Town square: merged batches ───────────────────────────────────────────────────────
+
+/** Boxes collected per colour and merged into one mesh each, so a whole street of detail costs a handful of draw calls. */
+class Batch {
+  private parts = new Map<Ink, THREE.BufferGeometry[]>();
+  box(ink: Ink, x1: number, y1: number, z1: number, x2: number, y2: number, z2: number): void {
+    const geo = new THREE.BoxGeometry(Math.abs(x2 - x1), Math.abs(y2 - y1), Math.abs(z2 - z1));
+    geo.translate((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+    const list = this.parts.get(ink) ?? [];
+    list.push(geo);
+    this.parts.set(ink, list);
+  }
+  /** A four-sided roof: a pyramid or a ridge, base w x d, `h` high. */
+  prism(ink: Ink, cx: number, y: number, cz: number, w: number, d: number, h: number): void {
+    const geo = new THREE.ConeGeometry(1, h, 4, 1);
+    geo.rotateY(Math.PI / 4);
+    geo.scale((w / 2) * Math.SQRT2, 1, (d / 2) * Math.SQRT2);
+    geo.translate(cx, y + h / 2, cz);
+    const list = this.parts.get(ink) ?? [];
+    list.push(geo);
+    this.parts.set(ink, list);
+  }
+  flush(g: THREE.Group): void {
+    for (const [ink, list] of this.parts) {
+      const merged = mergeGeometries(list, false);
+      for (const x of list) x.dispose();
+      if (merged) g.add(new THREE.Mesh(merged, mat(ink)));
+    }
+    this.parts.clear();
+  }
+}
+
+/**
+ * One shophouse facing +z (front face at z = 0, body running back to -depth), its left edge at x:
+ * plaster walls with a plinth and cornice, a shopfront below (glass, door, striped awning, sign board), framed
+ * windows with sills, shutters and flower boxes above, a balcony on one floor, and a roof with a chimney, aircon units
+ * and a water tank. Everything goes into `b`, so it merges with the rest of the street.
+ */
+function shophouse(b: Batch, x: number, z: number, w: number, floors: number, body: Ink, trim: Ink, awning: Ink, seed: number): void {
+  const r = seeded(seed);
+  const depth = 7;
+  const fh = 3.2;
+  const top = floors * fh + 0.5;
+  const y0 = GROUND_Y;
+  b.box(body, x, y0, z - depth, x + w, y0 + top, z);
+  b.box('inkSoft', x - 0.05, y0, z - 0.05, x + w + 0.05, y0 + 0.45, z + 0.12); // stone plinth
+  b.box(trim, x - 0.15, y0 + top, z - depth - 0.1, x + w + 0.15, y0 + top + 0.35, z + 0.25); // cornice
+  b.box(trim, x - 0.15, y0 + top + 0.35, z - depth - 0.1, x + w + 0.15, y0 + top + 0.55, z + 0.1); // parapet lip
+  // Floor bands.
+  for (let f = 1; f < floors; f++) b.box(trim, x - 0.04, y0 + f * fh + 0.1, z, x + w + 0.04, y0 + f * fh + 0.3, z + 0.1);
+  // Shopfront: a big glass window, a door, an awning and a sign above.
+  const doorLeft = r() < 0.5;
+  const dw = 1.1;
+  const dx = doorLeft ? x + 0.5 : x + w - 0.5 - dw;
+  b.box('woodDark', dx, y0 + 0.45, z, dx + dw, y0 + 2.4, z + 0.1);
+  b.box('tealLight', dx + 0.18, y0 + 1.1, z + 0.1, dx + dw - 0.18, y0 + 2.25, z + 0.13);
+  const gx1 = doorLeft ? dx + dw + 0.3 : x + 0.4;
+  const gx2 = doorLeft ? x + w - 0.4 : dx - 0.3;
+  b.box('ink', gx1, y0 + 0.7, z, gx2, y0 + 2.4, z + 0.08);
+  b.box('tealLight', gx1 + 0.08, y0 + 0.8, z + 0.08, gx2 - 0.08, y0 + 2.3, z + 0.1);
+  b.box('inkSoft', (gx1 + gx2) / 2 - 0.03, y0 + 0.8, z + 0.1, (gx1 + gx2) / 2 + 0.03, y0 + 2.3, z + 0.12); // mullion
+  for (let k = 0; k < 6; k++) b.box(k % 2 ? 'white' : awning, x + 0.1 + (k * (w - 0.2)) / 6, y0 + 2.45, z, x + 0.1 + ((k + 1) * (w - 0.2)) / 6, y0 + 2.75, z + 1.1); // striped awning
+  b.box(awning, x + 0.1, y0 + 2.42, z + 1.0, x + w - 0.1, y0 + 2.6, z + 1.15); // awning valance
+  b.box('woodDark', x + 0.3, y0 + 2.85, z, x + w - 0.3, y0 + 3.3, z + 0.12); // shop sign board
+  b.box('mustard', x + 0.6, y0 + 3.0, z + 0.12, x + w - 0.6, y0 + 3.15, z + 0.14);
+  // Upper floors.
+  const bays = Math.max(2, Math.floor((w - 0.8) / 1.6));
+  const step = (w - 0.8) / bays;
+  const balconyFloor = floors > 2 ? 1 + Math.floor(r() * (floors - 1)) : 1;
+  for (let f = 1; f < floors; f++) {
+    for (let i = 0; i < bays; i++) {
+      const wx = x + 0.4 + i * step + step * 0.2;
+      const ww = step * 0.6;
+      const wy = y0 + f * fh + 0.7;
+      b.box(trim, wx - 0.12, wy - 0.12, z, wx + ww + 0.12, wy + 1.7, z + 0.08); // frame
+      b.box(f % 2 ? 'tealLight' : 'lilac', wx, wy, z + 0.08, wx + ww, wy + 1.55, z + 0.1); // glass
+      b.box('inkSoft', wx + ww / 2 - 0.02, wy, z + 0.1, wx + ww / 2 + 0.02, wy + 1.55, z + 0.12); // sash bar
+      b.box('concrete', wx - 0.18, wy - 0.22, z, wx + ww + 0.18, wy - 0.12, z + 0.3); // sill
+      if (r() < 0.5) {
+        b.box('tealDark', wx - 0.42, wy, z, wx - 0.14, wy + 1.55, z + 0.08); // shutters
+        b.box('tealDark', wx + ww + 0.14, wy, z, wx + ww + 0.42, wy + 1.55, z + 0.08);
+      }
+      if (f === balconyFloor) {
+        b.box('ink', wx - 0.2, wy - 0.12, z + 0.1, wx + ww + 0.2, wy - 0.04, z + 0.8); // balcony slab
+        b.box('ink', wx - 0.2, wy + 0.4, z + 0.76, wx + ww + 0.2, wy + 0.44, z + 0.8); // handrail
+        for (let k = 0; k <= 4; k++) b.box('ink', wx - 0.2 + (k * (ww + 0.4)) / 4 - 0.015, wy - 0.04, z + 0.76, wx - 0.2 + (k * (ww + 0.4)) / 4 + 0.015, wy + 0.44, z + 0.8);
+      } else if (r() < 0.55) {
+        b.box('woodDark', wx, wy - 0.4, z + 0.1, wx + ww, wy - 0.12, z + 0.36); // flower box
+        b.box(r() < 0.5 ? 'red' : 'pink', wx + 0.05, wy - 0.12, z + 0.14, wx + ww - 0.05, wy - 0.02, z + 0.32);
+      }
+    }
+  }
+  // Roof: a low ridge on some houses, a flat roof with clutter on others; every roof has a chimney or plant on it.
+  if (r() < 0.55) {
+    b.prism('redDark', x + w / 2, y0 + top + 0.55, z - depth / 2 + 0.2, w + 0.8, depth + 1, 1.6);
+  } else {
+    b.box('inkSoft', x + w * 0.15, y0 + top + 0.55, z - depth + 0.8, x + w * 0.45, y0 + top + 1.35, z - depth + 2.2); // aircon
+    b.box('ink', x + w * 0.15 + 0.1, y0 + top + 1.35, z - depth + 0.9, x + w * 0.45 - 0.1, y0 + top + 1.42, z - depth + 2.1);
+    b.box('woodDark', x + w * 0.62, y0 + top + 0.55, z - depth + 1.0, x + w * 0.78, y0 + top + 1.9, z - depth + 2.0); // water tank
+    b.box('inkSoft', x + w * 0.58, y0 + top + 0.55, z - depth + 1.2, x + w * 0.6, y0 + top + 1.3, z - depth + 1.28);
+  }
+  b.box('redDark', x + w * 0.7, y0 + top + 0.55, z - depth + 0.4, x + w * 0.7 + 0.5, y0 + top + 2.2, z - depth + 0.9); // chimney
+  b.box('ink', x + w * 0.7 - 0.06, y0 + top + 2.2, z - depth + 0.34, x + w * 0.7 + 0.56, y0 + top + 2.32, z - depth + 0.96);
+  // Aircon units hanging off the front of the upper floors.
+  if (floors > 2 && r() < 0.7) b.box('white', x + w - 0.7, y0 + 2 * fh - 0.4, z + 0.1, x + w - 0.1, y0 + 2 * fh + 0.1, z + 0.5);
+}
+
+/** The clock tower: stone base with courses and an arched door, a shaft with clock faces on all four sides, a belfry and a spire. */
+function clockTower(b: Batch, cx: number, z: number): void {
+  const y0 = GROUND_Y;
+  b.box('inkSoft', cx - 4.6, y0, z - 8.6, cx + 4.6, y0 + 0.7, z + 0.6); // plinth steps
+  b.box('inkSoft', cx - 4.2, y0 + 0.7, z - 8.2, cx + 4.2, y0 + 1.1, z + 0.2);
+  b.box('wood', cx - 3.8, y0 + 1.1, z - 7.8, cx + 3.8, y0 + 7, z - 0.2); // base block
+  for (let k = 0; k < 5; k++) b.box('woodDark', cx - 3.84, y0 + 1.1 + k * 1.2, z - 7.84, cx + 3.84, y0 + 1.16 + k * 1.2, z - 0.16); // stone courses
+  b.box('woodDark', cx - 1.1, y0 + 1.1, z - 0.22, cx + 1.1, y0 + 4.0, z - 0.1); // arched door frame
+  b.box('ink', cx - 0.85, y0 + 1.1, z - 0.12, cx + 0.85, y0 + 3.6, z - 0.06);
+  b.box('ink', cx - 0.6, y0 + 3.6, z - 0.12, cx + 0.6, y0 + 3.9, z - 0.06);
+  b.box('mustard', cx - 0.06, y0 + 1.1, z - 0.06, cx + 0.06, y0 + 3.7, z); // door lamp bracket seam
+  b.box('inkSoft', cx - 4.0, y0 + 7, z - 8.0, cx + 4.0, y0 + 7.35, z - 0.0); // string course
+  b.box('wood', cx - 3.2, y0 + 7.35, z - 7.2, cx + 3.2, y0 + 13.5, z - 0.8); // clock shaft
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) b.box('woodDark', cx + s * 3.2 - 0.04, y0 + 8.2 + k * 1.8, z - 7.2, cx + s * 3.2 + 0.04, y0 + 8.6 + k * 1.8, z - 0.8);
+  // Clock faces on the four sides (white disc blocks and ink hands).
+  for (const [fx, fz, w, d] of [
+    [0, -0.78, 3.2, 0.1],
+    [0, -7.22, 3.2, 0.1],
+    [-3.22, -4, 0.1, 3.2],
+    [3.22, -4, 0.1, 3.2],
+  ] as const) {
+    const px = cx + fx;
+    const pz = z + fz + (d > w ? 4 + fz : 0);
+    b.box('white', px - (w > d ? 1.5 : 0.04), y0 + 10.4, pz - (w > d ? 0.04 : 1.5), px + (w > d ? 1.5 : 0.04), y0 + 13.0, pz + (w > d ? 0.04 : 1.5));
+    b.box('ink', px - (w > d ? 0.05 : 0.07), y0 + 11.7, pz - (w > d ? 0.07 : 0.05), px + (w > d ? 0.05 : 0.09), y0 + 12.8, pz + (w > d ? 0.09 : 0.05));
+    b.box('ink', px - (w > d ? 0.7 : 0.07), y0 + 11.65, pz - (w > d ? 0.07 : 0.7), px + (w > d ? 0.05 : 0.09), y0 + 11.75, pz + (w > d ? 0.09 : 0.05));
+  }
+  b.box('inkSoft', cx - 3.6, y0 + 13.5, z - 7.6, cx + 3.6, y0 + 14.0, z - 0.4); // cornice
+  // Belfry: four pillars with dark arched openings between them.
+  b.box('ink', cx - 2.2, y0 + 14.0, z - 6.2, cx + 2.2, y0 + 16.4, z - 1.8);
+  for (const sx of [-2.4, 2.4]) for (const sz of [-6.4, -1.6]) b.box('wood', cx + sx - 0.3, y0 + 14.0, z + sz - 0.3, cx + sx + 0.3, y0 + 16.4, z + sz + 0.3);
+  b.box('woodDark', cx - 2.9, y0 + 16.4, z - 6.9, cx + 2.9, y0 + 16.8, z - 1.1);
+  b.box('mustard', cx - 0.35, y0 + 14.4, z - 4.35, cx + 0.35, y0 + 15.4, z - 3.65); // the bell
+  b.prism('red', cx, y0 + 16.8, z - 4, 6.2, 6.2, 4.2);
+  b.box('ink', cx - 0.05, y0 + 21, z - 4.05, cx + 0.05, y0 + 22.4, z - 3.95); // weathervane
+  b.box('mustard', cx - 0.25, y0 + 22.2, z - 4.05, cx + 0.25, y0 + 22.5, z - 3.95);
+}
+
+/** Everything on the square that is not a building: statue, benches, bins, lamps, cafe umbrellas, kiosk, bike rack, pigeons. */
+function squareFurniture(g: THREE.Group, b: Batch, rand: () => number): void {
+  const y0 = GROUND_Y + 0.024;
+  // A statue on a stepped plinth on the left lawn: a figure with a cloak and a raised hand.
+  const sx = -16;
+  const sz = -12.5;
+  const lawnY = GROUND_Y + 0.075;
+  b.box('inkSoft', sx - 1, lawnY, sz - 1, sx + 1, lawnY + 0.35, sz + 1);
+  b.box('concrete', sx - 0.75, lawnY + 0.35, sz - 0.75, sx + 0.75, lawnY + 1.6, sz + 0.75);
+  b.box('inkSoft', sx - 0.85, lawnY + 1.6, sz - 0.85, sx + 0.85, lawnY + 1.75, sz + 0.85);
+  b.box('mustard', sx - 0.3, lawnY + 1.75, sz - 0.2, sx + 0.3, lawnY + 3.0, sz + 0.2); // body
+  b.box('mustard', sx - 0.18, lawnY + 3.0, sz - 0.18, sx + 0.18, lawnY + 3.4, sz + 0.18); // head
+  b.box('mustard', sx + 0.3, lawnY + 2.6, sz - 0.08, sx + 0.52, lawnY + 3.7, sz + 0.08); // raised arm
+  // Benches ringed round the fountain and along the paving, bins and lamps beside them.
+  const seats: [number, number, number][] = [
+    [-0.5, -7.6, 0],
+    [13, -9.5, 0],
+    [17, -11.5, Math.PI],
+    [-12, -6.5, 0],
+    [-18, -8.5, 0],
+    [23, -17, -Math.PI / 2],
+    [-23.5, -16, Math.PI / 2],
+  ];
+  for (const [x, z, yaw] of seats) {
+    const s = new THREE.Group();
+    bench(s);
+    s.position.set(x, y0, z);
+    s.rotation.y = yaw;
+    g.add(s);
+  }
+  for (const [x, z] of [
+    [-1.8, -7.6],
+    [14.5, -9.5],
+    [-10.5, -6.8],
+    [22, -9],
+  ] as const) {
+    const o = new THREE.Group();
+    bin(o);
+    o.position.set(x, y0, z);
+    g.add(o);
+  }
+  // Extra lamp posts with a base, an arm and a lantern (the existing ones are props; these frame the tower and the lawns).
+  for (const [x, z] of [
+    [-6, -21.5],
+    [6, -21.5],
+    [-24.5, -10],
+    [24.5, -10],
+    [-13, -9.2],
+    [13, -12.2],
+  ] as const) {
+    b.box('ink', x - 0.14, y0, z - 0.14, x + 0.14, y0 + 0.35, z + 0.14);
+    b.box('ink', x - 0.05, y0 + 0.35, z - 0.05, x + 0.05, y0 + 3.4, z + 0.05);
+    b.box('ink', x - 0.05, y0 + 3.4, z - 0.4, x + 0.05, y0 + 3.46, z + 0.05);
+    b.box('mustard', x - 0.12, y0 + 3.1, z - 0.52, x + 0.12, y0 + 3.4, z - 0.28);
+  }
+  // Cafe terraces on the paving strips each side: tables, chairs and big umbrellas.
+  const umbrellas: [number, number, Ink][] = [
+    [24, -13, 'red'],
+    [24, -19, 'teal'],
+    [-24, -13, 'mustard'],
+    [-24, -19, 'pink'],
+    [19.5, -9.4, 'tealLight'],
+  ];
+  for (const [x, z, ink] of umbrellas) {
+    b.box('ink', x - 0.03, y0, z - 0.03, x + 0.03, y0 + 2.4, z + 0.03);
+    b.box('white', x - 0.45, y0 + 0.72, z - 0.45, x + 0.45, y0 + 0.78, z + 0.45); // table
+    b.box('ink', x - 0.04, y0, z - 0.04, x + 0.04, y0 + 0.72, z + 0.04); // table foot (the pole is the table leg here)
+    for (const [cx, cz] of [[-0.8, 0], [0.8, 0], [0, -0.8], [0, 0.8]] as const) {
+      b.box('woodDark', x + cx - 0.2, y0 + 0.42, z + cz - 0.2, x + cx + 0.2, y0 + 0.47, z + cz + 0.2); // chair seats
+      b.box('ink', x + cx - 0.03, y0, z + cz - 0.03, x + cx + 0.03, y0 + 0.42, z + cz + 0.03);
+    }
+    b.prism(ink, x, y0 + 2.4, z, 2.6, 2.6, 0.5);
+  }
+  // A newspaper kiosk by the right-hand lawn.
+  const kx = 18.5;
+  const kz = -8.4;
+  b.box('tealDark', kx - 0.9, y0, kz - 0.7, kx + 0.9, y0 + 2.3, kz + 0.7);
+  b.box('tealLight', kx - 0.7, y0 + 1.1, kz + 0.7, kx + 0.7, y0 + 1.9, kz + 0.74); // serving window
+  b.box('white', kx - 0.7, y0 + 1.0, kz + 0.7, kx + 0.7, y0 + 1.1, kz + 0.95); // counter ledge
+  b.box('red', kx - 1.05, y0 + 2.3, kz - 0.85, kx + 1.05, y0 + 2.5, kz + 0.95);
+  for (let i = 0; i < 4; i++) b.box(i % 2 ? 'mustard' : 'pink', kx - 0.7 + i * 0.35, y0 + 0.5, kz + 0.74, kx - 0.4 + i * 0.35, y0 + 0.9, kz + 0.78); // magazines
+  // A bike rack with two bikes at the left lawn's edge.
+  const rack = new THREE.Group();
+  bikeRack(rack);
+  rack.position.set(-20.5, y0, -7.2);
+  g.add(rack);
+  // Pigeons round the fountain: body, head, tail, each facing its own way.
+  for (let i = 0; i < 9; i++) {
+    const a = rand() * Math.PI * 2;
+    const rr = 3.6 + rand() * 2.2;
+    const px = 4.5 + Math.cos(a) * rr;
+    const pz = -11 + Math.sin(a) * rr;
+    if (Math.abs(px - 4.5) < 0.1 && Math.abs(pz + 11) < 0.1) continue;
+    const bird = new THREE.Group();
+    block(bird, i % 3 === 0 ? 'white' : 'inkSoft', [-0.09, 0.08, -0.14, 0.09, 0.22, 0.12]);
+    block(bird, 'inkSoft', [-0.05, 0.2, 0.08, 0.05, 0.3, 0.18]);
+    block(bird, 'mustard', [-0.015, 0.23, 0.18, 0.015, 0.25, 0.23]);
+    block(bird, 'ink', [-0.06, 0.1, -0.24, 0.06, 0.15, -0.12]);
+    bird.position.set(px, y0, pz);
+    bird.rotation.y = rand() * Math.PI * 2;
+    g.add(bird);
+  }
+}
+
+/** A flanking row of shophouses facing the square from the side (+x or -x), built as a facade facing +z then turned. */
+function shophouseRow(g: THREE.Group, rotation: number, at: THREE.Vector3, widths: number[], seed: number): void {
+  const row = new THREE.Group();
+  const b = new Batch();
+  const bodies: Ink[] = ['peach', 'mustard', 'pink', 'lilac', 'tealLight'];
+  const trims: Ink[] = ['white', 'paperShade', 'white'];
+  const awnings: Ink[] = ['red', 'teal', 'mustard', 'pink'];
+  const r = seeded(seed);
+  let x = 0;
+  for (const w of widths) {
+    const floors = 2 + Math.floor(r() * 3);
+    shophouse(b, x, 0, w, floors, bodies[Math.floor(r() * bodies.length)], trims[Math.floor(r() * trims.length)], awnings[Math.floor(r() * awnings.length)], Math.floor(r() * 1e6));
+    x += w;
+  }
+  b.flush(row);
+  row.rotation.y = rotation;
+  row.position.copy(at);
+  g.add(row);
+}
+
 function square(g: THREE.Group, animations: Animate[], rand: () => number): void {
   void animations;
   // Grass beyond the square; the road the truck parks on (asphalt with a kerb and white edge);
@@ -1918,17 +2189,28 @@ function square(g: THREE.Group, animations: Animate[], rand: () => number): void
       g.add(flag);
     }
   }
-  // Colourful shophouses around the square and a clock tower in the middle of them.
-  buildings(g, -24, -40, -5, rand, ['peach', 'mustard', 'pink', 'lilac', 'tealLight']);
-  buildings(g, -24, 6, 42, rand, ['peach', 'mustard', 'pink', 'lilac', 'tealLight']);
-  block(g, 'wood', [-4, GROUND_Y, -30, 4, GROUND_Y + 16, -24]);
-  block(g, 'redDark', [-4.4, GROUND_Y + 16, -30.4, 4.4, GROUND_Y + 16.6, -23.6]);
-  shape(g, new THREE.ConeGeometry(4.2, 4, 4), 'red', 0, GROUND_Y + 18.6, -27).rotation.y = Math.PI / 4;
-  const face = shape(g, new THREE.CylinderGeometry(1.8, 1.8, 0.1, 20), 'white', 0, GROUND_Y + 12.5, -23.95);
-  face.rotation.x = Math.PI / 2;
-  block(g, 'ink', [-0.06, GROUND_Y + 12.5, -23.88, 0.06, GROUND_Y + 13.8, -23.86]);
-  block(g, 'ink', [-0.06, GROUND_Y + 12.44, -23.88, 1.0, GROUND_Y + 12.56, -23.86]);
-  block(g, 'woodDark', [-1.5, GROUND_Y, -24.05, 1.5, GROUND_Y + 3.5, -23.96]);
+  // Shophouses round the square on three sides (front row, a taller row behind, and a row each side), then the clock tower.
+  const main = new Batch();
+  const bodies: Ink[] = ['peach', 'mustard', 'pink', 'lilac', 'tealLight'];
+  const trims: Ink[] = ['white', 'paperShade'];
+  const awnings: Ink[] = ['red', 'teal', 'mustard', 'pink'];
+  const row = (from: number, widths: number[], z: number, seed: number, minFloors = 2) => {
+    const r = seeded(seed);
+    let x = from;
+    for (const w of widths) {
+      const floors = minFloors + Math.floor(r() * 3);
+      shophouse(main, x, z, w, floors, bodies[Math.floor(r() * bodies.length)], trims[Math.floor(r() * trims.length)], awnings[Math.floor(r() * awnings.length)], Math.floor(r() * 1e6));
+      x += w;
+    }
+  };
+  row(-40, [7, 6, 8, 6, 7], -24, 11); // left of the tower: -40 .. -6
+  row(6, [8, 6, 7, 8, 6, 7], -24, 23); // right of the tower: 6 .. 48
+  row(-36, [8, 9, 7, 8, 9, 8, 7, 9, 8, 7, 9], -34, 37, 3); // taller second row behind, fills the gaps
+  clockTower(main, 0, -24);
+  squareFurniture(g, main, rand);
+  main.flush(g);
+  shophouseRow(g, Math.PI / 2, new THREE.Vector3(-27, 0, -4), [6, 6, 6], 71); // left side: facade faces +x, runs toward -z
+  shophouseRow(g, -Math.PI / 2, new THREE.Vector3(27, 0, -22), [6, 6, 6], 83); // right side: facade faces -x, runs toward +z
   skyline(g, -64);
 }
 
