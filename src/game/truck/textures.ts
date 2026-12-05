@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * painted at start-up from layered noise (our own, no files, no licence): stains, grease, drips, scuffs and rust.
  * Without a browser (tests) the textures stay empty, so models can still be built.
  */
-export type DirtKind = 'floor' | 'wall' | 'wallLow' | 'counter' | 'rust' | 'tilesTerracotta' | 'marble' | 'subway' | 'bodyDirt' | 'diamond' | 'gravel' | 'paving' | 'sand' | 'asphalt' | 'concrete' | 'court' | 'cobble' | 'lawn' | 'facade';
+export type DirtKind = 'floor' | 'wall' | 'wallLow' | 'counter' | 'rust' | 'tilesTerracotta' | 'marble' | 'subway' | 'bodyDirt' | 'diamond' | 'gravel' | 'paving' | 'sand' | 'asphalt' | 'concrete' | 'court' | 'cobble' | 'lawn' | 'facade' | 'planks';
 
 const SIZE = 384;
 
@@ -339,6 +339,29 @@ function cleanTile(kind: DirtKind, u: number, v: number): Rgb | null {
     const lit = hash(bay, floor, 383) > 0.82;
     const glass: Rgb = lit ? [236, 208, 140] : mix([86, 112, 138], [118, 150, 172], fv);
     return mix(glass, [60, 78, 98], fu < 0.2 || fv < 0.24 ? 0.4 : 0);
+  }
+  if (kind === 'planks') {
+    // Weathered pier decking: ten boards across one tile (1.8 m: boards 18 cm wide), each its own tone with grain along it,
+    // dark gaps between, butt joints at staggered lengths, nail heads near the joints, salt-bleached and wet-dark patches.
+    const boards = 10;
+    const col = Math.floor(u * boards);
+    const fu = (u * boards) % 1;
+    if (fu < 0.05 || fu > 0.95) return [70, 46, 28];
+    const joints = 1;
+    const offset = hash(col, 7, 391);
+    const vv = (v + offset) % 1;
+    const seg = Math.floor(vv * joints);
+    const fv = (vv * joints) % 1;
+    if (fv < 0.012 || fv > 0.988) return [74, 50, 32];
+    const tone = 0.82 + hash(col, seg, 393) * 0.3;
+    let c: Rgb = mix([196, 140, 84], [172, 118, 70], fbm(u * 3, v * 3, 4, 4, 395));
+    c = [c[0] * tone, c[1] * tone, c[2] * tone];
+    const grain = noise(u * 160, v * 6, 160, 397);
+    c = mix(c, [128, 86, 50], clamp01((grain - 0.55) * 1.6) * 0.5);
+    c = mix(c, [214, 190, 150], clamp01((fbm(u, v, 3, 3, 399) - 0.62) * 3) * 0.4); // salt-bleached
+    c = mix(c, [96, 64, 40], clamp01((fbm(u, v, 4, 4, 401) - 0.64) * 3) * 0.45); // wet-dark
+    const nail = fv > 0.04 && fv < 0.075 && (fu < 0.2 || fu > 0.8);
+    return nail ? [60, 52, 48] : c;
   }
   if (kind === 'subway') {
     const cols = 4;

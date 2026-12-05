@@ -1573,7 +1573,8 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
   const SEA = GROUND_Y - 0.6;
   ground(g, 'teal', -40, 260).position.y = SEA;
   block(g, 'wood', [-30, SEA, -14.2, 30, GROUND_Y, 8]);
-  for (let x = -30; x < 30; x += 0.9) block(g, 'woodDark', [x, GROUND_Y, -14.2, x + 0.04, GROUND_Y + 0.004, 8]);
+  // Real decking (O12): boards with grain, butt joints, nails and weathering, instead of lines on a plain plate.
+  slab(g, 'planks', -30, -14.2, 30, 8, 0.012, 1.8, 0xb98456);
   block(g, 'woodDark', [-30, GROUND_Y - 1.2, -14.5, 30, GROUND_Y + 0.12, -14.2]);
   for (let x = -29; x < 30; x += 3) shape(g, new THREE.CylinderGeometry(0.2, 0.2, 2.5, 6), 'woodDark', x, GROUND_Y - 1.2, -14.5);
   // Waves: pale stripes that drift.
@@ -1767,6 +1768,106 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
     g.add(l);
   }
 
+
+  // ── A working harbour (O12): jetties with moored boats, nets and rods, a forklift, pallets, a jib crane, a far-shore village ──
+  const hb = new Batch();
+  const deckY = GROUND_Y;
+  // A safety line along the pier edge.
+  hb.box('mustard', -30, deckY + 0.014, -13.55, 30, deckY + 0.02, -13.35);
+  // Two jetties running out into the water, each on piles, with cleats, a lamp at the end and a lifebuoy.
+  const jetty = (x1: number, x2: number, zEnd: number) => {
+    hb.box('wood', x1, deckY - 0.3, zEnd, x2, deckY - 0.04, -14.0); // runs into the pier's body, so no face shares the fascia's plane
+    dirtyBlock(g, 'planks', [x1, deckY - 0.05, zEnd, x2, deckY - 0.03, -14.0], 1.8, 0xb98456);
+    for (let z = zEnd + 0.5; z < -15; z += 3) for (const x of [x1 + 0.05, x2 - 0.35]) hb.box('woodDark', x, SEA - 0.5, z, x + 0.3, deckY + 0.3, z + 0.3);
+    for (let z = zEnd + 1.5; z < -15; z += 5) for (const x of [x1 + 0.1, x2 - 0.2]) {
+      hb.box('inkSoft', x, deckY - 0.04, z, x + 0.1, deckY + 0.14, z + 0.3);
+      hb.box('inkSoft', x - 0.08, deckY + 0.1, z + 0.05, x + 0.18, deckY + 0.16, z + 0.25);
+    }
+    const cx = (x1 + x2) / 2;
+    hb.box('ink', cx - 0.05, deckY - 0.04, zEnd + 0.4, cx + 0.05, deckY + 3.1, zEnd + 0.5);
+    hb.box('mustard', cx - 0.14, deckY + 2.9, zEnd + 0.3, cx + 0.14, deckY + 3.2, zEnd + 0.6);
+    hb.box('red', x2 - 0.18, deckY + 0.6, zEnd + 1.2, x2 - 0.08, deckY + 1.2, zEnd + 1.7); // lifebuoy post
+  };
+  jetty(-26, -23.5, -36);
+  jetty(23.5, 26, -32);
+  // Left of the truck: a net drying on a frame, a rod rack, fish boxes on ice, coiled rope, a lobster-pot stack.
+  hb.box('woodDark', -22, deckY, -11, -21.9, deckY + 2.2, -10.9);
+  hb.box('woodDark', -17, deckY, -11, -16.9, deckY + 2.2, -10.9);
+  hb.box('woodDark', -22, deckY + 2.1, -11, -16.9, deckY + 2.2, -10.9);
+  hb.box('tealLight', -21.9, deckY + 0.9, -10.97, -17, deckY + 2.1, -10.93); // net
+  for (let k = 0; k < 6; k++) hb.box('inkSoft', -21.9 + k * 0.85, deckY + 0.9, -10.98, -21.88 + k * 0.85, deckY + 2.1, -10.92); // net lines
+  for (let k = 0; k < 5; k++) hb.box('wood', -25 + k * 0.28, deckY, -12.3, -24.96 + k * 0.28, deckY + 2.6 - (k % 2) * 0.3, -12.26); // rods leaning on a rack
+  hb.box('woodDark', -25.1, deckY + 1.2, -12.4, -23.6, deckY + 1.3, -12.2);
+  for (const [x, z] of [[-20, -8.4], [-18.7, -8.6], [-19.4, -9.6]] as const) {
+    hb.box('white', x - 0.45, deckY, z - 0.3, x + 0.45, deckY + 0.4, z + 0.3); // foam fish box
+    hb.box('tealLight', x - 0.4, deckY + 0.36, z - 0.25, x + 0.4, deckY + 0.42, z + 0.25); // ice
+    hb.box('pink', x - 0.2, deckY + 0.4, z - 0.1, x + 0.1, deckY + 0.48, z + 0.1); // a fish
+  }
+  // Right of the truck: pallets of sacks, drums, a forklift, and a small jib crane at the end of the pier.
+  for (const [x, z] of [[18, -12], [19.4, -12.2], [18.7, -10.9]] as const) {
+    hb.box('woodDark', x - 0.6, deckY, z - 0.5, x + 0.6, deckY + 0.14, z + 0.5);
+    hb.box('peach', x - 0.55, deckY + 0.14, z - 0.45, x + 0.55, deckY + 0.75, z + 0.45);
+    hb.box('wood', x - 0.5, deckY + 0.75, z - 0.4, x + 0.5, deckY + 1.05, z + 0.4);
+  }
+  for (const [x, z] of [[13.4, -12], [14.2, -12.3], [13.8, -11.2]] as const) {
+    hb.box('red', x - 0.28, deckY, z - 0.28, x + 0.28, deckY + 0.85, z + 0.28);
+    hb.box('inkSoft', x - 0.3, deckY + 0.2, z - 0.3, x + 0.3, deckY + 0.26, z + 0.3);
+    hb.box('inkSoft', x - 0.3, deckY + 0.6, z - 0.3, x + 0.3, deckY + 0.66, z + 0.3);
+  }
+  const fx = 22;
+  const fz = 0.5;
+  hb.box('mustard', fx - 0.55, deckY + 0.3, fz - 0.9, fx + 0.55, deckY + 1.0, fz + 0.6); // forklift body
+  hb.box('mustardDark', fx - 0.55, deckY + 1.0, fz + 0.1, fx + 0.55, deckY + 1.15, fz + 0.6); // counterweight
+  for (const sx of [-0.5, 0.5]) {
+    hb.box('ink', fx + sx - 0.05, deckY + 1.0, fz - 0.6, fx + sx + 0.05, deckY + 2.1, fz - 0.5); // cab posts
+    hb.box('ink', fx + sx - 0.12, deckY, fz - 0.8, fx + sx + 0.12, deckY + 0.5, fz - 0.4); // wheels (front)
+    hb.box('ink', fx + sx - 0.12, deckY, fz + 0.2, fx + sx + 0.12, deckY + 0.45, fz + 0.5);
+  }
+  hb.box('ink', fx - 0.55, deckY + 2.05, fz - 0.65, fx + 0.55, deckY + 2.13, fz + 0.1); // cab roof
+  hb.box('inkSoft', fx - 0.3, deckY, fz - 1.9, fx - 0.2, deckY + 1.9, fz - 0.9); // mast
+  hb.box('inkSoft', fx + 0.2, deckY, fz - 1.9, fx + 0.3, deckY + 1.9, fz - 0.9);
+  hb.box('inkSoft', fx - 0.4, deckY + 0.05, fz - 2.0, fx + 0.4, deckY + 0.09, fz - 0.9); // forks
+  const jx = 28;
+  const jz = -8;
+  hb.box('concrete', jx - 0.8, deckY, jz - 0.8, jx + 0.8, deckY + 0.5, jz + 0.8);
+  hb.box('mustard', jx - 0.25, deckY + 0.5, jz - 0.25, jx + 0.25, deckY + 7, jz + 0.25); // jib crane mast
+  hb.box('mustard', jx - 0.2, deckY + 6.6, jz - 0.2, jx + 0.2, deckY + 7, jz - 6.2); // jib
+  hb.box('inkSoft', jx - 0.05, deckY + 6.9, jz - 6, jx + 0.05, deckY + 7.9, jz - 5.9); // stay
+  hb.box('ink', jx - 0.02, deckY + 4.4, jz - 6.1, jx + 0.02, deckY + 6.6, jz - 6.06); // rope
+  hb.box('red', jx - 0.2, deckY + 4.2, jz - 6.2, jx + 0.2, deckY + 4.45, jz - 5.95); // hook block
+  // A stack of short containers and a cargo trolley behind the truck (kept modest: the truck is the point).
+  for (const [x, z, k] of [[-9, 6, 0], [-9, 6, 1], [-5.6, 6.2, 0]] as const) {
+    hb.box(k ? 'tealDark' : 'red', x, deckY + k * 1.27, z, x + 3, deckY + 1.25 + k * 1.27, z + 1.25);
+    for (let q = 0.3; q < 2.9; q += 0.4) hb.box('ink', x + q, deckY + 0.1 + k * 1.27, z - 0.01, x + q + 0.05, deckY + 1.15 + k * 1.27, z);
+  }
+  hb.flush(g);
+  // Tidy rope coils and floating buoys.
+  for (const [x, z] of [[-19, -13], [-3, -13.2], [12, -13.1], [24.7, -20]] as const) shape(g, new THREE.TorusGeometry(0.3, 0.07, 5, 12), 'wood', x, (z < -14.5 ? deckY - 0.04 : deckY) + 0.07, z).rotation.x = Math.PI / 2;
+  const buoys: THREE.Mesh[] = [];
+  for (const [x, z, ink] of [[-14, -26, 'red'], [4, -30, 'mustard'], [16, -26, 'red'], [-2, -36, 'mustard'], [28, -35, 'red']] as const) {
+    const m = shape(g, new THREE.SphereGeometry(0.35, 8, 6), ink, x, SEA + 0.1, z);
+    buoys.push(m);
+    block(g, 'ink', [x - 0.03, SEA + 0.4, z - 0.03, x + 0.03, SEA + 1.1, z + 0.03]);
+  }
+  // More boats on the water: moored beside the jetties and out in the bay.
+  boat(-29, -22, 'tealDark', false);
+  boat(-21, -27, 'red', true);
+  boat(21, -22, 'mustard', false);
+  boat(27, -27, 'teal', true);
+  boat(0, -34, 'white', true);
+  boat(14, -15.5, 'redDark', false);
+  // A far-shore fishing village on a low quay, to the left of the lighthouse.
+  block(g, 'concrete', [-100, SEA - 0.5, -67, -14, GROUND_Y + 0.4, -57]);
+  const village = new Batch();
+  const vr = seeded(211);
+  const vBodies: Ink[] = ['peach', 'mustard', 'pink', 'lilac', 'tealLight', 'white'];
+  for (let x = -98; x < -22; ) {
+    const w = 6 + Math.floor(vr() * 3);
+    shophouse(village, x, -58, w, 2 + Math.floor(vr() * 2), vBodies[Math.floor(vr() * vBodies.length)], 'white', vr() < 0.5 ? 'red' : 'teal', Math.floor(vr() * 1e6), false);
+    x += w;
+  }
+  village.flush(g);
+
   // Green hills on the horizon.
   for (const [x, r, h] of [
     [-60, 22, 10],
@@ -1789,6 +1890,7 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
     gulls.push(gull);
   }
   animations.push((time) => {
+    buoys.forEach((m, i) => (m.position.y = SEA + 0.1 + Math.sin(time * 1.4 + i * 1.7) * 0.08));
     for (const b of boats) {
       b.root.position.y = SEA + Math.sin(time * 1.2 + b.phase) * 0.12;
       b.root.rotation.z = Math.sin(time * 0.9 + b.phase) * 0.04;
