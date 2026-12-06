@@ -118,7 +118,7 @@ export function Workshop() {
             {s.id === 'places' &&
               section === 'places' &&
               PLACES.map((pl, i) => (
-                <button key={pl.id} className="sub" onClick={() => viewer.current?.goToPlace(i)}>
+                <button key={pl.id} className="sub" onClick={() => (view === 'game' && setGamePlace(pl.id), viewer.current?.goToPlace(i))}>
                   {pl.icon} {pl.name.en}
                 </button>
               ))}

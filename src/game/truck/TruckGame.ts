@@ -277,7 +277,7 @@ export class TruckGame {
     this.sun.castShadow = true;
     // The shadows cover a wide patch round the truck (1 Dec 2026: trees further than 11 m out had none), so the map is bigger.
     const touch = typeof window !== 'undefined' && 'ontouchstart' in window;
-    const reach = touch ? 20 : 28;
+    const reach = touch ? 30 : 44; // wide enough that the edge of the shadow window is never seen
     this.sun.shadow.mapSize.set(touch ? 2048 : 4096, touch ? 2048 : 4096);
     const cam = this.sun.shadow.camera;
     cam.left = -reach;
