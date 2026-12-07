@@ -46,7 +46,8 @@ import { TouchControls, TouchLayoutEditor } from './TouchControls';
 import { AboutScreen, isTouchOnly, PhoneNotice, SettingsScreen } from './InfoScreens';
 import { BadgesScreen } from './BadgesScreen';
 import { HelpCard } from './HelpCard';
-import { AUTO_HELP, helpSeen, markHelpSeen, type HelpTopic } from './help';
+import { HelpTour } from './HelpTour';
+import { AUTO_HELP, hasSpots, helpSeen, markHelpSeen, type HelpTopic } from './help';
 import { useEggs, useEggToast } from './eggs';
 import { eggText, eggTitle } from '../sql-core/truck/eggs';
 import { ANALYSIS_DAY, newBadges } from '../sql-core/truck/badges';
@@ -695,7 +696,7 @@ export function TruckApp() {
         {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
         {ready && hintTargets && <HintGuide bridge={bridge} t={t} touch={touchMode} />}
         {overlays}
-        {helpTopic && <HelpCard topic={helpTopic} lang={lang} touch={touchMode} onClose={closeHelp} />}
+        {helpTopic && (hasSpots(helpTopic) ? <HelpTour topic={helpTopic} lang={lang} onClose={closeHelp} /> : <HelpCard topic={helpTopic} lang={lang} touch={touchMode} onClose={closeHelp} />)}
         {devOpen && (
           <DevPanel
             bridge={bridge}

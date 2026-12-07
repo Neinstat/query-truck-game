@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HELP, HELP_TOPICS, AUTO_HELP } from './help';
+import { HELP, HELP_TOPICS, AUTO_HELP, hasSpots, helpFor } from './help';
 import { HELP_ID } from './locales/id/help';
 
 describe('help cards', () => {
@@ -18,7 +18,13 @@ describe('help cards', () => {
   });
   it('only pops up by itself for features, never the plain truck', () => {
     expect(AUTO_HELP).not.toContain('truck');
-    expect(AUTO_HELP).not.toContain('order');
+    expect(AUTO_HELP).toContain('order');
+  });
+  it('points at real parts of the screen for the tablet and the shop, and keeps them in Indonesian', () => {
+    expect(hasSpots('order')).toBe(true);
+    expect(hasSpots('shop')).toBe(true);
+    expect(hasSpots('truck')).toBe(false);
+    expect(helpFor('id').shop.items.filter((i) => i.selector).length).toBe(HELP.shop.items.filter((i) => i.selector).length);
   });
   it('uses no long dashes in the text (game text rule)', () => {
     const all = JSON.stringify([HELP, HELP_ID]);

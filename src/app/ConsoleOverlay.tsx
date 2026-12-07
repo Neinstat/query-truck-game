@@ -9,7 +9,6 @@ import { GuidedCase } from '../console/GuidedCase';
 import type { Table } from '../console/SchemaPanel';
 import { Hints, Lesson } from './LevelParts';
 import { RewardLine } from './Stars';
-import { ConsoleTour, consoleTourDone } from './ConsoleTour';
 import type { Reward } from './rewards';
 
 type Props = {
@@ -68,8 +67,6 @@ export function ConsoleOverlay(props: Props) {
     speech,
   } = props;
   const [solved, setSolved] = useState(false);
-  // First console of a new player: a step-by-step tour of its parts (not for the Manager's cases).
-  const [tour, setTour] = useState(() => !consoleTourDone());
   const [lessonOpen, setLessonOpen] = useState(props.lessonOpen ?? false);
 
   useEffect(() => {
@@ -94,7 +91,6 @@ export function ConsoleOverlay(props: Props) {
 
   return (
     <div className="console-overlay" hidden={!visible}>
-      {visible && tour && db && !speech && !isCase(level) && <ConsoleTour t={t} onDone={() => setTour(false)} />}
       <section className="console-panel" role="dialog" aria-label={stationName}>
         <header className="console-panel-header">
           <h2 className="console-panel-title">{stationName}</h2>
