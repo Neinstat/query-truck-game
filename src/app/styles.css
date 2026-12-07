@@ -3991,22 +3991,7 @@ a.menu-button { text-align: center; text-decoration: none; }
 }
 .db-table:hover:not(:disabled) { background: #fff0cf; }
 .db-where { font-size: 0.8rem; opacity: 0.7; }
-/* Drag-and-drop cards (9.5): a thin gap between placed cards lights up as a drop target. */
-.block-slot {
-  display: inline-flex;
-  align-items: center;
-}
-.block-gap {
-  display: inline-block;
-  width: 0.35rem;
-  margin: 0 0.1rem;
-  height: 2rem;
-  border-radius: 3px;
-}
-.block-gap-on {
-  background: #f2b84b;
-  outline: 2px solid #f2b84b;
-}
+/* Drag-and-drop cards (9.5, redone 7 Dec 2026): see the end of the file. */
 .block-answer .block { pointer-events: auto; }
 
 .block[draggable='true'] {
@@ -4114,7 +4099,6 @@ a.menu-button { text-align: center; text-decoration: none; }
 
 /* Touch drag for word cards: the cards must not scroll the page, and a copy follows the finger. */
 .block { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.block-ghost { position: fixed; z-index: 1000; transform: translate(-50%, -120%); pointer-events: none; opacity: 0.92; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4); }
 
 /* Touch layout editor (opened from Settings on a phone or tablet). */
 .touch-editor { position: fixed; inset: 0; z-index: 2000; background: rgba(20, 14, 12, 0.94); touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -4653,3 +4637,22 @@ a.menu-button { text-align: center; text-decoration: none; }
 .talk-skip { padding: 0.15rem 0.6rem; border: 2px solid #4a2412; border-radius: 8px; background: rgba(255, 246, 227, 0.85); color: #4a2412; font: 700 0.78rem 'Fredoka', system-ui, sans-serif; cursor: pointer; }
 .talk-skip:hover { background: #ffe7a0; }
 .reward-pop-tip { display: block; font-size: 0.7em; opacity: 0.9; }
+
+/* ── Cards that move (owner, 7 Dec 2026): a pointer drag with a gap that opens by sliding the others sideways ── */
+.block { cursor: grab; }
+.block:active { cursor: grabbing; }
+.block-slot { display: inline-flex; align-items: center; max-width: 32rem; transition: max-width 220ms cubic-bezier(0.3, 0.7, 0.3, 1), opacity 160ms ease; }
+.block-slot-lifted { max-width: 0; opacity: 0; overflow: hidden; pointer-events: none; }
+.block-gap { box-sizing: border-box; display: inline-block; flex: none; width: 0; height: 2.5rem; margin: 0; border: 0 dashed #d98a1c; border-radius: 8px; background: rgba(246, 185, 59, 0.16); transition: width 200ms cubic-bezier(0.3, 0.7, 0.3, 1), margin 200ms cubic-bezier(0.3, 0.7, 0.3, 1), border-width 120ms; }
+.block-gap-on { width: var(--gap-w, 4.5rem); margin: 0 4px; border-width: 2px; }
+.block-answer-dragging { border-color: #d98a1c; background: #fff8e6; }
+.block-dragging { opacity: 0.35; }
+.block-pop { animation: block-pop 260ms cubic-bezier(0.3, 1.4, 0.5, 1); }
+@keyframes block-pop { 0% { transform: scale(0.7); } 100% { transform: scale(1); } }
+.block-ghost { position: fixed; z-index: 1000; transform: translate(-50%, -50%) rotate(-3deg) scale(1.06); pointer-events: none; opacity: 0.96; box-shadow: 0 10px 18px rgba(40, 20, 8, 0.35); }
+@media (prefers-reduced-motion: reduce) { .block-slot, .block-gap { transition: none; } .block-pop { animation: none; } }
+
+/* Clean corners: a coloured left edge made with an inner shadow instead of a border, so rounded corners have no white wedges. */
+.task { border-left: 0; box-shadow: inset 5px 0 0 var(--accent); padding-left: 21px; }
+.console-speech { border-left: 0; box-shadow: inset 5px 0 0 #e4573d; padding-left: 1.1rem; border-radius: 8px; }
+.explain-query { border-left: 0; box-shadow: inset 5px 0 0 #2b9c8e; padding-left: 16px; }
