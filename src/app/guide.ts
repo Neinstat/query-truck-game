@@ -49,7 +49,7 @@ export const GUIDE: readonly GuidePage[] = [
           { keys: ['L'], text: 'Data Lens on or off' },
           { keys: ['B'], text: 'Open the database' },
           { keys: ['G'], text: 'Hints on or off' },
-          { keys: ['H'], text: 'Help for what is on screen' },
+          { keys: ['H'], text: 'Help for the feature you have open (tablet, shop, map...)' },
           { keys: ['Esc'], text: 'Pause and open the menu' },
         ],
       },

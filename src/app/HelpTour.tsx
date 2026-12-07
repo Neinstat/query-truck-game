@@ -30,8 +30,8 @@ export function HelpTour({ topic, lang, onClose }: { topic: HelpTopic; lang: Lan
   const last = i === steps.length - 1;
   const words =
     lang === 'id'
-      ? { skip: 'Lewati', back: 'Kembali', next: 'Lanjut', done: 'Mengerti', again: 'Tekan H kapan saja untuk membuka bantuan ini lagi.' }
-      : { skip: 'Skip', back: 'Back', next: 'Next', done: 'Got it', again: 'Press H any time to open this help again.' };
+      ? { skip: 'Lewati', back: 'Kembali', next: 'Lanjut', done: 'Mengerti', again: 'H membuka bantuan ini lagi.' }
+      : { skip: 'Skip', back: 'Back', next: 'Next', done: 'Got it', again: 'H opens this help again.' };
 
   useLayoutEffect(() => {
     const selector = step.selector;

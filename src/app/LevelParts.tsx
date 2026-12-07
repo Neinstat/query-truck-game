@@ -47,7 +47,12 @@ export function Lesson({ lesson, db, t }: { lesson: NonNullable<Level['lesson']>
       {lesson.body.map((p, i) => (
         <p key={i}>{p}</p>
       ))}
-      {lesson.example && <pre className="lesson-example">{lesson.example}</pre>}
+      {lesson.example && (
+        <>
+          <p className="lesson-example-label">{t.lessonExample}</p>
+          <pre className="lesson-example">{lesson.example}</pre>
+        </>
+      )}
       {result?.ok && (
         <div className="lesson-result">
           <p className="lesson-result-label">{t.lessonResult}</p>

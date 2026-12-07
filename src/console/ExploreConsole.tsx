@@ -44,6 +44,23 @@ export function ExploreConsole({ db, station, schema, lang, t, table }: Props) {
   const [result, setResult] = useState<QueryResult | null>(null);
   const [running, setRunning] = useState(false);
   const [total, setTotal] = useState<number | null>(null);
+  // The line-by-line explanation is off by default (the tutorial points at its button once); the choice is remembered.
+  const [showExplain, setShowExplain] = useState(() => {
+    try {
+      return localStorage.getItem('qt-explain') === 'on';
+    } catch {
+      return false;
+    }
+  });
+  const toggleExplain = () =>
+    setShowExplain((on) => {
+      try {
+        localStorage.setItem('qt-explain', on ? 'off' : 'on');
+      } catch {
+        /* the choice lasts until the page closes */
+      }
+      return !on;
+    });
 
   const completionSchema = useMemo(
     () => Object.fromEntries(schema.map((tbl) => [tbl.table, tbl.columns.map((c) => c.name)])),
@@ -114,22 +131,38 @@ export function ExploreConsole({ db, station, schema, lang, t, table }: Props) {
             </button>
           )}
           <span className="shortcut">{t.shortcut}</span>
+          <button type="button" className={showExplain ? 'explain-toggle explain-toggle-on' : 'explain-toggle'} aria-pressed={showExplain} onClick={toggleExplain}>
+            💡 {t.exploreExplainButton}
+          </button>
         </div>
-        {explained && current && (
+        {explained && showExplain && current && (
           <div className="explain-query" aria-label={t.exploreHowTitle}>
             <p className="explain-title">🔎 {t.exploreHowTitle}</p>
-            <ol>
-              <li>
-                <code>SELECT *</code>, {t.exploreSelect}
-              </li>
-              <li>
-                <code>FROM {current}</code>, {t.exploreFrom(current)}
-              </li>
-              <li>
-                <code>LIMIT 10;</code>, {t.exploreLimit(total)}
-              </li>
-            </ol>
-            <p className="explain-try">✏️ {t.exploreTry(schema.find((x) => x.table === current)?.columns[1]?.name ?? 'name')}</p>
+            <table className="explain-table">
+              <thead>
+                <tr>
+                  <th>{t.explainPart}</th>
+                  <th>{t.explainMeans}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  ['SELECT *', t.exploreSelect],
+                  [`FROM ${current}`, t.exploreFrom(current)],
+                  ['LIMIT 10;', t.exploreLimit(total)],
+                ].map(([part, means]) => (
+                  <tr key={part}>
+                    <th scope="row">
+                      <code>{part}</code>
+                    </th>
+                    <td>{means.charAt(0).toUpperCase() + means.slice(1)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="explain-try">
+              <strong>✏️ {t.exploreTryLabel}</strong> {t.exploreTry(schema.find((x) => x.table === current)?.columns[1]?.name ?? 'name')}
+            </p>
           </div>
         )}
         {result && !result.ok && (

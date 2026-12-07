@@ -45,9 +45,8 @@ import { saveName } from './playerName';
 import { TouchControls, TouchLayoutEditor } from './TouchControls';
 import { AboutScreen, isTouchOnly, PhoneNotice, SettingsScreen } from './InfoScreens';
 import { BadgesScreen } from './BadgesScreen';
-import { HelpCard } from './HelpCard';
 import { HelpTour } from './HelpTour';
-import { AUTO_HELP, hasSpots, helpSeen, markHelpSeen, type HelpTopic } from './help';
+import { AUTO_HELP, helpSeen, markHelpSeen, type HelpTopic } from './help';
 import { useEggs, useEggToast } from './eggs';
 import { eggText, eggTitle } from '../sql-core/truck/eggs';
 import { ANALYSIS_DAY, newBadges } from '../sql-core/truck/badges';
@@ -334,18 +333,13 @@ export function TruckApp() {
     if (consoleKind === 'order') return 'order';
     if (consoleKind === 'explore') return 'explore';
     if (consoleKind === 'manager' || consoleKind === 'talk') return 'manager';
-    if (introOpen || difficultyOpen || settingsOpen || aboutOpen || phoneNotice || guideOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || homeAsk || dayDone || screen !== 'playing') return null;
-    return 'truck';
+    return null; // the plain truck has no help of its own: H only works inside a feature
   };
   const openHelp = (topic: HelpTopic) => {
     if (document.pointerLockElement) document.exitPointerLock();
     setHelpTopic(topic);
   };
-  const closeHelp = () => {
-    const was = helpTopic;
-    setHelpTopic(null);
-    if (was === 'truck' && screen === 'playing') bridge.emit('lock', true);
-  };
+  const closeHelp = () => setHelpTopic(null);
   // A new feature explains itself the first time it opens.
   const topicNow = contextTopic();
   const autoTopic = consoleKind === 'talk' ? null : topicNow;
@@ -545,19 +539,6 @@ export function TruckApp() {
                   <PixelIcon name="bulb" size={22} />
                   {!touchMode && <kbd className="hud-key">G</kbd>}
                 </button>
-                <button
-                  className="hud-help"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    const topic = contextTopic();
-                    if (topic) openHelp(topic);
-                  }}
-                  title={lang === 'id' ? 'Bantuan (H)' : 'Help (H)'}
-                  aria-label={lang === 'id' ? 'Bantuan' : 'Help'}
-                >
-                  <span aria-hidden="true">?</span>
-                  {!touchMode && <kbd className="hud-key">H</kbd>}
-                </button>
                 <button className="hud-menu" onMouseDown={(e) => e.preventDefault()} onClick={() => setScreen('paused')} title={t.pausedTitle}>
                   <PixelIcon name="menu" size={18} /> {t.menuLabel}
                   {!touchMode && <kbd className="hud-key">Esc</kbd>}
@@ -696,7 +677,7 @@ export function TruckApp() {
         {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
         {ready && hintTargets && <HintGuide bridge={bridge} t={t} touch={touchMode} />}
         {overlays}
-        {helpTopic && (hasSpots(helpTopic) ? <HelpTour topic={helpTopic} lang={lang} onClose={closeHelp} /> : <HelpCard topic={helpTopic} lang={lang} touch={touchMode} onClose={closeHelp} />)}
+        {helpTopic && <HelpTour topic={helpTopic} lang={lang} onClose={closeHelp} />}
         {devOpen && (
           <DevPanel
             bridge={bridge}

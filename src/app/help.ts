@@ -6,31 +6,15 @@
 import type { Lang } from '../sql-core/feedback';
 import { HELP_ID } from './locales/id/help';
 
-export type HelpTopic = 'truck' | 'order' | 'explore' | 'manager' | 'shop' | 'database' | 'days' | 'badges' | 'map';
+export type HelpTopic = 'order' | 'explore' | 'manager' | 'shop' | 'database' | 'days' | 'badges' | 'map';
 
 /** `selector`: the part of the screen this point is about; it is outlined while the rest dims (a step in the walk-through). */
 export type HelpItem = { head: string; text: string; selector?: string };
 export type HelpText = { icon: string; title: string; intro: string; items: HelpItem[] };
 
-export const HELP_TOPICS: readonly HelpTopic[] = ['truck', 'order', 'explore', 'manager', 'shop', 'database', 'days', 'badges', 'map'];
+export const HELP_TOPICS: readonly HelpTopic[] = ['order', 'explore', 'manager', 'shop', 'database', 'days', 'badges', 'map'];
 
 export const HELP: Record<HelpTopic, HelpText> = {
-  truck: {
-    icon: '🚚',
-    title: 'The truck: what is what',
-    intro: 'Every object in the truck holds its own tables of data. Aim the dot at an object and press E to open it.',
-    items: [
-      { head: 'Tablet', text: 'Today\'s sales and the menu (sales, menu_items). Most customers are answered here.' },
-      { head: 'Fridge', text: 'inventory: what is in stock and when it was delivered.' },
-      { head: 'Stock shelves', text: 'suppliers: who sells you what, and at what price.' },
-      { head: 'Recipe shelf', text: 'recipes with menu_items: which ingredients make each item.' },
-      { head: 'Menu board', text: 'menu_items only: names, prices and categories.' },
-      { head: 'Computer', text: 'The whole database in one place (key B). The other objects show only their own tables.' },
-      { head: 'Phone, calendar, badge board', text: 'The truck shop, your finished days, and your badges.' },
-      { head: 'Back door', text: 'The Manager\'s business questions: longer than a customer\'s, and they pay double. He can wait.' },
-      { head: 'Keys', text: 'E use · L Data Lens · B database · G hints on or off · H this help · Esc menu.' },
-    ],
-  },
   order: {
     icon: '📋',
     title: 'The tablet: answering an order',
@@ -50,7 +34,7 @@ export const HELP: Record<HelpTopic, HelpText> = {
     intro: 'No customer asked this. Run any query on this object\'s tables to see what the data looks like.',
     items: [
       { head: 'Show a table', text: 'The buttons fill the editor with a ready query for that table.', selector: '.explore-tables' },
-      { head: 'How this query works', text: 'Every run is explained line by line, so you learn what each part does.', selector: '.explain-query' },
+      { head: 'How this query works', text: 'This button shows or hides a small table that explains each part of the query. Turn it on while you learn, off when you do not need it. It remembers your choice.', selector: '.explain-toggle' },
       { head: 'Nothing is graded', text: 'Nothing is paid and nothing is kept. Experiment: change * to a column name, or LIMIT 10 to LIMIT 3.', selector: '.explore-hint' },
       { head: 'Different from an order', text: 'An order has a task and a check; here you ask your own questions.' },
     ],
@@ -58,12 +42,14 @@ export const HELP: Record<HelpTopic, HelpText> = {
   manager: {
     icon: '🧑‍💼',
     title: 'The Manager\'s case',
-    intro: 'A business question, not a customer order. Think like an analyst: question, metric, pattern, opportunity, action.',
+    intro: 'A business question, not a customer order. Think like an analyst: what do I need to find out, and what does the data say?',
     items: [
-      { head: 'Steps', text: 'One question at a time. Run the query, read the result, then pick your conclusion.', selector: '.console-panel .guided-steps' },
-      { head: 'Pays more', text: 'A case pays $2.00 a star, double a customer order.' },
-      { head: 'Can wait', text: 'Serve your customers first if you like. Choose Not now or Skip talk when he knocks.' },
-      { head: 'Different from an order', text: 'You may run several queries and the check is about your conclusion, not one exact query.' },
+      { head: 'Questions', text: 'The case has a few questions. Do them in order; a tick shows each one you finished.', selector: '.guided-steps' },
+      { head: 'The question', text: 'What the Manager asks, with a short goal below it.', selector: '.guided-question' },
+      { head: 'The query', text: 'Part of it is written for you. Fill in the ___ so it fits the question.', selector: '.console-panel .editor' },
+      { head: 'Run', text: 'Press Run and read the result table that appears below.', selector: '.run-button' },
+      { head: 'Your answer', text: 'Type or pick what the result tells you, then send it. Stuck? A hint costs part of the star.', selector: '.guided-answer' },
+      { head: 'Not now, or skip', text: 'A case pays $2.00 a star, double a customer. He can wait: use Not now, or Skip the case to send him away for today (no reward).', selector: '.manager-bar' },
     ],
   },
   shop: {
@@ -124,7 +110,7 @@ export const helpFor = (lang: Lang): Record<HelpTopic, HelpText> => {
   return out;
 };
 
-/** A topic with at least one part to point at is walked through step by step on the real screen; the rest is one card. */
+/** Whether a topic points at real parts of the screen (every one does; the help only exists inside a feature, never in the plain truck). */
 export const hasSpots = (topic: HelpTopic): boolean => HELP[topic].items.some((i) => i.selector);
 
 const KEY = 'qt-help-seen';
@@ -149,5 +135,5 @@ export function markHelpSeen(topic: HelpTopic): void {
   }
 }
 
-/** Which topics open by themselves the first time: every feature except the plain truck (its own tour covers that). */
+/** Which topics open by themselves the first time: every feature. */
 export const AUTO_HELP: readonly HelpTopic[] = ['order', 'explore', 'manager', 'shop', 'database', 'days', 'badges', 'map'];

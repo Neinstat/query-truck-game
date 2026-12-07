@@ -2,22 +2,6 @@ import type { HelpText, HelpTopic } from '../../help';
 
 /** Kartu bantuan dalam Bahasa Indonesia (bentuknya sama dengan help.ts; nama tabel, kolom, dan SQL tetap bahasa Inggris). */
 export const HELP_ID: Record<HelpTopic, HelpText> = {
-  truck: {
-    icon: '🚚',
-    title: 'Truk: apa itu apa',
-    intro: 'Setiap benda di truk menyimpan tabel datanya sendiri. Arahkan titik ke benda lalu tekan E untuk membukanya.',
-    items: [
-      { head: 'Tablet', text: 'Penjualan hari ini dan menu (sales, menu_items). Kebanyakan pelanggan dijawab di sini.' },
-      { head: 'Kulkas', text: 'inventory: stok apa yang ada dan kapan dikirim.' },
-      { head: 'Rak stok', text: 'suppliers: siapa menjual apa, dan berapa harganya.' },
-      { head: 'Rak resep', text: 'recipes dengan menu_items: bahan apa membuat tiap menu.' },
-      { head: 'Papan menu', text: 'hanya menu_items: nama, harga, dan kategori.' },
-      { head: 'Komputer', text: 'Seluruh database di satu tempat (tombol B). Benda lain hanya menampilkan tabelnya sendiri.' },
-      { head: 'Telepon, kalender, papan lencana', text: 'Toko truk, hari-harimu yang sudah selesai, dan lencanamu.' },
-      { head: 'Pintu belakang', text: 'Pertanyaan bisnis dari Manajer: lebih panjang dari pelanggan biasa, dan bayarannya dua kali lipat. Dia bisa menunggu.' },
-      { head: 'Tombol', text: 'E pakai · L Data Lens · B database · G petunjuk nyala atau mati · H bantuan ini · Esc menu.' },
-    ],
-  },
   order: {
     icon: '📋',
     title: 'Tablet: menjawab pesanan',
@@ -37,7 +21,7 @@ export const HELP_ID: Record<HelpTopic, HelpText> = {
     intro: 'Tidak ada pelanggan yang bertanya. Jalankan query apa saja pada tabel benda ini untuk melihat seperti apa datanya.',
     items: [
       { head: 'Tampilkan tabel', text: 'Tombolnya mengisi editor dengan query siap pakai untuk tabel itu.' },
-      { head: 'Cara kerja query ini', text: 'Setiap query dijelaskan baris demi baris, supaya kamu tahu fungsi tiap bagian.' },
+      { head: 'Cara kerja query ini', text: 'Tombol ini menampilkan atau menyembunyikan tabel kecil yang menjelaskan tiap bagian query. Nyalakan saat belajar, matikan kalau tidak perlu. Pilihanmu diingat.' },
       { head: 'Tidak ada yang dinilai', text: 'Tidak ada bayaran dan tidak ada yang disimpan. Coba-coba: ganti * dengan nama kolom, atau LIMIT 10 dengan LIMIT 3.' },
       { head: 'Beda dengan pesanan', text: 'Pesanan punya tugas dan pemeriksaan; di sini kamu mengajukan pertanyaanmu sendiri.' },
     ],
@@ -45,12 +29,14 @@ export const HELP_ID: Record<HelpTopic, HelpText> = {
   manager: {
     icon: '🧑‍💼',
     title: 'Kasus dari Manajer',
-    intro: 'Pertanyaan bisnis, bukan pesanan pelanggan. Berpikirlah seperti analis: pertanyaan, metrik, pola, peluang, tindakan.',
+    intro: 'Pertanyaan bisnis, bukan pesanan pelanggan. Berpikirlah seperti analis: apa yang perlu kuketahui, dan apa kata datanya?',
     items: [
-      { head: 'Langkah', text: 'Satu pertanyaan sekali jalan. Jalankan query, baca hasilnya, lalu pilih kesimpulanmu.' },
-      { head: 'Bayaran lebih besar', text: 'Satu kasus membayar $2.00 per bintang, dua kali pesanan pelanggan.' },
-      { head: 'Boleh menunggu', text: 'Layani pelanggan dulu kalau mau. Pilih Nanti saja atau Lewati obrolan saat dia mengetuk.' },
-      { head: 'Beda dengan pesanan', text: 'Kamu boleh menjalankan beberapa query dan yang diperiksa adalah kesimpulanmu, bukan satu query tertentu.' },
+      { head: 'Pertanyaan', text: 'Kasus ini punya beberapa pertanyaan. Kerjakan berurutan; tanda centang menunjukkan yang sudah selesai.' },
+      { head: 'Pertanyaannya', text: 'Yang ditanyakan Manajer, dengan tujuan singkat di bawahnya.' },
+      { head: 'Query-nya', text: 'Sebagian sudah ditulis untukmu. Isi bagian ___ agar sesuai dengan pertanyaan.' },
+      { head: 'Run', text: 'Tekan Run lalu baca tabel hasil yang muncul di bawah.' },
+      { head: 'Jawabanmu', text: 'Ketik atau pilih apa yang ditunjukkan hasilnya, lalu kirim. Buntu? Satu petunjuk mengurangi sebagian bintang.' },
+      { head: 'Nanti saja, atau lewati', text: 'Satu kasus membayar $2.00 per bintang, dua kali pelanggan. Dia bisa menunggu: pilih Nanti saja, atau Lewati kasus untuk menyuruhnya pergi hari ini (tanpa hadiah).' },
     ],
   },
   shop: {

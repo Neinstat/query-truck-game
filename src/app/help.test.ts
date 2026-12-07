@@ -16,14 +16,13 @@ describe('help cards', () => {
       expect(HELP_ID[topic].icon, topic).toBe(HELP[topic].icon);
     }
   });
-  it('only pops up by itself for features, never the plain truck', () => {
-    expect(AUTO_HELP).not.toContain('truck');
-    expect(AUTO_HELP).toContain('order');
+  it('pops up by itself the first time for every feature, and there is no help for the plain truck', () => {
+    expect([...AUTO_HELP].sort()).toEqual([...HELP_TOPICS].sort());
+    expect(HELP_TOPICS as readonly string[]).not.toContain('truck');
   });
   it('points at real parts of the screen for the tablet and the shop, and keeps them in Indonesian', () => {
     expect(hasSpots('order')).toBe(true);
     expect(hasSpots('shop')).toBe(true);
-    expect(hasSpots('truck')).toBe(false);
     expect(helpFor('id').shop.items.filter((i) => i.selector).length).toBe(HELP.shop.items.filter((i) => i.selector).length);
   });
   it('uses no long dashes in the text (game text rule)', () => {

@@ -994,6 +994,31 @@ export class TruckGame {
     }
   }
 
+  /** A waiting customer's small movements: breathing, a sway, a fidget of the arms, and the head turning to the player now and then looking away. */
+  private idle(model: CustomerModel, x: number, z: number, seed: number): void {
+    const t = this.time + (seed % 97);
+    const breathe = Math.sin(t * 2.1) * 0.006;
+    model.root.position.y = GROUND_Y + breathe;
+    model.root.rotation.z = Math.sin(t * 0.8) * 0.012;
+    if (model.card) {
+      model.card.mesh.position.y = 0.855 + breathe * 2.5;
+      model.card.mesh.rotation.z = Math.sin(t * 0.9) * 0.025;
+      return;
+    }
+    model.arms[0].rotation.x = Math.sin(t * 1.1) * 0.05;
+    model.arms[1].rotation.x = Math.sin(t * 1.1 + 2.4) * 0.05;
+    if (!model.head) return;
+    // Towards the player (the head's front is −z), glancing aside for a moment every few seconds.
+    const toPlayer = Math.atan2(this.camera.position.x - x, this.camera.position.z - z) - model.root.rotation.y - Math.PI;
+    let want = Math.atan2(Math.sin(toPlayer), Math.cos(toPlayer));
+    want = Math.max(-0.75, Math.min(0.75, want));
+    const phase = (t * 0.17) % 1;
+    if (phase > 0.82) want = Math.sin(seed) > 0 ? 0.55 : -0.55; // a glance aside at the street
+    const dip = Math.sin(t * 1.3) * 0.03;
+    model.head.rotation.y += (want - model.head.rotation.y) * 0.08;
+    model.head.rotation.x += (dip - model.head.rotation.x) * 0.1;
+  }
+
   /** Put the place's strollers in the scene (and take the old ones out). */
   private spawnStrollers(): void {
     for (const { model } of this.strollers) this.scene.remove(model.root);
@@ -1103,6 +1128,9 @@ export class TruckGame {
         }
         model.card.mesh.position.y = 0.855 + (walking ? Math.abs(Math.sin(this.walkClock * 8 + p.x)) * 0.05 : 0);
       }
+      // Waiting is not standing like a statue: they breathe, shift, fidget and look at the player.
+      if (!walking) this.idle(model, p.x, p.z, hashString(customer.orderId));
+      else if (model.head) model.head.rotation.set(0, 0, 0);
     }
 
     // A ghost has no duties: whoever reaches the window takes their order and walks on.

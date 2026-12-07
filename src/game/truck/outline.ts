@@ -17,7 +17,10 @@ export class Outline {
   set(meshes: THREE.Mesh[]): void {
     for (const p of this.pairs) this.group.remove(p.mask);
     this.pairs = meshes.map((src) => {
-      const mask = new THREE.Mesh(src.geometry, this.material);
+      // A flat cartoon is a card with see-through corners: its mask must cut out the same pixels, or the outline is a rectangle.
+      const srcMat = src.material as THREE.MeshBasicMaterial;
+      const cutout = !!srcMat.map && srcMat.alphaTest > 0;
+      const mask = new THREE.Mesh(src.geometry, cutout ? new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, map: srcMat.map, alphaTest: srcMat.alphaTest }) : this.material);
       mask.matrixAutoUpdate = false;
       mask.frustumCulled = false;
       this.group.add(mask);
@@ -35,6 +38,13 @@ export class Outline {
       src.updateWorldMatrix(true, false);
       mask.matrix.copy(src.matrixWorld);
       mask.matrixWorldNeedsUpdate = true;
+      // The card steps between two walking frames: the cut-out follows.
+      const own = mask.material as THREE.MeshBasicMaterial;
+      const srcMap = (src.material as THREE.MeshBasicMaterial).map;
+      if (own !== this.material && own.map !== srcMap) {
+        own.map = srcMap;
+        own.needsUpdate = true;
+      }
     }
   }
 }

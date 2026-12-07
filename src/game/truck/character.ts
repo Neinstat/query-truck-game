@@ -23,6 +23,8 @@ export type CustomerModel = {
   root: THREE.Group;
   legs: [THREE.Object3D, THREE.Object3D];
   arms: [THREE.Object3D, THREE.Object3D];
+  /** The head, turning on the neck (low-poly people only), so a waiting customer can look at the player. */
+  head?: THREE.Object3D;
   /** A flat cartoon: the card that turns to face the player, and its two walking frames. */
   card?: { mesh: THREE.Mesh; frames: [THREE.Texture, THREE.Texture] };
   /** How high the hips are (m, after scaling): figures with real legs can sit down (dineIn.ts).
@@ -43,6 +45,8 @@ const pair = (a: THREE.Object3D[]) => a as unknown as [THREE.Object3D, THREE.Obj
 // ── Low-poly people ─────────────────────────────────────────────────────────────────
 
 const HEAD_Y = 1.6;
+/** Where the neck is: the head turns about this height. */
+const NECK_Y = 1.4;
 const HEAD_R = 0.21;
 
 /**
@@ -378,11 +382,20 @@ function extras(root: THREE.Group, look: Look, arms: [THREE.Object3D, THREE.Obje
 function buildPerson(look: Look): CustomerModel {
   const root = new THREE.Group();
   const { legs, arms } = body(root, look);
+  // The head's parts go into one group that pivots at the neck (it turns to look at the player; at rest it changes nothing).
+  const before = root.children.length;
   head(root, look);
+  const headGroup = new THREE.Group();
+  headGroup.position.y = NECK_Y;
+  for (const part of root.children.slice(before)) {
+    part.position.y -= NECK_Y;
+    headGroup.add(part);
+  }
+  root.add(headGroup);
   extras(root, look, arms);
   root.scale.setScalar(look.height);
   root.position.y = GROUND_Y;
-  return { root, legs, arms };
+  return { root, legs, arms, head: headGroup };
 }
 
 // ── 2D cartoons ─────────────────────────────────────────────────────────────────────

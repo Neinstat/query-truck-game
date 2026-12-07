@@ -4660,19 +4660,6 @@ a.menu-button { text-align: center; text-decoration: none; }
 .explain-query { border-left: 0; box-shadow: inset 5px 0 0 #2b9c8e; padding-left: 16px; }
 
 /* The help card (owner, 7 Dec 2026) and its button next to the lightbulb. */
-.help-screen { position: absolute; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(30, 18, 10, 0.55); }
-.help-card { width: min(34rem, 100%); max-height: 100%; overflow-y: auto; padding: 1rem 1.2rem; color: #fff3dc; font-family: 'Fredoka', system-ui, sans-serif; }
-.help-title { margin: 0 0 0.3rem; font-size: 1.4rem; font-weight: 700; color: #ffe7a0; }
-.help-intro { margin: 0 0 0.7rem; font-size: 1rem; line-height: 1.35; }
-.help-items { margin: 0; display: grid; gap: 0.45rem; }
-.help-item { padding: 0.4rem 0.6rem; border-radius: 10px; background: rgba(40, 15, 5, 0.28); }
-.help-item dt { font-weight: 700; color: #ffe7a0; font-size: 0.95rem; }
-.help-item dd { margin: 0.1rem 0 0; font-size: 0.92rem; line-height: 1.35; }
-.help-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin-top: 0.8rem; }
-.help-again { font-size: 0.78rem; opacity: 0.85; }
-.hud-help { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.35rem; height: 2.6rem; min-width: 2.6rem; padding: 0 0.55rem; border-radius: 12px; cursor: pointer; border: 3px solid #4a2412; color: #4a2412; font: 800 1.3rem 'Fredoka', system-ui, sans-serif; background: linear-gradient(180deg, #ffe7a0 0%, #f6b93b 55%, #d98a1c 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 0 rgba(120, 60, 10, 0.35), 0 4px 0 #2f150a; }
-.hud-help:hover { filter: brightness(1.08); }
-.touch-ui .hud-help { height: 2.3rem; min-width: 2.3rem; }
 
 /* ── The truck shop, laid out like a shop (owner, 7 Dec 2026) ── */
 .shop-screen { align-items: center; justify-content: center; }
@@ -4713,9 +4700,6 @@ a.menu-button { text-align: center; text-decoration: none; }
 @media (max-width: 640px) { .shop-items { grid-template-columns: 1fr; } .shop-title { font-size: 1.5rem; } .shop-cash { display: none; } }
 .shop-window .shop-name, .shop-window .shop-text { color: #4a2412; text-shadow: none; }
 .shop-window .shop-slot-title { color: #6e4430; text-shadow: none; }
-.help-card { max-height: calc(100% - 8px); }
-.help-item { background: #7d4120; border: 2px solid #4a2412; }
-.help-card .help-item dd { color: #fff3dc; text-shadow: none; }
 
 /* ── Readability pass (owner, 7 Dec 2026: small, cramped text such as "Show a table" was hard to read). Bigger sizes, taller lines
    and more room between things. Nothing below is smaller than 0.8rem; running text is at least 0.95rem. ── */
@@ -4778,14 +4762,6 @@ body { line-height: 1.45; }
 .order-pill { font-size: 0.92rem; }
 
 /* Cards that explain things */
-.help-card { padding: 1.2rem 1.4rem; width: min(38rem, 100%); }
-.help-title { font-size: 1.55rem; margin-bottom: 0.45rem; }
-.help-intro { font-size: 1.08rem; line-height: 1.5; margin-bottom: 1rem; }
-.help-items { gap: 0.7rem; }
-.help-item { padding: 0.6rem 0.85rem; }
-.help-item dt { font-size: 1.05rem; margin-bottom: 0.2rem; }
-.help-card .help-item dd { font-size: 1rem; line-height: 1.5; }
-.help-again { font-size: 0.88rem; }
 .ctour-card { width: min(400px, calc(100vw - 24px)); padding: 1rem 1.2rem; }
 .ctour-body { font-size: 1.02rem; line-height: 1.5; margin-bottom: 0.8rem; }
 .ctour-count { font-size: 0.8rem; }
@@ -4802,3 +4778,47 @@ body { line-height: 1.45; }
 .shop-intro { font-size: 1rem; line-height: 1.4; }
 .shop-slot-title { font-size: 1.02rem; }
 .shop-buy { font-size: 1rem; }
+
+/* ── Explanations that look like something: a table for the parts, a callout for "try it", a labelled code box for examples ── */
+.explain-toggle { margin-left: auto; padding: 6px 14px; border: 2px solid #2b9c8e; border-radius: 999px; background: #fffaf0; color: #1c6b63; font: 700 0.95rem 'Fredoka', system-ui, sans-serif; cursor: pointer; }
+.explain-toggle:hover { background: #e8f4ef; }
+.explain-toggle-on { background: #2b9c8e; color: #fffaf0; }
+.explain-query { padding: 14px 16px; border: 2px solid #2b9c8e; box-shadow: none; border-radius: 12px; background: #eef7f3; }
+.explain-title { font-size: 1.1rem; margin-bottom: 8px; color: #1c6b63; }
+.explain-table { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; border: 1px solid #b5d9cf; border-radius: 10px; background: #fff; font-size: 1rem; }
+.explain-table thead th { padding: 7px 12px; text-align: left; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; background: #2b9c8e; }
+.explain-table tbody th, .explain-table tbody td { padding: 10px 12px; text-align: left; vertical-align: top; border-top: 1px solid #d5ebe4; line-height: 1.5; }
+.explain-table tbody th { width: 1%; white-space: nowrap; font-weight: 400; }
+.explain-table tbody th code { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #25304f; color: #ffe7a0; font-family: var(--code); font-size: 0.95rem; font-weight: 700; }
+.explain-try { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; border: 2px dashed #d98a1c; background: #fff3d6; font-style: normal; font-weight: 400; line-height: 1.5; }
+.explain-try strong { color: #8a5a10; }
+.lesson { border: 2px solid #d9c6a3; background: #f6ebd5; border-radius: 14px; }
+.lesson-title { margin: -14px -16px 10px; padding: 8px 16px; border-radius: 12px 12px 0 0; background: #e8d4ac; border-bottom: 2px solid #d9c6a3; font-size: 1.1rem; }
+.lesson-example-label { margin: 12px 0 4px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: #8a5a10; }
+.lesson-example { margin: 0 0 4px; padding: 10px 14px; border: 2px solid #25304f; border-radius: 10px; background: #fffaf3; font-size: 1rem; }
+.lesson p strong, .lesson-body strong { color: #6e3a1a; }
+
+/* ── The Manager's case, tidied (owner, 7 Dec 2026): short question chips, a goal callout, three step pills, and a visible way out ── */
+.manager-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border: 2px solid #4a2412; border-radius: 12px; background: #fff3d6; }
+.manager-bar-hint { flex: 1; min-width: 0; }
+.manager-bar-ask { font-weight: 700; color: #a83b2a; }
+.manager-bar-button { padding: 6px 14px; border: 2px solid #4a2412; border-radius: 10px; background: #fffaf0; color: #4a2412; font: 700 0.95rem 'Fredoka', system-ui, sans-serif; cursor: pointer; }
+.manager-bar-button:hover { background: #ffe7a0; }
+.manager-bar-skip { background: transparent; border-color: #a83b2a; color: #a83b2a; }
+.manager-bar-danger { background: #e4573d; border-color: #7a1f12; color: #fff6e3; }
+.talk-skip-danger { border-color: #a83b2a; color: #a83b2a; }
+.guided-case { gap: 14px; }
+.guided-steps { gap: 10px; }
+.guided-step { flex: 0 1 12rem; }
+.guided-step-button { padding: 8px 12px; font-size: 0.95rem; border-radius: 999px; }
+.guided-step-text { overflow: visible; }
+.guided-question { padding: 14px 16px; border-width: 3px; border-radius: 14px; box-shadow: 0 3px 0 rgba(37, 48, 79, 0.35); }
+.guided-prompt { margin: 0 0 8px; font-size: 1.3rem; line-height: 1.3; }
+.guided-goal { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #fff3d6; border: 2px dashed #d98a1c; font-size: 1rem; line-height: 1.5; }
+.guided-stages { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.guided-stages li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 5px; border: 2px solid #c9b996; border-radius: 999px; background: #f6efe4; color: #7a6a60; font-size: 0.92rem; font-weight: 600; }
+.guided-stages li b { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #c9b996; color: #fff; font-size: 0.8rem; }
+.guided-stages li.on { border-color: #2b9c8e; background: #e1f0dc; color: #1c6b63; }
+.guided-stages li.on b { background: #2b9c8e; }
+.guided-answer { padding: 14px 16px; border-radius: 14px; gap: 12px; background: #fffaf3; }
+.guided-hints { margin: 10px 0; }

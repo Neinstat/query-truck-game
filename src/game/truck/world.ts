@@ -215,9 +215,9 @@ export const TOUR_STOPS: readonly { object: InteractableId; eye: Vec3; target: V
  * queue at a real food truck. Spot 0 is at the window.
  */
 const LINE = [
-  { x: 0.3, z: -HZ - 0.6 },
-  { x: 0.5, z: -HZ - 1.65 },
-  { x: 0.7, z: -HZ - 2.7 },
+  { x: 0.3, z: -HZ - 0.85 },
+  { x: 0.5, z: -HZ - 1.85 },
+  { x: 0.7, z: -HZ - 2.85 },
 ] as const;
 
 /**

@@ -44,6 +44,8 @@ type Props = {
   note?: string;
   /** Which customer of the day this is, so a second order is not taken for the first. */
   orderNo?: { n: number; total: number };
+  /** The Manager's case: send him away for today (no reward). */
+  onSkipCase?: () => void;
 };
 
 /** The SQL console (the truck's tablet), over the game world. */
@@ -67,6 +69,8 @@ export function ConsoleOverlay(props: Props) {
     speech,
   } = props;
   const [solved, setSolved] = useState(false);
+  const [skipAsk, setSkipAsk] = useState(false);
+  const guidedCase = isCase(level) && level.guided;
   const [lessonOpen, setLessonOpen] = useState(props.lessonOpen ?? false);
 
   useEffect(() => {
@@ -100,7 +104,31 @@ export function ConsoleOverlay(props: Props) {
           </button>
         </header>
 
-        {speech && (
+        {/* The Manager's case: what he said is already in his talk, so this is just a bar to put him off or send him away. */}
+        {speech && props.onSkipCase && !solved && (
+          <div className="manager-bar">
+            <span className="manager-bar-hint" />
+            <button type="button" className="manager-bar-button" onClick={onClose}>
+              {t.managerLaterBtn}
+            </button>
+            {skipAsk ? (
+              <>
+                <span className="manager-bar-ask">{t.managerSkipSure}</span>
+                <button type="button" className="manager-bar-button manager-bar-danger" onClick={props.onSkipCase}>
+                  {t.managerSkipYes}
+                </button>
+                <button type="button" className="manager-bar-button" onClick={() => setSkipAsk(false)}>
+                  {t.dialogueClose}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="manager-bar-button manager-bar-skip" onClick={() => setSkipAsk(true)}>
+                {t.managerSkipBtn}
+              </button>
+            )}
+          </div>
+        )}
+        {speech && !props.onSkipCase && (
           <blockquote className="console-speech">
             <p className="console-speech-who">{speech.speaker}</p>
             {speech.lines.map((line) => (
@@ -109,7 +137,7 @@ export function ConsoleOverlay(props: Props) {
           </blockquote>
         )}
 
-        <div className="task">
+        {!guidedCase && <div className="task">
           <span className="task-label">{props.orderNo && props.orderNo.n > 0 ? `${t.task} · ${t.orderNo(props.orderNo.n, props.orderNo.total)}` : t.task}</span>
           <p className="task-text">{level.task}</p>
           {props.note && <p className="task-note">{props.note}</p>}
@@ -119,7 +147,7 @@ export function ConsoleOverlay(props: Props) {
             </button>
           )}
           {lessonOpen && !props.lessonHidden && level.lesson && <Lesson lesson={level.lesson} db={db} t={t} />}
-        </div>
+        </div>}
 
         {/* A guided case has hints in each step. */}
         {!(isCase(level) && level.guided) && <Hints hints={level.hints} used={hintsUsed} onReveal={onRevealHint} t={t} />}
