@@ -21,6 +21,9 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   uniform sampler2D tColor;
   uniform sampler2D tDepth;
+  /** Depth of the outlined things alone (1 = nothing there), and how wide the rim is in pixels (0 = no outline). */
+  uniform sampler2D tMask;
+  uniform float rimWidth;
   uniform vec2 resolution;
   uniform float pixelRatio;
   uniform float cameraNear;
@@ -35,9 +38,36 @@ const fragmentShader = /* glsl */ `
   uniform vec3 sunColour;
   varying vec2 vUv;
 
-  float viewDepth(vec2 uv) {
-    float d = texture2D(tDepth, uv).x;
+  float linearDepth(float d) {
     return (cameraNear * cameraFar) / ((cameraFar - cameraNear) * d - cameraFar) * -1.0;
+  }
+  float viewDepth(vec2 uv) {
+    return linearDepth(texture2D(tDepth, uv).x);
+  }
+
+  /** The white rim of the outlined things: 1 on a pixel just outside their silhouette whose view of them is not blocked.
+   *  Only pixels outside the silhouette qualify, so nothing is ever drawn across the object itself. */
+  float rim(vec2 uv) {
+    if (rimWidth <= 0.0) return 0.0;
+    float here = texture2D(tMask, uv).x;
+    float scene = viewDepth(uv);
+    // Inside the silhouette (and seen): the object itself, no rim.
+    if (here < 0.99999 && linearDepth(here) <= scene + 0.03) return 0.0;
+    vec2 texel = 1.0 / resolution;
+    float hit = 0.0;
+    for (int ring = 1; ring <= 2; ring++) {
+      float radius = rimWidth * float(ring) * 0.5;
+      for (int i = 0; i < 12; i++) {
+        float a = float(i) * 0.5236;
+        vec2 p = uv + vec2(cos(a), sin(a)) * radius * texel;
+        float m = texture2D(tMask, p).x;
+        if (m >= 0.99999) continue;
+        float obj = linearDepth(m);
+        // The object must be in view there, and nothing in front of it at this pixel.
+        if (viewDepth(p) + 0.03 >= obj && scene + 0.03 >= obj) hit = 1.0;
+      }
+    }
+    return hit;
   }
 
   /** 0–1: how strongly this pixel is on the near side of a depth jump. */
@@ -102,6 +132,7 @@ const fragmentShader = /* glsl */ `
     vec3 c = texture2D(tColor, vUv).rgb;
     float e = edge(vUv);
     vec3 world = grade(mix(c, outlineInk, e * 0.55));
+    world = mix(world, vec3(1.0), rim(vUv));
     if (lens <= 0.0) { gl_FragColor = vec4(world, 1.0); return; }
     vec3 data = blueprint(vUv * resolution, c, e);
     gl_FragColor = vec4(mix(world, data, smoothstep(0.0, 1.0, lens)), 1.0);
@@ -110,6 +141,10 @@ const fragmentShader = /* glsl */ `
 
 export class LookPass {
   readonly target: THREE.WebGLRenderTarget;
+  /** The outlined things alone, drawn for their depth (outline.ts). */
+  private readonly maskTarget: THREE.WebGLRenderTarget;
+  private readonly maskScene = new THREE.Scene();
+  private rimPixels = 3.5;
   private readonly material: THREE.ShaderMaterial;
   private readonly quad: THREE.Mesh;
   private readonly scene = new THREE.Scene();
@@ -119,16 +154,17 @@ export class LookPass {
     this.target = new THREE.WebGLRenderTarget(1, 1, {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
-      // A stencil buffer too, so the outline can be drawn only outside the silhouette (outline.ts).
-      stencilBuffer: true,
-      depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat),
+      depthTexture: new THREE.DepthTexture(1, 1),
     });
+    this.maskTarget = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1) });
     this.material = new THREE.ShaderMaterial({
       vertexShader,
       fragmentShader,
       uniforms: {
         tColor: { value: this.target.texture },
         tDepth: { value: this.target.depthTexture },
+        tMask: { value: this.maskTarget.depthTexture },
+        rimWidth: { value: 0 },
         resolution: { value: new THREE.Vector2(1, 1) },
         pixelRatio: { value: 1 },
         cameraNear: { value: 0.05 },
@@ -151,6 +187,8 @@ export class LookPass {
   /** The drawing size in device pixels. */
   setSize(width: number, height: number, pixelRatio: number): void {
     this.target.setSize(width, height);
+    this.maskTarget.setSize(width, height);
+    this.rimPixels = 3.5 * pixelRatio;
     this.material.uniforms.resolution.value.set(width, height);
     this.material.uniforms.pixelRatio.value = pixelRatio;
   }
@@ -166,17 +204,27 @@ export class LookPass {
     this.material.uniforms.lens.value = Math.min(1, Math.max(0, amount));
   }
 
-  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
+  /** `outlined`: the shapes to rim in white (outline.ts); the rim is drawn in screen space from their depth. */
+  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, outlined?: THREE.Object3D): void {
     this.material.uniforms.cameraNear.value = camera.near;
     this.material.uniforms.cameraFar.value = camera.far;
     renderer.setRenderTarget(this.target);
     renderer.render(scene, camera);
+    this.material.uniforms.rimWidth.value = outlined ? this.rimPixels : 0;
+    if (outlined) {
+      this.maskScene.add(outlined);
+      renderer.setRenderTarget(this.maskTarget);
+      renderer.clear();
+      renderer.render(this.maskScene, camera);
+      this.maskScene.remove(outlined);
+    }
     renderer.setRenderTarget(null);
     renderer.render(this.scene, this.camera);
   }
 
   dispose(): void {
     this.target.dispose();
+    this.maskTarget.dispose();
     this.material.dispose();
     this.quad.geometry.dispose();
   }

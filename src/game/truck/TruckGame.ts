@@ -304,7 +304,7 @@ export class TruckGame {
     this.veil.renderOrder = 999;
     this.veil.frustumCulled = false;
     this.camera.add(this.veil);
-    this.scene.add(this.camera, this.tourMarker.group, this.outline.group);
+    this.scene.add(this.camera, this.tourMarker.group);
     const fill = new THREE.DirectionalLight(0xffffff, 0.08 * Math.PI);
     fill.position.set(3, 4, 8);
     this.scene.add(fill);
@@ -794,7 +794,7 @@ export class TruckGame {
       this.camera.position.set(pose.x, pose.y, pose.z);
       this.camera.rotation.set(pose.pitch, pose.yaw, 0, 'YXZ');
       this.camera.updateMatrixWorld();
-      this.look.render(this.renderer, this.scene, this.camera);
+      this.look.render(this.renderer, this.scene, this.camera, this.outline.active ? this.outline.group : undefined);
       // The middle of the view, at the picture's shape (16:10).
       const w = Math.min(canvas.width, (canvas.height * out.width) / out.height);
       const h = (w * out.height) / out.width;
@@ -903,7 +903,7 @@ export class TruckGame {
     this.applySky();
     this.renderer.info.reset();
     this.updateGlare();
-    this.look.render(this.renderer, this.scene, this.camera);
+    this.look.render(this.renderer, this.scene, this.camera, this.outline.active ? this.outline.group : undefined);
     this.emitAnchor();
     this.emitHints();
     this.emitLensCards();
