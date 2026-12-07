@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { insertAt, nearestGap } from "./blockMoves";
 import type { UiText } from "../i18n";
 
@@ -10,8 +10,9 @@ type Props = {
   t: UiText;
 };
 
-/** A drag in progress: which card, where the pointer is, how wide the card is (the gap opens to this width). */
-type Drag = { block: number; x: number; y: number; width: number };
+/** A drag in progress: which card, and how wide it is (the gap opens to this width). Where the pointer is does not live in state:
+ * the floating card follows it directly, so moving the mouse never re-renders anything. */
+type Drag = { block: number; width: number };
 
 /**
  * Build a query from word blocks (Chapter 0).
@@ -28,9 +29,15 @@ export function BlockInput({ blocks, onChange, t }: Props) {
   const [gap, setGap] = useState<number | null>(null);
   const [popped, setPopped] = useState<number | null>(null);
   const answerRef = useRef<HTMLDivElement>(null);
+  const ghostRef = useRef<HTMLSpanElement>(null);
   const press = useRef<{ id: number; block: number; x: number; y: number; width: number; moved: boolean } | null>(null);
   const lastGapAt = useRef({ x: 0, y: 0 });
+  const gapRef = useRef<number | null>(null);
+  const pointer = useRef({ x: 0, y: 0 });
+  const frame = useRef(0);
   const suppressClick = useRef(false);
+  // A drag that is still going when the component goes away must not leave a frame scheduled.
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   const rest = (without: number | null) => placed.filter((b) => b !== without);
 
@@ -50,46 +57,82 @@ export function BlockInput({ blocks, onChange, t }: Props) {
     onChange(next.map((i) => blocks[i]).join(" "));
   }
 
+  const setGapOnce = (next: number | null) => {
+    if (gapRef.current === next) return;
+    gapRef.current = next;
+    setGap(next);
+  };
+  /** Once per frame: put the floating card under the pointer and work out the gap (a layout read, never a write). */
+  const follow = (block: number) => {
+    frame.current = 0;
+    const { x, y } = pointer.current;
+    const g = ghostRef.current;
+    if (g) {
+      g.style.left = `${x}px`;
+      g.style.top = `${y}px`;
+    }
+    if (!insideAnswer(x, y)) return setGapOnce(null);
+    const next = gapAtPoint(x, y, block);
+    // The cards slide while the gap opens: change the gap only after the pointer has really moved, so it cannot flicker.
+    if (gapRef.current === null || (next !== gapRef.current && Math.hypot(x - lastGapAt.current.x, y - lastGapAt.current.y) > 10)) {
+      lastGapAt.current = { x, y };
+      setGapOnce(next);
+    }
+  };
+  const endDrag = () => {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    press.current = null;
+    gapRef.current = null;
+    setDrag(null);
+    setGap(null);
+  };
+
   const dragProps = (block: number) => ({
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
+      suppressClick.current = false; // a new press is never the click that follows a drag
       press.current = { id: e.pointerId, block, x: e.clientX, y: e.clientY, width: e.currentTarget.getBoundingClientRect().width, moved: false };
+      // From the first press every event of this pointer comes to this card, even when a quick move leaves it
+      // (otherwise the card under the pointer would handle the drag and the wrong card would be moved).
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* a pointer that is already gone */
+      }
     },
     onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
       const d = press.current;
       if (!d || d.id !== e.pointerId) return;
-      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
+      pointer.current = { x: e.clientX, y: e.clientY };
       if (!d.moved) {
-        e.currentTarget.setPointerCapture(e.pointerId);
+        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
+        d.moved = true;
         lastGapAt.current = { x: e.clientX, y: e.clientY };
+        setDrag({ block: d.block, width: d.width });
       }
-      d.moved = true;
-      setDrag({ block, x: e.clientX, y: e.clientY, width: d.width });
-      if (!insideAnswer(e.clientX, e.clientY)) return setGap(null);
-      const next = gapAtPoint(e.clientX, e.clientY, block);
-      // The cards slide while the gap opens: change the gap only after the pointer has really moved, so it cannot flicker.
-      if (gap === null || (next !== gap && Math.hypot(e.clientX - lastGapAt.current.x, e.clientY - lastGapAt.current.y) > 10)) {
-        lastGapAt.current = { x: e.clientX, y: e.clientY };
-        setGap(next);
-      }
+      if (!frame.current) frame.current = requestAnimationFrame(() => follow(d.block));
     },
     onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
       const d = press.current;
       if (!d || d.id !== e.pointerId) return;
-      press.current = null;
-      if (!d.moved) return;
-      suppressClick.current = true;
-      window.setTimeout(() => (suppressClick.current = false), 400);
-      const target = gap;
-      setDrag(null);
-      setGap(null);
-      if (insideAnswer(e.clientX, e.clientY)) update(insertAt(rest(block), block, target ?? gapAtPoint(e.clientX, e.clientY, block)), block);
-      else if (placed.includes(block)) update(rest(block));
+      if (!d.moved) {
+        press.current = null;
+        return;
+      }
+      suppressClick.current = true; // the click the browser sends after the drag is swallowed (cleared by the next press)
+      const moving = d.block;
+      const target = gapRef.current;
+      const inside = insideAnswer(e.clientX, e.clientY);
+      const at = inside ? (target ?? gapAtPoint(e.clientX, e.clientY, moving)) : 0;
+      endDrag();
+      if (inside) update(insertAt(rest(moving), moving, at), moving);
+      else if (placed.includes(moving)) update(rest(moving));
     },
-    onPointerCancel: () => {
-      press.current = null;
-      setDrag(null);
-      setGap(null);
+    onPointerCancel: endDrag,
+    onLostPointerCapture: () => {
+      // The browser took the pointer away (a context menu, a dialog): never stay stuck in a drag.
+      if (press.current?.moved) endDrag();
     },
     onClickCapture: (e: React.MouseEvent) => {
       if (suppressClick.current) {
@@ -163,7 +206,7 @@ export function BlockInput({ blocks, onChange, t }: Props) {
         )}
       </div>
       {drag && (
-        <span className="block block-ghost" style={{ left: drag.x, top: drag.y }}>
+        <span className="block block-ghost" ref={ghostRef} style={{ left: pointer.current.x, top: pointer.current.y }}>
           {blocks[drag.block]}
         </span>
       )}

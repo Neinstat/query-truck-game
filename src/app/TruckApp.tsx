@@ -316,6 +316,9 @@ export function TruckApp() {
   useEffect(() => bridge.on('lensKey', () => setLens((on) => !on)), [bridge]);
   useEffect(() => bridge.on('lensCards', setLensCards), [bridge]);
   useEffect(() => bridge.emit('lens', lens), [bridge, lens, ready]);
+  // A console, the shop, the database, the days or the badges cover the whole view (the world behind is hardly seen).
+  const covered = consoleOpen || shopOpen || dbMenuOpen || daysOpen || badgesOpen;
+  useEffect(() => bridge.emit('cover', covered), [bridge, covered]);
 
   // Into the truck (from the title, the pause menu or the guide): capture the mouse again.
   /** Close a menu opened from an object in the truck and go back to looking around. */

@@ -21,7 +21,7 @@ const disc = (c: Ctx, key: PaletteKey, cx: number, cy: number, r: number) => {
 export type TownTone = 'morning' | 'dusk' | 'night';
 
 /** Where the house door and the parking place are in the street picture (in scene pixels). */
-export const STREET = { houseX: 104, roadY: 72, parkX: 44 } as const;
+export const STREET = { houseX: 104, roadY: 72, parkX: 10 } as const;
 
 function seeded(seed: number) {
   let s = seed;
@@ -112,61 +112,108 @@ export function drawStreet(canvas: HTMLCanvasElement, tone: TownTone, windowLit:
   }
 }
 
-export const TRUCK_W = 60;
-export const TRUCK_H = 26;
+export const TRUCK_W = 86;
+export const TRUCK_H = 34;
+
+/** The car's side profile (a minivan facing right): for every row from the roof down, where its body starts and ends. */
+const CAR_ROWS: readonly [number, number][] = [
+  [5, 26], [3, 28], [2, 30], [1, 31], [1, 33], [0, 34], [0, 35],
+  [0, 37], [0, 37], [0, 37], [0, 37], [0, 37], [0, 37], [0, 37], [0, 37], [0, 37], [0, 37], [0, 37],
+];
 
 /**
- * The rig as a pixel sprite seen from the side, facing right (headlight beam when `lit`): the food trailer on
- * two axles with its aluminium skirt and striped awning, hitched to the dark-blue minivan that tows it (30 Nov 2026,
- * the same redesign as the 3D truck, truck/exterior.ts and truck/car.ts).
+ * The rig as a pixel sprite from the side, facing right (headlight beam when `lit`): the food trailer on two axles
+ * (its roof with the air-con box, striped awning over a wide serving window with a counter, an open sign and the logo
+ * plaque, a tread-plate skirt, the tow tongue and a jack) hitched to the navy minivan that tows it (a tall glasshouse with
+ * three side windows, a sloped windscreen, a short bonnet, a sliding door, wheel arches). Redrawn on 7 Dec 2026 to match
+ * the 3D rig (truck/exterior.ts, truck/car.ts): the first sprite looked like a hearse towing a shoebox.
  */
 export function drawTruckSprite(canvas: HTMLCanvasElement, lit: boolean): void {
   canvas.width = TRUCK_W + (lit ? 14 : 0);
   canvas.height = TRUCK_H;
   const c = canvas.getContext('2d');
   if (!c) return;
-  const y0 = 4;
-  // The trailer: a cream box on a tread-plate skirt, trimmed in teal.
-  rect(c, 'k', 0, y0, 27, 17);
-  rect(c, '8', 1, y0 + 1, 25, 11);
-  rect(c, 'z', 1, y0 + 12, 25, 4);
-  for (let x = 2; x < 25; x += 3) rect(c, 'X', x, y0 + 13 + ((x / 3) % 2), 1, 1);
-  rect(c, 't', 1, y0 + 11, 25, 1);
-  // The serving window with an awning of stripes, and a small logo plaque beside it.
-  rect(c, 'k', 3, y0 + 3, 14, 8);
-  rect(c, 'n', 4, y0 + 4, 12, 6);
-  rect(c, 'Y', 6, y0 + 8, 8, 1);
-  for (let i = 0; i < 7; i++) rect(c, i % 2 ? '8' : 't', 3 + i * 2, y0 + 1, 2, 3);
-  rect(c, 'k', 19, y0 + 4, 6, 4);
-  rect(c, '8', 20, y0 + 5, 4, 2);
-  rect(c, 'O', 21, y0 + 5, 2, 1);
-  // The tongue and the coupler.
-  rect(c, 'k', 27, y0 + 14, 5, 2);
-  rect(c, 'x', 28, y0 + 14, 3, 1);
-  // The car: a navy minivan with a long glasshouse, a sloped windscreen and a short bonnet.
-  const cx = 31;
-  rect(c, 'k', cx, y0 + 7, 29, 11);
-  rect(c, 'n', cx + 1, y0 + 8, 27, 9);
-  rect(c, 'k', cx + 4, y0 + 2, 19, 6);
-  rect(c, 'n', cx + 5, y0 + 3, 17, 5);
-  rect(c, 'c', cx + 6, y0 + 4, 5, 3);
-  rect(c, 'c', cx + 12, y0 + 4, 4, 3);
-  rect(c, 'c', cx + 17, y0 + 4, 4, 3);
-  rect(c, 'k', cx + 23, y0 + 4, 2, 4);
-  rect(c, 'c', cx + 23, y0 + 5, 1, 3);
-  rect(c, 'k', cx + 25, y0 + 6, 2, 2);
-  rect(c, 'N', cx + 22, y0 + 8, 6, 1);
-  rect(c, 'Y', cx + 28, y0 + 10, 1, 2);
-  rect(c, 'B', cx, y0 + 9, 1, 3);
-  rect(c, 'x', cx + 1, y0 + 14, 27, 1);
-  // Wheels: two under the trailer, two under the car.
-  for (const x of [15, 21, cx + 6, cx + 23]) {
-    disc(c, 'k', x, y0 + 18, 3);
-    disc(c, 'z', x, y0 + 18, 1);
+
+  // ── The trailer, x 0 to 39 ──
+  rect(c, 'k', 0, 3, 40, 25); // outline
+  rect(c, 'w', 1, 4, 38, 2); // white roof slab
+  rect(c, 'X', 1, 6, 38, 1);
+  rect(c, 'k', 26, 0, 10, 4); // air-con box on the roof
+  rect(c, 'z', 27, 1, 8, 2);
+  for (const x of [29, 31, 33]) rect(c, 'x', x, 1, 1, 2);
+  rect(c, '7', 1, 7, 38, 14); // cream walls
+  rect(c, 't', 1, 21, 38, 1); // teal trim
+  rect(c, 'z', 1, 22, 38, 5); // tread-plate skirt
+  for (let x = 2; x < 38; x += 3) rect(c, 'X', x, 23 + ((x / 3) % 2), 1, 1);
+  // The serving window: a counter, the espresso machine and a glowing tablet inside.
+  rect(c, 'k', 3, 11, 25, 9);
+  rect(c, 'n', 4, 12, 23, 6);
+  rect(c, 'N', 9, 13, 6, 5);
+  rect(c, 'Y', 10, 14, 1, 1);
+  rect(c, 'z', 18, 16, 1, 2);
+  rect(c, 'z', 20, 16, 1, 2);
+  rect(c, 'e', 23, 13, 3, 3);
+  rect(c, '4', 3, 18, 25, 2); // the counter
+  rect(c, '3', 3, 19, 25, 1);
+  // The striped awning over it, with scallops.
+  for (let i = 0; i < 13; i++) rect(c, i % 2 ? '8' : 't', 3 + i * 2, 8, 2, 3);
+  for (let i = 0; i < 13; i += 2) rect(c, 't', 3 + i * 2, 11, 2, 1);
+  rect(c, 'k', 3, 7, 26, 1);
+  // An open sign and the logo plaque.
+  rect(c, 'k', 30, 11, 7, 4);
+  rect(c, 't', 31, 12, 5, 2);
+  rect(c, '8', 32, 12, 1, 1);
+  rect(c, '8', 34, 12, 1, 1);
+  rect(c, 'k', 30, 16, 8, 6);
+  rect(c, '8', 31, 17, 6, 4);
+  rect(c, 'O', 32, 18, 3, 2);
+  rect(c, 'Y', 35, 18, 1, 1);
+  rect(c, 'B', 0, 14, 1, 4); // tail light
+  // The tow tongue, the coupler and the jack.
+  rect(c, 'k', 40, 23, 7, 3);
+  rect(c, 'x', 41, 24, 5, 1);
+  rect(c, 'z', 45, 22, 2, 2);
+  rect(c, 'k', 41, 26, 2, 5);
+  rect(c, 'x', 41, 26, 1, 4);
+
+  // ── The car, x 46 to 83 (rows from y = 9) ──
+  const cx = 46;
+  const cy = 9;
+  const inBody = (x: number, y: number) => {
+    const row = CAR_ROWS[y];
+    return !!row && x >= row[0] && x <= row[1];
+  };
+  CAR_ROWS.forEach(([x1, x2], y) => {
+    for (let x = x1 - 1; x <= x2 + 1; x++) for (let dy = -1; dy <= 1; dy++) if (!inBody(x, y) && (inBody(x, y + dy) || inBody(x - 1, y) || inBody(x + 1, y))) rect(c, 'k', cx + x, cy + y, 1, 1);
+  });
+  for (let x = 0; x <= 37; x++) if (inBody(x, 0) && !inBody(x, -1)) rect(c, 'k', cx + x, cy - 1, 1, 1);
+  CAR_ROWS.forEach(([x1, x2], y) => rect(c, y >= 14 ? 'N' : 'n', cx + x1, cy + y, x2 - x1 + 1, 1));
+  // The glasshouse: three side windows with pillars between, following the slope of the roof and windscreen.
+  const windows: [number, number][] = [[4, 12], [14, 21], [23, 32]];
+  for (let y = 1; y <= 5; y++) {
+    const [x1, x2] = CAR_ROWS[y];
+    for (const [w1, w2] of windows) for (let x = Math.max(w1, x1 + 2); x <= Math.min(w2, x2 - 2); x++) rect(c, y === 1 ? 'C' : 'c', cx + x, cy + y, 1, 1);
+  }
+  rect(c, 'x', cx + 7, cy, 17, 1); // roof rails
+  rect(c, 'N', cx + 22, cy + 7, 1, 9); // the sliding door seam
+  rect(c, 'c', cx + 19, cy + 10, 2, 1); // its handle
+  rect(c, 'x', cx + 1, cy + 14, 36, 1); // a side moulding
+  rect(c, 'Y', cx + 35, cy + 8, 3, 2); // headlight
+  rect(c, 'x', cx + 37, cy + 11, 1, 4); // grille
+  rect(c, 'x', cx + 33, cy + 16, 5, 2); // bumper
+  rect(c, 'B', cx, cy + 8, 2, 3); // tail light
+  rect(c, 'k', cx + 31, cy + 6, 2, 2); // wing mirror
+
+  // ── Wheels: two under the trailer, two under the car, each in its arch ──
+  for (const x of [10, 19, cx + 9, cx + 29]) {
+    disc(c, 'N', x, 27, 5);
+    disc(c, 'k', x, 28, 4);
+    disc(c, 'x', x, 28, 2);
+    rect(c, 'z', x, 28, 1, 1);
   }
   if (lit) {
     c.globalAlpha = 0.45;
-    for (let i = 0; i < 12; i++) rect(c, 'Y', TRUCK_W + i, y0 + 10 - Math.floor(i / 3), 1, 4 + Math.floor(i / 2));
+    for (let i = 0; i < 12; i++) rect(c, 'Y', TRUCK_W + i, cy + 8 - Math.floor(i / 3), 1, 3 + Math.floor(i / 2));
     c.globalAlpha = 1;
   }
 }

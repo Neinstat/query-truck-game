@@ -36,6 +36,8 @@ export function DaysScreen({
   onClose: () => void;
 }) {
   const [confirmRestart, setConfirmRestart] = useState(false);
+  // Practice never touches progress, but one slip should not reload the page either: it asks first.
+  const [confirmPractice, setConfirmPractice] = useState<{ n: number; mode: PracticeMode } | null>(null);
   const todayNumber = past.length + 1;
   const days = [...past, today];
 
@@ -103,14 +105,28 @@ export function DaysScreen({
                         </button>
                       </span>
                     )}
-                    {!isToday && (
-                      <button className="menu-button" onClick={() => onPractise(n, 'replay')}>
-                        {t.daysReplay}
-                      </button>
+                    {confirmPractice?.n === n ? (
+                      <span className="days-confirm">
+                        {t.practiceConfirm(n)}
+                        <button className="menu-button menu-button-main" onClick={() => onPractise(n, confirmPractice.mode)}>
+                          {t.practiceYes}
+                        </button>
+                        <button className="menu-button" onClick={() => setConfirmPractice(null)}>
+                          {t.cancelLabel}
+                        </button>
+                      </span>
+                    ) : (
+                      <>
+                        {!isToday && (
+                          <button className="menu-button" onClick={() => setConfirmPractice({ n, mode: 'replay' })}>
+                            {t.daysReplay}
+                          </button>
+                        )}
+                        <button className="menu-button menu-button-main" onClick={() => setConfirmPractice({ n, mode: 'fresh' })}>
+                          {t.daysFresh}
+                        </button>
+                      </>
                     )}
-                    <button className="menu-button menu-button-main" onClick={() => onPractise(n, 'fresh')}>
-                      {t.daysFresh}
-                    </button>
                   </div>
                 </li>
               );

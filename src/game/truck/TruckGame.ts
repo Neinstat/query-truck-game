@@ -67,6 +67,8 @@ const RAIN_SKY = new THREE.Color(0.5, 0.55, 0.62);
 
 /** Sharp on high-density screens, but never more than 2× (light on the GPU). */
 const MAX_PIXEL_RATIO = 2;
+/** Behind a full-screen window the world is drawn about 4 times a second. */
+const COVERED_FRAME_MS = 250;
 /** Light shares (owner, 7 Dec 2026: shading looked flat). Less even ambient, more sky-over-ground light with a dark ground bounce, so faces
  * that look down (undersides of benches, tables, awnings) are clearly darker than faces that look up. Steady: no screen-space effect. */
 const AMBIENT_SHARE = 0.22;
@@ -173,6 +175,9 @@ export class TruckGame {
   private keys = { forward: false, back: false, left: false, right: false };
   private dragging = false;
   private paused = false;
+  /** A full-screen window hides the view (see bridge.ts 'cover'): draw rarely. */
+  private covered = false;
+  private nextCoveredDraw = 0;
   /** The title film is showing the Manager shot: the back door is open and The Manager stands on the step. */
   private filmManager = false;
   private aimed: InteractableId | null = null;
@@ -332,6 +337,7 @@ export class TruckGame {
     this.offs.push(
       bridge.on('serve', () => this.queue.serveFront()),
       bridge.on('pause', (paused) => this.setPaused(paused)),
+      bridge.on('cover', (covered) => (this.covered = covered)),
       bridge.on('lens', (on) => {
         // The mouse stays captured with the lens on (no cursor): aim at an object and press E to
         // open its tables, as always.
@@ -812,10 +818,15 @@ export class TruckGame {
 
   private loop = (now: number): void => {
     if (this.destroyed) return;
+    this.frame = requestAnimationFrame(this.loop);
+    // Behind a full-screen window nobody sees the world: a few frames a second keep the page responsive for the window on top.
+    if (this.covered && now < this.nextCoveredDraw) return;
     const seconds = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
+    const began = performance.now();
     this.step(seconds);
-    this.frame = requestAnimationFrame(this.loop);
+    // The slower a frame is on this computer, the longer the wait: the world never takes more than about 1/7 of the time.
+    if (this.covered) this.nextCoveredDraw = now + Math.max(COVERED_FRAME_MS, (performance.now() - began) * 6);
   };
 
   /** One frame (also used by tests in the browser to move time forward). */
