@@ -64,6 +64,16 @@ export function TalkBox({ speaker, lines, replies, openLabel, onDone, onClose, t
       <p className="talk-line" aria-live="polite">
         {line}
       </p>
+      <div className="talk-skip-row">
+        <button type="button" className="talk-skip" onClick={onClose}>
+          {t.talkLater}
+        </button>
+        {!answered && (
+          <button type="button" className="talk-skip" onClick={onDone}>
+            {t.talkSkip} ▸▸
+          </button>
+        )}
+      </div>
       {choosing ? (
         <div className="talk-replies">
           {replies.map((r, i) => (

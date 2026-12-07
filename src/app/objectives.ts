@@ -18,7 +18,7 @@ export function objectives(day: Pick<DayLog, 'orders' | 'served' | 'missed'>, fr
 }
 
 /** What one served customer paid, and whether it raised the player's level (the pop-up after each customer). */
-export type ServedReward = { xp: number; coins: number; levelUp: boolean };
+export type ServedReward = { xp: number; coins: number; /** The tip inside `coins` (tenths of a dollar), 0 for none. */ tip: number; levelUp: boolean };
 
 export function servedReward(
   served: { stars: number; tip: number },
@@ -26,5 +26,5 @@ export function servedReward(
   levelOf: (xp: number) => number,
   coinsForOrder: (stars: number, tip: number) => number,
 ): ServedReward {
-  return { xp: served.stars, coins: coinsForOrder(served.stars, served.tip), levelUp: levelOf(xpAfter) > levelOf(xpAfter - served.stars) };
+  return { xp: served.stars, coins: coinsForOrder(served.stars, served.tip), tip: Math.round(served.tip * 10), levelUp: levelOf(xpAfter) > levelOf(xpAfter - served.stars) };
 }

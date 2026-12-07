@@ -95,7 +95,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
         object: 'phone',
         name: 'Telepon',
         where: 'Meja belakang, di kanan buku panduan',
-        text: 'Toko truck: belanjakan koinmu untuk upgrade.',
+        text: 'Toko truck: belanjakan uangmu untuk upgrade.',
       },
       {
         icon: '📚',

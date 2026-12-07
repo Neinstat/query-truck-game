@@ -33,7 +33,7 @@ export const COACH: Record<CoachStepId, CoachText> = {
     text: 'Every order pays you twice:',
     points: [
       '⭐ XP raises your level.',
-      '🪙 Coins buy truck upgrades (phone on the back counter, press E).',
+      '💵 Money buys truck upgrades (phone on the back counter, press E).',
       '📅 Each day: new customers, new spot.',
     ],
   },

@@ -44,6 +44,11 @@ export const TIMES = [
  * can fly round and look at it without playing. It owns its renderer and stops drawing when paused
  * (the curriculum page) so nothing runs in the background.
  */
+// The same light shares as the game (TruckGame.ts), so the Workshop's In-game view looks like the game.
+const AMBIENT_SHARE = 0.22;
+const HEMI_SHARE = 0.45;
+const GROUND_BOUNCE = 0x4a3a2a;
+
 export class WorkshopViewer {
   readonly labels: Label[] = [];
   private readonly renderer = new THREE.WebGLRenderer({ antialias: false });
@@ -51,7 +56,7 @@ export class WorkshopViewer {
   private readonly camera = new THREE.PerspectiveCamera(55, 1, 0.1, 1500);
   private readonly look = new LookPass();
   private readonly ambient = new THREE.AmbientLight(0xffffff, 0.5 * Math.PI);
-  private readonly hemi = new THREE.HemisphereLight(0xcfe6ff, 0xb08a64, 0.38 * Math.PI);
+  private readonly hemi = new THREE.HemisphereLight(0xcfe6ff, GROUND_BOUNCE, 0.38 * Math.PI);
   private readonly sun = new THREE.DirectionalLight(0xffffff, 0.7 * Math.PI);
   private readonly indoor = { value: 1 };
   private view: View = 'plain';
@@ -189,9 +194,9 @@ export class WorkshopViewer {
       const sky = skyAt(OPENING + this.timeAt * (CLOSING - OPENING));
       this.scene.background = new THREE.Color(sky.sky);
       this.scene.fog = new THREE.Fog(sky.sky, 18, 80); // the game's own haze
-      this.ambient.intensity = sky.ambient * 0.36 * Math.PI;
+      this.ambient.intensity = sky.ambient * AMBIENT_SHARE * Math.PI;
       this.hemi.color.set(sky.sky);
-      this.hemi.intensity = sky.ambient * 0.3 * Math.PI;
+      this.hemi.intensity = sky.ambient * HEMI_SHARE * Math.PI;
       this.sun.color.set(sky.sunColour);
       this.sun.intensity = sky.sunLight * 2.5 * Math.PI;
       const up = (Math.max(sky.elevation, 5) * Math.PI) / 180;

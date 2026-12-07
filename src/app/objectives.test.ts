@@ -25,7 +25,7 @@ describe('the objectives list', () => {
 describe('the reward pop-up', () => {
   const level = (xp: number) => levelFor(xp).level;
   it('says what a customer paid', () => {
-    expect(servedReward({ stars: 3, tip: 0.2 }, 10, level, coinsForOrder)).toEqual({ xp: 3, coins: coinsForOrder(3, 0.2), levelUp: false });
+    expect(servedReward({ stars: 3, tip: 0.2 }, 10, level, coinsForOrder)).toEqual({ xp: 3, coins: coinsForOrder(3, 0.2), tip: 2, levelUp: false });
   });
   it('says when the XP crosses a level', () => {
     const next = [...Array(60).keys()].find((xp) => levelFor(xp).level === 2)!;

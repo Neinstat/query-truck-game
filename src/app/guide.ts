@@ -117,7 +117,7 @@ export const GUIDE: readonly GuidePage[] = [
         object: 'phone',
         name: 'Phone',
         where: 'Back counter, right of the guide book',
-        text: 'The truck shop: spend your coins on upgrades.',
+        text: 'The truck shop: spend your money on upgrades.',
       },
       {
         icon: '📚',

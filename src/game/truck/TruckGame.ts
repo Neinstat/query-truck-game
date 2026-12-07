@@ -67,6 +67,11 @@ const RAIN_SKY = new THREE.Color(0.5, 0.55, 0.62);
 
 /** Sharp on high-density screens, but never more than 2× (light on the GPU). */
 const MAX_PIXEL_RATIO = 2;
+/** Light shares (owner, 7 Dec 2026: shading looked flat). Less even ambient, more sky-over-ground light with a dark ground bounce, so faces
+ * that look down (undersides of benches, tables, awnings) are clearly darker than faces that look up. Steady: no screen-space effect. */
+const AMBIENT_SHARE = 0.22;
+const HEMI_SHARE = 0.45;
+const GROUND_BOUNCE = 0x4a3a2a;
 const LOOKS_FOR_STROLL = ['student', 'runner', 'painter', 'office', 'grandpa'] as const;
 const MOUSE_SENSITIVITY = 0.0024;
 const TOUCH_SENSITIVITY = 0.005;
@@ -113,7 +118,7 @@ export class TruckGame {
   private readonly ambient = new THREE.AmbientLight(0xffffff, 0.8 * Math.PI);
   private readonly sun = new THREE.DirectionalLight(0xffffff, 0.4 * Math.PI);
   /** Sky above, warm ground below: shading that follows the surface instead of one flat light. */
-  private readonly hemi = new THREE.HemisphereLight(0xcfe6ff, 0xb08a64, 0.3 * Math.PI);
+  private readonly hemi = new THREE.HemisphereLight(0xcfe6ff, GROUND_BOUNCE, 0.3 * Math.PI);
   /** A warm light inside the truck that comes on as it gets dark. */
   private readonly inside = new THREE.PointLight(0xffd9a0, 0, 7, 1.2);
   private setSky: (sky: ReturnType<typeof skyAt>) => void = () => {};
@@ -647,9 +652,9 @@ export class TruckGame {
     fog.near = 18 - wet * 10;
     fog.far = 80 - wet * 35;
     // Less flat fill, more direct light: surfaces facing the sun are bright, the rest fall into shade.
-    this.ambient.intensity = (sky.ambient * 0.36 * (1 - wet * 0.2) + this.flashLight * 0.9) * Math.PI;
+    this.ambient.intensity = (sky.ambient * AMBIENT_SHARE * (1 - wet * 0.2) + this.flashLight * 0.9) * Math.PI;
     this.hemi.color.set(sky.sky);
-    this.hemi.intensity = sky.ambient * 0.3 * Math.PI;
+    this.hemi.intensity = sky.ambient * HEMI_SHARE * Math.PI;
     this.sun.color.set(sky.sunColour);
     this.sun.intensity = sky.sunLight * 2.5 * (1 - wet * 0.6) * Math.PI;
     const up = (Math.max(sky.elevation, 5) * Math.PI) / 180;

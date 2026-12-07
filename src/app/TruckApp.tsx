@@ -36,6 +36,7 @@ import { ShopScreen } from './ShopScreen';
 import { useShop } from './useShop';
 import { bonusCoins, dayBonuses, dayCoins, itemName, nextGoal, shopItem, totalCoins } from '../sql-core/truck/shop';
 import { totalXp, dayXp, levelFor } from '../sql-core/truck/xp';
+import { cash } from '../sql-core/truck/money';
 import { coinsForOrder } from '../sql-core/truck/shop';
 import { sound } from '../audio/sound';
 import { isFreeMode, isWeekStart, weekOfDay } from '../sql-core/truck/weeks';
@@ -270,7 +271,8 @@ export function TruckApp() {
   // What to outline: the Manager's door when he knocks, otherwise the customer at the window and where to answer them.
   const hintTargets = useMemo(() => {
     if (!hintsOn || practice || menuOpen || consoleOpen || lens || dayDone || screen !== 'playing') return null;
-    if (knocking) return ['back-door' as const];
+    // The Manager can wait: with a customer at the window both are shown, the customer's answer first.
+    if (knocking) return front ? (answerObject ? (['customer', answerObject, 'back-door'] as const).slice() : (['customer', 'back-door'] as const).slice()) : ['back-door' as const];
     if (front) return answerObject ? (['customer', answerObject] as const).slice() : ['customer' as const];
     return null;
   }, [hintsOn, practice, menuOpen, consoleOpen, lens, dayDone, screen, knocking, front, answerObject]);
@@ -478,7 +480,7 @@ export function TruckApp() {
               t={t}
             />
             <XpCounter xp={xp} label={t.levelShort(levelFor(xp).level, lang === 'id' ? levelFor(xp).title.id : levelFor(xp).title.en)} paused={menuOpen} onTick={() => sound.play('xp')} />
-            <XpCounter xp={balance} label={t.coinsLabel} icon="coin" slot={1} paused={menuOpen} onTick={() => sound.play('xp')} />
+            <XpCounter xp={balance} label={t.coinsLabel} icon="coin" format={cash} slot={1} paused={menuOpen} onTick={() => sound.play('xp')} />
             {newItem && (
               <div className="truck-toast" role="status">
                 ✨ {t.shopNew(itemName(newItem, lang))}
@@ -629,7 +631,7 @@ export function TruckApp() {
               return last ? servedReward(last, xp, (x) => levelFor(x).level, coinsForOrder) : null;
             }}
             levelTitle={lang === 'id' ? levelFor(xp).title.id : levelFor(xp).title.en}
-            text={{ xp: t.rewardXp, coins: t.rewardCoins, levelUp: t.levelUpPop }}
+            text={{ xp: t.rewardXp, coins: t.rewardCoins, tip: t.rewardTip, levelUp: t.levelUpPop }}
           />
         )}
         {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}

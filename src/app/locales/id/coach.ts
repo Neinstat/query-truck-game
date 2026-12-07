@@ -23,7 +23,7 @@ export const COACH_ID: Record<CoachStepId, CoachText> = {
     text: 'Tiap pesanan membayarmu dua kali:',
     points: [
       '⭐ XP menaikkan levelmu.',
-      '🪙 Koin membeli upgrade truk (telepon di meja belakang, tekan E).',
+      '💵 Uang membeli upgrade truk (telepon di meja belakang, tekan E).',
       '📅 Tiap hari: pelanggan baru, tempat baru.',
     ],
   },

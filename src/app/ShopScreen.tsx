@@ -1,3 +1,4 @@
+import { cash } from '../sql-core/truck/money';
 import { useEffect, useState } from 'react';
 import type { Lang } from '../sql-core/feedback';
 import { itemName, itemText, SHOP_GROUPS, SHOP_ITEMS, type ShopGroup, type ShopState } from '../sql-core/truck/shop';
@@ -40,7 +41,7 @@ export function ShopScreen({
       <div className="title-card shop-card">
         <h2 className="pause-title">{t.shopTitle}</h2>
         <p className="pause-hint">{t.shopIntro}</p>
-        <p className="shop-balance">🪙 {balance}</p>
+        <p className="shop-balance">{cash(balance)}</p>
         <div className="shop-tabs" role="tablist">
           {(Object.keys(SHOP_GROUPS) as ShopGroup[]).map((g) => {
             const ready = SHOP_GROUPS[g].some((slot) => SHOP_ITEMS.some((i) => i.slot === slot && !shop.owned.includes(i.id) && i.price <= balance));
@@ -71,7 +72,7 @@ export function ShopScreen({
                       </button>
                     ) : (
                       <button className="menu-button" disabled={item.price > balance} onClick={() => onBuy(item.id)}>
-                        🪙 {item.price} · {t.shopBuy}
+                        {cash(item.price)} · {t.shopBuy}
                       </button>
                     )}
                   </div>
