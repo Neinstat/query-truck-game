@@ -45,6 +45,8 @@ import { saveName } from './playerName';
 import { TouchControls, TouchLayoutEditor } from './TouchControls';
 import { AboutScreen, isTouchOnly, PhoneNotice, SettingsScreen } from './InfoScreens';
 import { BadgesScreen } from './BadgesScreen';
+import { HelpCard } from './HelpCard';
+import { AUTO_HELP, helpSeen, markHelpSeen, type HelpTopic } from './help';
 import { useEggs, useEggToast } from './eggs';
 import { eggText, eggTitle } from '../sql-core/truck/eggs';
 import { ANALYSIS_DAY, newBadges } from '../sql-core/truck/badges';
@@ -128,6 +130,8 @@ export function TruckApp() {
   const [introOpen, setIntroOpen] = useState(false);
   const [difficultyOpen, setDifficultyOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
+  /** The help card on screen (help.ts): opens by itself the first time a feature is used, and on H. */
+  const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
   const [badgesOpen, setBadgesOpen] = useState(false);
   /** The Data Lens database menu (D while the lens is on). */
   const [dbMenuOpen, setDbMenuOpen] = useState(false);
@@ -147,8 +151,8 @@ export function TruckApp() {
   useEffect(() => bridge.emit('touch', touchMode), [bridge, touchMode, ready]);
   const eggs = useEggs();
   const [eggToast, closeEggToast] = useEggToast();
-  const menuOpen = introOpen || difficultyOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk;
-  const { setParking, front, order, answerWhere, answerObject, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, overlays, devServe } =
+  const menuOpen = introOpen || difficultyOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk || helpTopic !== null;
+  const { setParking, front, order, answerWhere, answerObject, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, consoleKind, overlays, devServe } =
     useTruckShift(bridge, lang, t, menuOpen, difficulty ?? 'grow');
   /** The day number shown: today's, or the day a practice run comes from. */
   const dayNumber = practice ? practice.from : past.length + 1;
@@ -319,6 +323,38 @@ export function TruckApp() {
     close();
     if (screen === 'playing') bridge.emit('lock', true);
   };
+  /** What the help card would be about right now (null: nothing worth explaining on this screen). */
+  const contextTopic = (): HelpTopic | null => {
+    if (shopOpen) return 'shop';
+    if (dbMenuOpen) return 'database';
+    if (daysOpen) return 'days';
+    if (badgesOpen) return 'badges';
+    if (mapOpen) return 'map';
+    if (consoleKind === 'order') return 'order';
+    if (consoleKind === 'explore') return 'explore';
+    if (consoleKind === 'manager' || consoleKind === 'talk') return 'manager';
+    if (introOpen || difficultyOpen || settingsOpen || aboutOpen || phoneNotice || guideOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || homeAsk || dayDone || screen !== 'playing') return null;
+    return 'truck';
+  };
+  const openHelp = (topic: HelpTopic) => {
+    if (document.pointerLockElement) document.exitPointerLock();
+    setHelpTopic(topic);
+  };
+  const closeHelp = () => {
+    const was = helpTopic;
+    setHelpTopic(null);
+    if (was === 'truck' && screen === 'playing') bridge.emit('lock', true);
+  };
+  // A new feature explains itself the first time it opens.
+  const topicNow = contextTopic();
+  const autoTopic = consoleKind === 'talk' ? null : topicNow;
+  useEffect(() => {
+    if (!autoTopic || !AUTO_HELP.includes(autoTopic) || helpTopic !== null || tourStep !== null) return;
+    if (helpSeen().includes(autoTopic)) return;
+    markHelpSeen(autoTopic);
+    openHelp(autoTopic);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoTopic]);
   const play = () => {
     setScreen('playing');
     bridge.emit('lock', true);
@@ -380,12 +416,12 @@ export function TruckApp() {
   const wasLocked = useRef(false);
   useEffect(() => {
     // The phone (shop), calendar (days) and pinboard (badges) free the mouse too: that is not Esc.
-    const objectMenuOpen = shopOpen || daysOpen || badgesOpen || dbMenuOpen;
+    const objectMenuOpen = shopOpen || daysOpen || badgesOpen || dbMenuOpen || helpTopic !== null;
     if (mouseLossMeansPause({ wasLocked: wasLocked.current, locked, playing: screen === 'playing', consoleOpen, lens, guideOpen, dayDone, devOpen, objectMenuOpen })) {
       setScreen('paused');
     }
     wasLocked.current = locked;
-  }, [locked, screen, consoleOpen, lens, guideOpen, dayDone, devOpen, shopOpen, daysOpen, badgesOpen, dbMenuOpen]);
+  }, [locked, screen, consoleOpen, lens, guideOpen, dayDone, devOpen, shopOpen, daysOpen, badgesOpen, dbMenuOpen, helpTopic]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // In the pause menu, Enter or Esc carries on (after Esc the browser wants one click before
@@ -397,13 +433,22 @@ export function TruckApp() {
         if (screen === 'playing') bridge.emit('lock', true);
         return;
       }
+      const typing = e.target instanceof HTMLElement && (e.target.closest('input, textarea, select, [contenteditable="true"], .cm-editor') !== null);
+      if (e.code === 'KeyH' && !e.repeat && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && helpTopic === null) {
+        const topic = contextTopic();
+        if (topic) {
+          e.preventDefault();
+          openHelp(topic);
+          return;
+        }
+      }
       if (difficultyOpen || shopOpen || dbMenuOpen) return; // their own keys (Esc closes them)
       if (e.code === 'KeyB' && !e.repeat && screen === 'playing' && !consoleOpen && !dayDone && !menuOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         setDbMenuOpen(true);
         return;
       }
-      if (e.code === 'KeyH' && !e.repeat && screen === 'playing' && !consoleOpen && !dayDone && !menuOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.code === 'KeyG' && !e.repeat && screen === 'playing' && !consoleOpen && !dayDone && !menuOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         toggleHints();
         return;
@@ -497,6 +542,19 @@ export function TruckApp() {
                   aria-pressed={hintsOn}
                 >
                   <PixelIcon name="bulb" size={22} />
+                  {!touchMode && <kbd className="hud-key">G</kbd>}
+                </button>
+                <button
+                  className="hud-help"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    const topic = contextTopic();
+                    if (topic) openHelp(topic);
+                  }}
+                  title={lang === 'id' ? 'Bantuan (H)' : 'Help (H)'}
+                  aria-label={lang === 'id' ? 'Bantuan' : 'Help'}
+                >
+                  <span aria-hidden="true">?</span>
                   {!touchMode && <kbd className="hud-key">H</kbd>}
                 </button>
                 <button className="hud-menu" onMouseDown={(e) => e.preventDefault()} onClick={() => setScreen('paused')} title={t.pausedTitle}>
@@ -637,6 +695,7 @@ export function TruckApp() {
         {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
         {ready && hintTargets && <HintGuide bridge={bridge} t={t} touch={touchMode} />}
         {overlays}
+        {helpTopic && <HelpCard topic={helpTopic} lang={lang} touch={touchMode} onClose={closeHelp} />}
         {devOpen && (
           <DevPanel
             bridge={bridge}

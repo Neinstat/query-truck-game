@@ -21,7 +21,7 @@ export function Coach({ step, lang, where }: { step: CoachStepId; lang: Lang; wh
         </ul>
       )}
       <p className="coach-hide">
-        <kbd className="hud-key">H</kbd> {hide}
+        <kbd className="hud-key">G</kbd> {hide}
       </p>
     </aside>
   );

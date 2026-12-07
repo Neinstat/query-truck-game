@@ -20,7 +20,7 @@ export const COACH: Record<CoachStepId, CoachText> = {
   aim: {
     icon: '👉',
     title: 'Your first customer',
-    text: 'Read the order in the speech bubble. The white outline shows the customer, and a marker on the screen shows where to look. Point the dot at the marked object and press E. The lightbulb button hides these hints.',
+    text: 'Read the order in the speech bubble. The white outline shows the customer, and a marker on the screen shows where to look. Point the dot at the marked object and press E. The lightbulb button (G) hides these hints.',
   },
   lens: {
     icon: '🔍',

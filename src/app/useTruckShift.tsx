@@ -581,6 +581,8 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     mood: front && patience?.orderId === front.orderId ? moodFor(patience.left) : null,
     patienceLeft: front && patience?.orderId === front.orderId ? patience.left : null,
     consoleOpen: open,
+    /** Which console is open (for the help card): a customer's order, a look-around, the Manager's case or his talk. */
+    consoleKind: (orderOpen ? 'order' : managerOpen ? 'manager' : managerTalk ? 'talk' : exploring !== null ? 'explore' : null) as 'order' | 'manager' | 'talk' | 'explore' | null,
     /** Developer mode: serve the current order without SQL. */
     devServe,
     openTable,
