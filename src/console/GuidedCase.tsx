@@ -8,6 +8,7 @@ import { ResultTable } from './ResultTable';
 import { WithCode } from './WithCode';
 import { SchemaPanel, type Table } from './SchemaPanel';
 import { SqlEditor } from './SqlEditor';
+import { SolvedBanner } from './SolvedBanner';
 import { sound } from '../audio/sound';
 
 type Props = {
@@ -144,7 +145,7 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
       </ol>
 
       <div className="console guided-console">
-        <SchemaPanel tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} />
+        <SchemaPanel tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} db={db} t={t} />
         <section className="workspace">
           <div className="guided-question">
             <p className="guided-asks">
@@ -250,9 +251,7 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
           )}
           {allDone && (
             <>
-              <p className="feedback feedback-correct" role="status">
-                ✓ {t.correct}
-              </p>
+              <SolvedBanner text={t.correct} />
               {solvedPanel}
             </>
           )}

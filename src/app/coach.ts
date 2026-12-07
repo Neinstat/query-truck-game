@@ -29,12 +29,12 @@ export const COACH: Record<CoachStepId, CoachText> = {
   },
   rewards: {
     icon: '⭐',
-    title: 'Well done, first order served!',
-    text: 'Every customer pays you in two ways, and both are yours to spend:',
+    title: 'First order served!',
+    text: 'Every order pays you twice:',
     points: [
-      '⭐ XP raises your level and career title (New Hire → Barista → Analyst → Head of Data).',
-      '🪙 Coins buy upgrades for the truck: aim at the phone on the back counter and press E.',
-      '📅 Each day brings new customers and a new spot in the city. The calendar on the wall shows every day so far.',
+      '⭐ XP raises your level.',
+      '🪙 Coins buy truck upgrades (phone on the back counter, press E).',
+      '📅 Each day: new customers, new spot.',
     ],
   },
 };

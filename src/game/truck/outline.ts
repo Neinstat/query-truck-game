@@ -9,14 +9,19 @@ import type { Box3 } from './world';
  */
 export class Outline {
   readonly group = new THREE.Group();
-  private pairs: { src: THREE.Mesh; hull: THREE.Mesh; size: THREE.Vector3; centre: THREE.Vector3 }[] = [];
-  private readonly material = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide, transparent: true, opacity: 1, fog: false, depthWrite: false });
+  private pairs: { src: THREE.Mesh; hull: THREE.Mesh; mask: THREE.Mesh; size: THREE.Vector3; centre: THREE.Vector3 }[] = [];
+  private readonly material = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide, fog: false, depthWrite: false,
+    // Only outside the silhouette: the masks below write 1 into the stencil where the object is, the rim draws where it is not.
+    stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp });
+  private readonly maskMaterial = new THREE.MeshBasicMaterial({
+    colorWrite: false, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp });
   private readonly world = new THREE.Matrix4();
   private readonly scale = new THREE.Vector3();
   private readonly quat = new THREE.Quaternion();
   private readonly pos = new THREE.Vector3();
   /** How thick the rim is (m). */
-  thickness = 0.03;
+  thickness = 0.025;
 
   constructor() {
     this.group.renderOrder = 5;
@@ -24,16 +29,20 @@ export class Outline {
 
   /** Outline these parts (an empty list clears it). */
   set(meshes: THREE.Mesh[]): void {
-    for (const p of this.pairs) this.group.remove(p.hull);
+    for (const p of this.pairs) { this.group.remove(p.hull); this.group.remove(p.mask); }
     this.pairs = meshes.map((src) => {
       src.geometry.computeBoundingBox();
       const bb = src.geometry.boundingBox ?? new THREE.Box3();
       const hull = new THREE.Mesh(src.geometry, this.material);
       hull.matrixAutoUpdate = false;
       hull.frustumCulled = false;
-      hull.renderOrder = 5;
-      this.group.add(hull);
-      return { src, hull, size: bb.getSize(new THREE.Vector3()), centre: bb.getCenter(new THREE.Vector3()) };
+      hull.renderOrder = 6;
+      const mask = new THREE.Mesh(src.geometry, this.maskMaterial);
+      mask.matrixAutoUpdate = false;
+      mask.frustumCulled = false;
+      mask.renderOrder = 5;
+      this.group.add(mask, hull);
+      return { src, hull, mask, size: bb.getSize(new THREE.Vector3()), centre: bb.getCenter(new THREE.Vector3()) };
     });
     this.group.visible = this.pairs.length > 0;
   }
@@ -45,8 +54,8 @@ export class Outline {
   /** Follow the parts (people walk) and pulse a little. */
   update(time: number): void {
     if (!this.pairs.length) return;
-    this.material.opacity = 0.8 + 0.2 * Math.sin(time * 5);
-    for (const { src, hull, size, centre } of this.pairs) {
+    void time;
+    for (const { src, hull, mask, size, centre } of this.pairs) {
       src.updateWorldMatrix(true, false);
       src.matrixWorld.decompose(this.pos, this.quat, this.scale);
       const k = (extent: number, s: number) => Math.min(1.7, 1 + (2 * this.thickness) / Math.max(0.02, extent * Math.abs(s)));
@@ -59,6 +68,8 @@ export class Outline {
         .multiply(new THREE.Matrix4().makeTranslation(-centre.x, -centre.y, -centre.z));
       hull.matrix.copy(this.world);
       hull.matrixWorldNeedsUpdate = true;
+      mask.matrix.copy(src.matrixWorld);
+      mask.matrixWorldNeedsUpdate = true;
     }
   }
 }

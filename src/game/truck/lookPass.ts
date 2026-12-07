@@ -119,7 +119,9 @@ export class LookPass {
     this.target = new THREE.WebGLRenderTarget(1, 1, {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
-      depthTexture: new THREE.DepthTexture(1, 1),
+      // A stencil buffer too, so the outline can be drawn only outside the silhouette (outline.ts).
+      stencilBuffer: true,
+      depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat),
     });
     this.material = new THREE.ShaderMaterial({
       vertexShader,

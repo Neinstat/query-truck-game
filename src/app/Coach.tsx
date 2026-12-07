@@ -4,6 +4,7 @@ import type { Lang } from '../sql-core/feedback';
 
 /** The first-day coach hint (9.3): a card at the top of the view that never takes the mouse. */
 export function Coach({ step, lang, where }: { step: CoachStepId; lang: Lang; where: string | null }) {
+  const hide = lang === 'id' ? 'sembunyikan petunjuk' : 'hide hints';
   const c = coachFor(lang)[step];
   return (
     <aside className="coach" role="status" aria-live="polite">
@@ -19,6 +20,9 @@ export function Coach({ step, lang, where }: { step: CoachStepId; lang: Lang; wh
           ))}
         </ul>
       )}
+      <p className="coach-hide">
+        <kbd className="hud-key">H</kbd> {hide}
+      </p>
     </aside>
   );
 }

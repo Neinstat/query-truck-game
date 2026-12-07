@@ -19,6 +19,7 @@ import { inkColour } from './colour';
 import type { DevCommand, HintGuide, HintTarget, LensCard, TruckBridge } from './bridge';
 import { Outline, meshesInBox, meshesOf } from './outline';
 import { TruckQueue, type QueueCustomer } from './queue';
+import { strollerAt, strollersAt, type Stroller } from './strollers';
 import { alongPath, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
 import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerModel } from './build';
@@ -66,6 +67,7 @@ const RAIN_SKY = new THREE.Color(0.5, 0.55, 0.62);
 
 /** Sharp on high-density screens, but never more than 2× (light on the GPU). */
 const MAX_PIXEL_RATIO = 2;
+const LOOKS_FOR_STROLL = ['student', 'runner', 'painter', 'office', 'grandpa'] as const;
 const MOUSE_SENSITIVITY = 0.0024;
 const TOUCH_SENSITIVITY = 0.005;
 /** The camera's field of view: normally, zoomed in during the truck tour, and for the guide's pictures. */
@@ -176,6 +178,9 @@ export class TruckGame {
   private customers = new Map<QueueCustomer, CustomerModel>();
   /** Customers eating in (dineIn.ts), with their model and the cup on their table. */
   private dineIn = new DineIn('park');
+  /** People strolling about the place (strollers.ts), for life in the background. */
+  private strollers: { s: Stroller; model: CustomerModel }[] = [];
+  private strollTime = 0;
   private diners = new Map<Diner, { model: CustomerModel; cup: THREE.Object3D | null }>();
   /** Served customers who have already decided whether to sit down. */
   private decided = new WeakSet<QueueCustomer>();
@@ -312,6 +317,7 @@ export class TruckGame {
     this.scene.add(place, this.manager, this.rain.group);
     for (const group of [place, this.manager]) group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) { o.castShadow = true; o.receiveShadow = true; } });
     this.applySky();
+    this.spawnStrollers();
 
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(parent);
@@ -983,6 +989,41 @@ export class TruckGame {
     }
   }
 
+  /** Put the place's strollers in the scene (and take the old ones out). */
+  private spawnStrollers(): void {
+    for (const { model } of this.strollers) this.scene.remove(model.root);
+    this.strollers = strollersAt(this.place).map((s) => {
+      const model = buildCustomer(LOOKS_FOR_STROLL[s.seed % LOOKS_FOR_STROLL.length], s.seed);
+      this.scene.add(model.root);
+      model.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+      return { s, model };
+    });
+  }
+
+  private updateStrollers(seconds: number): void {
+    this.strollTime += seconds;
+    for (const { s, model } of this.strollers) {
+      const p = strollerAt(s, this.strollTime);
+      model.root.position.set(p.x, GROUND_Y, p.z);
+      const diff = Math.atan2(Math.sin(p.yaw - model.root.rotation.y), Math.cos(p.yaw - model.root.rotation.y));
+      model.root.rotation.y += diff * Math.min(1, seconds * 6);
+      const swing = p.walking ? Math.sin(this.strollTime * 6 + s.seed) * 0.5 : 0;
+      model.legs[0].rotation.x = swing;
+      model.legs[1].rotation.x = -swing;
+      model.arms[0].rotation.x = -swing * 0.8;
+      model.arms[1].rotation.x = swing * 0.8;
+      if (model.card) {
+        model.card.mesh.rotation.y = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z) - model.root.rotation.y;
+        const frame = p.walking && Math.sin(this.strollTime * 6 + s.seed) > 0 ? 1 : 0;
+        const material = model.card.mesh.material as THREE.MeshBasicMaterial;
+        if (material.map !== model.card.frames[frame]) {
+          material.map = model.card.frames[frame];
+          material.needsUpdate = true;
+        }
+      }
+    }
+  }
+
   /** Standing again after sitting. */
   private resetPose(model: CustomerModel): void {
     model.root.position.y = GROUND_Y;
@@ -1031,6 +1072,7 @@ export class TruckGame {
       this.customers.delete(gone);
     }
     this.updateDiners(seconds, gameMinutes);
+    this.updateStrollers(seconds);
     for (const [customer, model] of this.customers) {
       const p = queuePosition(customer.x, this.place);
       const walking = customer.state !== 'waiting';
@@ -1211,6 +1253,7 @@ export class TruckGame {
     });
     this.lastSkyMinute = -1;
     this.applySky();
+    this.spawnStrollers();
   }
 
   /** The truck's inside and outside, built from the current look (also called again when an upgrade is bought). */

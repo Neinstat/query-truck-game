@@ -285,7 +285,7 @@ export function TruckApp() {
       const next = [...coachSeen, step];
       setCoachSeen(next);
       saveCoach(next);
-    }, step === 'lens' ? 12000 : 20000);
+    }, step === 'lens' ? 12000 : 10000);
     return () => window.clearTimeout(timer);
   }, [coachNow, coachSeen]);
   const [lensCards, setLensCards] = useState<LensCard[]>([]);
@@ -401,6 +401,11 @@ export function TruckApp() {
         setDbMenuOpen(true);
         return;
       }
+      if (e.code === 'KeyH' && !e.repeat && screen === 'playing' && !consoleOpen && !dayDone && !menuOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        toggleHints();
+        return;
+      }
       if (badgesOpen && e.key === 'Escape') {
         e.preventDefault();
         setBadgesOpen(false);
@@ -479,32 +484,39 @@ export function TruckApp() {
                 ✨ {t.shopNew(itemName(newItem, lang))}
               </div>
             )}
-            {canDev && !devOpen && (
-              <button
-                className="hud-dev"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  setDevOpen(true);
-                  bridge.emit('dev', { cmd: 'panel', open: true });
-                }}
-                title="Developer tools (T)"
-              >
-                <PixelIcon name="wrench" size={16} /> Dev
-              </button>
-            )}
-            <button
-              className={hintsOn ? 'hud-hint hud-hint-on' : 'hud-hint'}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={toggleHints}
-              title={hintsOn ? t.hintsOnTitle : t.hintsOffTitle}
-              aria-label={hintsOn ? t.hintsOnTitle : t.hintsOffTitle}
-              aria-pressed={hintsOn}
-            >
-              <PixelIcon name="bulb" size={22} />
-            </button>
-            <button className="hud-menu" onMouseDown={(e) => e.preventDefault()} onClick={() => setScreen('paused')} title={t.pausedTitle}>
-              <PixelIcon name="menu" size={18} /> {t.menuLabel}
-            </button>
+            <div className="hud-corner">
+              <div className="hud-corner-row">
+                <button
+                  className={hintsOn ? 'hud-hint hud-hint-on' : 'hud-hint'}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={toggleHints}
+                  title={hintsOn ? t.hintsOnTitle : t.hintsOffTitle}
+                  aria-label={hintsOn ? t.hintsOnTitle : t.hintsOffTitle}
+                  aria-pressed={hintsOn}
+                >
+                  <PixelIcon name="bulb" size={22} />
+                  {!touchMode && <kbd className="hud-key">H</kbd>}
+                </button>
+                <button className="hud-menu" onMouseDown={(e) => e.preventDefault()} onClick={() => setScreen('paused')} title={t.pausedTitle}>
+                  <PixelIcon name="menu" size={18} /> {t.menuLabel}
+                  {!touchMode && <kbd className="hud-key">Esc</kbd>}
+                </button>
+              </div>
+              {canDev && !devOpen && (
+                <button
+                  className="hud-dev"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setDevOpen(true);
+                    bridge.emit('dev', { cmd: 'panel', open: true });
+                  }}
+                  title="Developer tools (T)"
+                >
+                  <PixelIcon name="wrench" size={16} /> Dev
+                  {!touchMode && <kbd className="hud-key">T</kbd>}
+                </button>
+              )}
+            </div>
           </>
         )}
 

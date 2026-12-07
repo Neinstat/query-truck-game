@@ -12,6 +12,7 @@ import { SchemaPanel, type Table } from './SchemaPanel';
 import { SqlEditor } from './SqlEditor';
 import { BlockInput } from './BlockInput';
 import { FillBlankInput } from './FillBlankInput';
+import { SolvedBanner } from './SolvedBanner';
 import { sound } from '../audio/sound';
 
 type Props = {
@@ -74,7 +75,7 @@ export function Console({ db, schema, level, lang, t, onCorrect, solvedPanel }: 
 
   return (
     <div className="console">
-      <SchemaPanel tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} />
+      <SchemaPanel tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} db={db} t={t} />
       <section className="workspace">
         {level.input.kind === 'blocks' ? (
           <BlockInput blocks={level.input.blocks} onChange={setSql} t={t} />
@@ -109,9 +110,7 @@ export function Console({ db, schema, level, lang, t, onCorrect, solvedPanel }: 
         )}
         {verdict?.correct && (
           <>
-            <p className="feedback feedback-correct" role="status">
-              ✓ {t.correct}
-            </p>
+            <SolvedBanner text={t.correct} />
             {solvedPanel}
           </>
         )}

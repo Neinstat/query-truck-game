@@ -9,6 +9,7 @@ import { GuidedCase } from '../console/GuidedCase';
 import type { Table } from '../console/SchemaPanel';
 import { Hints, Lesson } from './LevelParts';
 import { RewardLine } from './Stars';
+import { ConsoleTour, consoleTourDone } from './ConsoleTour';
 import type { Reward } from './rewards';
 
 type Props = {
@@ -42,6 +43,8 @@ type Props = {
   lessonHidden?: boolean;
   /** A short note under the task (e.g. why the player writes more of the query this time). */
   note?: string;
+  /** Which customer of the day this is, so a second order is not taken for the first. */
+  orderNo?: { n: number; total: number };
 };
 
 /** The SQL console (the truck's tablet), over the game world. */
@@ -65,6 +68,8 @@ export function ConsoleOverlay(props: Props) {
     speech,
   } = props;
   const [solved, setSolved] = useState(false);
+  // First console of a new player: a step-by-step tour of its parts (not for the Manager's cases).
+  const [tour, setTour] = useState(() => !consoleTourDone());
   const [lessonOpen, setLessonOpen] = useState(props.lessonOpen ?? false);
 
   useEffect(() => {
@@ -89,9 +94,11 @@ export function ConsoleOverlay(props: Props) {
 
   return (
     <div className="console-overlay" hidden={!visible}>
+      {visible && tour && db && !speech && !isCase(level) && <ConsoleTour t={t} onDone={() => setTour(false)} />}
       <section className="console-panel" role="dialog" aria-label={stationName}>
         <header className="console-panel-header">
           <h2 className="console-panel-title">{stationName}</h2>
+          {props.orderNo && props.orderNo.n > 0 && <span className="order-pill">{t.orderNo(props.orderNo.n, props.orderNo.total)}</span>}
           <button className="close-button" onClick={onClose} aria-label={t.dialogueClose}>
             ✕
           </button>
@@ -107,7 +114,7 @@ export function ConsoleOverlay(props: Props) {
         )}
 
         <div className="task">
-          <span className="task-label">{t.task}</span>
+          <span className="task-label">{props.orderNo && props.orderNo.n > 0 ? `${t.task} · ${t.orderNo(props.orderNo.n, props.orderNo.total)}` : t.task}</span>
           <p className="task-text">{level.task}</p>
           {props.note && <p className="task-note">{props.note}</p>}
           {level.lesson && !props.lessonHidden && (

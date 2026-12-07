@@ -9,6 +9,7 @@ import { ResultTable } from './ResultTable';
 import { WithCode } from './WithCode';
 import { SchemaPanel, type Table } from './SchemaPanel';
 import { SqlEditor } from './SqlEditor';
+import { SolvedBanner } from './SolvedBanner';
 import { sound } from '../audio/sound';
 
 type Props = {
@@ -98,7 +99,7 @@ export function CaseConsole({ db, schema, level, lang, t, onSolved, solvedPanel 
 
   return (
     <div className="console">
-      <SchemaPanel tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} />
+      <SchemaPanel tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} db={db} t={t} />
       <section className="workspace">
         <div className="case-starters">
           <span className="case-label">{t.starters}</span>
@@ -232,9 +233,7 @@ export function CaseConsole({ db, schema, level, lang, t, onSolved, solvedPanel 
           })}
           {solved && (
             <>
-              <p className="feedback feedback-correct" role="status">
-                ✓ {t.correct}
-              </p>
+              <SolvedBanner text={t.correct} />
               {solvedPanel}
             </>
           )}

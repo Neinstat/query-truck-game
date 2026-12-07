@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { DayBonus } from '../sql-core/truck/shop';
+import { dayCoins, bonusCoins, type DayBonus } from '../sql-core/truck/shop';
+import { PixelIcon } from './pixel/icons';
 import { PixelStreet } from './PixelStreet';
 import type { UiText } from '../i18n';
 import { runQuery, type CafeDatabase } from '../sql-core/db';
@@ -70,7 +71,9 @@ export function DaySummary({
     };
   }, [db, sql, day.served.length]);
 
-  const tips = day.served.reduce((sum, s) => sum + s.tip, 0);
+  // Tips are paid in coins (a coin per 10 cents), the same currency as everything else the player earns; dollars stay for the till.
+  const tipCoins = day.served.reduce((sum, s) => sum + Math.round(s.tip * 10), 0);
+  const earned = dayCoins(day) + bonusCoins(past, day);
   const stars = day.served.reduce((sum, s) => sum + s.stars, 0);
 
   return (
@@ -95,7 +98,15 @@ export function DaySummary({
         </div>
         <div>
           <dt>{t.summaryTips}</dt>
-          <dd>{money(tips)}</dd>
+          <dd className="summary-coins">
+            +{tipCoins} <PixelIcon name="coin" size={16} />
+          </dd>
+        </div>
+        <div>
+          <dt>{t.summaryCoins}</dt>
+          <dd className="summary-coins">
+            {practice ? 0 : earned} <PixelIcon name="coin" size={16} />
+          </dd>
         </div>
         <div>
           <dt>{t.summaryManager}</dt>
@@ -104,7 +115,7 @@ export function DaySummary({
         <div>
           <dt>{t.summaryStars}</dt>
           <dd>
-            ⭐ {stars}/{day.orders.length * 3}
+            <PixelIcon name="star" size={16} /> {stars}/{day.orders.length * 3}
           </dd>
         </div>
       </dl>
@@ -115,7 +126,7 @@ export function DaySummary({
             {bonuses.map((b) => (
               <li key={b.id}>
                 <span className="concept-name">{b.id === 'clean' ? t.bonusClean : b.id === 'streak' ? t.bonusStreak(b.run ?? 2) : t.bonusSharp}</span>
-                <span className="concept-level">+{b.coins} 🪙</span>
+                <span className="concept-level">+{b.coins} <PixelIcon name="coin" size={14} /></span>
               </li>
             ))}
           </ul>

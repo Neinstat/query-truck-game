@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { inkColour } from '../game/truck/colour';
+import { strollerAt, strollersAt, type Stroller } from '../game/truck/strollers';
 import { buildCustomer, buildManager, buildTruck, lightFromLamps } from '../game/truck/build';
 import { buildGrandpa } from '../game/truck/character';
 import { buildExterior } from '../game/truck/exterior';
@@ -66,6 +67,8 @@ export class WorkshopViewer {
   private gamePlace: THREE.Group | null = null;
   private gamePlaceId: PlaceId = 'park';
   private queue: THREE.Group | null = null;
+  /** People strolling about the place, as in the game (strollers.ts). */
+  private strolling: { s: Stroller; model: ReturnType<typeof buildCustomer> }[] = [];
   private setPlaceSky: ((sky: Sky) => void) | null = null;
   private updatePlace: ((time: number, rain: number) => void) | null = null;
   private clock = 0;
@@ -250,6 +253,11 @@ export class WorkshopViewer {
         model.root.rotation.y = Math.PI; // facing the window
         queue.add(model.root);
       });
+      this.strolling = strollersAt(this.gamePlaceId).map((s) => {
+        const model = buildCustomer((['student', 'runner', 'painter', 'office', 'grandpa'] as CustomerLook[])[s.seed % 5], s.seed);
+        queue.add(model.root);
+        return { s, model };
+      });
       this.queue = queue;
       this.scene.add(queue);
     }
@@ -264,6 +272,7 @@ export class WorkshopViewer {
     }
     this.gamePlace = null;
     this.queue = null;
+    this.strolling = [];
   }
 
   setLook(look: TruckLookInput): void {
@@ -514,6 +523,17 @@ export class WorkshopViewer {
     }
     this.clock += dt;
     if (this.view === 'game') this.updatePlace?.(this.clock, 0);
+    for (const { s, model } of this.strolling) {
+      const p = strollerAt(s, this.clock);
+      model.root.position.set(p.x, 0, p.z);
+      model.root.rotation.y = p.yaw;
+      const swing = p.walking ? Math.sin(this.clock * 6 + s.seed) * 0.5 : 0;
+      model.legs[0].rotation.x = swing;
+      model.legs[1].rotation.x = -swing;
+      model.arms[0].rotation.x = -swing * 0.8;
+      model.arms[1].rotation.x = swing * 0.8;
+      if (model.card) model.card.mesh.rotation.y = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z) - model.root.rotation.y;
+    }
     this.garage?.update(this.clock, 0);
     // The sun's shadow window follows what is being looked at (a wide one for the rows of places).
     this.sun.position.copy(this.target).addScaledVector(this.sunDir, 120);

@@ -2019,10 +2019,7 @@ body {
 
 /* Top right: the way into the menu. */
 .hud-menu {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 20;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -3706,10 +3703,7 @@ a.menu-button { text-align: center; text-decoration: none; }
 
 /* A button into the developer panel (7.5): phones have no F2. Under the Menu chip, only when dev tools are allowed. */
 .hud-dev {
-  position: absolute;
-  top: 62px;
-  right: 14px;
-  z-index: 20;
+  position: relative;
   padding: 0.3rem 0.6rem;
   border: 2px solid #4a5878;
   border-radius: 10px;
@@ -4143,9 +4137,10 @@ a.menu-button { text-align: center; text-decoration: none; }
 .touch-ui .hud-clock-bar { margin: 0.25rem 0; }
 .touch-ui .hud-clock-bottom { font-size: 0.68rem; }
 .touch-ui .hud-clock-place { display: none; }
-.touch-ui .hud-menu { top: 6px; right: 6px; padding: 0.3rem 0.6rem; }
+.touch-ui .hud-menu { padding: 0.3rem 0.6rem; }
+.touch-ui .hud-corner { top: 6px; right: 6px; }
 .touch-ui .info-fab { top: 6px; right: 6.2rem; width: 2.3rem; height: 2.3rem; }
-.touch-ui .hud-dev { top: 48px; right: 6px; }
+
 .touch-ui .hud-xp { left: 6px; padding: 0.1rem 0.5rem; font-size: 0.8rem; box-shadow: 2px 2px 0 #25304f; top: 74px !important; }
 .touch-ui .hud-xp[data-slot='1'] { top: 104px !important; }
 
@@ -4564,7 +4559,7 @@ a.menu-button { text-align: center; text-decoration: none; }
 .hud-menu:hover, .hud-hint:hover, .hud-dev:hover, .info-fab:hover { filter: brightness(1.08); }
 .hud-menu:active, .hud-hint:active { transform: translateY(2px); }
 .hud-menu kbd { background: #fff6e3; border-color: #4a2412; color: #4a2412; }
-.hud-hint { position: absolute; top: 14px; right: 9.2rem; z-index: 20; display: flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; padding: 0; opacity: 0.8; }
+.hud-hint { position: relative; display: flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; padding: 0; opacity: 0.8; }
 .hud-hint-on { opacity: 1; background: linear-gradient(180deg, #ffe7a0 0%, #f6b93b 55%, #d98a1c 100%); }
 .hud-hint-on svg { filter: drop-shadow(0 0 4px rgba(255, 244, 180, 0.9)); }
 .hud-hint:not(.hud-hint-on) svg { filter: grayscale(1) brightness(0.8); }
@@ -4572,7 +4567,7 @@ a.menu-button { text-align: center; text-decoration: none; }
 .info-fab { color: #4a2412; background: linear-gradient(180deg, #ffe7a0 0%, #f6b93b 55%, #d98a1c 100%); }
 .px-icon { display: inline-block; vertical-align: -0.2em; image-rendering: pixelated; flex: none; }
 .touch-ui .hud-clock, .touch-ui .hud-xp { box-shadow: inset 0 2px 0 rgba(255, 214, 160, 0.45), inset 0 -2px 0 rgba(40, 15, 5, 0.35), 0 3px 0 #2f150a; }
-.touch-ui .hud-hint { top: 6px; right: 9rem; width: 2.3rem; height: 2.3rem; }
+.touch-ui .hud-hint { width: 2.3rem; height: 2.3rem; }
 .touch-ui .info-fab { right: 11.7rem; }
 
 /* The first-day coach card in the same wood. */
@@ -4596,3 +4591,59 @@ a.menu-button { text-align: center; text-decoration: none; }
 @keyframes hint-bob { 50% { transform: translate(-50%, -165%); } }
 @keyframes hint-pulse { 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .hint-frame { animation: none; } }
+
+/* ── Top right: hints and Menu side by side with a small gap, Dev under them, each with its key (4 Dec 2026). ── */
+.hud-corner { position: absolute; top: 14px; right: 14px; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.hud-corner-row { display: flex; align-items: center; gap: 8px; }
+.hud-corner .hud-hint { height: 2.6rem; width: auto; min-width: 2.6rem; padding: 0 0.55rem; gap: 0.35rem; }
+.hud-corner .hud-menu { height: 2.6rem; padding: 0 0.7rem; }
+.hud-key {
+  display: inline-block; padding: 0 0.32rem; border: 2px solid #4a2412; border-radius: 5px; background: #fff6e3; color: #4a2412;
+  font: 700 0.7rem/1.25rem 'Fredoka', system-ui, sans-serif; text-shadow: none; box-shadow: 0 2px 0 rgba(74, 36, 18, 0.55);
+}
+.hud-dev .hud-key { color: #4a2412; }
+/* The rain tag: crisp dark-on-light lettering, no text shadow (it blurred the small letters). */
+.hud-clock-rain { padding: 1px 7px; border: 2px solid #1c6b63; border-radius: 7px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.02em; color: #0f4a44; background: #b6e8dc; text-shadow: none; }
+.summary-coins { display: inline-flex; align-items: center; gap: 0.3rem; }
+
+/* Schema panel details behind one button per table (4 Dec 2026). */
+.schema-more { margin-top: 6px; padding: 3px 8px; border: 2px solid #4a2412; border-radius: 8px; background: #f6e7c8; color: #4a2412; font: 700 0.72rem 'Fredoka', system-ui, sans-serif; cursor: pointer; }
+.schema-more:hover { background: #ecc995; }
+.schema-details { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(110, 68, 48, 0.08); }
+.schema-example-title { margin: 6px 0 3px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.schema-example { overflow-x: auto; }
+.schema-example table { border-collapse: collapse; font-family: var(--code); font-size: 0.72rem; }
+.schema-example th, .schema-example td { padding: 2px 8px 2px 0; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.schema-example th { color: var(--muted); font-weight: 600; }
+
+/* A right answer: a bold green bar pinned to the bottom of the console. */
+.solved-banner { position: sticky; bottom: 8px; z-index: 6; display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 1rem; border: 3px solid #1f6b3a; border-radius: 12px; background: #d6f5dc; color: #0f4a26; font: 700 1.1rem 'Fredoka', system-ui, sans-serif; box-shadow: 0 4px 0 #1f6b3a, 0 8px 18px rgba(0, 0, 0, 0.25); animation: solved-pop 320ms ease-out; }
+.solved-banner-tick { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: #1f9d4c; color: #fff; font-size: 1.1rem; }
+@keyframes solved-pop { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .solved-banner { animation: none; } }
+
+/* The tablet tour: 50% black everywhere except the part being explained, outlined in white. */
+.ctour { position: fixed; inset: 0; z-index: 200; pointer-events: auto; }
+.ctour-hole { position: absolute; border: 3px solid #fff; border-radius: 12px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.5); pointer-events: none; transition: all 220ms ease; }
+.ctour-arrow { position: absolute; width: 0; height: 0; margin-left: -12px; border-left: 12px solid transparent; border-right: 12px solid transparent; animation: ctour-bob 800ms ease-in-out infinite alternate; pointer-events: none; }
+.ctour-arrow-up { border-bottom: 18px solid #fff; }
+.ctour-arrow-down { border-top: 18px solid #fff; }
+@keyframes ctour-bob { to { transform: translateY(5px); } }
+.ctour-card { position: absolute; width: min(360px, calc(100vw - 24px)); padding: 0.8rem 1rem; border: 3px solid #4a2412; border-radius: 14px; background: linear-gradient(180deg, #b96a3a, #8c4a25); color: #fff3dc; font-family: 'Fredoka', system-ui, sans-serif; box-shadow: inset 0 2px 0 rgba(255, 214, 160, 0.45), 0 4px 0 #2f150a; }
+.ctour-count { margin: 0; font-size: 0.7rem; letter-spacing: 0.08em; opacity: 0.8; }
+.ctour-title { margin: 0.1rem 0 0.25rem; font-size: 1.2rem; font-weight: 700; color: #ffe7a0; }
+.ctour-body { margin: 0 0 0.6rem; font-size: 0.95rem; line-height: 1.35; }
+.ctour-buttons { display: flex; gap: 0.5rem; align-items: center; }
+.ctour-buttons button { padding: 0.3rem 0.8rem; border: 2px solid #4a2412; border-radius: 9px; font: 700 0.85rem 'Fredoka', system-ui, sans-serif; cursor: pointer; background: #f6e7c8; color: #4a2412; }
+.ctour-skip { margin-right: auto; background: transparent !important; color: #fff3dc !important; border-color: transparent !important; text-decoration: underline; }
+.ctour-next { background: linear-gradient(180deg, #ffe7a0, #f6b93b) !important; }
+
+/* The coach card sits at the right, small, under the corner buttons; H hides it (owner, 4 Dec 2026). */
+.coach { left: auto; right: 14px; top: 8.6rem; transform: none; width: min(17rem, 44%); padding: 0.55rem 0.75rem; }
+.coach-title { font-size: 0.98rem; margin-bottom: 0.15rem; }
+.coach-text, .coach-where { font-size: 0.85rem; line-height: 1.3; }
+.coach-points { font-size: 0.82rem; line-height: 1.3; padding-left: 0.9rem; margin-top: 0.25rem; }
+.coach-hide { margin: 0.4rem 0 0; font-size: 0.72rem; opacity: 0.85; display: flex; align-items: center; gap: 0.35rem; }
+
+.order-pill { margin-left: 0.7rem; padding: 0.1rem 0.7rem; border: 2px solid #4a2412; border-radius: 999px; background: #ffe7a0; color: #4a2412; font: 700 0.85rem 'Fredoka', system-ui, sans-serif; white-space: nowrap; }
+.console-panel-header { align-items: center; }
