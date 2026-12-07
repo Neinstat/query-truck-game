@@ -6,6 +6,38 @@
 import type { PlaceId } from '../../sql-core/truck/places';
 import { PARK_PADS, PARK_PATHS, PARK_PLAZA } from './terrain';
 
+const P = (x: number, z: number): Point => ({ x, z });
+/** A ring of points round a centre (a stroll round a fountain), half way round and back. */
+const arc = (cx: number, cz: number, r: number, from: number, to: number, n = 8): Point[] =>
+  Array.from({ length: n + 1 }, (_, i) => P(cx + Math.cos(from + ((to - from) * i) / n) * r, cz + Math.sin(from + ((to - from) * i) / n) * r));
+
+/** Other places: short strolls in the open ground between the props (checked against them in strollers.test.ts). */
+const OTHER: Partial<Record<PlaceId, Stroller[]>> = {
+  square: [
+    { route: arc(5, -11, 4.0, 2.6, 4.4, 8), speed: 0.95, pause: 8, offset: 0, seed: 12 },
+    { route: arc(5, -11, 4.8, 3.3, 4.3, 5), speed: 1.1, pause: 5, offset: 20, seed: 19 },
+    { route: [P(-12, -10), P(-9, -11), P(-3, -11)], speed: 1.0, pause: 10, offset: 5, seed: 26 },
+    { route: [P(-8, -20), P(-3, -20), P(4, -20)], speed: 0.9, pause: 12, offset: 30, seed: 33 },
+    { route: [P(10, -17), P(14, -12), P(15, -9)], speed: 1.05, pause: 9, offset: 14, seed: 40 },
+  ],
+  school: [
+    { route: [P(-12, -16), P(-10, -11), P(-9, -6)], speed: 1.1, pause: 8, offset: 3, seed: 15 },
+    { route: [P(8, -17), P(11, -14), P(15, -11)], speed: 1.0, pause: 10, offset: 17, seed: 22 },
+    { route: [P(-8, -20), P(-8, -14), P(-10, -10)], speed: 1.2, pause: 6, offset: 9, seed: 29 },
+    { route: [P(6, -16), P(7, -12), P(5, -9)], speed: 1.0, pause: 7, offset: 25, seed: 36 },
+  ],
+  skatepark: [
+    { route: [P(-10, -9), P(-8, -12), P(-3, -14)], speed: 1.1, pause: 8, offset: 4, seed: 17 },
+    { route: [P(10, -15), P(8, -14), P(4, -15)], speed: 1.0, pause: 10, offset: 18, seed: 24 },
+    { route: [P(14, -11), P(14, -14), P(12, -17)], speed: 1.0, pause: 7, offset: 8, seed: 31 },
+  ],
+  harbour: [
+    { route: [P(-12, -9), P(-6, -9), P(0, -7)], speed: 1.0, pause: 11, offset: 6, seed: 18 },
+    { route: [P(9, -8), P(12, -9), P(14, -12)], speed: 0.95, pause: 9, offset: 21, seed: 25 },
+    { route: [P(-9, -12), P(-3, -12), P(2, -12)], speed: 0.9, pause: 12, offset: 12, seed: 32 },
+  ],
+};
+
 export type Point = { x: number; z: number };
 export type Stroller = {
   route: Point[];
@@ -32,7 +64,7 @@ function thin(line: readonly [number, number][], step: number): Point[] {
 
 /** The strollers of a place (only the park has them for now). */
 export function strollersAt(place: PlaceId): Stroller[] {
-  if (place !== 'park') return [];
+  if (place !== 'park') return OTHER[place] ?? [];
   const list: Stroller[] = [];
   // From each other trailer's serving window to the plaza and back: someone queues there, then sits down.
   PARK_PADS.forEach((pad, i) => {

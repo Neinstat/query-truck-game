@@ -54,6 +54,26 @@ const fragmentShader = /* glsl */ `
     return smoothstep(0.06 * d, 0.12 * d, jump) * (1.0 - smoothstep(12.0, 40.0, d));
   }
 
+  /** Contact shading (owner, 7 Dec 2026: objects looked flat, dark where things meet the ground or each other was missing).
+   *  Screen-space ambient occlusion from the depth buffer. For each pair of opposite samples round the pixel, the pixel is in a
+   *  crease when the two are on average nearer than it is; a flat or sloping surface gives zero, so only corners darken
+   *  (under a bench, where a wall meets the ground, between a table and its legs). Strength fades with distance. */
+  float ambient(vec2 uv, float d) {
+    if (d > cameraFar * 0.9 || d > 45.0) return 0.0;
+    float px = clamp(0.6 * resolution.y * 0.85 / d, 3.0, 48.0) * pixelRatio;
+    vec2 unit = px / resolution;
+    float occ = 0.0;
+    for (int i = 0; i < 8; i++) {
+      float a = float(i) * 0.3927 + 0.3;
+      vec2 o = vec2(cos(a), sin(a)) * unit;
+      float d1 = viewDepth(uv + o);
+      float d2 = viewDepth(uv - o);
+      float crease = d - 0.5 * (d1 + d2);
+      occ += smoothstep(0.004 * d, 0.025 * d + 0.06, crease) * (1.0 - smoothstep(0.45, 1.1, crease));
+    }
+    return occ / 8.0 * (1.0 - smoothstep(18.0, 45.0, d));
+  }
+
   /** The Data Lens look: a teal blueprint on paper, with a grid in the light parts. */
   vec3 blueprint(vec2 px, vec3 c, float e) {
     float l = dot(c, vec3(0.3, 0.59, 0.11));
@@ -101,6 +121,8 @@ const fragmentShader = /* glsl */ `
   void main() {
     vec3 c = texture2D(tColor, vUv).rgb;
     float e = edge(vUv);
+    float depthHere = viewDepth(vUv);
+    c *= 1.0 - 0.85 * ambient(vUv, depthHere);
     vec3 world = grade(mix(c, outlineInk, e * 0.55));
     if (lens <= 0.0) { gl_FragColor = vec4(world, 1.0); return; }
     vec3 data = blueprint(vUv * resolution, c, e);
