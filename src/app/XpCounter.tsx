@@ -19,6 +19,7 @@ export function XpCounter({
   icon = 'star',
   slot = 0,
   paused = false,
+  format = String,
 }: {
   xp: number;
   label: string;
@@ -28,6 +29,8 @@ export function XpCounter({
   slot?: number;
   /** A menu is open: nothing flies, the number is simply right. */
   paused?: boolean;
+  /** How the number is written (money: $12.50). */
+  format?: (n: number) => string;
 }) {
   const [shown, setShown] = useState(xp);
   const [flying, setFlying] = useState<Flying[]>([]);
@@ -100,12 +103,12 @@ export function XpCounter({
 
   return (
     <>
-      <div className="hud-xp" data-slot={slot} style={{ top: 126 + slot * 40 }} title={label} aria-label={`${label}: ${shown}`}>
+      <div className="hud-xp" data-slot={slot} style={{ top: 126 + slot * 40 }} title={label} aria-label={`${label}: ${format(shown)}`}>
         <span ref={iconRef} key={bump} className={bump > 0 ? 'hud-xp-star hud-xp-bump' : 'hud-xp-star'} aria-hidden="true">
           <PixelIcon name={icon} size={22} />
         </span>
         <span className="hud-xp-label">{label}</span>
-        <span className="hud-xp-value">{shown}</span>
+        <span className="hud-xp-value">{format(shown)}</span>
       </div>
       {!paused &&
         flying.map((s) => (

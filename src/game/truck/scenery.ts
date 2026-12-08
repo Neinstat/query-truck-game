@@ -12,7 +12,8 @@ import { block, buildCustomer, mat } from './build';
 import { inkColour } from './colour';
 import { dirtTexture, dirtyBlock, type DirtKind } from './textures';
 import type { Sky } from './sky';
-import { GROUND_Y, PLACE_PROPS, distanceToQueuePath, propRadius, type Prop } from './world';
+import { contactShadows, type Spot } from './contactShadow';
+import { GROUND_Y, PLACE_PROPS, distanceToQueuePath, propRadius, type Prop, type PropKind } from './world';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRivalTrailer } from './exterior';
 import { PARK_PADS, PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceToPaths, groundHeight, parkHeight, pathBlend } from './terrain';
@@ -511,6 +512,19 @@ function bistroSet(g: THREE.Group): void {
 
 /** The place being built: the ground's height under a thing is looked up with it (terrain.ts). */
 let building: PlaceId = 'park';
+/** Where things stand on the ground, for their soft contact shadows (contactShadow.ts); filled while a place is built. */
+let spots: Spot[] = [];
+/** The size of the dark patch under each kind of prop: half-width and half-depth at size 1 (m). */
+const FOOTPRINT: Partial<Record<PropKind, [number, number]>> = {
+  bench: [1.0, 0.45], picnicTable: [1.35, 1.05], bin: [0.4, 0.4], quarterPipe: [1.9, 1.2], funBox: [1.6, 1.0], rail: [1.4, 0.4],
+  pillar: [0.8, 0.8], hoop: [0.5, 0.5], bikeRack: [1.0, 0.45], bollard: [0.3, 0.3], crates: [0.9, 0.7], barrel: [0.5, 0.5],
+  stall: [1.6, 1.05], fountain: [2.7, 2.7], planter: [0.85, 0.85], aFrame: [0.45, 0.4], bistroSet: [0.85, 0.85], lamp: [0.3, 0.3],
+  tree: [0.9, 0.9], bush: [0.8, 0.8],
+};
+/** A contact shadow under something at (x, z). */
+const stand = (x: number, z: number, rx: number, rz: number, yaw = 0): void => {
+  spots.push({ x, y: groundAt(x, z) + 0.035, z, rx, rz, yaw });
+};
 /** Where a thing stands: on the ground at (x, z), which is not flat in the park. */
 const groundAt = (x: number, z: number): number => GROUND_Y + groundHeight(building, x, z);
 
@@ -802,6 +816,7 @@ function park(g: THREE.Group, animations: Animate[]): void {
 
   const seat = (x: number, z: number, yaw: number, r: number, make: (t: THREE.Group) => void): boolean => {
     if (!claim(x, z, r)) return false;
+    stand(x, z, r * 0.95, r * 0.6, yaw);
     const t = new THREE.Group();
     t.position.set(x, groundAt(x, z), z);
     t.rotation.y = yaw;
@@ -2509,6 +2524,7 @@ function square(g: THREE.Group, animations: Animate[], rand: () => number): void
  */
 export function buildPlace(id: PlaceId): THREE.Group {
   building = id;
+  spots = [];
   const g = new THREE.Group();
   const rand = seeded(id.length * 7919 + id.charCodeAt(0));
   const animations: Animate[] = [];
@@ -2521,7 +2537,10 @@ export function buildPlace(id: PlaceId): THREE.Group {
   for (const p of PLACE_PROPS[id]) {
     const animate = buildProp(g, p, rand);
     if (animate) animations.push(animate);
+    const foot = FOOTPRINT[p.kind];
+    if (foot) stand(p.x, p.z, foot[0] * (p.size ?? 1), foot[1] * (p.size ?? 1), p.yaw ?? 0);
   }
+  if (spots.length) g.add(contactShadows(spots));
 
   // The sun, which crosses the sky over the day, and the moon at night.
   const sunMaterial = new THREE.MeshBasicMaterial({ color: inkColour('mustard'), fog: false });

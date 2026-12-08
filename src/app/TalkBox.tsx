@@ -12,6 +12,8 @@ type Props = {
   onDone: () => void;
   /** Walked away (Esc or ✕): the speaker keeps waiting. */
   onClose: () => void;
+  /** Send the Manager away for today (no reward). */
+  onSkipCase?: () => void;
   t: UiText;
 };
 
@@ -20,7 +22,7 @@ type Props = {
  * then the player picks a reply, hears the answer, and moves on.
  * Keys: Space / Enter / E for the next line, 1–3 to pick a reply, Esc to walk away.
  */
-export function TalkBox({ speaker, lines, replies, openLabel, onDone, onClose, t }: Props) {
+export function TalkBox({ speaker, lines, replies, openLabel, onDone, onClose, onSkipCase, t }: Props) {
   const [step, setStep] = useState(0);
   const [reply, setReply] = useState<number | null>(null);
   const choosing = step >= lines.length && reply === null;
@@ -64,6 +66,21 @@ export function TalkBox({ speaker, lines, replies, openLabel, onDone, onClose, t
       <p className="talk-line" aria-live="polite">
         {line}
       </p>
+      <div className="talk-skip-row">
+        <button type="button" className="talk-skip" onClick={onClose}>
+          {t.talkLater}
+        </button>
+        {onSkipCase && (
+          <button type="button" className="talk-skip talk-skip-danger" onClick={onSkipCase}>
+            {t.managerSkipBtn}
+          </button>
+        )}
+        {!answered && (
+          <button type="button" className="talk-skip" onClick={onDone}>
+            {t.talkSkip} ▸▸
+          </button>
+        )}
+      </div>
       {choosing ? (
         <div className="talk-replies">
           {replies.map((r, i) => (

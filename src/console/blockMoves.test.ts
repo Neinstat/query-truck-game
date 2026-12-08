@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropBlock } from './blockMoves';
+import { dropBlock, insertAt } from './blockMoves';
 
 describe('dropBlock', () => {
   it('inserts a new block at a gap', () => {
@@ -35,5 +35,19 @@ describe("nearestGap", () => {
     expect(nearestGap(row, 10, 38)).toBe(2);
     expect(nearestGap(row, 300, 10)).toBe(2);
     expect(nearestGap(row, 300, 60)).toBe(3);
+  });
+});
+
+describe('insertAt', () => {
+  it('puts a card among the cards that stay, and clamps the gap', () => {
+    expect(insertAt([0, 2], 1, 1)).toEqual([0, 1, 2]);
+    expect(insertAt([0, 2], 1, 0)).toEqual([1, 0, 2]);
+    expect(insertAt([0, 2], 1, 9)).toEqual([0, 2, 1]);
+    expect(insertAt([], 3, 0)).toEqual([3]);
+  });
+  it('does not change the list it is given', () => {
+    const rest = [4, 5];
+    insertAt(rest, 6, 1);
+    expect(rest).toEqual([4, 5]);
   });
 });

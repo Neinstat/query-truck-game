@@ -1,3 +1,4 @@
+import { cash } from '../sql-core/truck/money';
 /**
  * The developer panel (GAME_DESIGN.md §11): tools for building and testing the game, not for
  * players. Open and close it with F2 (or the backquote key `). It is there while developing
@@ -219,7 +220,7 @@ export function DevPanel({ bridge, day, past, place, hasOrder, onServe, onRestar
           <div className="dev-row">
             {[100, 500, 2000].map((n) => (
               <button key={n} onClick={() => onGift({ ...bonus, coins: bonus.coins + n })}>
-                +{n} 🪙
+                +{cash(n)}
               </button>
             ))}
           </div>

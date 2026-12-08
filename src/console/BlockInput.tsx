@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { dropBlock, nearestGap } from "./blockMoves";
+import { useEffect, useRef, useState } from "react";
+import { insertAt, nearestGap } from "./blockMoves";
 import type { UiText } from "../i18n";
 
 type Props = {
@@ -10,78 +10,129 @@ type Props = {
   t: UiText;
 };
 
+/** A drag in progress: which card, and how wide it is (the gap opens to this width). Where the pointer is does not live in state:
+ * the floating card follows it directly, so moving the mouse never re-renders anything. */
+type Drag = { block: number; width: number };
+
 /**
- * Build a query by tapping word blocks (Chapter 0).
- * Tap a block in the tray to add it; tap a placed block to send it back.
- * Clicks instead of drag-and-drop: works the same with mouse, touch and keyboard.
+ * Build a query from word blocks (Chapter 0).
+ * Tap a block in the tray to add it; tap a placed block to send it back. Or drag: one pointer-based drag for mouse, touch and pen
+ * (owner, 7 Dec 2026: the browser's own drag image was ugly and the cards did not react). While a card is dragged over the answer
+ * the cards open a gap of exactly its width by sliding sideways, the lifted card leaves a smooth hole behind, and a dropped card
+ * pops into place. Dropping outside the answer sends a placed card back to the tray.
  */
 export function BlockInput({ blocks, onChange, t }: Props) {
   // Indexes into `blocks`, in the order the player placed them.
   const [placed, setPlaced] = useState<number[]>([]);
-
-  // Drag and drop (9.5): a gap lights up while a card is dragged over it; clicking still works.
+  const [drag, setDrag] = useState<Drag | null>(null);
+  // The gap the card would drop into, counted among the cards that stay (the dragged one is not counted).
   const [gap, setGap] = useState<number | null>(null);
+  const [popped, setPopped] = useState<number | null>(null);
   const answerRef = useRef<HTMLDivElement>(null);
-  // The whole answer box is the drop target; the gap is worked out from the pointer position.
-  const gapAtPoint = (x: number, y: number) => {
-    const cards = answerRef.current?.querySelectorAll(".block-placed") ?? [];
-    return nearestGap(Array.from(cards, (c) => c.getBoundingClientRect()), x, y);
-  };
-  const gapAt = (e: React.DragEvent) => gapAtPoint(e.clientX, e.clientY);
-  const drop = (e: React.DragEvent) => {
-    e.preventDefault();
-    const at = gapAt(e);
-    setGap(null);
-    const block = Number(e.dataTransfer.getData("text/plain"));
-    if (Number.isInteger(block) && block >= 0 && block < blocks.length)
-      update(dropBlock(placed, block, at));
-  };
-  const dragStart = (e: React.DragEvent, block: number) => {
-    e.dataTransfer.setData("text/plain", String(block));
-    e.dataTransfer.effectAllowed = "move";
-  };
-  const gapProps = (at: number) => ({
-    className: gap === at ? "block-gap block-gap-on" : "block-gap",
-  });
-
-  // Touch and pen drag (HTML drag-and-drop never fires on touch): a floating copy follows the finger.
-  const [ghost, setGhost] = useState<{ block: number; x: number; y: number } | null>(null);
-  const touch = useRef<{ id: number; block: number; x: number; y: number; moved: boolean } | null>(null);
+  const ghostRef = useRef<HTMLSpanElement>(null);
+  const press = useRef<{ id: number; block: number; x: number; y: number; width: number; moved: boolean } | null>(null);
+  const lastGapAt = useRef({ x: 0, y: 0 });
+  const gapRef = useRef<number | null>(null);
+  const pointer = useRef({ x: 0, y: 0 });
+  const frame = useRef(0);
   const suppressClick = useRef(false);
+  // A drag that is still going when the component goes away must not leave a frame scheduled.
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
+  const rest = (without: number | null) => placed.filter((b) => b !== without);
+
+  /** The gap nearest to the pointer among the cards that stay put. */
+  const gapAtPoint = (x: number, y: number, without: number): number => {
+    const cards = Array.from(answerRef.current?.querySelectorAll<HTMLElement>(".block-placed") ?? []).filter((c) => Number(c.dataset.block) !== without);
+    return nearestGap(cards.map((c) => c.getBoundingClientRect()), x, y);
+  };
   const insideAnswer = (x: number, y: number) => {
     const r = answerRef.current?.getBoundingClientRect();
-    return !!r && x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12;
+    return !!r && x >= r.left - 14 && x <= r.right + 14 && y >= r.top - 14 && y <= r.bottom + 14;
   };
-  const touchProps = (block: number) => ({
-    onPointerDown: (e: React.PointerEvent) => {
-      if (e.pointerType === "mouse") return;
-      touch.current = { id: e.pointerId, block, x: e.clientX, y: e.clientY, moved: false };
+
+  function update(next: number[], justPlaced: number | null = null) {
+    setPlaced(next);
+    setPopped(justPlaced);
+    onChange(next.map((i) => blocks[i]).join(" "));
+  }
+
+  const setGapOnce = (next: number | null) => {
+    if (gapRef.current === next) return;
+    gapRef.current = next;
+    setGap(next);
+  };
+  /** Once per frame: put the floating card under the pointer and work out the gap (a layout read, never a write). */
+  const follow = (block: number) => {
+    frame.current = 0;
+    const { x, y } = pointer.current;
+    const g = ghostRef.current;
+    if (g) {
+      g.style.left = `${x}px`;
+      g.style.top = `${y}px`;
+    }
+    if (!insideAnswer(x, y)) return setGapOnce(null);
+    const next = gapAtPoint(x, y, block);
+    // The cards slide while the gap opens: change the gap only after the pointer has really moved, so it cannot flicker.
+    if (gapRef.current === null || (next !== gapRef.current && Math.hypot(x - lastGapAt.current.x, y - lastGapAt.current.y) > 10)) {
+      lastGapAt.current = { x, y };
+      setGapOnce(next);
+    }
+  };
+  const endDrag = () => {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    press.current = null;
+    gapRef.current = null;
+    setDrag(null);
+    setGap(null);
+  };
+
+  const dragProps = (block: number) => ({
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      suppressClick.current = false; // a new press is never the click that follows a drag
+      press.current = { id: e.pointerId, block, x: e.clientX, y: e.clientY, width: e.currentTarget.getBoundingClientRect().width, moved: false };
+      // From the first press every event of this pointer comes to this card, even when a quick move leaves it
+      // (otherwise the card under the pointer would handle the drag and the wrong card would be moved).
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* a pointer that is already gone */
+      }
     },
-    onPointerMove: (e: React.PointerEvent) => {
-      const d = touch.current;
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      const d = press.current;
       if (!d || d.id !== e.pointerId) return;
-      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
-      if (!d.moved) e.currentTarget.setPointerCapture(e.pointerId);
-      d.moved = true;
-      setGhost({ block, x: e.clientX, y: e.clientY });
-      setGap(insideAnswer(e.clientX, e.clientY) ? gapAtPoint(e.clientX, e.clientY) : null);
+      pointer.current = { x: e.clientX, y: e.clientY };
+      if (!d.moved) {
+        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
+        d.moved = true;
+        lastGapAt.current = { x: e.clientX, y: e.clientY };
+        setDrag({ block: d.block, width: d.width });
+      }
+      if (!frame.current) frame.current = requestAnimationFrame(() => follow(d.block));
     },
-    onPointerUp: (e: React.PointerEvent) => {
-      const d = touch.current;
+    onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
+      const d = press.current;
       if (!d || d.id !== e.pointerId) return;
-      touch.current = null;
-      if (!d.moved) return;
-      suppressClick.current = true;
-      setTimeout(() => (suppressClick.current = false), 400);
-      setGhost(null);
-      setGap(null);
-      if (insideAnswer(e.clientX, e.clientY)) update(dropBlock(placed, block, gapAtPoint(e.clientX, e.clientY)));
-      else if (placed.includes(block)) update(placed.filter((b) => b !== block));
+      if (!d.moved) {
+        press.current = null;
+        return;
+      }
+      suppressClick.current = true; // the click the browser sends after the drag is swallowed (cleared by the next press)
+      const moving = d.block;
+      const target = gapRef.current;
+      const inside = insideAnswer(e.clientX, e.clientY);
+      const at = inside ? (target ?? gapAtPoint(e.clientX, e.clientY, moving)) : 0;
+      endDrag();
+      if (inside) update(insertAt(rest(moving), moving, at), moving);
+      else if (placed.includes(moving)) update(rest(moving));
     },
-    onPointerCancel: () => {
-      touch.current = null;
-      setGhost(null);
-      setGap(null);
+    onPointerCancel: endDrag,
+    onLostPointerCapture: () => {
+      // The browser took the pointer away (a context menu, a dialog): never stay stuck in a drag.
+      if (press.current?.moved) endDrag();
     },
     onClickCapture: (e: React.MouseEvent) => {
       if (suppressClick.current) {
@@ -92,48 +143,41 @@ export function BlockInput({ blocks, onChange, t }: Props) {
     },
   });
 
-  function update(next: number[]) {
-    setPlaced(next);
-    onChange(next.map((i) => blocks[i]).join(" "));
-  }
+  // The answer box: a gap before every card that stays, and one at the end. The open one is as wide as the dragged card.
+  let stay = 0;
+  const gapSpan = (at: number) => (
+    <span key={`gap-${at}`} className={drag && gap === at ? "block-gap block-gap-on" : "block-gap"} aria-hidden="true" />
+  );
 
   return (
     <div className="blocks">
       <div
-        className="block-answer"
+        className={drag ? "block-answer block-answer-dragging" : "block-answer"}
         aria-label={t.blocksAnswer}
         ref={answerRef}
-        onDragOver={(e) => {
-          e.preventDefault();
-          e.dataTransfer.dropEffect = "move";
-          setGap(gapAt(e));
-        }}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setGap(null);
-        }}
-        onDrop={drop}
+        style={drag ? ({ "--gap-w": `${drag.width}px` } as React.CSSProperties) : undefined}
       >
-        {placed.length === 0 && (
-          <span className="block-placeholder">{t.blocksEmpty}</span>
-        )}
-        {placed.map((blockIndex, position) => (
-          <span key={blockIndex} className="block-slot">
-            <span {...gapProps(position)} aria-hidden="true" />
-            <button
-              className="block block-placed"
-              draggable
-              {...touchProps(blockIndex)}
-              onDragStart={(e) => dragStart(e, blockIndex)}
-              onDragEnd={() => setGap(null)}
-              onClick={() => update(placed.filter((_, p) => p !== position))}
-            >
-              {blocks[blockIndex]}
-            </button>
-          </span>
-        ))}
-        {placed.length > 0 && (
-          <span {...gapProps(placed.length)} aria-hidden="true" />
-        )}
+        {placed.length === 0 && <span className="block-placeholder">{t.blocksEmpty}</span>}
+        {placed.length === 0 && drag && gap !== null && gapSpan(0)}
+        {placed.map((blockIndex, position) => {
+          const lifted = drag?.block === blockIndex;
+          const slotGap = lifted ? null : gapSpan(stay);
+          if (!lifted) stay++;
+          return (
+            <span key={blockIndex} className={lifted ? "block-slot block-slot-lifted" : "block-slot"}>
+              {slotGap}
+              <button
+                className={popped === blockIndex ? "block block-placed block-pop" : "block block-placed"}
+                data-block={blockIndex}
+                {...dragProps(blockIndex)}
+                onClick={() => update(placed.filter((_, p) => p !== position))}
+              >
+                {blocks[blockIndex]}
+              </button>
+            </span>
+          );
+        })}
+        {placed.length > 0 && gapSpan(stay)}
       </div>
 
       <div className="block-tray" aria-label={t.blocksTray}>
@@ -142,12 +186,10 @@ export function BlockInput({ blocks, onChange, t }: Props) {
           return (
             <button
               key={i}
-              className="block"
+              className={drag?.block === i ? "block block-dragging" : "block"}
               disabled={used}
-              draggable={!used}
-              {...touchProps(i)}
-              onDragStart={(e) => dragStart(e, i)}
-              onClick={() => update([...placed, i])}
+              {...dragProps(i)}
+              onClick={() => update([...placed, i], i)}
             >
               {block}
             </button>
@@ -163,9 +205,9 @@ export function BlockInput({ blocks, onChange, t }: Props) {
           </button>
         )}
       </div>
-      {ghost && (
-        <span className="block block-ghost" style={{ left: ghost.x, top: ghost.y }}>
-          {blocks[ghost.block]}
+      {drag && (
+        <span className="block block-ghost" ref={ghostRef} style={{ left: pointer.current.x, top: pointer.current.y }}>
+          {blocks[drag.block]}
         </span>
       )}
     </div>

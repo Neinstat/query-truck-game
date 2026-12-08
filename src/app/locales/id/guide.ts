@@ -26,6 +26,8 @@ export const GUIDE_ID: readonly GuidePage[] = [
           { keys: ['E'], text: 'Memakai yang ditunjuk titik (atau klik)' },
           { keys: ['L'], text: 'Data Lens nyala atau mati' },
           { keys: ['B'], text: 'Membuka database' },
+          { keys: ['G'], text: 'Petunjuk nyala atau mati' },
+          { keys: ['H'], text: 'Bantuan untuk fitur yang sedang dibuka (tablet, toko, peta...)' },
           { keys: ['Esc'], text: 'Jeda dan buka menu' },
         ],
       },
@@ -94,7 +96,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
         object: 'phone',
         name: 'Telepon',
         where: 'Meja belakang, di kanan buku panduan',
-        text: 'Toko truck: belanjakan koinmu untuk upgrade.',
+        text: 'Toko truck: belanjakan uangmu untuk upgrade.',
       },
       {
         icon: '📚',

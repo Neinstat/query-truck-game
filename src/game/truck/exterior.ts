@@ -269,6 +269,24 @@ export function buildExterior(rival = false): THREE.Group {
     logoPlaque(g, -2.3, front - P, -1);
     logoPlaque(g, 0, back + P, 1);
   }
+  // Another tenant's trailer has a proper back door (owner, 4 Dec 2026: it had an empty opening): a shut door leaf in a frame, a
+  // small window, a lever handle, hinges and a step, all outside the wall so nothing sinks into it.
+  if (rival) {
+    const x1 = end + P;
+    const x2 = x1 + 0.05;
+    const bottom = SKIRT.bottom;
+    const zIn = d.min.z + 0.03;
+    const zOut = d.max.z - 0.03;
+    block(g, trim, [x1, bottom - 0.02, d.min.z - 0.05, x2 + 0.02, d.max.y + 0.05, d.min.z + 0.03]); // frame, sides and top
+    block(g, trim, [x1, bottom - 0.02, d.max.z - 0.03, x2 + 0.02, d.max.y + 0.05, d.max.z + 0.05]);
+    block(g, trim, [x1, d.max.y - 0.02, d.min.z - 0.05, x2 + 0.02, d.max.y + 0.05, d.max.z + 0.05]);
+    block(g, main, [x1, bottom, zIn, x2, d.max.y - 0.02, zOut]); // the leaf
+    block(g, 'inkSoft', [x2, 1.15, zIn + 0.14, x2 + 0.012, 1.75, zOut - 0.14]); // window
+    block(g, 'concrete', [x2, 1.0, zOut - 0.12, x2 + 0.07, 1.04, zOut - 0.05]); // handle
+    for (const y of [0.45, 1.55]) block(g, 'inkSoft', [x2, y, zIn - 0.02, x2 + 0.03, y + 0.12, zIn + 0.02]); // hinges
+    block(g, 'concrete', [x2, bottom - 0.2, d.min.z, x2 + 0.4, bottom - 0.14, d.max.z]); // step
+    block(g, 'inkSoft', [x2 + 0.02, bottom - 0.14, d.min.z + 0.05, x2 + 0.38, bottom, d.max.z - 0.05]);
+  }
   g.userData.steam = [];
   return g;
 }

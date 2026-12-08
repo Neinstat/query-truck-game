@@ -48,6 +48,8 @@ export const GUIDE: readonly GuidePage[] = [
           { keys: ['E'], text: 'Use what the dot points at (or click)' },
           { keys: ['L'], text: 'Data Lens on or off' },
           { keys: ['B'], text: 'Open the database' },
+          { keys: ['G'], text: 'Hints on or off' },
+          { keys: ['H'], text: 'Help for the feature you have open (tablet, shop, map...)' },
           { keys: ['Esc'], text: 'Pause and open the menu' },
         ],
       },
@@ -116,7 +118,7 @@ export const GUIDE: readonly GuidePage[] = [
         object: 'phone',
         name: 'Phone',
         where: 'Back counter, right of the guide book',
-        text: 'The truck shop: spend your coins on upgrades.',
+        text: 'The truck shop: spend your money on upgrades.',
       },
       {
         icon: '📚',

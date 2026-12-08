@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+/** The sprite is drawn finer than the street, so it is shown at about this share of its size (a car is not wider than a house). */
+const TRUCK_SCREEN_SCALE = 0.72;
 import { drawStreet, drawTruckSprite, STREET, TOWN_H, TOWN_W, TRUCK_H, TRUCK_W, type TownTone } from './pixel/town';
 
 /**
@@ -23,7 +25,7 @@ export function PixelStreet({ tone, windowLit, truck, lit = false }: { tone: Tow
         <canvas
           ref={sprite}
           className={`px-truck px-truck-${truck}`}
-          style={{ width: `${(w / TOWN_W) * 100}%`, top: `${((STREET.roadY + 4) / TOWN_H) * 100}%`, ['--park-x' as string]: `${(STREET.parkX / TOWN_W) * 100}%`, aspectRatio: `${w} / ${TRUCK_H}` }}
+          style={{ width: `${(w / TOWN_W) * 100 * TRUCK_SCREEN_SCALE}%`, top: `${((STREET.roadY + 4) / TOWN_H) * 100}%`, ['--park-x' as string]: `${(STREET.parkX / TOWN_W) * 100}%`, aspectRatio: `${w} / ${TRUCK_H}` }}
         />
       )}
     </div>

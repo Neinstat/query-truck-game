@@ -1,3 +1,4 @@
+import { cash } from '../sql-core/truck/money';
 import type { UiText } from '../i18n';
 import type { Reward } from './rewards';
 
@@ -27,7 +28,7 @@ export function RewardLine({ reward, isCase, t }: { reward: Reward; isCase: bool
   return (
     <div className="reward">
       <Stars count={reward.stars} t={t} />
-      {reward.coins > 0 && <span className="reward-coins">+{reward.coins} 🪙</span>}
+      {reward.coins > 0 && <span className="reward-coins">+{cash(reward.coins)}</span>}
       <p className="reward-tip">
         {tip}
         {reward.best > reward.stars && ` ${t.starsBest(reward.best)}`}

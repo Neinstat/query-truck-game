@@ -19,6 +19,7 @@ import { inkColour } from './colour';
 import type { DevCommand, HintGuide, HintTarget, LensCard, TruckBridge } from './bridge';
 import { Outline, meshesInBox, meshesOf } from './outline';
 import { TruckQueue, type QueueCustomer } from './queue';
+import { strollerAt, strollersAt, type Stroller } from './strollers';
 import { alongPath, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
 import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerModel } from './build';
@@ -66,6 +67,14 @@ const RAIN_SKY = new THREE.Color(0.5, 0.55, 0.62);
 
 /** Sharp on high-density screens, but never more than 2× (light on the GPU). */
 const MAX_PIXEL_RATIO = 2;
+/** Behind a full-screen window the world is drawn about 4 times a second. */
+const COVERED_FRAME_MS = 250;
+/** Light shares (owner, 7 Dec 2026: shading looked flat). Less even ambient, more sky-over-ground light with a dark ground bounce, so faces
+ * that look down (undersides of benches, tables, awnings) are clearly darker than faces that look up. Steady: no screen-space effect. */
+const AMBIENT_SHARE = 0.22;
+const HEMI_SHARE = 0.45;
+const GROUND_BOUNCE = 0x4a3a2a;
+const LOOKS_FOR_STROLL = ['student', 'runner', 'painter', 'office', 'grandpa'] as const;
 const MOUSE_SENSITIVITY = 0.0024;
 const TOUCH_SENSITIVITY = 0.005;
 /** The camera's field of view: normally, zoomed in during the truck tour, and for the guide's pictures. */
@@ -111,7 +120,7 @@ export class TruckGame {
   private readonly ambient = new THREE.AmbientLight(0xffffff, 0.8 * Math.PI);
   private readonly sun = new THREE.DirectionalLight(0xffffff, 0.4 * Math.PI);
   /** Sky above, warm ground below: shading that follows the surface instead of one flat light. */
-  private readonly hemi = new THREE.HemisphereLight(0xcfe6ff, 0xb08a64, 0.3 * Math.PI);
+  private readonly hemi = new THREE.HemisphereLight(0xcfe6ff, GROUND_BOUNCE, 0.3 * Math.PI);
   /** A warm light inside the truck that comes on as it gets dark. */
   private readonly inside = new THREE.PointLight(0xffd9a0, 0, 7, 1.2);
   private setSky: (sky: ReturnType<typeof skyAt>) => void = () => {};
@@ -166,6 +175,9 @@ export class TruckGame {
   private keys = { forward: false, back: false, left: false, right: false };
   private dragging = false;
   private paused = false;
+  /** A full-screen window hides the view (see bridge.ts 'cover'): draw rarely. */
+  private covered = false;
+  private nextCoveredDraw = 0;
   /** The title film is showing the Manager shot: the back door is open and The Manager stands on the step. */
   private filmManager = false;
   private aimed: InteractableId | null = null;
@@ -176,6 +188,9 @@ export class TruckGame {
   private customers = new Map<QueueCustomer, CustomerModel>();
   /** Customers eating in (dineIn.ts), with their model and the cup on their table. */
   private dineIn = new DineIn('park');
+  /** People strolling about the place (strollers.ts), for life in the background. */
+  private strollers: { s: Stroller; model: CustomerModel }[] = [];
+  private strollTime = 0;
   private diners = new Map<Diner, { model: CustomerModel; cup: THREE.Object3D | null }>();
   /** Served customers who have already decided whether to sit down. */
   private decided = new WeakSet<QueueCustomer>();
@@ -294,7 +309,7 @@ export class TruckGame {
     this.veil.renderOrder = 999;
     this.veil.frustumCulled = false;
     this.camera.add(this.veil);
-    this.scene.add(this.camera, this.tourMarker.group, this.outline.group);
+    this.scene.add(this.camera, this.tourMarker.group);
     const fill = new THREE.DirectionalLight(0xffffff, 0.08 * Math.PI);
     fill.position.set(3, 4, 8);
     this.scene.add(fill);
@@ -312,6 +327,7 @@ export class TruckGame {
     this.scene.add(place, this.manager, this.rain.group);
     for (const group of [place, this.manager]) group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) { o.castShadow = true; o.receiveShadow = true; } });
     this.applySky();
+    this.spawnStrollers();
 
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(parent);
@@ -321,6 +337,7 @@ export class TruckGame {
     this.offs.push(
       bridge.on('serve', () => this.queue.serveFront()),
       bridge.on('pause', (paused) => this.setPaused(paused)),
+      bridge.on('cover', (covered) => (this.covered = covered)),
       bridge.on('lens', (on) => {
         // The mouse stays captured with the lens on (no cursor): aim at an object and press E to
         // open its tables, as always.
@@ -641,9 +658,9 @@ export class TruckGame {
     fog.near = 18 - wet * 10;
     fog.far = 80 - wet * 35;
     // Less flat fill, more direct light: surfaces facing the sun are bright, the rest fall into shade.
-    this.ambient.intensity = (sky.ambient * 0.36 * (1 - wet * 0.2) + this.flashLight * 0.9) * Math.PI;
+    this.ambient.intensity = (sky.ambient * AMBIENT_SHARE * (1 - wet * 0.2) + this.flashLight * 0.9) * Math.PI;
     this.hemi.color.set(sky.sky);
-    this.hemi.intensity = sky.ambient * 0.3 * Math.PI;
+    this.hemi.intensity = sky.ambient * HEMI_SHARE * Math.PI;
     this.sun.color.set(sky.sunColour);
     this.sun.intensity = sky.sunLight * 2.5 * (1 - wet * 0.6) * Math.PI;
     const up = (Math.max(sky.elevation, 5) * Math.PI) / 180;
@@ -783,7 +800,7 @@ export class TruckGame {
       this.camera.position.set(pose.x, pose.y, pose.z);
       this.camera.rotation.set(pose.pitch, pose.yaw, 0, 'YXZ');
       this.camera.updateMatrixWorld();
-      this.look.render(this.renderer, this.scene, this.camera);
+      this.look.render(this.renderer, this.scene, this.camera, this.outline.active ? this.outline.group : undefined);
       // The middle of the view, at the picture's shape (16:10).
       const w = Math.min(canvas.width, (canvas.height * out.width) / out.height);
       const h = (w * out.height) / out.width;
@@ -801,10 +818,15 @@ export class TruckGame {
 
   private loop = (now: number): void => {
     if (this.destroyed) return;
+    this.frame = requestAnimationFrame(this.loop);
+    // Behind a full-screen window nobody sees the world: a few frames a second keep the page responsive for the window on top.
+    if (this.covered && now < this.nextCoveredDraw) return;
     const seconds = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
+    const began = performance.now();
     this.step(seconds);
-    this.frame = requestAnimationFrame(this.loop);
+    // The slower a frame is on this computer, the longer the wait: the world never takes more than about 1/7 of the time.
+    if (this.covered) this.nextCoveredDraw = now + Math.max(COVERED_FRAME_MS, (performance.now() - began) * 6);
   };
 
   /** One frame (also used by tests in the browser to move time forward). */
@@ -892,7 +914,7 @@ export class TruckGame {
     this.applySky();
     this.renderer.info.reset();
     this.updateGlare();
-    this.look.render(this.renderer, this.scene, this.camera);
+    this.look.render(this.renderer, this.scene, this.camera, this.outline.active ? this.outline.group : undefined);
     this.emitAnchor();
     this.emitHints();
     this.emitLensCards();
@@ -983,6 +1005,66 @@ export class TruckGame {
     }
   }
 
+  /** A waiting customer's small movements: breathing, a sway, a fidget of the arms, and the head turning to the player now and then looking away. */
+  private idle(model: CustomerModel, x: number, z: number, seed: number): void {
+    const t = this.time + (seed % 97);
+    const breathe = Math.sin(t * 2.1) * 0.006;
+    model.root.position.y = GROUND_Y + breathe;
+    model.root.rotation.z = Math.sin(t * 0.8) * 0.012;
+    if (model.card) {
+      model.card.mesh.position.y = 0.855 + breathe * 2.5;
+      model.card.mesh.rotation.z = Math.sin(t * 0.9) * 0.025;
+      return;
+    }
+    model.arms[0].rotation.x = Math.sin(t * 1.1) * 0.05;
+    model.arms[1].rotation.x = Math.sin(t * 1.1 + 2.4) * 0.05;
+    if (!model.head) return;
+    // Towards the player (the head's front is −z), glancing aside for a moment every few seconds.
+    const toPlayer = Math.atan2(this.camera.position.x - x, this.camera.position.z - z) - model.root.rotation.y - Math.PI;
+    let want = Math.atan2(Math.sin(toPlayer), Math.cos(toPlayer));
+    want = Math.max(-0.75, Math.min(0.75, want));
+    const phase = (t * 0.17) % 1;
+    if (phase > 0.82) want = Math.sin(seed) > 0 ? 0.55 : -0.55; // a glance aside at the street
+    const dip = Math.sin(t * 1.3) * 0.03;
+    model.head.rotation.y += (want - model.head.rotation.y) * 0.08;
+    model.head.rotation.x += (dip - model.head.rotation.x) * 0.1;
+  }
+
+  /** Put the place's strollers in the scene (and take the old ones out). */
+  private spawnStrollers(): void {
+    for (const { model } of this.strollers) this.scene.remove(model.root);
+    this.strollers = strollersAt(this.place).map((s) => {
+      const model = buildCustomer(LOOKS_FOR_STROLL[s.seed % LOOKS_FOR_STROLL.length], s.seed);
+      this.scene.add(model.root);
+      model.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+      return { s, model };
+    });
+  }
+
+  private updateStrollers(seconds: number): void {
+    this.strollTime += seconds;
+    for (const { s, model } of this.strollers) {
+      const p = strollerAt(s, this.strollTime);
+      model.root.position.set(p.x, GROUND_Y, p.z);
+      const diff = Math.atan2(Math.sin(p.yaw - model.root.rotation.y), Math.cos(p.yaw - model.root.rotation.y));
+      model.root.rotation.y += diff * Math.min(1, seconds * 6);
+      const swing = p.walking ? Math.sin(this.strollTime * 6 + s.seed) * 0.5 : 0;
+      model.legs[0].rotation.x = swing;
+      model.legs[1].rotation.x = -swing;
+      model.arms[0].rotation.x = -swing * 0.8;
+      model.arms[1].rotation.x = swing * 0.8;
+      if (model.card) {
+        model.card.mesh.rotation.y = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z) - model.root.rotation.y;
+        const frame = p.walking && Math.sin(this.strollTime * 6 + s.seed) > 0 ? 1 : 0;
+        const material = model.card.mesh.material as THREE.MeshBasicMaterial;
+        if (material.map !== model.card.frames[frame]) {
+          material.map = model.card.frames[frame];
+          material.needsUpdate = true;
+        }
+      }
+    }
+  }
+
   /** Standing again after sitting. */
   private resetPose(model: CustomerModel): void {
     model.root.position.y = GROUND_Y;
@@ -1031,6 +1113,7 @@ export class TruckGame {
       this.customers.delete(gone);
     }
     this.updateDiners(seconds, gameMinutes);
+    this.updateStrollers(seconds);
     for (const [customer, model] of this.customers) {
       const p = queuePosition(customer.x, this.place);
       const walking = customer.state !== 'waiting';
@@ -1056,6 +1139,9 @@ export class TruckGame {
         }
         model.card.mesh.position.y = 0.855 + (walking ? Math.abs(Math.sin(this.walkClock * 8 + p.x)) * 0.05 : 0);
       }
+      // Waiting is not standing like a statue: they breathe, shift, fidget and look at the player.
+      if (!walking) this.idle(model, p.x, p.z, hashString(customer.orderId));
+      else if (model.head) model.head.rotation.set(0, 0, 0);
     }
 
     // A ghost has no duties: whoever reaches the window takes their order and walks on.
@@ -1211,6 +1297,7 @@ export class TruckGame {
     });
     this.lastSkyMinute = -1;
     this.applySky();
+    this.spawnStrollers();
   }
 
   /** The truck's inside and outside, built from the current look (also called again when an upgrade is bought). */

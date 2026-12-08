@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { inkColour } from '../game/truck/colour';
+import { strollerAt, strollersAt, type Stroller } from '../game/truck/strollers';
 import { buildCustomer, buildManager, buildTruck, lightFromLamps } from '../game/truck/build';
 import { buildGrandpa } from '../game/truck/character';
 import { buildExterior } from '../game/truck/exterior';
@@ -43,6 +44,11 @@ export const TIMES = [
  * can fly round and look at it without playing. It owns its renderer and stops drawing when paused
  * (the curriculum page) so nothing runs in the background.
  */
+// The same light shares as the game (TruckGame.ts), so the Workshop's In-game view looks like the game.
+const AMBIENT_SHARE = 0.22;
+const HEMI_SHARE = 0.45;
+const GROUND_BOUNCE = 0x4a3a2a;
+
 export class WorkshopViewer {
   readonly labels: Label[] = [];
   private readonly renderer = new THREE.WebGLRenderer({ antialias: false });
@@ -50,7 +56,7 @@ export class WorkshopViewer {
   private readonly camera = new THREE.PerspectiveCamera(55, 1, 0.1, 1500);
   private readonly look = new LookPass();
   private readonly ambient = new THREE.AmbientLight(0xffffff, 0.5 * Math.PI);
-  private readonly hemi = new THREE.HemisphereLight(0xcfe6ff, 0xb08a64, 0.38 * Math.PI);
+  private readonly hemi = new THREE.HemisphereLight(0xcfe6ff, GROUND_BOUNCE, 0.38 * Math.PI);
   private readonly sun = new THREE.DirectionalLight(0xffffff, 0.7 * Math.PI);
   private readonly indoor = { value: 1 };
   private view: View = 'plain';
@@ -66,6 +72,8 @@ export class WorkshopViewer {
   private gamePlace: THREE.Group | null = null;
   private gamePlaceId: PlaceId = 'park';
   private queue: THREE.Group | null = null;
+  /** People strolling about the place, as in the game (strollers.ts). */
+  private strolling: { s: Stroller; model: ReturnType<typeof buildCustomer> }[] = [];
   private setPlaceSky: ((sky: Sky) => void) | null = null;
   private updatePlace: ((time: number, rain: number) => void) | null = null;
   private clock = 0;
@@ -186,9 +194,9 @@ export class WorkshopViewer {
       const sky = skyAt(OPENING + this.timeAt * (CLOSING - OPENING));
       this.scene.background = new THREE.Color(sky.sky);
       this.scene.fog = new THREE.Fog(sky.sky, 18, 80); // the game's own haze
-      this.ambient.intensity = sky.ambient * 0.36 * Math.PI;
+      this.ambient.intensity = sky.ambient * AMBIENT_SHARE * Math.PI;
       this.hemi.color.set(sky.sky);
-      this.hemi.intensity = sky.ambient * 0.3 * Math.PI;
+      this.hemi.intensity = sky.ambient * HEMI_SHARE * Math.PI;
       this.sun.color.set(sky.sunColour);
       this.sun.intensity = sky.sunLight * 2.5 * Math.PI;
       const up = (Math.max(sky.elevation, 5) * Math.PI) / 180;
@@ -250,6 +258,11 @@ export class WorkshopViewer {
         model.root.rotation.y = Math.PI; // facing the window
         queue.add(model.root);
       });
+      this.strolling = strollersAt(this.gamePlaceId).map((s) => {
+        const model = buildCustomer((['student', 'runner', 'painter', 'office', 'grandpa'] as CustomerLook[])[s.seed % 5], s.seed);
+        queue.add(model.root);
+        return { s, model };
+      });
       this.queue = queue;
       this.scene.add(queue);
     }
@@ -264,6 +277,7 @@ export class WorkshopViewer {
     }
     this.gamePlace = null;
     this.queue = null;
+    this.strolling = [];
   }
 
   setLook(look: TruckLookInput): void {
@@ -514,6 +528,17 @@ export class WorkshopViewer {
     }
     this.clock += dt;
     if (this.view === 'game') this.updatePlace?.(this.clock, 0);
+    for (const { s, model } of this.strolling) {
+      const p = strollerAt(s, this.clock);
+      model.root.position.set(p.x, 0, p.z);
+      model.root.rotation.y = p.yaw;
+      const swing = p.walking ? Math.sin(this.clock * 6 + s.seed) * 0.5 : 0;
+      model.legs[0].rotation.x = swing;
+      model.legs[1].rotation.x = -swing;
+      model.arms[0].rotation.x = -swing * 0.8;
+      model.arms[1].rotation.x = swing * 0.8;
+      if (model.card) model.card.mesh.rotation.y = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z) - model.root.rotation.y;
+    }
     this.garage?.update(this.clock, 0);
     // The sun's shadow window follows what is being looked at (a wide one for the rows of places).
     this.sun.position.copy(this.target).addScaledVector(this.sunDir, 120);

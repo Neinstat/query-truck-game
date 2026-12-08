@@ -394,6 +394,18 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     setToast(t.managerLeft);
   }, [bridge, managerSolved, managerHints, updateDay, t]);
 
+  /** Send the Manager away for today without answering: no stars, no reward, and he does not knock again. */
+  const skipManager = useCallback(() => {
+    setManagerOpen(false);
+    bridge.emit('door', false);
+    setKnocking(false);
+    setManagerLevel(null);
+    setManagerSolved(null);
+    setManagerHints(0);
+    bridge.emit('managerDone', true);
+    setToast(t.managerSkipped);
+  }, [bridge, t]);
+
   // Time stops while a console is open.
   const open = orderOpen || exploring !== null || managerOpen || managerTalk;
   useEffect(() => bridge.emit('pause', open || menuOpen || wentHome), [bridge, open, menuOpen, wentHome]);
@@ -476,6 +488,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
         onClose={closeOrder}
         lessonOpen={newConcept}
         lessonHidden={!newConcept}
+        orderNo={{ n: day.orders.indexOf(order.id) + 1, total: day.orders.length }}
         note={difficulty !== 'grow' || stage === 'keyword' ? undefined : t.inputStageNote[stage]}
       />
     ) : null;
@@ -500,6 +513,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
         solvedMessage={managerLevel.success}
         doneLabel={t.managerHandOver}
         onClose={closeManager}
+        onSkipCase={skipManager}
         speech={{ speaker: t.managerName, lines: managerLevel.dialogue.slice(-1) }}
       />
     ) : null;
@@ -580,6 +594,8 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     mood: front && patience?.orderId === front.orderId ? moodFor(patience.left) : null,
     patienceLeft: front && patience?.orderId === front.orderId ? patience.left : null,
     consoleOpen: open,
+    /** Which console is open (for the help card): a customer's order, a look-around, the Manager's case or his talk. */
+    consoleKind: (orderOpen ? 'order' : managerOpen ? 'manager' : managerTalk ? 'talk' : exploring !== null ? 'explore' : null) as 'order' | 'manager' | 'talk' | 'explore' | null,
     /** Developer mode: serve the current order without SQL. */
     devServe,
     openTable,
@@ -597,6 +613,10 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
             onClose={() => {
               setManagerTalk(false);
               bridge.emit('door', false);
+            }}
+            onSkipCase={() => {
+              setManagerTalk(false);
+              skipManager();
             }}
             t={t}
           />

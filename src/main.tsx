@@ -9,6 +9,7 @@ const params = new URLSearchParams(window.location.search);
 const workshop = params.has('workshop');
 // A plain `?dev` (no value) is the developer's front door: choose between testing the game and the workshop.
 const chooser = !workshop && params.get('dev') === '';
+const harness = params.get('harness');
 
 async function start() {
   const root = createRoot(document.getElementById('root')!);
@@ -18,6 +19,27 @@ async function start() {
     root.render(
       <StrictMode>
         <Workshop />
+      </StrictMode>,
+    );
+  } else if (harness === 'map') {
+    const { MapHarness } = await import('./app/MapHarness');
+    root.render(
+      <StrictMode>
+        <MapHarness />
+      </StrictMode>,
+    );
+  } else if (harness === 'summary') {
+    const { SummaryHarness } = await import('./app/SummaryHarness');
+    root.render(
+      <StrictMode>
+        <SummaryHarness />
+      </StrictMode>,
+    );
+  } else if (harness === 'blocks') {
+    const { BlockHarness } = await import('./console/BlockHarness');
+    root.render(
+      <StrictMode>
+        <BlockHarness />
       </StrictMode>,
     );
   } else if (chooser) {

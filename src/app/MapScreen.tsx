@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PixelStreet } from './PixelStreet';
-import { drawMap, MAP_H, MAP_W, type MapPin, type MapSprite } from './pixel/town';
+import type { CityMapShot } from '../game/truck/cityMap';
 import type { UiText } from '../i18n';
 import type { Lang } from '../sql-core/feedback';
 import { BUSY_LABEL, dailyEvent, isUnlocked, payLabel, PLACE_RULES } from '../sql-core/truck/map';
@@ -18,9 +18,6 @@ export const MAP_SPOTS: Record<PlaceId | 'home', { x: number; y: number }> = {
   skatepark: { x: 80, y: 68 },
   harbour: { x: 20, y: 72 },
 };
-
-/** Top-left corner of a stop's 16 × 16 picture in the pixel map (the map is 160 × 100 pixels). */
-const spriteAt = (id: keyof typeof MAP_SPOTS) => ({ x: (MAP_SPOTS[id].x / 100) * MAP_W - 8, y: (MAP_SPOTS[id].y / 100) * MAP_H - 8 });
 
 /**
  * The morning map (9.6, redrawn in pixel art in 9.20): the city drawn in the opening story's pixel style, on a
@@ -52,15 +49,25 @@ export function MapScreen({
   const rule = PLACE_RULES[picked];
   const event = dailyEvent(date);
   const eventPlace = event && isUnlocked(event.place, dayNumber) ? PLACES.find((p) => p.id === event.place)! : null;
-  const canvas = useRef<HTMLCanvasElement>(null);
+  // The map is a photo of a small 3D city, taken once (game/truck/cityMap.ts); the pins sit where its buildings landed.
+  const [shot, setShot] = useState<CityMapShot | null>(null);
+  const [noShot, setNoShot] = useState(false);
   useEffect(() => {
-    if (!canvas.current) return;
-    const pins: MapPin[] = [
-      { id: 'home', ...spriteAt('home'), locked: false },
-      ...PLACES.map((p) => ({ id: p.id as MapSprite, ...spriteAt(p.id), locked: !isUnlocked(p.id, dayNumber) })),
-    ];
-    drawMap(canvas.current, pins, spriteAt(picked), spriteAt('home'));
-  }, [picked, dayNumber]);
+    let alive = true;
+    import('../game/truck/cityMap').then(({ renderCityMap }) => {
+      // A short pause first, so the screen shows before the photo is taken.
+      window.setTimeout(() => {
+        if (!alive) return;
+        const result = renderCityMap();
+        if (result) setShot(result);
+        else setNoShot(true);
+      }, 40);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const spot = (id: keyof typeof MAP_SPOTS) => shot?.spots[id] ?? MAP_SPOTS[id];
   return (
     <div className="map-screen" role="dialog" aria-label={t.mapTitle}>
       <PixelStreet tone="morning" windowLit={false} truck="parked" />
@@ -72,9 +79,9 @@ export function MapScreen({
           {goalText && <p className="map-goal">🎯 {goalText}</p>}
         </header>
         <div className="map-board wood-panel">
-          <canvas ref={canvas} className="map-pixels" aria-hidden="true" />
+          {shot ? <img className="map-photo" src={shot.url} alt="" /> : <div className="map-photo map-photo-wait">{noShot ? '' : '…'}</div>}
           <div className="map-pins">
-            <div className="map-pin map-home" style={{ left: `${MAP_SPOTS.home.x}%`, top: `${MAP_SPOTS.home.y}%` }}>
+            <div className="map-pin map-home" style={{ left: `${spot('home').x}%`, top: `${spot('home').y}%` }}>
               <span className="map-pin-name">{t.mapHome}</span>
               <span className="map-here">🚚 {t.mapHere}</span>
             </div>
@@ -85,7 +92,7 @@ export function MapScreen({
                   key={p.id}
                   type="button"
                   className={`map-pin${picked === p.id ? ' picked' : ''}${open ? '' : ' locked'}`}
-                  style={{ left: `${MAP_SPOTS[p.id].x}%`, top: `${MAP_SPOTS[p.id].y}%` }}
+                  style={{ left: `${spot(p.id).x}%`, top: `${spot(p.id).y}%` }}
                   aria-pressed={picked === p.id}
                   aria-disabled={!open}
                   aria-label={p.name[lang]}

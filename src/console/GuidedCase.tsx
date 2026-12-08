@@ -8,6 +8,7 @@ import { ResultTable } from './ResultTable';
 import { WithCode } from './WithCode';
 import { SchemaPanel, type Table } from './SchemaPanel';
 import { SqlEditor } from './SqlEditor';
+import { SolvedBanner } from './SolvedBanner';
 import { sound } from '../audio/sound';
 
 type Props = {
@@ -33,7 +34,7 @@ type Props = {
  * "run it → read it → answer it", and has its own hints. The last result the player ran is the
  * proof of the answer, so there is nothing to pin.
  */
-export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint, onSolved, solvedPanel, asker }: Props) {
+export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint, onSolved, solvedPanel }: Props) {
   const [step, setStep] = useState(0);
   const [done, setDone] = useState<boolean[]>(() => level.questions.map(() => false));
   const [sql, setSql] = useState(level.questions[0]?.guide?.starter ?? level.starters[0] ?? '');
@@ -119,7 +120,6 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
     onRevealHint();
   }
 
-  const tick = (on: boolean) => (on ? '✅' : '⬜');
   const feedback = (v: ConclusionVerdict) => {
     if (v.correct) return null;
     const kind = v.feedback.kind;
@@ -135,34 +135,31 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
       <ol className="guided-steps" aria-label={t.guidedSteps}>
         {level.questions.map((q, i) => (
           <li key={i} className={i === step ? 'guided-step current' : done[i] ? 'guided-step done' : 'guided-step'}>
-            <button className="guided-step-button" onClick={() => openStep(i)} disabled={!done[i] && i > 0 && !done[i - 1] && i !== step}>
+            <button className="guided-step-button" title={q.prompt} onClick={() => openStep(i)} disabled={!done[i] && i > 0 && !done[i - 1] && i !== step}>
               <span className="guided-step-number">{done[i] ? '✓' : i + 1}</span>
-              <span className="guided-step-text">{q.prompt}</span>
+              <span className="guided-step-text">{t.guidedStepN(i + 1)}</span>
             </button>
           </li>
         ))}
       </ol>
 
       <div className="console guided-console">
-        <SchemaPanel tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} />
+        <SchemaPanel tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} db={db} t={t} />
         <section className="workspace">
           <div className="guided-question">
-            <p className="guided-asks">
-              {asker ?? t.guidedAsker} · {t.guidedQuestion(step + 1, level.questions.length)}
-            </p>
             <p className="guided-prompt">{question.prompt}</p>
             {guide && <p className="guided-goal">💡 {guide.goal}</p>}
-            <ul className="guided-checklist">
-              <li>
-                {tick(ran)} {t.guidedDo1}
+            <ol className="guided-stages" aria-label={t.guidedStages}>
+              <li className={ran ? 'on' : ''}>
+                <b>1</b> {t.guidedStage1}
               </li>
-              <li>
-                {tick(ran && answered)} {guide ? guide.read : t.guidedDo2}
+              <li className={ran && answered ? 'on' : ''}>
+                <b>2</b> {t.guidedStage2}
               </li>
-              <li>
-                {tick(stepDone)} {t.guidedDo3}
+              <li className={stepDone ? 'on' : ''}>
+                <b>3</b> {t.guidedStage3}
               </li>
-            </ul>
+            </ol>
           </div>
 
           <SqlEditor key={`${step}-${editorKey}`} initialValue={sql} onChange={setSql} onRun={run} schema={completionSchema} label="SQL" />
@@ -179,7 +176,6 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
             >
               ↺ {t.guidedReset}
             </button>
-            <span className="shortcut">{t.shortcut}</span>
           </div>
           {blankLeft && (
             <p className="feedback feedback-wrong" role="status">
@@ -250,9 +246,7 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
           )}
           {allDone && (
             <>
-              <p className="feedback feedback-correct" role="status">
-                ✓ {t.correct}
-              </p>
+              <SolvedBanner text={t.correct} />
               {solvedPanel}
             </>
           )}

@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { routeLength, strollerAt, strollersAt } from './strollers';
+import { distanceToQueuePath, PLACE_PROPS, propRadius } from './world';
+
+describe('people strolling in the park', () => {
+  it('only the park has them, and there are a few', () => {
+    expect(strollersAt('park').length).toBeGreaterThanOrEqual(4);
+    for (const place of ['skatepark', 'school', 'harbour', 'square'] as const) expect(strollersAt(place).length, place).toBeGreaterThanOrEqual(3);
+  });
+  it('every stroller stays on a walk or on the way to a trailer, and keeps clear of the truck and its queue', () => {
+    for (const s of strollersAt('park')) {
+      expect(routeLength(s.route)).toBeGreaterThan(5);
+      for (let t = 0; t < 600; t += 3) {
+        const p = strollerAt(s, t);
+        expect(Math.abs(p.x) < 8 && p.z > -9, `${p.x},${p.z}`).toBe(false);
+        expect(Number.isFinite(p.x + p.z + p.yaw)).toBe(true);
+      }
+    }
+  });
+  it('nobody walks through a prop or along the queue line', () => {
+    for (const place of ['skatepark', 'school', 'harbour', 'square'] as const) {
+      strollersAt(place).forEach((s, k) => {
+        for (let t = 0; t < 400; t += 1) {
+          const p = strollerAt(s, t);
+          for (const prop of PLACE_PROPS[place]) {
+            expect(Math.hypot(p.x - prop.x, p.z - prop.z) > propRadius(prop) + 0.5, `${place} #${k} meets ${prop.kind} at ${p.x.toFixed(1)},${p.z.toFixed(1)}`).toBe(true);
+          }
+          expect(distanceToQueuePath(p.x, p.z, place) > 1.6, `${place} #${k} on the queue line at ${p.x.toFixed(1)},${p.z.toFixed(1)}`).toBe(true);
+        }
+      });
+    }
+  });
+  it('walks and stops: they are not always moving', () => {
+    const s = strollersAt('park')[0];
+    const states = new Set<boolean>();
+    for (let t = 0; t < 300; t += 1) states.add(strollerAt(s, t).walking);
+    expect(states.size).toBe(2);
+  });
+});

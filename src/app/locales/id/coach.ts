@@ -19,12 +19,12 @@ export const COACH_ID: Record<CoachStepId, CoachText> = {
   },
   rewards: {
     icon: '⭐',
-    title: 'Mantap, pesanan pertama selesai!',
-    text: 'Setiap pelanggan membayarmu dengan dua cara, dan keduanya milikmu:',
+    title: 'Pesanan pertama selesai!',
+    text: 'Tiap pesanan membayarmu dua kali:',
     points: [
-      '⭐ XP menaikkan levelmu dan gelar kariermu (New Hire → Barista → Analyst → Head of Data).',
-      '🪙 Koin membeli upgrade truk: bidik telepon di meja belakang lalu tekan E.',
-      '📅 Tiap hari ada pelanggan baru dan tempat baru di kota. Kalender di dinding menunjukkan semua hari sampai sekarang.',
+      '⭐ XP menaikkan levelmu.',
+      '💵 Uang membeli upgrade truk (telepon di meja belakang, tekan E).',
+      '📅 Tiap hari: pelanggan baru, tempat baru.',
     ],
   },
 };

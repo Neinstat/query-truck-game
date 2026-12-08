@@ -12,6 +12,12 @@ export function dropBlock(placed: readonly number[], block: number, gap: number)
   return [...rest.slice(0, at), block, ...rest.slice(at)];
 }
 
+/** Put `block` at gap `gap` of `rest` (the cards that stay: 0 = before the first), without changing `rest`. */
+export function insertAt(rest: readonly number[], block: number, gap: number): number[] {
+  const at = Math.max(0, Math.min(rest.length, gap));
+  return [...rest.slice(0, at), block, ...rest.slice(at)];
+}
+
 export type Box = { left: number; right: number; top: number; bottom: number };
 
 /**
