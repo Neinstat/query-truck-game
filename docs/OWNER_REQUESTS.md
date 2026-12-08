@@ -9,7 +9,11 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | # | Request (owner) | Where | Notes |
 |---|---|---|---|
-| _none_ | | | |
+| O15.1 | Manager at the back door: opening the door is choppy (frame drops); he clips through the door, he should wait below, we open, then he asks or steps in (owner, 8 Dec 2026, screenshots) | `TruckGame.ts`, manager | |
+| O15.2 | Manager console layout is ugly (chat skip, top bar when the table opens); the case must follow the chosen query style (cards, fill, free write); steps tick when read or scrolled, then send your answer; hints must help from the start, the answer only at hint 3 or 4 | `ConsoleOverlay.tsx`, `manager.ts`, `managerCases.ts` | |
+| O15.3 | Wrong lighting inside the truck at closing (black ceiling, odd glow) | `TruckGame.ts`, `sky.ts` | |
+| O15.4 | Buying outdoor lights gives a divine glare; make it right | `TruckGame.ts` | |
+| O15.5 | A customer waits long and never leaves; check every bug | `queue.ts`, `TruckGame.ts` | |
 
 ## Done
 
