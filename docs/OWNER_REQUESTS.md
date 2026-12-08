@@ -9,6 +9,16 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | # | Request (owner) | Where | Notes |
 |---|---|---|---|
+| O14.1 | Day summary: lots of empty space and too small; the revenue query tip is meaningless to a new player (owner, 8 Dec 2026) | `DaySummary.tsx` | Fill the page, bigger text, no long query |
+| O14.2 | *Practise again* needs a red warning and "Are you sure?" | `DaySummary.tsx` | |
+| O14.3 | Case studies and the Manager's cases must only use what was taught; no multi-line queries nobody learned. Lessons need advanced tips too (DISTINCT, GROUP BY) to balance the basics | `sql-core/`, curriculum | Audit every case against the weekly lessons |
+| O14.4 | 3D map: miniatures must match the real places, simplified but designed (the skatepark is ugly) | `cityMap.ts` | One place at a time, check each |
+| O14.5 | Controls: explain H (only inside a feature), put an H button in every feature, check every control is explained | `guide.ts`, `i18n.ts`, consoles | |
+| O14.6 | Days screen (image 5) layout: make it a popup with a dimmed backdrop, fix the layout | `DaysScreen.tsx` | |
+| O14.7 | Customers: walking backwards or through each other after ordering or leaving; more dine-in and correct sitting posture; park and map people sit, idle, do things; 2D cartoons walk backwards while facing me (must show their back) | `TruckGame.ts`, `dineIn.ts`, `strollers.ts` | |
+| O14.8 | Settings: two choices: how to play SQL (existing) and how hard the game is (easy: slower and fewer customers; hard: busy and impatient) | `difficulty.ts`, settings | |
+| O14.9 | Devtools: cheats lag when clicked repeatedly; the player cannot move while the panel is open; add FPS and device metrics | `DevPanel.tsx` | |
+| O14.10 | Outdoor lights (on in the dark morning and evening, upgradeable in the shop); the player may step out of the truck inside invisible walls | shop, `TruckGame.ts` | |
 
 ## Done
 
