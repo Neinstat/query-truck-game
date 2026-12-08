@@ -195,10 +195,14 @@ export function TruckApp() {
     return () => window.clearTimeout(timer);
   }, [newItem]);
   /** Developer gifts of coins and XP: kept apart, and shown at once. */
+  const lastCheat = useRef(0);
   const giveBonus = (b: { xp: number; coins: number }) => {
     saveBonus(b);
     setBonus(b);
-    sound.play('cheat');
+    // Clicking again and again must not stack sounds (each one is five tones) nor flying stars (the counters settle at once while the panel is open).
+    const now = performance.now();
+    if (now - lastCheat.current > 250) sound.play('cheat');
+    lastCheat.current = now;
   };
   // The next upgrade to save for, as a line of words (9.19): shown on the summary, while sleeping and on the morning map.
   const goal = nextGoal(shop, balance);
@@ -529,8 +533,8 @@ export function TruckApp() {
               place={`${place.icon} ${place.name[lang]}`}
               t={t}
             />
-            <XpCounter xp={xp} label={t.levelShort(levelFor(xp).level, lang === 'id' ? levelFor(xp).title.id : levelFor(xp).title.en)} paused={menuOpen} onTick={() => sound.play('xp')} />
-            <XpCounter xp={balance} label={t.coinsLabel} icon="coin" format={cash} slot={1} paused={menuOpen} onTick={() => sound.play('xp')} />
+            <XpCounter xp={xp} label={t.levelShort(levelFor(xp).level, lang === 'id' ? levelFor(xp).title.id : levelFor(xp).title.en)} paused={menuOpen || devOpen} onTick={() => sound.play('xp')} />
+            <XpCounter xp={balance} label={t.coinsLabel} icon="coin" format={cash} slot={1} paused={menuOpen || devOpen} onTick={() => sound.play('xp')} />
             {newItem && (
               <div className="truck-toast" role="status">
                 ✨ {t.shopNew(itemName(newItem, lang))}

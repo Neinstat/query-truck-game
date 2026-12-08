@@ -43,6 +43,25 @@ export function devAllowed(): boolean {
   }
 }
 
+/** The graphics card's name, as the browser reports it. */
+let gpuName: string | null = null;
+function gpu(): string {
+  if (gpuName !== null) return gpuName;
+  gpuName = 'unknown';
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2') ?? document.createElement('canvas').getContext('webgl');
+    if (!gl) gpuName = 'no WebGL';
+    else {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      gpuName = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER));
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+  } catch {
+    // keep 'unknown'
+  }
+  return gpuName;
+}
+
 type Props = {
   bridge: TruckBridge;
   day: DayLog;
@@ -96,6 +115,9 @@ export function DevPanel({ bridge, day, past, place, hasOrder, onServe, onRestar
     <aside className="dev-panel" aria-label="Developer panel">
       <header className="dev-header">
         <strong>🛠 Developer</strong>
+        <span className={`dev-fps${stats && stats.fps < 40 ? ' dev-bad' : ''}`} title="Frames per second">
+          {stats?.fps ?? '–'} fps
+        </span>
         <span className="dev-key">T</span>
         <a className="dev-link" href="?dev" title="Back to the developer menu (test the game / workshop)">
           ← Menu
@@ -332,6 +354,23 @@ export function DevPanel({ bridge, day, past, place, hasOrder, onServe, onRestar
             <dd>{stats?.textures ?? '–'}</dd>
             <dt>JavaScript memory</dt>
             <dd>{memory ? `${Math.round(memory.usedJSHeapSize / 1048576)} MB` : 'not shown by this browser'}</dd>
+          </dl>
+          <h4>This device</h4>
+          <dl className="dev-facts">
+            <dt>Screen</dt>
+            <dd>
+              {window.screen.width}×{window.screen.height} · window {window.innerWidth}×{window.innerHeight} · pixel ratio {window.devicePixelRatio}
+            </dd>
+            <dt>Graphics</dt>
+            <dd>{gpu()}</dd>
+            <dt>CPU cores</dt>
+            <dd>{navigator.hardwareConcurrency ?? '–'}</dd>
+            <dt>Device memory</dt>
+            <dd>{(navigator as unknown as { deviceMemory?: number }).deviceMemory ? `${(navigator as unknown as { deviceMemory: number }).deviceMemory} GB` : 'not shown by this browser'}</dd>
+            <dt>Touch</dt>
+            <dd>{navigator.maxTouchPoints > 0 ? `yes (${navigator.maxTouchPoints} points)` : 'no'}</dd>
+            <dt>Browser</dt>
+            <dd>{navigator.userAgent}</dd>
           </dl>
           <p className="dev-note">
             Good targets: 55–60 fps, under ~1,500 draw calls and under ~1 million triangles. For more, open the browser's DevTools

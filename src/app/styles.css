@@ -4952,3 +4952,9 @@ body { line-height: 1.45; }
   font-size: 1rem;
   line-height: 1.5;
 }
+
+.dev-fps {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}

@@ -436,9 +436,11 @@ export class TruckGame {
       ArrowRight: 'right',
     };
     const onKey = (down: boolean) => (e: KeyboardEvent) => {
-      if (this.paused || this.panelOpen) return;
+      if (this.paused) return;
+      // With the developer panel open the mouse stays free for the panel, but the player can still walk (owner, 8 Dec 2026).
+      if (this.panelOpen && !keyMap[e.code] && !(this.ghost && (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight'))) return;
       // Any key but Esc counts as the player's action: capture the mouse again if it is free.
-      if (down && e.code !== 'Escape' && !this.lockUnavailable && document.pointerLockElement !== canvas) this.lockMouse();
+      if (down && !this.panelOpen && e.code !== 'Escape' && !this.lockUnavailable && document.pointerLockElement !== canvas) this.lockMouse();
       const key = keyMap[e.code];
       if (key) {
         this.keys[key] = down;
@@ -458,7 +460,7 @@ export class TruckGame {
     window.addEventListener('keyup', keyup);
 
     const onMove = (e: MouseEvent) => {
-      if (this.paused || this.panelOpen) return;
+      if (this.paused || (this.panelOpen && !this.dragging)) return;
       // Captured mouse, dragging, or — only where the mouse can't be captured at all — simply
       // moving the mouse over the view.
       const free = (this.lockUnavailable && e.target === canvas) || this.freeLook;
@@ -469,7 +471,12 @@ export class TruckGame {
       }
     };
     const onDown = (e: MouseEvent) => {
-      if (this.touch || this.paused || this.panelOpen) return;
+      if (this.touch || this.paused) return;
+      // Developer panel open: drag the view to look round (no mouse capture, no using things).
+      if (this.panelOpen) {
+        this.dragging = true;
+        return;
+      }
       if (document.pointerLockElement === canvas) {
         this.use();
         return;
