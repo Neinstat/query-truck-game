@@ -12,8 +12,9 @@ import type { CustomerLook } from '../sql-core/truck/orders';
 import { PLACES, type PlaceId } from '../sql-core/truck/places';
 import type { Sky } from '../game/truck/sky';
 import { CLOSING, OPENING } from '../sql-core/truck/day';
-import { skyAt } from '../game/truck/sky';
+import { lampsOn, outdoorGlow, skyAt } from '../game/truck/sky';
 import { GROUND_Y } from '../game/truck/world';
+import { groundHeight } from '../game/truck/terrain';
 import { buildGarageRoom, type GarageRoom } from '../game/garage/garageRoom';
 import { buildCityMap } from '../game/truck/cityMap';
 import { GARAGE_SPOT, MAP_SPOT, FIGURE_SPOT, SECTIONS, cameraFor, placeSpot, type SectionId } from './workshop';
@@ -232,7 +233,11 @@ export class WorkshopViewer {
         o.receiveShadow = game;
       }
       const light = o as THREE.Light;
-      if (light.isLight && light.userData.lamp) light.intensity = ((light.userData.base as number) ?? 1) * (game ? 1 + 0.5 * night : 0.35) * Math.PI;
+      if (light.isLight && light.userData.lamp) {
+        const base = (light.userData.base as number) ?? 1;
+        // The outdoor lights shine only when it is dark (or raining); the ceiling lamps switch themselves, as in the game.
+        light.intensity = light.userData.night ? (game ? base * outdoorGlow(night, 0) * Math.PI * 2 : 0) : base * (game ? (1 + 0.5 * night) * lampsOn(night, 0) : 0.35) * Math.PI;
+      }
     });
   }
 
@@ -256,7 +261,7 @@ export class WorkshopViewer {
       const kinds: CustomerLook[] = ['student', 'runner', 'office'];
       QUEUE_SPOTS.forEach((spot, i) => {
         const model = buildCustomer(kinds[i % kinds.length], 11 + i * 7);
-        model.root.position.set(spot.x, 0, spot.z);
+        model.root.position.set(spot.x, GROUND_Y + groundHeight(this.gamePlaceId, spot.x, spot.z), spot.z);
         model.root.rotation.y = Math.PI; // facing the window
         queue.add(model.root);
       });
@@ -557,7 +562,7 @@ export class WorkshopViewer {
     if (this.view === 'game') this.updatePlace?.(this.clock, 0);
     for (const { s, model } of this.strolling) {
       const p = strollerAt(s, this.clock);
-      model.root.position.set(p.x, 0, p.z);
+      model.root.position.set(p.x, GROUND_Y + groundHeight(this.gamePlaceId, p.x, p.z), p.z);
       model.root.rotation.y = p.yaw;
       const swing = p.walking ? Math.sin(this.clock * 6 + s.seed) * 0.5 : 0;
       model.legs[0].rotation.x = swing;

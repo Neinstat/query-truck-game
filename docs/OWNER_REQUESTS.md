@@ -26,6 +26,8 @@ browser and listed in the pull request.** Open items come first and are worked b
 | O15.16 | Skatepark map: how does a car get in when everything is fenced? Make it realistic (a gate or driveway), fewer repetitive boring walls, and fix the layers that are stacked on each other (owner, 8 Dec 2026, screenshot) | `scenery.ts` | |
 | O15.17 | Harbour pier: the area behind the truck is odd and badly designed; redesign it, nothing empty (owner, 8 Dec 2026, screenshot) | `scenery.ts` | |
 | O15.18 | Town Square is good but the back is too repetitive and the sides and behind the truck are still empty: add varied objects and design (owner, 8 Dec 2026, screenshot) | `scenery.ts`, `world.ts` | |
+| O15.19 | People float above the ground (Workshop and park terrain); they must follow the ground's height, walk orderly, and never run into each other or props (owner, 8 Dec 2026, screenshot) | `TruckGame.ts`, `WorkshopViewer.ts`, `strollers.ts` | |
+| O15.20 | The truck's lamps must not be lit in the morning: they switch themselves (off in daylight, on at dusk and in rain), with a light switch (L) as the override (owner, 8 Dec 2026, screenshot) | `TruckGame.ts`, `build.ts`, `sky.ts` | |
 | O15.5 | A customer waits long and never leaves; check every bug | `queue.ts`, `TruckGame.ts` | |
 
 ## Done

@@ -13,8 +13,7 @@ describe('the controls', () => {
 
   it('finds the files and keys (so the next test means something)', () => {
     expect(Object.keys(sources).length).toBe(5);
-    expect([...letters]).toEqual(expect.arrayContaining(['E', 'B', 'G', 'H']));
-    expect(letters.has('L')).toBe(false); // the Data Lens is gone
+    expect([...letters]).toEqual(expect.arrayContaining(['E', 'B', 'G', 'H', 'L']));
   });
   it('lists every letter key the game uses, except the developer panel key', () => {
     for (const letter of letters) {

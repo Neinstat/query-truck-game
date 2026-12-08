@@ -669,6 +669,124 @@ const treeKindFor = (place: PlaceId, rand: () => number): TreeKind => TREE_MIX[p
 /** A number from a place's name, so every place has its own random sequence. */
 const hashId = (id: string): number => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
+const SEA_Y = GROUND_Y - 0.6;
+
+/** A small static boat moored at the pier: a hull with a bow, a cabin, and a mast or a funnel. */
+function mooredBoat(g: THREE.Group, x: number, z: number, yaw: number, hull: Ink, kind: 'sail' | 'cabin'): void {
+  const root = new THREE.Group();
+  root.position.set(x, SEA_Y, z);
+  root.rotation.y = yaw;
+  block(root, hull, [-2, -0.35, -0.8, 2, 0.55, 0.8]);
+  block(root, 'white', [-2.05, 0.33, -0.82, 2.05, 0.5, 0.82]);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.2, 4), mat(hull));
+  bow.rotation.z = -Math.PI / 2;
+  bow.rotation.x = Math.PI / 4;
+  bow.position.set(2.55, 0.1, 0);
+  root.add(bow);
+  block(root, 'woodDark', [-1.9, 0.55, -0.7, 1.9, 0.6, 0.7]); // the deck
+  if (kind === 'sail') {
+    block(root, 'ink', [-0.05, 0.6, -0.05, 0.05, 4.6, 0.05]);
+    block(root, 'paper', [0.08, 0.9, -0.02, 1.9, 4.2, 0.02]);
+  } else {
+    block(root, 'white', [-1.2, 0.6, -0.55, 0.3, 1.5, 0.55]);
+    block(root, 'inkSoft', [-1.1, 0.95, -0.56, 0.2, 1.3, 0.56]);
+    block(root, 'mustard', [-0.6, 1.5, -0.2, -0.2, 2.1, 0.2]);
+  }
+  g.add(root);
+}
+
+/** A finger jetty out into the water with posts, cleats and a lamp at the end. */
+function jetty(g: THREE.Group, x: number, z1: number, z2: number): void {
+  block(g, 'wood', [x - 1.1, SEA_Y, z1, x + 1.1, GROUND_Y, z2]);
+  slab(g, 'planks', x - 1.1, z1, x + 1.1, z2, 0.012, 1.8, 0xb98456);
+  for (let z = z1 + 1; z <= z2; z += 3) for (const sx of [-1.15, 1.15]) block(g, 'woodDark', [x + sx - 0.12, SEA_Y - 0.8, z - 0.12, x + sx + 0.12, GROUND_Y + 0.7, z + 0.12]);
+  for (let z = z1 + 2; z < z2; z += 3) for (const sx of [-0.9, 0.9]) block(g, 'concrete', [x + sx - 0.12, GROUND_Y, z - 0.05, x + sx + 0.12, GROUND_Y + 0.12, z + 0.05]); // cleats
+  const l = new THREE.Group();
+  l.position.set(x, GROUND_Y, z2 - 0.4);
+  lamp(l);
+  g.add(l);
+}
+
+/** The ends of the pier (where the walkable ground stops): stacks of containers, a crane post and a lamp, instead of a wall. */
+function harbourSides(g: THREE.Group, rand: () => number): void {
+  const boxes: Ink[] = ['red', 'teal', 'mustard', 'tealDark', 'redDark', 'lilac', 'peach'];
+  for (const sx of [-1, 1]) {
+    const x0 = sx > 0 ? 29 : -29;
+    for (let row = 0; row < 3; row++) {
+      const z = -12 + row * 6.5;
+      const height = 1 + Math.floor(rand() * 3);
+      for (let k = 0; k < height; k++) {
+        const ink = boxes[Math.floor(rand() * boxes.length)];
+        block(g, ink, [Math.min(x0, x0 + sx * 6), GROUND_Y + k * 2.65, z, Math.max(x0, x0 + sx * 6), GROUND_Y + 2.6 + k * 2.65, z + 2.5]);
+        for (let r = 0; r < 6; r++) block(g, 'ink', [Math.min(x0, x0 + sx * 6) + r, GROUND_Y + 0.15 + k * 2.65, z - 0.02, Math.min(x0, x0 + sx * 6) + r + 0.06, GROUND_Y + 2.45 + k * 2.65, z + 0.0]); // ribs
+      }
+    }
+    const l = new THREE.Group();
+    l.position.set(x0 - sx * 2, GROUND_Y, 4);
+    lamp(l);
+    g.add(l);
+  }
+}
+
+/** The back of the pier (owner, 8 Dec 2026: odd and undesigned): an edge with posts and ropes, finger jetties with moored boats, buoys, a fish shed and a net frame. */
+function harbourBack(g: THREE.Group, rand: () => number): void {
+  // The pier's back edge: a kerb with a post every three metres and two ropes, open at the jetties.
+  const gaps = [[-13.4, -10.6], [10.1, 12.9]];
+  const inGap = (x: number) => gaps.some(([a, b]) => x > a - 0.2 && x < b + 0.2);
+  block(g, 'concrete', [-29.9, GROUND_Y + 0.001, 7.7, -13.4, GROUND_Y + 0.22, 7.99]);
+  block(g, 'concrete', [-10.6, GROUND_Y + 0.001, 7.7, 10.1, GROUND_Y + 0.22, 7.99]);
+  block(g, 'concrete', [12.9, GROUND_Y + 0.001, 7.7, 29.9, GROUND_Y + 0.22, 7.99]);
+  for (let x = -30; x <= 30; x += 3) {
+    if (inGap(x)) continue;
+    block(g, 'inkSoft', [x - 0.05, GROUND_Y + 0.22, 7.8, x + 0.05, GROUND_Y + 1.15, 7.9]);
+  }
+  for (const [x1, x2] of [[-30, -13.4], [-10.6, 10.1], [12.9, 30]]) for (const y of [0.55, 0.95]) block(g, 'ink', [x1, GROUND_Y + y, 7.83, x2, GROUND_Y + y + 0.03, 7.87]);
+  // Life rings on three posts.
+  for (const x of [-24, -3, 21]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 6, 14), mat('red'));
+    ring.position.set(x, GROUND_Y + 0.8, 7.75);
+    g.add(ring);
+  }
+  // Two finger jetties with boats moored along them.
+  jetty(g, -12, 8, 19);
+  jetty(g, 11.5, 8, 17);
+  mooredBoat(g, -15.2, 13.5, Math.PI / 2, 'red', 'cabin');
+  mooredBoat(g, -8.7, 15.5, Math.PI / 2, 'teal', 'sail');
+  mooredBoat(g, 8.3, 12.5, Math.PI / 2, 'mustard', 'cabin');
+  mooredBoat(g, 14.9, 14.5, Math.PI / 2, 'tealDark', 'sail');
+  mooredBoat(g, 22, 12, 0.5, 'redDark', 'cabin');
+  mooredBoat(g, -23, 14, -0.4, 'lilac', 'sail');
+  // Buoys floating further out, in a loose line.
+  for (let i = 0; i < 12; i++) {
+    const x = -27 + i * 5 + (rand() - 0.5) * 2;
+    const z = 22 + (i % 3) * 1.4 + rand();
+    const buoy = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), mat(i % 2 ? 'red' : 'white'));
+    buoy.position.set(x, SEA_Y + 0.1, z);
+    g.add(buoy);
+    block(g, 'ink', [x - 0.03, SEA_Y + 0.3, z - 0.03, x + 0.03, SEA_Y + 0.8, z + 0.03]);
+  }
+  // Mooring piles standing in the water along the back.
+  for (let x = -27; x <= 27; x += 6) block(g, 'woodDark', [x - 0.2, SEA_Y - 0.5, 20 - 0.2, x + 0.2, GROUND_Y + 1.2, 20 + 0.2]);
+  // On the pier: a fish shed, a net drying on a frame, and a stack of lobster pots (nothing stands empty).
+  block(g, 'wood', [-25, GROUND_Y, 0.8, -19.5, GROUND_Y + 2.8, 5.8]);
+  block(g, 'woodDark', [-25.3, GROUND_Y + 2.8, 0.5, -19.2, GROUND_Y + 3.05, 6.1]); // the roof, a gentle slope in two parts
+  block(g, 'red', [-25.4, GROUND_Y + 3.05, 0.5, -19.1, GROUND_Y + 3.3, 3.4]);
+  block(g, 'redDark', [-25.4, GROUND_Y + 3.05, 3.4, -19.1, GROUND_Y + 3.3, 6.1]);
+  block(g, 'inkSoft', [-22.9, GROUND_Y, 0.74, -21.6, GROUND_Y + 2.1, 0.8]); // door
+  block(g, 'tealLight', [-24.4, GROUND_Y + 1.2, 0.74, -23.4, GROUND_Y + 2.0, 0.8]); // window
+  block(g, 'paper', [-24.6, GROUND_Y + 2.3, 0.7, -20.2, GROUND_Y + 2.7, 0.76]); // a sign board
+  block(g, 'red', [-24.3, GROUND_Y + 2.38, 0.68, -20.5, GROUND_Y + 2.62, 0.7]);
+  for (const x of [17, 22]) block(g, 'woodDark', [x - 0.1, GROUND_Y, 2.9, x + 0.1, GROUND_Y + 2.6, 3.1]);
+  block(g, 'woodDark', [16.9, GROUND_Y + 2.5, 2.9, 22.1, GROUND_Y + 2.65, 3.1]);
+  for (let i = 0; i < 9; i++) block(g, 'tealLight', [17.3 + i * 0.55, GROUND_Y + 0.7, 2.96, 17.35 + i * 0.55, GROUND_Y + 2.5, 3.02]); // net strands
+  for (let i = 0; i < 4; i++) block(g, 'inkSoft', [17.3, GROUND_Y + 0.7 + i * 0.45, 2.92, 22.2, GROUND_Y + 0.74 + i * 0.45, 2.97]);
+  for (let i = 0; i < 6; i++) {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.6, 8), mat('tealDark'));
+    pot.position.set(25 + (i % 3) * 0.95, GROUND_Y + 0.3 + Math.floor(i / 3) * 0.62, 4.2 + (i % 2) * 0.2);
+    g.add(pot);
+  }
+}
+
 function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
   /** Trees in a band: scattered at random (never in a row), at least a few metres apart, in sizes and kinds that suit the place. */
   const trees = (z1: number, z2: number, from = -40, to = 40, sizes: [number, number] = [0.9, 1.3], perTree = 28) => {
@@ -715,21 +833,9 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
       g.add(b);
     }
   };
-  if (id === 'harbour' || id === 'skatepark') {
-    // A long wall with pilasters and a cap along each side, and the far corners closed.
-    for (const sx of [-1, 1]) {
-      const x1 = sx > 0 ? 30 : -31;
-      // At the harbour the wall stands on the pier (the sea is round it), at the skatepark on the ground.
-      const z1 = id === 'harbour' ? -14 : -16;
-      const z2 = id === 'harbour' ? 8 : 30;
-      block(g, 'concrete', [x1, GROUND_Y, z1, x1 + 1, GROUND_Y + 3.2, z2]);
-      block(g, 'inkSoft', [x1 - 0.1, GROUND_Y + 3.2, z1, x1 + 1.1, GROUND_Y + 3.45, z2]);
-      for (let z = z1 + 2; z <= z2 - 1; z += 6) block(g, 'inkSoft', [x1 - 0.3, GROUND_Y, z - 0.35, x1 + 1.3, GROUND_Y + 3.18, z + 0.35]);
-    }
-    if (id === 'skatepark') {
-      trees(-60, 40, -58, -36, [1.0, 1.2], 90);
-      trees(-60, 40, 36, 58, [1.0, 1.2], 90);
-    }
+  if (id === 'harbour') {
+    // The pier ends are closed by stacks of containers and a light (redone below, with the rest of the pier's back).
+    harbourSides(g, rand);
   } else {
     hedgeAlong(-26, -40, 12);
     hedgeAlong(26, -40, 12);
@@ -756,8 +862,23 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
   } else if (id === 'skatepark') {
     // A long board-formed concrete wall with pilasters and murals, the overpass's ramp rising behind it.
     const wall = new Batch();
-    muralWall(wall, 9, -40, 40, 5);
+    // A wall in bays with a wide gate in it (owner, 8 Dec 2026: how does a car get in?): a driveway runs through the gate and
+    // under the overpass out to the service road.
+    muralWall(wall, 9, -40, 5, 5);
+    muralWall(wall, 9, 10, 40, 6);
     wall.flush(g);
+    slab(g, 'asphalt', 5.4, 9.2, 9.6, 30, 0.02, 4, 0x45474b);
+    slab(g, 'asphalt', -60, 24, 60, 29.5, 0.02, 4, 0x45474b);
+    for (let z = 10; z < 24; z += 3) block(g, 'mustard', [7.45, GROUND_Y + 0.02, z, 7.55, GROUND_Y + 0.025, z + 1.5]); // dashed centre line
+    for (let x = -58; x < 58; x += 6) block(g, 'white', [x, GROUND_Y + 0.02, 26.7, x + 3, GROUND_Y + 0.025, 26.8]);
+    // The sliding gate, pushed open along the wall: a steel frame with mesh, a rail across the opening, and posts with lamps.
+    block(g, 'inkSoft', [5.1, GROUND_Y, 8.5, 5.5, GROUND_Y + 3.1, 8.9]); // posts
+    block(g, 'inkSoft', [9.7, GROUND_Y, 8.5, 10.1, GROUND_Y + 3.1, 8.9]);
+    for (const px of [5.3, 9.9]) block(g, 'mustard', [px - 0.14, GROUND_Y + 3.1, 8.56, px + 0.14, GROUND_Y + 3.4, 8.84]);
+    block(g, 'inkSoft', [10.3, GROUND_Y + 0.1, 8.3, 15.3, GROUND_Y + 0.25, 8.4]); // the gate leaf's lower rail
+    block(g, 'inkSoft', [10.3, GROUND_Y + 2.1, 8.3, 15.3, GROUND_Y + 2.25, 8.4]);
+    for (let x = 10.3; x <= 15.3; x += 0.5) block(g, 'inkSoft', [x, GROUND_Y + 0.1, 8.3, x + 0.05, GROUND_Y + 2.25, 8.4]);
+    block(g, 'ink', [5.5, GROUND_Y, 8.6, 15.3, GROUND_Y + 0.04, 8.7]); // the gate's track
     block(g, 'concrete', [-60, GROUND_Y + 4.5, 18, 60, GROUND_Y + 5.4, 23]);
     block(g, 'red', [-60, GROUND_Y + 5.4, 18, 60, GROUND_Y + 5.9, 18.3]);
     for (let x = -50; x <= 50; x += 12) block(g, 'inkSoft', [x - 0.6, GROUND_Y, 19.9, x + 0.6, GROUND_Y + 4.5, 21.1]);
@@ -795,18 +916,71 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     ferry.position.set(-8, GROUND_Y - 0.6, 22);
     g.add(ferry);
     warehouseRow(g, new THREE.Vector3(70, 0, 42), [16, 14, 18, 14, 16, 18, 14, 12], ['concrete', 'tealLight', 'lilac', 'peach'], ['teal', 'red', 'tealDark'], 73);
+    harbourBack(g, rand);
     farSkyline(66);
   } else {
     // The far side of the square: a pavement with trees and benches, and colourful shophouses.
     slab(g, 'paving', -44, 9, 44, 14, 0.012, 2.4, 0xa9a69e);
-    trees(8, 9, -40, 40, [0.8, 0.6]);
-    for (let x = -30; x <= 30; x += 10) {
-      const b = new THREE.Group();
-      b.position.set(x + 3, GROUND_Y, 11);
-      b.rotation.y = Math.PI;
-      bench(b);
-      g.add(b);
-    }
+    // The pavement is arranged in groups, not a row (owner, 8 Dec 2026: the back was repetitive): a café corner, a bus stop,
+    // a kiosk, a pocket garden with a hedge, a bike rack and a few trees of different kinds, each its own spot.
+    const at = (px: number, pz: number, yaw: number, make: (t: THREE.Group) => void) => {
+      const t = new THREE.Group();
+      t.position.set(px, GROUND_Y, pz);
+      t.rotation.y = yaw;
+      make(t);
+      g.add(t);
+    };
+    const prop = (kind: PropKind, px: number, pz: number, yaw = 0, size = 1) => {
+      const t = new THREE.Group();
+      t.position.set(px, GROUND_Y, pz);
+      t.rotation.y = yaw;
+      t.scale.setScalar(size);
+      const animate = buildProp(t, { kind, x: 0, z: 0, yaw: 0 }, rand);
+      void animate;
+      g.add(t);
+    };
+    // Café corner on the left: three bistro sets with a planter and a lamp.
+    prop('bistroSet', -26, 11, 0.2);
+    prop('bistroSet', -23.2, 12.2, -0.4);
+    prop('bistroSet', -20.5, 10.8, 0.6);
+    prop('planter', -28.5, 12.6);
+    prop('lamp', -18.2, 12);
+    // A kiosk with a striped awning.
+    at(-9, 11.4, Math.PI, (t) => {
+      block(t, 'tealDark', [-1.4, 0, -0.9, 1.4, 2.4, 0.9]);
+      block(t, 'paper', [-1.2, 1.1, 0.88, 1.2, 1.9, 0.92]);
+      for (let i = 0; i < 6; i++) block(t, i % 2 ? 'white' : 'red', [-1.6 + i * 0.55, 2.4, 0.9, -1.05 + i * 0.55, 2.55, 1.6]);
+      block(t, 'mustard', [-0.9, 2.65, -0.7, 0.9, 3.05, -0.5]);
+    });
+    prop('bin', -6.6, 10.4);
+    // A bus stop shelter with a bench.
+    at(8, 11.6, Math.PI, (t) => {
+      for (const sx of [-1.6, 1.6]) block(t, 'inkSoft', [sx - 0.06, 0, -0.5, sx + 0.06, 2.4, -0.4]);
+      block(t, 'tealLight', [-1.65, 0.7, -0.52, 1.65, 2.3, -0.5]);
+      block(t, 'inkSoft', [-1.8, 2.4, -0.7, 1.8, 2.55, 0.5]);
+      block(t, 'wood', [-1.4, 0.45, -0.4, 1.4, 0.55, 0.1]);
+      block(t, 'red', [1.9, 1.2, -0.08, 2.0, 2.6, 0.02]);
+      block(t, 'white', [1.78, 2.2, -0.12, 2.12, 2.7, -0.08]); // the stop sign
+    });
+    prop('lamp', 11.5, 12.4);
+    // A pocket garden with a low hedge round it and a tree in it, a bike rack and a bench beyond.
+    for (let i = 0; i < 7; i++) prop('bush', 17 + i * 0.95, 10.2, 0, 0.8);
+    for (let i = 0; i < 3; i++) prop('bush', 17, 10.2 + (i + 1) * 0.95, 0, 0.8);
+    for (let i = 0; i < 3; i++) prop('bush', 23.1, 10.2 + (i + 1) * 0.95, 0, 0.8);
+    block(g, 'grass', [17.4, GROUND_Y, 11.2, 22.7, GROUND_Y + 0.05, 13.1]);
+    prop('tree', 20, 12.2, 0, 0.7);
+    prop('bikeRack', 27, 11, 0.1);
+    prop('bench', 30.5, 11.6, Math.PI);
+    prop('planter', 33.5, 12.4);
+    prop('lamp', 36, 11.6);
+    // A few trees of different kinds, in the pavement's own spots.
+    prop('tree', -34, 12.6, 0, 1.0);
+    prop('tree', -14, 13, 0, 0.8);
+    prop('tree', 3, 13.2, 0, 1.1);
+    prop('tree', 14, 13.4, 0, 0.9);
+    prop('tree', 41, 12.8, 0, 1.2);
+    prop('crates', -37, 10.4, 0.5);
+    prop('barrel', -31.6, 10.2);
     // Detailed shophouses (shopfronts, awnings, balconies, roofs) across the road, facing the truck.
     shophouseRow(g, Math.PI, new THREE.Vector3(60, 0, 20), [8, 7, 9, 6, 8, 7, 9, 8, 6, 7, 8, 9, 7, 6, 8, 7], 97);
     farSkyline(64);
@@ -2253,28 +2427,63 @@ function schoolBuilding(b: Batch): void {
 }
 
 /** A skatepark wall: board-formed concrete panels with pilasters, a coping, and murals of stacked blocks, stripes and stars. */
+/**
+ * A long wall in bays (owner, 8 Dec 2026: one repeated wall was boring, and the paintings overlapped each other). Pilasters divide it
+ * into bays of five metres; each bay is one thing of its own: a mural, a plain panel with a stencil, vents and a door, a row of
+ * windows, or a painted band. Nothing overlaps: every piece sits in its own bay, on its own plane in front of the wall.
+ */
 function muralWall(b: Batch, z: number, from: number, to: number, seed: number): void {
   const r = seeded(seed);
   const y0 = GROUND_Y;
+  const BAY = 5;
   b.box('concrete', from, y0, z, to, y0 + 4.6, z + 0.3);
-  for (let x = from; x < to; x += 4) {
-    b.box('inkSoft', x - 0.15, y0, z - 0.14, x + 0.15, y0 + 4.9, z + 0.34); // pilaster
-    b.box('inkSoft', x - 0.2, y0 + 4.6, z - 0.2, x + 0.2, y0 + 4.9, z + 0.4);
-  }
   b.box('inkSoft', from, y0 + 4.6, z - 0.1, to, y0 + 4.9, z + 0.4); // coping
   b.box('ink', from, y0, z - 0.14, to, y0 + 0.5, z - 0.1); // dark base
   const paints: Ink[] = ['teal', 'pink', 'mustard', 'red', 'lilac', 'white', 'tealLight'];
-  for (let x = from + 1; x < to - 4; x += 5 + r() * 3) {
-    const base = paints[Math.floor(r() * paints.length)];
-    const w = 2.5 + r() * 3;
-    const y = y0 + 0.8 + r() * 0.8;
-    const h = 1.6 + r() * 1.4;
-    b.box(base, x, y, z - 0.14, x + w, y + h, z - 0.1); // a painted piece
-    b.box('ink', x, y - 0.06, z - 0.15, x + w, y, z - 0.1); // outline
-    b.box('ink', x, y + h, z - 0.15, x + w, y + h + 0.06, z - 0.1);
-    for (let k = 0; k < 4; k++) b.box(paints[(k + 2) % paints.length], x + 0.2 + k * (w / 4.5), y + 0.3, z - 0.18, x + 0.2 + k * (w / 4.5) + w / 7, y + h - 0.3, z - 0.14); // block letters
-    if (r() < 0.5) b.box('white', x + w * 0.5, y + h + 0.3, z - 0.14, x + w * 0.5 + 0.6, y + h + 0.9, z - 0.1); // a star-ish tag
+  const pick = () => paints[Math.floor(r() * paints.length)];
+  const front = z - 0.2; // the plane every piece sits on, clear of the base and the pilasters
+  let bay = 0;
+  for (let x = from; x + BAY <= to + 0.01; x += BAY, bay++) {
+    b.box('inkSoft', x - 0.15, y0, z - 0.14, x + 0.15, y0 + 4.9, z + 0.34); // pilaster
+    b.box('inkSoft', x - 0.2, y0 + 4.6, z - 0.2, x + 0.2, y0 + 4.9, z + 0.4);
+    const x1 = x + 0.5;
+    const x2 = x + BAY - 0.5;
+    const kind = (bay * 7 + Math.floor(r() * 5)) % 5;
+    if (kind === 0) {
+      // A mural: a painted panel with block letters (each letter its own slot, none overlapping).
+      const y = y0 + 0.8 + r() * 0.5;
+      const h = 2.2 + r() * 1.2;
+      b.box(pick(), x1, y, front, x2, y + h, z - 0.14);
+      b.box('ink', x1 - 0.06, y - 0.06, front - 0.01, x2 + 0.06, y, z - 0.14); // outline: bottom and top (the sides sit beside the panel)
+      b.box('ink', x1 - 0.06, y + h, front - 0.01, x2 + 0.06, y + h + 0.06, z - 0.14);
+      const letters = 3;
+      for (let k = 0; k < letters; k++) {
+        const lx = x1 + 0.3 + (k * (x2 - x1 - 0.6)) / letters;
+        b.box(paints[(bay + k + 2) % paints.length], lx, y + 0.4, front - 0.04, lx + (x2 - x1 - 0.6) / letters - 0.25, y + h - 0.4, front);
+      }
+    } else if (kind === 1) {
+      // A plain panel with a big stencilled star.
+      b.box('paperShade', x1, y0 + 1.0, front, x2, y0 + 3.6, z - 0.14);
+      b.box('red', x1 + 1.3, y0 + 1.8, front - 0.04, x1 + 2.3, y0 + 2.8, front);
+    } else if (kind === 2) {
+      // Vents and a steel door.
+      b.box('inkSoft', x1 + 0.2, y0, front, x1 + 1.6, y0 + 2.3, z - 0.14); // the door
+      b.box('concrete', x1 + 1.3, y0 + 1.0, front - 0.04, x1 + 1.45, y0 + 1.15, front); // its handle
+      for (let k = 0; k < 4; k++) b.box('ink', x1 + 2.3, y0 + 3.0 + k * 0.28, front - 0.03, x2 - 0.2, y0 + 3.14 + k * 0.28, front); // louvres
+    } else if (kind === 3) {
+      // High windows with grilles.
+      for (let k = 0; k < 3; k++) {
+        const wx = x1 + 0.2 + k * 1.3;
+        b.box('tealLight', wx, y0 + 2.6, front, wx + 0.9, y0 + 3.9, z - 0.14);
+        b.box('ink', wx + 0.43, y0 + 2.6, front - 0.03, wx + 0.47, y0 + 3.9, front);
+      }
+    } else {
+      // A painted band along the whole bay, with a tag.
+      b.box(pick(), x1 - 0.4, y0 + 1.2, front, x2 + 0.4, y0 + 2.0, z - 0.14);
+      b.box('white', x1 + 1.0, y0 + 2.3, front, x1 + 1.6, y0 + 2.9, z - 0.14);
+    }
   }
+  b.box('inkSoft', to - 0.15, y0, z - 0.14, to + 0.15, y0 + 4.9, z + 0.34);
 }
 
 /** The clock tower: stone base with courses and an arched door, a shaft with clock faces on all four sides, a belfry and a spire. */

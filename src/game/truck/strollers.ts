@@ -34,7 +34,7 @@ const OTHER: Partial<Record<PlaceId, Stroller[]>> = {
   harbour: [
     { route: [P(-12, -9), P(-6, -9), P(0, -7)], speed: 1.0, pause: 11, offset: 6, seed: 18 },
     { route: [P(9, -8), P(12, -9), P(14, -12)], speed: 0.95, pause: 9, offset: 21, seed: 25 },
-    { route: [P(-9, -12), P(-3, -12), P(2, -12)], speed: 0.9, pause: 12, offset: 12, seed: 32 },
+    { route: [P(-9, -12.4), P(-3, -12.4), P(2, -12.4)], speed: 0.9, pause: 12, offset: 12, seed: 32 },
   ],
 };
 
@@ -50,6 +50,9 @@ export type Stroller = {
   /** A number for choosing how they look. */
   seed: number;
 };
+
+/** How far to the right of the route's line each walker keeps (m). */
+export const LANE = 0.45;
 
 const dist = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.z - a.z);
 
@@ -108,7 +111,9 @@ export function strollerAt(s: Stroller, time: number): Point & { yaw: number; wa
       const k = seg === 0 ? 0 : Math.min(1, left / seg);
       const a = route[i - 1];
       const b = route[i];
-      return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, yaw: Math.atan2(-(b.x - a.x), -(b.z - a.z)), walking };
+      const yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z));
+      // Everyone keeps to the right of their way (owner, 8 Dec 2026: walkers passed through each other): on the way back they use the other side.
+      return { x: a.x + (b.x - a.x) * k + Math.cos(yaw) * LANE, z: a.z + (b.z - a.z) * k - Math.sin(yaw) * LANE, yaw, walking };
     }
     left -= seg;
   }

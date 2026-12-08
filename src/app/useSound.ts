@@ -40,6 +40,7 @@ export function useSound(
       bridge.on('serve', () => sound.play('sale')),
       bridge.on('gaveUp', () => sound.play('gaveUp')),
       bridge.on('door', () => sound.play('door')),
+      bridge.on('lights', () => sound.play('equip')),
       bridge.on('pause', (p) => sound.setMuffled(p)),
     ];
     // The weather may have been sent before this hook listened.

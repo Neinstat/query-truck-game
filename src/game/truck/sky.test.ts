@@ -34,10 +34,12 @@ describe('the sky over the day', () => {
 describe('the outdoor lights', () => {
   it('are off at noon, on at night, in rain and in the grey early morning', async () => {
     const { outdoorGlow } = await import('./sky');
-    const { OPENING } = await import('../../sql-core/truck/day');
-    expect(outdoorGlow(0, 0, OPENING + 120)).toBe(0);
-    expect(outdoorGlow(1, 0, OPENING + 120)).toBe(1);
-    expect(outdoorGlow(0, 1, OPENING + 120)).toBeGreaterThan(0.5);
-    expect(outdoorGlow(0, 0, OPENING)).toBeGreaterThan(0.5);
+    expect(outdoorGlow(0, 0)).toBe(0);
+    expect(outdoorGlow(1, 0)).toBe(1);
+    expect(outdoorGlow(0, 1)).toBeGreaterThan(0.5);
+    const { lampsOn } = await import('./sky');
+    expect(lampsOn(0, 0)).toBe(0); // no lamps on in the morning
+    expect(lampsOn(0.5, 0)).toBe(1);
+    expect(lampsOn(0, 1)).toBe(1);
   });
 });

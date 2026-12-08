@@ -47,3 +47,13 @@ describe('which way strollers face', () => {
     expect(Math.abs(Math.cos(strollerAt(s, 12).yaw) - 1)).toBeLessThan(1e-9);
   });
 });
+
+describe('walkers keep to their own side', () => {
+  it('pass each other on a route without meeting (the two directions use different lanes)', () => {
+    const s = { route: [{ x: 0, z: 0 }, { x: 0, z: 10 }], speed: 1, pause: 0, offset: 0, seed: 1 };
+    const there = strollerAt(s, 5);
+    const back = strollerAt(s, 15);
+    expect(Math.abs(there.z - back.z)).toBeLessThan(0.01); // the same place along the route
+    expect(Math.abs(there.x - back.x)).toBeGreaterThan(0.8); // but a lane apart
+  });
+});

@@ -454,8 +454,12 @@ function ceilingLights(g: THREE.Group): void {
     g.add(light, light.target);
     // No shadow map for the lamps: a spot light this wide on bare walls gives striped shadow acne (owner, 2 Dec 2026). The sun's shadows through the window stay.
   };
+  // The glowing parts, listed so the game can dim them when the lights are off (owner, 8 Dec 2026: no lamps lit in the morning).
+  const glow = ((g.userData.bulbs as { material: THREE.MeshBasicMaterial; on: number }[] | undefined) ?? (g.userData.bulbs = [])) as { material: THREE.MeshBasicMaterial; on: number }[];
   const bulb = (x: number, y: number, z: number, colour: number, r = 0.06) => {
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: colour }));
+    const material = new THREE.MeshBasicMaterial({ color: colour });
+    glow.push({ material, on: colour });
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), material);
     mesh.position.set(x, y, z);
     g.add(mesh);
   };
@@ -479,7 +483,9 @@ function ceilingLights(g: THREE.Group): void {
     // Two long LED strips set into the ceiling, running along the truck; the light comes from the strip itself.
     for (const x of [-1.5, 1.5]) {
       block(g, 'inkSoft', [x - 0.8, H - 0.07, -0.14, x + 0.8, H - 0.04, 0.14]);
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.012, 0.18), new THREE.MeshBasicMaterial({ color: 0xfff6e2 }));
+      const stripMaterial = new THREE.MeshBasicMaterial({ color: 0xfff6e2 });
+      glow.push({ material: stripMaterial, on: 0xfff6e2 });
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.012, 0.18), stripMaterial);
       strip.position.set(x, H - 0.08, 0);
       g.add(strip);
       shine(x, H - 0.1, 0, 0xfff1d8, 0.9, 5.5, 1.55);

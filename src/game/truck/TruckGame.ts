@@ -30,7 +30,8 @@ import { PACE_RULES, type Pace } from '../../sql-core/truck/pace';
 import { hashString, planShowers, rainAt, type Shower } from './weather';
 import type { PlaceId } from '../../sql-core/truck/places';
 import { LookPass } from './lookPass';
-import { outdoorGlow, skyAt } from './sky';
+import { lampsOn, outdoorGlow, skyAt } from './sky';
+import { groundHeight } from './terrain';
 import {
   aimedInteractable,
   CLOCK3D,
@@ -157,6 +158,9 @@ export class TruckGame {
   private statsClock = 0;
   private frames = 0;
   private lastSkyMinute = -1;
+  /** The light switch (L): null = the lamps decide by themselves, otherwise the player's choice. */
+  private lampOverride: boolean | null = null;
+  private lampLit = 0;
   /** Where the sun is (a direction from the world's middle), how hard it shines and its colour: for the glare in the picture. */
   private sunDir = new THREE.Vector3(0, 1, -1).normalize();
   private sunPower = 0;
@@ -446,6 +450,10 @@ export class TruckGame {
       } else if (this.ghost && (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight')) {
         this.flying[e.code === 'Space' ? 'up' : 'down'] = down;
         e.preventDefault();
+      } else if (down && e.code === 'KeyL' && !e.repeat && !this.panelOpen) {
+        this.lampOverride = this.lampLit < 0.5;
+        this.lastSkyMinute = -1;
+        this.bridge.emit('lights', this.lampOverride);
       } else if (down && e.code === 'KeyE' && !this.ghost) {
         this.use();
       }
@@ -566,6 +574,11 @@ export class TruckGame {
     this.dragging = false;
     if (paused) this.setFreeLook(false);
     if (paused && document.pointerLockElement) document.exitPointerLock();
+  }
+
+  /** Where feet stand at (x, z): the place's ground, which rises and falls in the park (owner, 8 Dec 2026: people floated). */
+  private floor(x: number, z: number): number {
+    return GROUND_Y + groundHeight(this.place, x, z);
   }
 
   private use(): void {
@@ -693,13 +706,18 @@ export class TruckGame {
     this.sunGlare.set(sky.sunColour);
     // The lamps hang where their bulbs are (build.ts): each one glows warmer as it gets dark or rains.
     const dark = Math.max(sky.lamps, wet * 0.5);
-    this.inside.intensity = dark * 0.5 * Math.PI;
-    const outside = outdoorGlow(sky.lamps, wet, this.clock);
+    // The ceiling lamps switch themselves: off in daylight, on at dusk and in rain; L is the light switch and overrides that.
+    const auto = lampsOn(sky.lamps, wet);
+    const lit = this.lampOverride === null ? auto : this.lampOverride ? 1 : 0;
+    this.lampLit = lit;
+    this.inside.intensity = dark * 0.5 * Math.PI * lit;
+    const outside = outdoorGlow(sky.lamps, wet);
     for (const lamp of this.lamps) {
       const base = (lamp.userData.base as number) ?? 1;
       // The outdoor lights (exterior.ts yardLights) are off by day; the inside lamps are always on and glow warmer in the dark.
-      lamp.intensity = lamp.userData.night ? base * outside * Math.PI * 2 : base * (1 + 0.5 * dark) * Math.PI;
+      lamp.intensity = lamp.userData.night ? base * outside * Math.PI * 2 : base * (1 + 0.5 * dark) * Math.PI * lit;
     }
+    for (const { material, on } of (this.truckGroup?.userData.bulbs as { material: THREE.MeshBasicMaterial; on: number }[] | undefined) ?? []) material.color.setHex(on).multiplyScalar(0.3 + 0.7 * lit);
     for (const { material } of (this.exteriorGroup?.userData.glow as { material: THREE.MeshBasicMaterial }[] | undefined) ?? []) material.color.setHex(outside > 0.05 ? 0xfff0c0 : 0x4a4638).multiplyScalar(0.35 + 0.65 * outside);
     this.setSky(sky);
   }
@@ -997,7 +1015,7 @@ export class TruckGame {
         const seat = diner.seat;
         const hip = model.hipY ?? 0.86;
         const seatTop = seat.height + 0.03;
-        model.root.position.set(seat.x, GROUND_Y + seatTop - hip, seat.z);
+        model.root.position.set(seat.x, this.floor(seat.x, seat.z) + seatTop - hip, seat.z);
         const diff = Math.atan2(Math.sin(seat.yaw - model.root.rotation.y), Math.cos(seat.yaw - model.root.rotation.y));
         model.root.rotation.y += diff * Math.min(1, seconds * 10);
         // Thighs forward, feet down towards the ground; one hand lifts the cup now and then.
@@ -1009,13 +1027,13 @@ export class TruckGame {
         model.arms[1].rotation.x = 0.4;
         if (!entry.cup && seat.cup) {
           entry.cup = this.takeawayCup();
-          entry.cup.position.set(seat.cup.x, GROUND_Y + seat.cup.y, seat.cup.z);
+          entry.cup.position.set(seat.cup.x, this.floor(seat.cup.x, seat.cup.z) + seat.cup.y, seat.cup.z);
           this.scene.add(entry.cup);
         }
         continue;
       }
       const p = alongPath(diner.path, diner.walked);
-      model.root.position.set(p.x, GROUND_Y, p.z);
+      model.root.position.set(p.x, this.floor(p.x, p.z), p.z);
       const diff = Math.atan2(Math.sin(p.yaw - model.root.rotation.y), Math.cos(p.yaw - model.root.rotation.y));
       model.root.rotation.y += diff * Math.min(1, seconds * 8);
       const swing = Math.sin(this.walkClock * 8 + p.x) * 0.55;
@@ -1034,7 +1052,7 @@ export class TruckGame {
   private idle(model: CustomerModel, x: number, z: number, seed: number): void {
     const t = this.time + (seed % 97);
     const breathe = Math.sin(t * 2.1) * 0.006;
-    model.root.position.y = GROUND_Y + breathe;
+    model.root.position.y = this.floor(x, z) + breathe;
     model.root.rotation.z = Math.sin(t * 0.8) * 0.012;
     if (model.card) {
       model.card.mesh.position.y = 0.855 + breathe * 2.5;
@@ -1070,7 +1088,7 @@ export class TruckGame {
   private sitOn(model: CustomerModel, seat: { x: number; z: number; yaw: number; height: number }, seconds: number): void {
     const hip = model.hipY ?? 0.86;
     const seatTop = seat.height + 0.03;
-    model.root.position.set(seat.x, GROUND_Y + seatTop - hip, seat.z);
+    model.root.position.set(seat.x, this.floor(seat.x, seat.z) + seatTop - hip, seat.z);
     const diff = Math.atan2(Math.sin(seat.yaw - model.root.rotation.y), Math.cos(seat.yaw - model.root.rotation.y));
     model.root.rotation.y += diff * Math.min(1, seconds * 10);
     const bend = Math.max(1.0, Math.acos(Math.min(1, seatTop / hip)));
@@ -1102,7 +1120,7 @@ export class TruckGame {
     this.strollTime += seconds;
     for (const { s, model } of this.strollers) {
       const p = strollerAt(s, this.strollTime);
-      model.root.position.set(p.x, GROUND_Y, p.z);
+      model.root.position.set(p.x, this.floor(p.x, p.z), p.z);
       const diff = Math.atan2(Math.sin(p.yaw - model.root.rotation.y), Math.cos(p.yaw - model.root.rotation.y));
       model.root.rotation.y += diff * Math.min(1, seconds * 6);
       // Standing at the end of the walk they idle (breathe, look about) instead of freezing.
@@ -1136,7 +1154,7 @@ export class TruckGame {
 
   /** Standing again after sitting. */
   private resetPose(model: CustomerModel): void {
-    model.root.position.y = GROUND_Y;
+    model.root.position.y = this.floor(model.root.position.x, model.root.position.z);
     for (const limb of [...model.legs, ...model.arms]) limb.rotation.x = 0;
   }
 
@@ -1189,7 +1207,9 @@ export class TruckGame {
       // Someone who gave up walks the way they came, facing where they go and beside the line, never through it (owner, 8 Dec 2026).
       const back = customer.state === 'leaving' && customer.walkOff === 'back';
       const side = back ? 0.85 : 0;
-      model.root.position.set(p.x + Math.cos(p.yaw) * side, GROUND_Y, p.z - Math.sin(p.yaw) * side);
+      const qx = p.x + Math.cos(p.yaw) * side;
+      const qz = p.z - Math.sin(p.yaw) * side;
+      model.root.position.set(qx, this.floor(qx, qz), qz);
       // Turn smoothly towards where they walk, or towards the truck while waiting.
       const target = walking ? (back ? p.yaw + Math.PI : p.yaw) : FACING_TRUCK;
       const diff = Math.atan2(Math.sin(target - model.root.rotation.y), Math.cos(target - model.root.rotation.y));
