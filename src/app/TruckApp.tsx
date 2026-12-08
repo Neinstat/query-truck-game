@@ -274,12 +274,12 @@ export function TruckApp() {
   const coachNow = !hintsOn || coachSeen === null || practice || menuOpen ? null : coachStep(coachState, coachSeen);
   // What to outline: the Manager's door when he knocks, otherwise the customer at the window and where to answer them.
   const hintTargets = useMemo(() => {
-    if (!hintsOn || practice || menuOpen || consoleOpen || lens || dayDone || screen !== 'playing') return null;
+    if (!hintsOn || menuOpen || consoleOpen || lens || dayDone || screen !== 'playing') return null;
     // The Manager can wait: with a customer at the window both are shown, the customer's answer first.
     if (knocking) return front ? (answerObject ? (['customer', answerObject, 'back-door'] as const).slice() : (['customer', 'back-door'] as const).slice()) : ['back-door' as const];
     if (front) return answerObject ? (['customer', answerObject] as const).slice() : ['customer' as const];
     return null;
-  }, [hintsOn, practice, menuOpen, consoleOpen, lens, dayDone, screen, knocking, front, answerObject]);
+  }, [hintsOn, menuOpen, consoleOpen, lens, dayDone, screen, knocking, front, answerObject]);
   useEffect(() => {
     bridge.emit('hint', hintTargets ? [...hintTargets] : null);
   }, [bridge, hintTargets]);
