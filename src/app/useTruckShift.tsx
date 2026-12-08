@@ -506,6 +506,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
         doneLabel={t.managerHandOver}
         onClose={closeManager}
         onSkipCase={skipManager}
+        difficulty={difficulty}
         speech={{ speaker: t.managerName, lines: managerLevel.dialogue.slice(-1) }}
       />
     ) : null;

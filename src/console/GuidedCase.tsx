@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { runQuery, type CafeDatabase, type QueryResult } from '../sql-core/db';
 import { checkConclusion, type ConclusionVerdict, type GivenAnswer } from '../sql-core/cases';
 import { formatCaseFeedback, formatFeedback, type Lang } from '../sql-core/feedback';
@@ -9,6 +9,11 @@ import { WithCode } from './WithCode';
 import { SchemaPanel, type Table } from './SchemaPanel';
 import { SqlEditor } from './SqlEditor';
 import { SolvedBanner } from './SolvedBanner';
+import { BlockInput } from './BlockInput';
+import { FillBlankInput } from './FillBlankInput';
+import { blocksFor } from '../sql-core/truck/templates.week1';
+import { caseHints } from '../sql-core/truck/caseHints';
+import { WRITE_STARTER, type Difficulty } from '../sql-core/truck/difficulty';
 import { sound } from '../audio/sound';
 
 type Props = {
@@ -26,7 +31,12 @@ type Props = {
   solvedPanel?: React.ReactNode;
   /** Who is asking (for "The Manager says…"). */
   asker?: string;
+  /** How the player writes SQL (their choice at the start): cards, gaps, or all of it. */
+  difficulty?: Difficulty | null;
 };
+
+/** How a step's query is entered: word cards, gaps in a started query, or writing it. */
+type Entry = 'cards' | 'fill' | 'write';
 
 /**
  * A guided case (GAME_DESIGN.md §5, the Manager's knock): one question at a time. Each step
@@ -34,10 +44,23 @@ type Props = {
  * "run it → read it → answer it", and has its own hints. The last result the player ran is the
  * proof of the answer, so there is nothing to pin.
  */
-export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint, onSolved, solvedPanel }: Props) {
+export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint, onSolved, solvedPanel, difficulty }: Props) {
+  /** The case follows the player's own choice of how to write SQL (owner, 8 Dec 2026), as the orders do. */
+  const entryFor = (i: number): Entry => {
+    const guide = level.questions[i]?.guide;
+    if (difficulty === 'cards' && guide?.solution) return 'cards';
+    if (difficulty === 'write') return 'write';
+    return 'fill';
+  };
+  /** What the editor holds when a step opens. */
+  const startFor = (i: number): string => {
+    const entry = entryFor(i);
+    const starter = level.questions[i]?.guide?.starter ?? level.starters[i] ?? '';
+    return entry === 'cards' ? '' : entry === 'write' ? WRITE_STARTER : starter;
+  };
   const [step, setStep] = useState(0);
   const [done, setDone] = useState<boolean[]>(() => level.questions.map(() => false));
-  const [sql, setSql] = useState(level.questions[0]?.guide?.starter ?? level.starters[0] ?? '');
+  const [sql, setSql] = useState(() => startFor(0));
   const [editorKey, setEditorKey] = useState(0);
   const [result, setResult] = useState<QueryResult | null>(null);
   const [running, setRunning] = useState(false);
@@ -52,7 +75,14 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
   const question = level.questions[step];
   const guide = question.guide;
   const starter = guide?.starter ?? level.starters[step] ?? '';
-  const hints = guide?.hints ?? level.hints;
+  const entry = entryFor(step);
+  const hints = useMemo(
+    () => (guide?.solution ? caseHints({ solution: guide.solution, starter, authorHints: guide.hints, gaps: entry === 'fill', lang }) : (guide?.hints ?? level.hints)),
+    [guide, starter, entry, lang, level.hints],
+  );
+  // "Read the result" ticks once the result has really been on screen for a moment (owner, 8 Dec 2026).
+  const resultRef = useRef<HTMLDivElement>(null);
+  const [read, setRead] = useState(false);
   const allDone = done.every(Boolean);
   const stepDone = done[step];
   const ran = result?.ok === true;
@@ -63,10 +93,32 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
   );
   void hintsUsed;
 
+  useEffect(() => {
+    setRead(false);
+    const box = resultRef.current;
+    if (!result?.ok || !box) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setRead(true);
+      return;
+    }
+    let timer = 0;
+    const watch = new IntersectionObserver(
+      (entries) => {
+        window.clearTimeout(timer);
+        if (entries.some((e) => e.isIntersecting)) timer = window.setTimeout(() => setRead(true), 700);
+      },
+      { threshold: 0.2 },
+    );
+    watch.observe(box);
+    return () => {
+      window.clearTimeout(timer);
+      watch.disconnect();
+    };
+  }, [result]);
+
   function openStep(i: number) {
-    const s = level.questions[i]?.guide?.starter ?? level.starters[i] ?? '';
     setStep(i);
-    setSql(s);
+    setSql(startFor(i));
     setEditorKey((k) => k + 1);
     setResult(null);
     setBlankLeft(false);
@@ -76,8 +128,8 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
 
   async function run() {
     if (running) return;
-    // A blank still in the query: say so plainly instead of showing a syntax error.
-    if (sql.includes(BLANK)) {
+    // A blank still in the query, or no query yet: say so plainly instead of showing a syntax error.
+    if (sql.includes(BLANK) || (entry === 'cards' && !sql.trim())) {
       setBlankLeft(true);
       sound.play('wrong');
       return;
@@ -153,7 +205,7 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
               <li className={ran ? 'on' : ''}>
                 <b>1</b> {t.guidedStage1}
               </li>
-              <li className={ran && answered ? 'on' : ''}>
+              <li className={ran && (read || answered || stepDone) ? 'on' : ''}>
                 <b>2</b> {t.guidedStage2}
               </li>
               <li className={stepDone ? 'on' : ''}>
@@ -162,7 +214,13 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
             </ol>
           </div>
 
-          <SqlEditor key={`${step}-${editorKey}`} initialValue={sql} onChange={setSql} onRun={run} schema={completionSchema} label="SQL" />
+          {entry === 'cards' && guide?.solution ? (
+            <BlockInput key={`${step}-${editorKey}`} blocks={blocksFor(guide.solution, [])} onChange={setSql} t={t} />
+          ) : entry === 'fill' && starter.includes(BLANK) ? (
+            <FillBlankInput key={`${step}-${editorKey}`} template={starter} blankSize={14} onChange={setSql} onRun={run} t={t} />
+          ) : (
+            <SqlEditor key={`${step}-${editorKey}`} initialValue={sql} onChange={setSql} onRun={run} schema={completionSchema} label="SQL" />
+          )}
           <div className="toolbar">
             <button className="run-button" onClick={run} disabled={running}>
               {running ? t.running : t.run}
@@ -170,7 +228,7 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
             <button
               className="secondary-button"
               onClick={() => {
-                setSql(starter);
+                setSql(startFor(step));
                 setEditorKey((k) => k + 1);
               }}
             >
@@ -179,7 +237,7 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
           </div>
           {blankLeft && (
             <p className="feedback feedback-wrong" role="status">
-              {t.guidedBlank}
+              {entry === 'cards' ? t.guidedNoQuery : t.guidedBlank}
             </p>
           )}
           {result && !result.ok && (
@@ -187,7 +245,11 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
               <WithCode text={formatFeedback(result.error, lang)} />
             </p>
           )}
-          {result?.ok && <ResultTable columns={result.columns} rows={result.rows} rowsLabel={t.rows} shownLabel={t.rowsShown} />}
+          {result?.ok && (
+            <div ref={resultRef} className="guided-result">
+              <ResultTable columns={result.columns} rows={result.rows} rowsLabel={t.rows} shownLabel={t.rowsShown} />
+            </div>
+          )}
 
           <div className="guided-hints">
             {hints.slice(0, shown[step]).map((h, i) => (

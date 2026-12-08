@@ -10,7 +10,7 @@ import { DOOR, GARAGE } from './garageRules';
  * Grandpa's garage, the room itself (owner, 3 Dec 2026: the first thing a player sees of the game, so it must look like a real,
  * old, lived-in garage that fits a forty-year-old truck, not a clean empty box). Cracked, oil-stained concrete; yellowed,
  * damp plaster over a scuffed dado with bare brick showing; a plank ceiling with beams, pipes, cables and cobwebs; a rusty,
- * dented roller door with daylight leaking under it; high dirty windows that throw dusty shafts of sun with motes drifting in
+ * dented roller door with daylight leaking under it; high dirty windows that let the sun in as real light, with motes drifting in
  * them; a workbench under a window, pegboard tools, shelves of cans and jars, drums, tyres, a ladder, a bike, sacks, a
  * tarp over something, framed photos of the truck's early days. Nothing floats: every prop stands on the floor, on a shelf or
  * hangs from a hook (tested in garageRules.test.ts for being inside the room).
@@ -187,20 +187,8 @@ export function buildGarageRoom(): GarageRoom {
     for (const z of [(w.z0 + w.z1) / 2]) block(g, 'woodDark', [maxX - 0.07, y0, z - 0.03, maxX - 0.02, y1, z + 0.03]);
     block(g, 'woodDark', [maxX - 0.07, (y0 + y1) / 2 - 0.03, w.z0, maxX - 0.02, (y0 + y1) / 2 + 0.03, w.z1]);
     block(g, 'grime', [maxX - 0.075, y0, w.z0, maxX - 0.05, y0 + 0.3, w.z1]); // grime along the sill
-    // The shaft: a slanted translucent slab from the window down to a patch on the floor.
+    // The sun comes through as a real light (below): no flat glowing slabs or floor patches (owner, 8 Dec 2026: a strange light off the wall).
     const run = 4.6;
-    const verts = [maxX - 0.1, y1, w.z0, maxX - 0.1, y1, w.z1, maxX - 0.1 - run, Y + 0.02, w.z1 + 0.6, maxX - 0.1 - run, Y + 0.02, w.z0 + 0.6, maxX - 0.1, y0, w.z0, maxX - 0.1, y0, w.z1];
-    const idx = [0, 1, 2, 0, 2, 3, 3, 2, 5, 3, 5, 4].slice(0, 6);
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.Float32BufferAttribute(verts.slice(0, 12), 3));
-    geom.setIndex(idx);
-    const shaft = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color: 0xfff1cc, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    g.add(shaft);
-    const geom2 = new THREE.BufferGeometry();
-    geom2.setAttribute('position', new THREE.Float32BufferAttribute([maxX - 0.1, y0, w.z0, maxX - 0.1, y0, w.z1, maxX - 0.1 - run, Y + 0.02, w.z1 + 0.6, maxX - 0.1 - run, Y + 0.02, w.z0 + 0.6], 3));
-    geom2.setIndex([0, 1, 2, 0, 2, 3]);
-    g.add(new THREE.Mesh(geom2, new THREE.MeshBasicMaterial({ color: 0xfff1cc, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
-    patch(0xfff1cc, maxX - 0.1 - run * 0.95, (w.z0 + w.z1) / 2 + 0.6, 1.1, (w.z1 - w.z0) * 0.5, 0.16, 0.01, true);
     const sun = new THREE.SpotLight(0xffe7b8, 22, 12, 0.7, 0.7, 1.2);
     sun.position.set(maxX - 0.3, y1, (w.z0 + w.z1) / 2);
     sun.target.position.set(maxX - run, Y, (w.z0 + w.z1) / 2 + 0.6);
@@ -285,10 +273,6 @@ export function buildGarageRoom(): GarageRoom {
   };
 
   // Back wall: the old sign (faded), pegboard with tool shapes, shelves of cans and jars, a tool chest and a spare wheel.
-  const since = sign('QUERY TRUCK · SINCE 1986', 4.2, 0.62, '#c9533c', '#f3e9d6');
-  since.position.set(0.5, Y + 4.3, maxZ - 0.01);
-  since.rotation.y = Math.PI;
-  g.add(since);
   block(g, 'woodDark', [-4.7, Y + 1.2, maxZ - 0.06, -1.7, Y + 2.6, maxZ]);
   const tools: [number, number, number, number, Ink][] = [[-4.5, 2.25, 0.07, 0.4, 'ink'], [-4.25, 2.0, 0.34, 0.06, 'red'], [-3.7, 1.55, 0.07, 0.6, 'inkSoft'], [-3.3, 2.15, 0.24, 0.24, 'teal'], [-2.8, 1.5, 0.07, 0.7, 'ink'], [-2.4, 1.9, 0.3, 0.05, 'mustard'], [-2.2, 2.3, 0.08, 0.2, 'ink']];
   for (const [x, y, w, h, ink] of tools) block(g, ink, [x, Y + y, maxZ - 0.1, x + w, Y + y + h, maxZ - 0.06]);

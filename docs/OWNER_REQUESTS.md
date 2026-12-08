@@ -22,6 +22,10 @@ browser and listed in the pull request.** Open items come first and are worked b
 | O15.12 | The area behind the truck in every place is empty and untidy: design it neatly with more objects, and where the view runs out put a wall or a belt of trees so it never looks empty (owner, 8 Dec 2026, screenshots) | `scenery.ts`, `world.ts` | |
 | O15.13 | Workshop: flying and looking should work like the in-game ghost cheat (WASD, mouse look, Space and Shift); the current one is awkward (owner, 8 Dec 2026) | `WorkshopViewer.ts` | |
 | O15.14 | Consistency in every map: an object like the lamp post with string lights near the truck must appear in other spots of the same map too, never be a lone one-off (owner, 8 Dec 2026) | `scenery.ts` | |
+| O15.15 | Garage: a strange light coming from the wall (a beam and glowing patch), and the "Query Truck · since 1986" sign is unneeded and looks wrong because it takes no light or shadow: remove the sign and fix the light (owner, 8 Dec 2026, screenshot) | `garageRoom.ts` | |
+| O15.16 | Skatepark map: how does a car get in when everything is fenced? Make it realistic (a gate or driveway), fewer repetitive boring walls, and fix the layers that are stacked on each other (owner, 8 Dec 2026, screenshot) | `scenery.ts` | |
+| O15.17 | Harbour pier: the area behind the truck is odd and badly designed; redesign it, nothing empty (owner, 8 Dec 2026, screenshot) | `scenery.ts` | |
+| O15.18 | Town Square is good but the back is too repetitive and the sides and behind the truck are still empty: add varied objects and design (owner, 8 Dec 2026, screenshot) | `scenery.ts`, `world.ts` | |
 | O15.5 | A customer waits long and never leaves; check every bug | `queue.ts`, `TruckGame.ts` | |
 
 ## Done

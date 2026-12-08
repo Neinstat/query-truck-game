@@ -4807,3 +4807,13 @@ body { line-height: 1.45; }
 .dbb-zoom { position: absolute; right: 0.7rem; bottom: 0.7rem; display: flex; gap: 0.3rem; }
 .dbb-zoom button { min-width: 2.4rem; height: 2.4rem; padding: 0 0.6rem; border: 3px solid #4a2412; border-radius: 10px; background: linear-gradient(180deg, #ffe7a0, #f6b93b); color: #3b2a22; font: inherit; font-weight: 800; font-size: 1.1rem; cursor: pointer; }
 .dbb-drag-hint { position: absolute; left: 0.8rem; bottom: 0.6rem; margin: 0; font-size: 0.8rem; opacity: 0.65; pointer-events: none; }
+
+/* The Manager's case window: skip actions in the header, one tidy row (O15.2). */
+.manager-actions { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.manager-action { padding: 0.45rem 0.9rem; border: 3px solid #4a2412; border-radius: 12px; background: linear-gradient(180deg, #ffe7a0, #f6b93b 55%, #d98a1c); color: #3b2a22; font: inherit; font-weight: 800; font-size: 0.95rem; box-shadow: 0 3px 0 #2f150a; cursor: pointer; }
+.manager-action-skip { background: linear-gradient(180deg, #f6c7b8, #e4573d 55%, #b9402a); color: #fff6e3; }
+.manager-action-danger { background: linear-gradient(180deg, #ff9a86, #d63a22); color: #fff; }
+.manager-actions-ask { color: #fff3dc; font-weight: 800; }
+.guided-stages li.on::before { content: '✓ '; }
+.guided-stages li:not(.on).next { outline: 3px solid #f6b93b; }
+.guided-result { scroll-margin-top: 1rem; }

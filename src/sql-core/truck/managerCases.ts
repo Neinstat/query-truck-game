@@ -740,6 +740,7 @@ export async function buildDailyCase(db: CafeDatabase, c: DailyCase, lang: Lang 
         goal: t.goal,
         read: t.read,
         starter: step.starter,
+        solution: step.solution,
         hints: [...t.hints, `${id ? 'Query lengkapnya' : 'The whole query'}: ${step.solution}`],
         reply: t.reply,
       },
