@@ -17,7 +17,7 @@ import type { CustomerLook } from '../../sql-core/truck/orders';
 import { inkColour } from './colour';
 import type { DevCommand, HintGuide, HintTarget, LensCard, TruckBridge } from './bridge';
 import { Outline, meshesInBox, meshesOf } from './outline';
-import { TruckQueue, type QueueCustomer } from './queue';
+import { patienceMinutes, TruckQueue, type QueueCustomer } from './queue';
 import { strollerAt, strollersAt, type Stroller } from './strollers';
 import { alongPath, ambientSeats, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
@@ -1172,7 +1172,7 @@ export class TruckGame {
     }
     // Patience starts when the customer reaches the window (owner, 28 Nov 2026: it was already 3/4 gone on arrival).
     if (!this.ghost) {
-      for (const customer of this.queue.tickPatience(gameMinutes, PACE_RULES[this.pace].patience)) this.bridge.emit('gaveUp', customer.orderId);
+      for (const customer of this.queue.tickPatience(patienceMinutes(gameMinutes, seconds, this.clock, CLOSING, GAME_MINUTES_PER_SECOND * this.devSpeed), PACE_RULES[this.pace].patience)) this.bridge.emit('gaveUp', customer.orderId);
     }
     for (const gone of this.queue.update(seconds)) {
       const model = this.customers.get(gone);

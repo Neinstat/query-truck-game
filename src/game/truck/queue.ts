@@ -128,3 +128,12 @@ export class TruckQueue {
     return gone;
   }
 }
+
+/**
+ * The minutes a customer's patience runs this frame. The clock stops at closing time, but a customer still at the window must not
+ * wait for ever (owner, 8 Dec 2026: someone stood there long after closing and never left): after closing patience runs on real time.
+ */
+export function patienceMinutes(clockMinutes: number, seconds: number, clock: number, closing: number, minutesPerSecond: number): number {
+  if (clockMinutes > 0 || seconds <= 0) return clockMinutes;
+  return clock >= closing ? seconds * minutesPerSecond : 0;
+}
