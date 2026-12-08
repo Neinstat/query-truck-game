@@ -13,7 +13,7 @@ import { inkColour } from './colour';
 import { dirtTexture, dirtyBlock, type DirtKind } from './textures';
 import type { Sky } from './sky';
 import { contactShadows, type Spot } from './contactShadow';
-import { BACK_PROPS, GROUND_Y, PLACE_PROPS, distanceToQueuePath, propRadius, type Prop, type PropKind } from './world';
+import { BACK_PROPS, CAR_BLOCK, GROUND_Y, TRUCK_BLOCK, PLACE_PROPS, distanceToQueuePath, propRadius, type Prop, type PropKind } from './world';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRivalTrailer } from './exterior';
 import { PARK_PADS, PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceToPaths, groundHeight, parkHeight, pathBlend } from './terrain';
@@ -1570,14 +1570,25 @@ function lawn(g: THREE.Group, animations: Animate[]): { x: number; z: number; s:
   return rocks;
 }
 
+/** Does the straight run between two lamps pass over the truck or its car (with a margin for the sagging wire and the roof's fittings)? */
+export function crossesTruck(a: { x: number; z: number }, b: { x: number; z: number }): boolean {
+  for (let k = 0; k <= 24; k++) {
+    const x = a.x + ((b.x - a.x) * k) / 24;
+    const z = a.z + ((b.z - a.z) * k) / 24;
+    for (const r of [TRUCK_BLOCK, CAR_BLOCK]) if (x > r.minX - 0.8 && x < r.maxX + 0.8 && z > r.minZ - 0.8 && z < r.maxZ + 0.8) return true;
+  }
+  return false;
+}
+
 /** Lamps strung together: each lamp joins the run of its left neighbour when they are at most `reach` apart; a lone lamp has no string. */
-export function lampRuns<T extends { x: number; z: number }>(lamps: readonly T[], reach = 12): T[][] {
+export function lampRuns<T extends { x: number; z: number }>(lamps: readonly T[], reach = 12, blocked: (a: T, b: T) => boolean = () => false): T[][] {
   const sorted = [...lamps].sort((a, b) => a.x - b.x);
   const runs: T[][] = [];
   for (const lamp of sorted) {
     const run = runs[runs.length - 1];
     const last = run?.[run.length - 1];
-    if (run && last && Math.hypot(lamp.x - last.x, lamp.z - last.z) <= reach) run.push(lamp);
+    // A string never runs through the truck or its car (owner, 8 Dec 2026: the lights went through the roof into the cabin).
+    if (run && last && Math.hypot(lamp.x - last.x, lamp.z - last.z) <= reach && !blocked(last, lamp)) run.push(lamp);
     else runs.push([lamp]);
   }
   return runs.filter((r) => r.length > 1);
@@ -2802,7 +2813,7 @@ export function buildPlace(id: PlaceId): THREE.Group {
   // like a mistake; every group of lamps in a place is strung the same way).
   const lamps: { x: number; z: number }[] = [...PLACE_PROPS[id], ...BACK_PROPS[id]].filter((p) => p.kind === 'lamp');
   if (id === 'park') for (let x = -24; x <= 24; x += 8) lamps.push({ x, z: 9 }); // the footpath's lamps (behindTheTruck)
-  for (const run of lampRuns(lamps)) stringLights(g, run.map((l) => new THREE.Vector3(l.x, groundAt(l.x, l.z) + 3.3, l.z)));
+  for (const run of lampRuns(lamps, 12, crossesTruck)) stringLights(g, run.map((l) => new THREE.Vector3(l.x, groundAt(l.x, l.z) + 3.3, l.z)));
   if (spots.length) g.add(contactShadows(spots));
 
   // The sun, which crosses the sky over the day, and the moon at night.
