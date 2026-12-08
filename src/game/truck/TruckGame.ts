@@ -1146,7 +1146,7 @@ export class TruckGame {
     // Where the cartoon looks (yaw 0 = −z) against where the player is.
     const yaw = model.root.rotation.y;
     const away = -Math.sin(yaw) * (this.camera.position.x - x) - Math.cos(yaw) * (this.camera.position.z - z) < 0;
-    const material = card.mesh.material as THREE.MeshBasicMaterial;
+    const material = card.mesh.material as THREE.MeshLambertMaterial;
     const map = (away ? card.back : card.frames)[step];
     if (material.map !== map) {
       material.map = map;

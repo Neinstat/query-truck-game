@@ -468,14 +468,17 @@ function chalkboard(): THREE.CanvasTexture {
   ctx.fillStyle = '#9ad6c8';
   ctx.textAlign = 'center';
   ctx.fillText('ask at the window →', 128, 360);
-  return new THREE.CanvasTexture(canvas);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
-let chalk: THREE.MeshBasicMaterial | null = null;
+let chalk: THREE.MeshLambertMaterial | null = null;
 
 /** A folding A-frame sign: two wooden-framed chalkboards leaning together. */
 function aFrame(g: THREE.Group): void {
-  chalk ??= new THREE.MeshBasicMaterial({ map: chalkboard() });
+  // Lit like everything else (owner, 8 Dec 2026: the menu board shone by itself, with no shading).
+  chalk ??= new THREE.MeshLambertMaterial({ map: chalkboard() });
   const lean = 0.22;
   for (const side of [-1, 1]) {
     const leaf = new THREE.Group();

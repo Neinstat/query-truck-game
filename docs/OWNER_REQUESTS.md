@@ -28,6 +28,9 @@ browser and listed in the pull request.** Open items come first and are worked b
 | O15.18 | Town Square is good but the back is too repetitive and the sides and behind the truck are still empty: add varied objects and design (owner, 8 Dec 2026, screenshot) | `scenery.ts`, `world.ts` | |
 | O15.19 | People float above the ground (Workshop and park terrain); they must follow the ground's height, walk orderly, and never run into each other or props (owner, 8 Dec 2026, screenshot) | `TruckGame.ts`, `WorkshopViewer.ts`, `strollers.ts` | |
 | O15.20 | The truck's lamps must not be lit in the morning: they switch themselves (off in daylight, on at dusk and in rain), with a light switch (L) as the override (owner, 8 Dec 2026, screenshot) | `TruckGame.ts`, `build.ts`, `sky.ts` | |
+| O15.21 | Back door: from outside it is flat and ugly, redesign it; it opens and shuts from inside and outside; it opens wider (owner, 8 Dec 2026) | `build.ts`, `exterior.ts` | |
+| O15.22 | The Manager walks up to the door (no sudden spawn); when the player is outside the talk happens outside; opening the door shows his scene before the SQL; if the player is outside he says so ("you're outside? I thought you were in") (owner, 8 Dec 2026) | `TruckGame.ts`, `useTruckShift.tsx` | |
+| O15.23 | The OPEN / menu board and the 2D cartoons shine by themselves with no shading: make them lit (owner, 8 Dec 2026, screenshot) | `scenery.ts`, `character.ts` | |
 | O15.5 | A customer waits long and never leaves; check every bug | `queue.ts`, `TruckGame.ts` | |
 
 ## Done

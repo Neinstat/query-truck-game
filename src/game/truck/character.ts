@@ -606,11 +606,14 @@ function buildCartoon(seed: number): CustomerModel {
     } finally {
       drawingBack = false;
     }
-    return new THREE.CanvasTexture(canvas);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
   };
   const frames = [draw(0, false), draw(1, false)] as [THREE.Texture, THREE.Texture];
   const back = [draw(0, true), draw(1, true)] as [THREE.Texture, THREE.Texture];
-  const material = new THREE.MeshBasicMaterial({ map: frames[0], transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+  // Lit, so a cartoon darkens at dusk and in rain like the people round it (a basic material shone by itself; owner, 8 Dec 2026).
+  const material = new THREE.MeshLambertMaterial({ map: frames[0], transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
   const height = 1.75;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry((height * 260) / 460, height), material);
   mesh.position.y = height / 2 - 0.02;
