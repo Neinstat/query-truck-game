@@ -61,7 +61,10 @@ function espressoMachine(g: THREE.Group, c: Box3): void {
     const lever = block(g, 'ink', [-0.012, 0, -0.012, 0.012, 0.3, 0.012]);
     lever.position.set(c.max.x - 0.14, c.min.y + 0.4, c.min.z + 0.12);
     lever.rotation.z = -0.5;
-    block(g, 'ink', [c.max.x - 0.2, c.min.y + 0.66, c.min.z + 0.1, c.max.x - 0.1, c.min.y + 0.7, c.min.z + 0.14]);
+    // The knob sits at the lever's tip (the lever is 0.3 long, tilted 0.5 rad from its foot).
+    const tipX = c.max.x - 0.14 + Math.sin(0.5) * 0.3;
+    const tipY = c.min.y + 0.4 + Math.cos(0.5) * 0.3;
+    block(g, 'ink', [tipX - 0.035, tipY - 0.02, c.min.z + 0.1, tipX + 0.035, tipY + 0.03, c.min.z + 0.14]);
     block(g, 'concrete', [c.min.x + 0.1, c.min.y, c.min.z + 0.01, c.max.x - 0.14, c.min.y + 0.05, c.min.z + 0.16]);
     block(g, 'ink', [c.min.x + 0.26, c.min.y + 0.06, c.min.z + 0.01, c.min.x + 0.32, c.min.y + 0.2, c.min.z + 0.05]);
     block(g, 'wood', [c.min.x + 0.24, c.min.y + 0.05, c.min.z + 0.02, c.min.x + 0.34, c.min.y + 0.056, c.min.z + 0.14]);
@@ -969,8 +972,20 @@ export function buildTruck(): THREE.Group {
   board.position.set((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, bb.max.z + 0.01);
   block(board, 'woodDark', [-0.45, -0.35, -0.02, 0.45, 0.35, 0.02]);
   block(board, 'wood', [-0.41, -0.31, 0.015, 0.41, 0.31, 0.03]);
-  const pins: [number, number, Ink][] = [[-0.25, 0.1, 'red'], [0, 0.12, 'teal'], [0.25, 0.08, 'red'], [-0.12, -0.12, 'teal'], [0.15, -0.14, 'white']];
-  for (const [x, y, ink] of pins) block(board, ink, [x - 0.08, y - 0.08, 0.03, x + 0.08, y + 0.08, 0.045]);
+  // Neat paper notes with a pin each and a few lines of writing (small tilts, like real notes), and a row of pin holes round the cork.
+  const notes: [number, number, number, Ink, number][] = [[-0.24, 0.1, 0.04, 'paper', 3], [0.02, 0.13, -0.03, 'peach', 2], [0.26, 0.08, 0.05, 'pink', 3], [-0.12, -0.14, -0.04, 'tealLight', 2], [0.15, -0.15, 0.03, 'paper', 3]];
+  for (const [x, y, tilt, ink, lines] of notes) {
+    const note = new THREE.Group();
+    note.position.set(x, y, 0.03);
+    note.rotation.z = tilt;
+    block(note, 'woodDark', [-0.092, -0.102, 0, 0.092, 0.098, 0.004]); // a soft shadow edge
+    block(note, ink, [-0.09, -0.1, 0.004, 0.09, 0.1, 0.012]);
+    for (let k = 0; k < lines; k++) block(note, 'inkSoft', [-0.07, 0.05 - k * 0.045, 0.012, 0.07 - (k % 2) * 0.03, 0.058 - k * 0.045, 0.015]);
+    const pin = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), mat('red'));
+    pin.position.set(0, 0.085, 0.02);
+    note.add(pin);
+    board.add(note);
+  }
   board.scale.set(1.25, 1.25, 1);
   g.add(board);
 

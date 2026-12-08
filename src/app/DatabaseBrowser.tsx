@@ -44,8 +44,8 @@ export function zoomAt(view: BoardView, factor: number, px: number, py: number):
 }
 /** The view that shows a board of `w` x `h` whole in a box of `bw` x `bh`, centred (never bigger than life size). */
 export function fitView(w: number, h: number, bw: number, bh: number): BoardView {
-  const scale = Math.min(1, Math.max(MIN_SCALE, Math.min((bw - 40) / w, (bh - 40) / h)));
-  return { scale, x: (bw - w * scale) / 2, y: Math.max(20, (bh - h * scale) / 2) };
+  const scale = Math.min(1, Math.max(MIN_SCALE, Math.min((bw - 40) / w, (bh - 110) / h)));
+  return { scale, x: (bw - w * scale) / 2, y: Math.max(20, (bh - 70 - h * scale) / 2) };
 }
 /** Card height for a table with `columns` columns (the head, the row line and one line per column). */
 export const cardHeight = (columns: number): number => 118 + columns * 28;

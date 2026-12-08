@@ -23,7 +23,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
         rows: [
           { keys: ['W', 'A', 'S', 'D'], text: 'Berjalan (tombol panah juga bisa)' },
           { keys: ['Mouse'], text: 'Melihat sekeliling (klik gambar dulu kalau mouse bebas)' },
-          { keys: ['E'], text: 'Memakai yang ditunjuk titik (atau klik)' },
+          { keys: ['E'], text: 'Memakai yang ditunjuk titik (atau klik). Pada pintu belakang: buka untuk keluar dan melihat truk' },
           { keys: ['B'], text: 'Database: semua tabel di satu tempat' },
           { keys: ['G'], text: 'Petunjuk nyala atau mati: garis putih, panah, dan label' },
           { keys: ['H'], text: 'Bantuan untuk jendela yang sedang dibuka (tablet, melihat-lihat, Manajer, toko, database, hari, lencana, peta). Masing-masing punya tombol ? juga. Tidak ada di truk biasa' },

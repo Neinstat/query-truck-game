@@ -23,8 +23,8 @@ const box = (x1: number, y1: number, z1: number, x2: number, y2: number, z2: num
 
 /** The inside of the truck. */
 export const TRUCK = { length: 6, depth: 2.4, height: 2.4 } as const;
-const HX = TRUCK.length / 2;
-const HZ = TRUCK.depth / 2;
+export const HX = TRUCK.length / 2;
+export const HZ = TRUCK.depth / 2;
 
 /** Eye height of the player. */
 export const EYE_Y = 1.6;
@@ -85,11 +85,16 @@ export const INTERACTABLE_BOXES: readonly { id: InteractableId; box: Box3 }[] = 
 ];
 
 /**
- * Stepping out (owner, 8 Dec 2026): the back door leads to a small yard behind the truck, closed in by invisible walls.
- * The doorway is a strip from the inside floor to the yard; the yard keeps clear of the props that stand there.
+ * Stepping out (owner, 8 Dec 2026): open the back door with E and walk out; the area round the whole truck is open, closed in by
+ * invisible walls, so the paint and the outside can be looked at. The truck and its tow car are solid, and so are the props.
  */
-export const YARD = { minX: HX + 0.45, maxX: HX + 4.2, minZ: -HZ + 0.4, maxZ: HZ + 1.6 } as const;
-export const DOORWAY = { minX: WALK.maxX - 0.05, maxX: YARD.minX + 0.05, minZ: -0.4, maxZ: 0.4 } as const;
+export const OUTSIDE = { minX: -HX - 6.5, maxX: HX + 5, minZ: -HZ - 5, maxZ: HZ + 5 } as const;
+/** The truck's body with the wheels and the awning posts (not walkable). */
+export const TRUCK_BLOCK = { minX: -HX - 0.45, maxX: HX + 0.12, minZ: -HZ - 0.5, maxZ: HZ + 0.5 } as const;
+/** The tow car and its hitch, in front of the truck's left end. */
+export const CAR_BLOCK = { minX: -HX - 6.5, maxX: -HX - 0.2, minZ: -1.1, maxZ: 1.1 } as const;
+/** The doorway: from the inside floor through the open back door onto the step. */
+export const DOORWAY = { minX: WALK.maxX - 0.05, maxX: HX + 0.6, minZ: -0.4, maxZ: 0.4 } as const;
 /** Where the Manager stands at the open back door: on the ground, clear of the door's swing (the door is about 1 m wide, open 1.35 rad). */
 export const MANAGER_AT = { x: HX + 1.3, z: 0.05 } as const;
 /** The step below the back door: the floor is 0.35 m above the ground. */
@@ -97,20 +102,26 @@ export const DOOR_STEP = { minX: HX, maxX: HX + 0.45, top: GROUND_Y / 2 } as con
 
 const inRect = (r: { minX: number; maxX: number; minZ: number; maxZ: number }, x: number, z: number) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
 
-/** Can the player stand here? Inside the truck always; the doorway and the yard when a place is given (its props keep them out). */
-export function walkable(x: number, z: number, place?: PlaceId): boolean {
+/** Is this spot outside the truck (on the ground)? */
+export const isOutside = (x: number, z: number): boolean => x > HX + 0.01 || Math.abs(z) > HZ + 0.05 || x < -HX - 0.01;
+
+/**
+ * Can the player stand here? Inside the truck always. With a place given, also the doorway (only while the door is open) and
+ * the open ground round the truck, minus the truck, its car and the props of the place.
+ */
+export function walkable(x: number, z: number, place?: PlaceId, doorOpen = false): boolean {
   if (inRect(WALK, x, z)) return true;
   if (!place) return false;
-  if (inRect(DOORWAY, x, z)) return true;
-  if (!inRect(YARD, x, z)) return false;
+  if (inRect(DOORWAY, x, z)) return doorOpen;
+  if (!inRect(OUTSIDE, x, z) || inRect(TRUCK_BLOCK, x, z) || inRect(CAR_BLOCK, x, z)) return false;
   return !PLACE_PROPS[place].some((p) => Math.hypot(x - p.x, z - p.z) < propRadius(p) + 0.35);
 }
 
-/** The eye's height: level with the truck floor inside, lower on the ground outside (the step in between eases the drop). */
-export function eyeHeight(x: number): number {
-  if (x <= DOOR_STEP.minX) return EYE_Y;
-  const k = Math.min(1, (x - DOOR_STEP.minX) / (DOOR_STEP.maxX - DOOR_STEP.minX));
-  return EYE_Y + (GROUND_Y - 0) * k;
+/** The eye's height: level with the truck floor inside, on the ground outside (the step at the door eases the drop). */
+export function eyeHeight(x: number, z = 0): number {
+  if (!isOutside(x, z) && x <= DOOR_STEP.minX) return EYE_Y;
+  if (Math.abs(z) <= DOORWAY.maxZ && x > DOOR_STEP.minX && x < DOOR_STEP.maxX) return EYE_Y + GROUND_Y * ((x - DOOR_STEP.minX) / (DOOR_STEP.maxX - DOOR_STEP.minX));
+  return EYE_Y + GROUND_Y;
 }
 
 export function clampWalk(x: number, z: number): { x: number; z: number } {
@@ -137,13 +148,14 @@ export function walkStep(
   seconds: number,
   /** Developer mode: walk anywhere (through the walls), twice as fast. */
   free = false,
-  /** With a place the player may step out of the back door into the yard. */
+  /** With a place the player may step out of the back door (when it is open) onto the ground round the truck. */
   place?: PlaceId,
+  doorOpen = false,
 ): { x: number; z: number } {
   const f = (keys.forward ? 1 : 0) - (keys.back ? 1 : 0);
   const s = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   const length = Math.hypot(f, s);
-  if (length === 0) return free || walkable(at.x, at.z, place) ? at : clampWalk(at.x, at.z);
+  if (length === 0) return free || walkable(at.x, at.z, place, true) ? at : clampWalk(at.x, at.z);
   const step = (WALK_SPEED * (free ? 2 : 1) * seconds) / length;
   const fx = -Math.sin(yaw);
   const fz = -Math.cos(yaw);
@@ -154,10 +166,10 @@ export function walkStep(
   const z = at.z + (fz * f + rz * s) * step;
   if (free) return { x, z };
   // Slide along the invisible walls: try the whole step, then each direction alone.
-  if (walkable(x, z, place)) return { x, z };
-  if (walkable(x, at.z, place)) return { x, z: at.z };
-  if (walkable(at.x, z, place)) return { x: at.x, z };
-  return walkable(at.x, at.z, place) ? at : clampWalk(x, z);
+  if (walkable(x, z, place, doorOpen)) return { x, z };
+  if (walkable(x, at.z, place, doorOpen)) return { x, z: at.z };
+  if (walkable(at.x, z, place, doorOpen)) return { x: at.x, z };
+  return walkable(at.x, at.z, place, true) ? at : clampWalk(x, z);
 }
 
 /** Distance along a ray to a box (slab method), or null when it misses. */

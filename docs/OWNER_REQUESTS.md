@@ -17,6 +17,7 @@ browser and listed in the pull request.** Open items come first and are worked b
 | O15.7 | Database screen: show the columns and types straight away on the right, with a view you can drag and zoom when the data is too wide; the sidebar may hold anything useful or go | `DatabaseBrowser.tsx` | |
 | O15.8 | Database screen: the star on a table is important and nobody sees it; make it clear (owner, 8 Dec 2026) | `DatabaseBrowser.tsx` | |
 | O15.9 | Remove the Data Lens completely: the database makes it useless (owner, 8 Dec 2026: delete it clean) | `lens`, `LENS_SPOTS`, help, controls, tour | |
+| O15.10 | The truck's interior objects look crude up close (sink and faucet, pinboard, espresso machine, grinder, shelves): tidy their design (owner, 8 Dec 2026, screenshots) | `build.ts` | |
 | O15.5 | A customer waits long and never leaves; check every bug | `queue.ts`, `TruckGame.ts` | |
 
 ## Done

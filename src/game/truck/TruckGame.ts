@@ -47,6 +47,8 @@ import {
   walkStep,
   MANAGER_AT,
   eyeHeight,
+  isOutside,
+  WALK,
   type InteractableId,
   INTERACTABLE_BOXES,
 } from './world';
@@ -567,7 +569,17 @@ export class TruckGame {
   }
 
   private use(): void {
-    if (!this.paused && this.aimed) this.bridge.emit('use', this.aimed);
+    if (this.paused || !this.aimed) return;
+    // The back door is the player's own door too (owner, 8 Dec 2026): E opens it to step out and shuts it again. While the
+    // Manager is knocking it is his door, and the app handles it.
+    if (this.aimed === 'back-door' && !this.knocking) {
+      const open = this.doorTarget === 0;
+      // Never shut it on someone standing in the doorway.
+      if (!open && this.at.x > WALK.maxX - 0.05) return;
+      this.bridge.emit('door', open);
+      return;
+    }
+    this.bridge.emit('use', this.aimed);
   }
 
   // ── Developer mode ───────────────────────────────────────────────────────────────
@@ -603,11 +615,11 @@ export class TruckGame {
         this.noclip = c.on;
         this.ghostY = EYE_Y;
         this.flying = { up: false, down: false };
-        if (!c.on) this.at = walkStep(this.at, this.yaw, { forward: false, back: false, left: false, right: false }, 0, false, this.place);
+        if (!c.on) this.at = walkStep(this.at, this.yaw, { forward: false, back: false, left: false, right: false }, 0, false, this.place, this.doorAmount > 0.6);
         break;
       case 'noclip':
         this.noclip = c.on || this.ghost;
-        if (!c.on) this.at = walkStep(this.at, this.yaw, { forward: false, back: false, left: false, right: false }, 0, false, this.place);
+        if (!c.on) this.at = walkStep(this.at, this.yaw, { forward: false, back: false, left: false, right: false }, 0, false, this.place, this.doorAmount > 0.6);
         break;
       case 'stats':
         this.statsOn = c.on;
@@ -845,7 +857,7 @@ export class TruckGame {
   /** One frame (also used by tests in the browser to move time forward). */
   step(seconds: number): void {
     const dt = this.paused ? 0 : seconds;
-    this.at = walkStep(this.at, this.yaw, this.keys, dt, this.noclip, this.place);
+    this.at = walkStep(this.at, this.yaw, this.keys, dt, this.noclip, this.place, this.doorAmount > 0.6);
     if (this.ghost) {
       const lift = (this.flying.up ? 1 : 0) - (this.flying.down ? 1 : 0);
       this.ghostY = Math.max(0.3, Math.min(40, this.ghostY + lift * 4 * dt));
@@ -891,12 +903,14 @@ export class TruckGame {
       this.camera.position.set(this.tourView.x, this.tourView.y, this.tourView.z);
       this.camera.rotation.set(this.tourView.pitch, this.tourView.yaw, 0, 'YXZ');
     } else {
-      this.camera.position.set(this.at.x, this.ghost ? this.ghostY : eyeHeight(this.at.x) + bob, this.at.z);
+      this.camera.position.set(this.at.x, this.ghost ? this.ghostY : eyeHeight(this.at.x, this.at.z) + bob, this.at.z);
       this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     }
 
-    const eye = { x: this.at.x, y: eyeHeight(this.at.x), z: this.at.z };
-    const aimed = this.paused || this.ghost ? null : aimedInteractable(eye, lookDirection(this.yaw, this.pitch));
+    const eye = { x: this.at.x, y: eyeHeight(this.at.x, this.at.z), z: this.at.z };
+    let aimed = this.paused || this.ghost ? null : aimedInteractable(eye, lookDirection(this.yaw, this.pitch));
+    // Outside, only the back door can be used (the rest is behind walls).
+    if (aimed && aimed !== 'back-door' && isOutside(this.at.x, this.at.z)) aimed = null;
     if (aimed !== this.aimed) {
       this.aimed = aimed;
       this.bridge.emit('hover', aimed);

@@ -27,7 +27,9 @@ import {
   MANAGER_AT,
   walkable,
   eyeHeight,
-  YARD,
+  OUTSIDE,
+  HX,
+  HZ,
   type Vec3,
 } from './world';
 
@@ -199,27 +201,67 @@ describe('the truck tour', () => {
 });
 
 describe('stepping out of the back door', () => {
-  it('lets the player through the doorway into the yard, and no further than the invisible walls', () => {
-    let at = { x: 0, z: 0 };
-    for (let i = 0; i < 400; i++) at = walkStep(at, -Math.PI / 2, { forward: true, back: false, left: false, right: false }, 0.05, false, 'park');
-    expect(at.x).toBeGreaterThan(YARD.minX);
-    expect(at.x).toBeLessThanOrEqual(YARD.maxX);
+  const east = { forward: false, back: false, left: false, right: true };
+  const walk = (keys: typeof east, yaw: number, steps: number, doorOpen: boolean, from = { x: 0, z: 0 }) => {
+    let at = from;
+    for (let i = 0; i < steps; i++) at = walkStep(at, yaw, keys, 0.05, false, 'park', doorOpen);
+    return at;
+  };
+  it('keeps the player in while the door is shut, and lets them out when it is open', () => {
+    expect(walk(east, 0, 400, false).x).toBeLessThanOrEqual(WALK.maxX);
+    expect(walk(east, 0, 400, true).x).toBeGreaterThan(HX + 1);
   });
   it('keeps the player inside the truck when no place is given (the old rule)', () => {
     let at = { x: 0, z: 0 };
-    for (let i = 0; i < 400; i++) at = walkStep(at, -Math.PI / 2, { forward: true, back: false, left: false, right: false }, 0.05);
+    for (let i = 0; i < 400; i++) at = walkStep(at, 0, east, 0.05);
     expect(at.x).toBeLessThanOrEqual(WALK.maxX);
   });
-  it('does not let the player walk through the back wall beside the door', () => {
-    expect(walkable(WALK.maxX + 0.3, 1.0, 'park')).toBe(false);
-    expect(walkable(WALK.maxX + 0.3, 0, 'park')).toBe(true);
+  it('never lets the player through the truck wall beside the door, or into the truck or its car from outside', () => {
+    expect(walkable(WALK.maxX + 0.3, 1.0, 'park', true)).toBe(false);
+    expect(walkable(WALK.maxX + 0.3, 0, 'park', true)).toBe(true);
+    expect(walkable(0, -HZ - 0.2, 'park', true)).toBe(false); // beside the serving window wall
+    expect(walkable(0, HZ + 0.2, 'park', true)).toBe(false); // the back wall
+    expect(walkable(-HX - 3, 0, 'park', true)).toBe(false); // the car
   });
-  it('sets the eye lower on the ground than on the truck floor', () => {
-    expect(eyeHeight(0)).toBe(EYE_Y);
-    expect(eyeHeight(YARD.minX)).toBeCloseTo(EYE_Y + GROUND_Y, 5);
+  it('is open all the way round the truck, inside the invisible walls', () => {
+    expect(walkable(0, -HZ - 1.5, 'park', true) || walkable(1, -HZ - 1.6, 'park', true)).toBe(true); // in front
+    expect(walkable(0, HZ + 1.2, 'park', true) || walkable(1, HZ + 1.3, 'park', true)).toBe(true); // behind
+    expect(walkable(OUTSIDE.maxX + 1, 0, 'park', true)).toBe(false);
+    expect(walkable(0, OUTSIDE.minZ - 1, 'park', true)).toBe(false);
   });
-  it('keeps the yard clear of props in every place', () => {
-    for (const { id } of PLACES) for (const p of PLACE_PROPS[id]) if (p.x > YARD.minX && p.x < YARD.maxX) expect(walkable(p.x, p.z, id)).toBe(false);
+  it('can walk right round the truck from the door', () => {
+    // Out of the door, then along the back, past the car end and along the front (a simple flood fill on a grid).
+    const step = 0.25;
+    const seen = new Set<string>();
+    const key = (x: number, z: number) => `${Math.round(x / step)},${Math.round(z / step)}`;
+    const queue: [number, number][] = [[HX + 0.9, 0]];
+    seen.add(key(HX + 0.9, 0));
+    for (let i = 0; i < queue.length; i++) {
+      const [x, z] = queue[i];
+      for (const [dx, dz] of [[step, 0], [-step, 0], [0, step], [0, -step]]) {
+        const nx = x + dx;
+        const nz = z + dz;
+        if (!seen.has(key(nx, nz)) && walkable(nx, nz, 'park', true)) {
+          seen.add(key(nx, nz));
+          queue.push([nx, nz]);
+        }
+      }
+    }
+    // A point in front of the serving window is reached from the door by going round.
+    expect(seen.has(key(0, -HZ - 1.5)) || seen.has(key(0.5, -HZ - 1.5))).toBe(true);
+    // And so is a point beside the car, on the far side.
+    expect(seen.has(key(-HX - 3, 2.5)) || seen.has(key(-HX - 3, 2.25))).toBe(true);
+  });
+  it('sets the eye lower on the ground than on the truck floor, and eases it down on the step', () => {
+    expect(eyeHeight(0, 0)).toBe(EYE_Y);
+    expect(eyeHeight(HX + 1, 0)).toBeCloseTo(EYE_Y + GROUND_Y, 5);
+    expect(eyeHeight(0, -HZ - 1)).toBeCloseTo(EYE_Y + GROUND_Y, 5);
+    const mid = eyeHeight(HX + 0.2, 0);
+    expect(mid).toBeLessThan(EYE_Y);
+    expect(mid).toBeGreaterThan(EYE_Y + GROUND_Y);
+  });
+  it('keeps the walkable ground clear of props in every place', () => {
+    for (const { id } of PLACES) for (const p of PLACE_PROPS[id]) expect(walkable(p.x, p.z, id, true)).toBe(false);
   });
 });
 
