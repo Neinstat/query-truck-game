@@ -37,9 +37,5 @@ describe('the outdoor lights', () => {
     expect(outdoorGlow(0, 0)).toBe(0);
     expect(outdoorGlow(1, 0)).toBe(1);
     expect(outdoorGlow(0, 1)).toBeGreaterThan(0.5);
-    const { lampsOn } = await import('./sky');
-    expect(lampsOn(0, 0)).toBe(0); // no lamps on in the morning
-    expect(lampsOn(0.5, 0)).toBe(1);
-    expect(lampsOn(0, 1)).toBe(1);
   });
 });

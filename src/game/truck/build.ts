@@ -796,7 +796,7 @@ export function buildTruck(): THREE.Group {
 
   // Floor and ceiling.
   floor(g);
-  block(g, 'inkSoft', [-HX, H, -HZ, HX, H + 0.1, HZ]);
+  block(g, 'paperShade', [-HX, H, -HZ, HX, H + 0.1, HZ]); // a pale ceiling, so it reads as a ceiling and not a black void
   for (let x = -2; x <= 2; x += 2) block(g, 'mustard', [x - 0.3, H - 0.04, -0.1, x + 0.3, H, 0.1]);
 
   // Front wall with the serving window cut out.

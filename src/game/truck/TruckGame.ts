@@ -30,7 +30,7 @@ import { PACE_RULES, type Pace } from '../../sql-core/truck/pace';
 import { hashString, planShowers, rainAt, type Shower } from './weather';
 import type { PlaceId } from '../../sql-core/truck/places';
 import { LookPass } from './lookPass';
-import { lampsOn, outdoorGlow, skyAt } from './sky';
+import { outdoorGlow, skyAt } from './sky';
 import { groundHeight } from './terrain';
 import {
   aimedInteractable,
@@ -158,7 +158,7 @@ export class TruckGame {
   private statsClock = 0;
   private frames = 0;
   private lastSkyMinute = -1;
-  /** The light switch (L): null = the lamps decide by themselves, otherwise the player's choice. */
+  /** The outdoor light switch (L): null = the lights decide by themselves (dark or rain), otherwise the player's choice. */
   private lampOverride: boolean | null = null;
   private lampLit = 0;
   /** Where the sun is (a direction from the world's middle), how hard it shines and its colour: for the glare in the picture. */
@@ -451,6 +451,7 @@ export class TruckGame {
         this.flying[e.code === 'Space' ? 'up' : 'down'] = down;
         e.preventDefault();
       } else if (down && e.code === 'KeyL' && !e.repeat && !this.panelOpen) {
+        // Flip the outdoor lights from whatever they are doing now.
         this.lampOverride = this.lampLit < 0.5;
         this.lastSkyMinute = -1;
         this.bridge.emit('lights', this.lampOverride);
@@ -706,12 +707,13 @@ export class TruckGame {
     this.sunGlare.set(sky.sunColour);
     // The lamps hang where their bulbs are (build.ts): each one glows warmer as it gets dark or rains.
     const dark = Math.max(sky.lamps, wet * 0.5);
-    // The ceiling lamps switch themselves: off in daylight, on at dusk and in rain; L is the light switch and overrides that.
-    const auto = lampsOn(sky.lamps, wet);
-    const lit = this.lampOverride === null ? auto : this.lampOverride ? 1 : 0;
-    this.lampLit = lit;
-    this.inside.intensity = dark * 0.5 * Math.PI * lit;
-    const outside = outdoorGlow(sky.lamps, wet);
+    // The ceiling lamps are always on (owner, 8 Dec 2026: the inside must never go dark). The OUTDOOR lights come on by themselves
+    // in the dark and in rain; L is their switch and overrides that.
+    const lit = 1;
+    this.inside.intensity = dark * 0.5 * Math.PI;
+    const autoOutside = outdoorGlow(sky.lamps, wet);
+    const outside = this.lampOverride === null ? autoOutside : this.lampOverride ? 1 : 0;
+    this.lampLit = outside;
     for (const lamp of this.lamps) {
       const base = (lamp.userData.base as number) ?? 1;
       // The outdoor lights (exterior.ts yardLights) are off by day; the inside lamps are always on and glow warmer in the dark.

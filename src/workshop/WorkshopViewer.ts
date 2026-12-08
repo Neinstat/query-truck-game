@@ -12,7 +12,7 @@ import type { CustomerLook } from '../sql-core/truck/orders';
 import { PLACES, type PlaceId } from '../sql-core/truck/places';
 import type { Sky } from '../game/truck/sky';
 import { CLOSING, OPENING } from '../sql-core/truck/day';
-import { lampsOn, outdoorGlow, skyAt } from '../game/truck/sky';
+import { outdoorGlow, skyAt } from '../game/truck/sky';
 import { GROUND_Y } from '../game/truck/world';
 import { groundHeight } from '../game/truck/terrain';
 import { buildGarageRoom, type GarageRoom } from '../game/garage/garageRoom';
@@ -236,7 +236,7 @@ export class WorkshopViewer {
       if (light.isLight && light.userData.lamp) {
         const base = (light.userData.base as number) ?? 1;
         // The outdoor lights shine only when it is dark (or raining); the ceiling lamps switch themselves, as in the game.
-        light.intensity = light.userData.night ? (game ? base * outdoorGlow(night, 0) * Math.PI * 2 : 0) : base * (game ? (1 + 0.5 * night) * lampsOn(night, 0) : 0.35) * Math.PI;
+        light.intensity = light.userData.night ? (game ? base * outdoorGlow(night, 0) * Math.PI * 2 : 0) : base * (game ? 1 + 0.5 * night : 0.35) * Math.PI;
       }
     });
   }

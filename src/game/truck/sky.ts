@@ -68,8 +68,3 @@ export function skyAt(minutes: number): Sky {
 export function outdoorGlow(lamps: number, wet: number): number {
   return Math.min(1, Math.max(lamps, wet * 0.6));
 }
-
-/** The truck's ceiling lamps by themselves (owner, 8 Dec 2026: no lamps on in the morning): off in daylight, on from dusk and in rain. */
-export function lampsOn(lamps: number, wet: number): number {
-  return Math.min(1, Math.max(lamps, wet * 0.6) / 0.35);
-}
