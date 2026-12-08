@@ -32,6 +32,11 @@ import type { PlaceId } from '../../sql-core/truck/places';
 import { LookPass } from './lookPass';
 import { outdoorGlow, skyAt } from './sky';
 import { groundHeight } from './terrain';
+
+/** Where the Manager's walk starts (far along the yard), where he waits at the door, and how fast he walks (m/s). */
+const MANAGER_FROM_X = TRUCK.length / 2 + 12;
+const MANAGER_WAIT_X = TRUCK.length / 2 + 0.85;
+const MANAGER_SPEED = 1.5;
 import {
   aimedInteractable,
   CLOCK3D,
@@ -184,6 +189,15 @@ export class TruckGame {
   private nextCoveredDraw = 0;
   /** The title film is showing the Manager shot: the back door is open and The Manager stands on the step. */
   private filmManager = false;
+  /** The Manager's visit: he walks up from the yard, waits at the door (knocking), and walks off again. */
+  private managerPhase: 'away' | 'coming' | 'waiting' | 'leaving' = 'away';
+  /** How far along his walk he is (0 = at the far end of the yard, 1 = at the door). */
+  private managerT = 0;
+  /** The talk with him is on: the view turns to him (owner, 8 Dec 2026: show his scene before the SQL). */
+  private focusManager = false;
+  private wasOutside = false;
+  /** How far back from the door he has stepped (he eases back to it when he leaves). */
+  private managerBack = 0;
   private aimed: InteractableId | null = null;
   /** A touch screen: no mouse capture; the on-screen controls drive the view. */
   private touch = false;
@@ -387,6 +401,7 @@ export class TruckGame {
         this.managerDone = true;
         this.knocking = false;
       }),
+      bridge.on('managerFocus', (on) => (this.focusManager = on)),
     );
     // The app may have stopped time before the game existed (e.g. the title screen is open).
     this.paused = bridge.last('pause') ?? false;
@@ -582,6 +597,56 @@ export class TruckGame {
     return GROUND_Y + groundHeight(this.place, x, z);
   }
 
+  /** The Manager sets out for the truck: he comes up the yard on foot and knocks when he gets to the door. */
+  private callManager(): void {
+    if (this.managerDone || this.knocking || this.managerPhase !== 'away') return;
+    this.managerPhase = 'coming';
+    this.managerT = 0;
+  }
+
+  /** His walk, the knock on arrival, and his leaving once he has been answered or it is closing time. */
+  private updateManager(seconds: number): void {
+    const walk = MANAGER_FROM_X - MANAGER_WAIT_X;
+    if (this.managerPhase === 'coming') {
+      this.managerT = Math.min(1, this.managerT + (seconds * MANAGER_SPEED) / walk);
+      if (this.clock >= CLOSING) this.managerPhase = 'leaving';
+      else if (this.managerT >= 1) {
+        this.managerPhase = 'waiting';
+        if (!this.managerDone) {
+          this.knocking = true;
+          this.bridge.emit('knock', true);
+        }
+      }
+    } else if (this.managerPhase === 'waiting') {
+      if (!this.knocking && this.doorAmount < 0.05) this.managerPhase = 'leaving';
+    } else if (this.managerPhase === 'leaving') {
+      this.managerT = Math.max(0, this.managerT - (seconds * MANAGER_SPEED * 0.9) / walk);
+      if (this.managerT <= 0) this.managerPhase = 'away';
+    }
+    const film = this.filmManager;
+    this.manager.visible = film || this.managerPhase !== 'away';
+    const walking = !film && (this.managerPhase === 'coming' || this.managerPhase === 'leaving');
+    // At the door he stands back as it opens, clear of its swing.
+    if (this.managerPhase === 'waiting' || film) this.managerBack = (MANAGER_AT.x - MANAGER_WAIT_X) * Math.min(1, this.doorAmount * 3);
+    else if (this.managerPhase === 'leaving') this.managerBack = Math.max(0, this.managerBack - seconds * 0.6);
+    else this.managerBack = 0;
+    const x = film ? MANAGER_AT.x : MANAGER_WAIT_X + this.managerBack + walk * (1 - (this.managerPhase === 'waiting' ? 1 : this.managerT));
+    const z = MANAGER_AT.z;
+    this.manager.position.set(x, this.floor(x, z) + (walking ? Math.abs(Math.sin(this.walkClock * 9)) * 0.03 : 0), z);
+    // He faces the truck as he comes and waits, and his back when he goes.
+    const want = this.managerPhase === 'leaving' ? -Math.PI / 2 : Math.PI / 2;
+    const diff = Math.atan2(Math.sin(want - this.manager.rotation.y), Math.cos(want - this.manager.rotation.y));
+    this.manager.rotation.y += diff * Math.min(1, seconds * 6);
+    const rig = this.manager.userData.rig as { legs: THREE.Object3D[]; arms: THREE.Object3D[] } | undefined;
+    if (rig) {
+      const swing = walking ? Math.sin(this.walkClock * 8) * 0.55 : 0;
+      rig.legs[0].rotation.x = swing;
+      rig.legs[1].rotation.x = -swing;
+      rig.arms[0].rotation.x = 0.12 - swing * 0.8;
+      rig.arms[1].rotation.x = 0.12 + swing * 0.8;
+    }
+  }
+
   private use(): void {
     if (this.paused || !this.aimed) return;
     // The back door is the player's own door too (owner, 8 Dec 2026): E opens it to step out and shuts it again. While the
@@ -619,10 +684,7 @@ export class TruckGame {
         this.devSpawn = true;
         break;
       case 'knock':
-        if (!this.managerDone && !this.knocking) {
-          this.knocking = true;
-          this.bridge.emit('knock', true);
-        }
+        this.callManager();
         break;
       case 'ghost':
         this.ghost = c.on;
@@ -924,6 +986,16 @@ export class TruckGame {
       this.camera.rotation.set(this.tourView.pitch, this.tourView.yaw, 0, 'YXZ');
     } else {
       this.camera.position.set(this.at.x, this.ghost ? this.ghostY : eyeHeight(this.at.x, this.at.z) + bob, this.at.z);
+      // During the talk the view eases round to the Manager (his head), so the player sees him and the door before any SQL.
+      if (this.focusManager && this.manager.visible) {
+        const dx = this.manager.position.x - this.at.x;
+        const dz = this.manager.position.z - this.at.z;
+        const wantYaw = Math.atan2(-dx, -dz);
+        const wantPitch = Math.atan2(this.manager.position.y + 1.55 - this.camera.position.y, Math.hypot(dx, dz));
+        const k = Math.min(1, seconds * 4);
+        this.yaw += Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw)) * k;
+        this.pitch += (Math.max(-MAX_PITCH, Math.min(MAX_PITCH, wantPitch)) - this.pitch) * k;
+      }
       this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     }
 
@@ -931,6 +1003,17 @@ export class TruckGame {
     let aimed = this.paused || this.ghost ? null : aimedInteractable(eye, lookDirection(this.yaw, this.pitch));
     // Outside, only the back door can be used (the rest is behind walls).
     if (aimed && aimed !== 'back-door' && isOutside(this.at.x, this.at.z)) aimed = null;
+    // The Manager waiting at the door can be talked to directly, from outside as well (the talk does not need the door).
+    if (!aimed && !this.paused && !this.ghost && this.knocking && this.manager.visible) {
+      const m = this.manager.position;
+      const hit = rayBox(eye, lookDirection(this.yaw, this.pitch), { min: { x: m.x - 0.4, y: m.y, z: m.z - 0.4 }, max: { x: m.x + 0.4, y: m.y + 1.9, z: m.z + 0.4 } });
+      if (hit !== null && hit <= 3.4) aimed = 'back-door';
+    }
+    const outside = isOutside(this.at.x, this.at.z);
+    if (outside !== this.wasOutside) {
+      this.wasOutside = outside;
+      this.bridge.emit('outside', outside);
+    }
     if (aimed !== this.aimed) {
       this.aimed = aimed;
       this.bridge.emit('hover', aimed);
@@ -946,10 +1029,7 @@ export class TruckGame {
     // The back door: opens for the Manager (even while time is stopped), rattles while they knock.
     this.doorAmount = Math.min(1, Math.max(0, this.doorAmount + (this.doorTarget || this.filmManager ? 1 : -1) * seconds * 2.2));
     this.setDoor(this.doorAmount, this.knocking && this.doorAmount === 0 ? this.walkClock : undefined);
-    this.manager.visible = (this.knocking || this.filmManager) && this.doorAmount > 0.02;
-    // He walks up to the open door as it swings, with a small step-bob, and then stands still.
-    const arrive = 1 - Math.min(1, this.doorAmount);
-    this.manager.position.set(MANAGER_AT.x + arrive * arrive * 1.2, GROUND_Y + (arrive > 0.01 && this.doorAmount > 0.02 ? Math.abs(Math.sin(this.walkClock * 9)) * 0.03 : 0), MANAGER_AT.z);
+    this.updateManager(seconds);
     // The OPEN sign turns to CLOSED at closing time.
     const open = this.clock < CLOSING;
     if (open !== this.signOpen) {
@@ -1250,10 +1330,7 @@ export class TruckGame {
     // The Manager knocks once a day: at their time, or as soon as every customer has been handled.
     const noneToCome = this.clock >= CLOSING || this.nextOrder >= this.orders.length;
     const quietForGood = noneToCome && this.queue.line.length === 0;
-    if (!this.ghost && !this.managerDone && !this.knocking && this.clock < CLOSING && (this.clock >= KNOCK_TIME || quietForGood)) {
-      this.knocking = true;
-      this.bridge.emit('knock', true);
-    }
+    if (!this.ghost && this.clock < CLOSING && (this.clock >= KNOCK_TIME || quietForGood)) this.callManager();
     // At closing time an unanswered Manager gives up too.
     if (this.clock >= CLOSING && this.knocking && this.doorTarget === 0) this.knocking = false;
     // The day is over once nobody else will come, the line is empty, and the Manager has been seen to.

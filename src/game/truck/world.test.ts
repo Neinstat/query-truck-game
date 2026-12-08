@@ -270,7 +270,7 @@ describe('the Manager at the back door', () => {
   it('stands clear of the swinging door, on the ground', () => {
     const d = LAYOUT.door;
     const width = d.max.z - d.min.z;
-    const open = 1.35; // the door's open angle (build.ts setDoor)
+    const open = 2.0; // the door's open angle (build.ts setDoor)
     // The door hangs on its −z edge; its free end swings out to this point.
     const tip = { x: d.min.x + Math.sin(open) * width, z: d.min.z + Math.cos(open) * width };
     // Every point of the leaf is nearer the hinge than the tip; the Manager (0.3 m wide) must be beyond the whole arc.

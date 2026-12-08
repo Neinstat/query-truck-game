@@ -95,8 +95,8 @@ export const TRUCK_BLOCK = { minX: -HX - 0.45, maxX: HX + 0.12, minZ: -HZ - 0.5,
 export const CAR_BLOCK = { minX: -HX - 6.5, maxX: -HX - 0.2, minZ: -1.1, maxZ: 1.1 } as const;
 /** The doorway: from the inside floor through the open back door onto the step. */
 export const DOORWAY = { minX: WALK.maxX - 0.05, maxX: HX + 0.6, minZ: -0.4, maxZ: 0.4 } as const;
-/** Where the Manager stands at the open back door: on the ground, clear of the door's swing (the door is about 1 m wide, open 1.35 rad). */
-export const MANAGER_AT = { x: HX + 1.3, z: 0.05 } as const;
+/** Where the Manager stands at the open back door: on the ground, clear of the door's swing (the door is about 1 m wide, open 2 rad). */
+export const MANAGER_AT = { x: HX + 1.5, z: 0.05 } as const;
 /** The step below the back door: the floor is 0.35 m above the ground. */
 export const DOOR_STEP = { minX: HX, maxX: HX + 0.45, top: GROUND_Y / 2 } as const;
 

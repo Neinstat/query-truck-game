@@ -291,6 +291,13 @@ export function buildExterior(rival = false): THREE.Group {
     // The step below the back door (the floor is 0.35 m above the ground), so stepping out is a real step down.
     block(g, 'concrete', [end + P, GROUND_Y, d.min.z, HX + 0.45, DOOR_STEP.top, d.max.z]);
     block(g, 'inkSoft', [end + P + 0.01, GROUND_Y, d.min.z + 0.04, HX + 0.44, GROUND_Y + 0.02, d.max.z - 0.04]);
+    // A proper door frame round the opening: jambs and a header in white trim, with a drip rail over it.
+    const fx = end + P;
+    const bottom = SKIRT.bottom;
+    block(g, 'white', [fx, bottom, d.min.z - 0.07, fx + 0.05, d.max.y + 0.07, d.min.z]);
+    block(g, 'white', [fx, bottom, d.max.z, fx + 0.05, d.max.y + 0.07, d.max.z + 0.07]);
+    block(g, 'white', [fx, d.max.y, d.min.z - 0.07, fx + 0.05, d.max.y + 0.07, d.max.z + 0.07]);
+    block(g, 'inkSoft', [fx, d.max.y + 0.07, d.min.z - 0.12, fx + 0.09, d.max.y + 0.1, d.max.z + 0.12]);
     yardLights(g, look.yardLights, { front: front - P, end: end + P, w });
   }
   g.userData.steam = [];

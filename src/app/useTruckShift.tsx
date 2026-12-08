@@ -356,18 +356,20 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
         }
         else if (id === 'back-door' && knocking && db) {
           bridge.emit('door', true);
-          // Back to a case already started: straight in. Otherwise: talk first, while the case is
-          // worked out from the data as it is right now.
+          // Back to a case already started: straight in. Otherwise: the door swings open and the view turns to him first (his scene,
+          // owner, 8 Dec 2026), then he talks, while the case is worked out from the data as it is right now.
           if (managerLevel) {
             setManagerOpen(true);
             return;
           }
-          setManagerTalk(true);
+          bridge.emit('managerFocus', true);
+          window.setTimeout(() => setManagerTalk(true), 1100);
           managerCaseFor(db, day.date, lang, managerWeek, managerDay)
             .then(setManagerLevel)
             .catch((err) => {
               setManagerTalk(false);
               bridge.emit('door', false);
+    bridge.emit('managerFocus', false);
               setToast(String(err));
             });
         } else if (id === 'back-door' && knocking) {
@@ -381,6 +383,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   const closeManager = useCallback(() => {
     setManagerOpen(false);
     bridge.emit('door', false);
+    bridge.emit('managerFocus', false);
     if (!managerSolved) return;
     // Answered: the Manager leaves, and the day log keeps the stars.
     const stars = starsFor(managerHints, managerSolved.wrong);
@@ -397,6 +400,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   const skipManager = useCallback(() => {
     setManagerOpen(false);
     bridge.emit('door', false);
+    bridge.emit('managerFocus', false);
     setKnocking(false);
     setManagerLevel(null);
     setManagerSolved(null);
@@ -598,7 +602,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
         {managerTalk && (
           <TalkBox
             speaker={t.managerName}
-            {...talkScript(managerIntroFor(lang, managerCaseIdFor(managerWeek, day.date, managerDay)), loadName())}
+            {...talkScript(managerIntroFor(lang, managerCaseIdFor(managerWeek, day.date, managerDay)), loadName(), bridge.last('outside') === true ? t.managerOutside : null)}
             onDone={() => {
               setManagerTalk(false);
               setManagerOpen(true);
@@ -606,6 +610,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
             onClose={() => {
               setManagerTalk(false);
               bridge.emit('door', false);
+    bridge.emit('managerFocus', false);
             }}
             onSkipCase={() => {
               setManagerTalk(false);
@@ -622,8 +627,9 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   };
 }
 
-const talkScript = (intro: ReturnType<typeof managerIntroFor>, name: string) => ({
-  lines: intro.lines.map((l) => withName(l, name)),
+const talkScript = (intro: ReturnType<typeof managerIntroFor>, name: string, outsideLine: string | null) => ({
+  // If the player is outside he is surprised first (natural: he came to the door expecting someone inside).
+  lines: [...(outsideLine ? [outsideLine] : []), ...intro.lines.map((l) => withName(l, name))],
   replies: intro.replies.map((r) => ({ ...r, answer: withName(r.answer, name) })),
   openLabel: intro.open,
 });

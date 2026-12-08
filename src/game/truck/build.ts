@@ -906,13 +906,31 @@ export function buildTruck(): THREE.Group {
   block(hinge, 'peach', local([d.min.x - 0.03, 1.3, -0.25, d.min.x - 0.02, 1.8, 0.25]));
   block(hinge, 'mustard', local([d.min.x - 0.03, 1.05, -0.3, d.min.x - 0.02, 1.15, 0.3]));
   block(hinge, 'mustard', local([d.min.x - 0.08, 0.95, 0.32, d.min.x - 0.02, 1.0, 0.42]));
+  // The OUTSIDE face (owner, 8 Dec 2026: from outside it was a flat slab): a panel in the truck's own colour with a raised border,
+  // a window, a lever handle, hinges, a kick plate and a rubber seal. Every layer sits on its own plane in front of the one before.
+  {
+    const z1 = d.min.z + 0.05;
+    const z2 = d.max.z - 0.05;
+    const x0 = d.max.x; // the leaf's outer face
+    const paint = truckLook().paint;
+    block(hinge, paint, local([x0, 0.06, z1, x0 + 0.02, 2.06, z2])); // the painted panel
+    for (const [ya, yb] of [[0.06, 0.12], [2.0, 2.06]]) block(hinge, 'white', local([x0 + 0.02, ya, z1, x0 + 0.04, yb, z2])); // border: bottom and top
+    for (const [za, zb] of [[z1, z1 + 0.06], [z2 - 0.06, z2]]) block(hinge, 'white', local([x0 + 0.02, 0.12, za, x0 + 0.04, 2.0, zb])); // border: sides
+    block(hinge, 'concrete', local([x0 + 0.02, 0.12, z1 + 0.06, x0 + 0.045, 0.42, z2 - 0.06])); // kick plate
+    block(hinge, 'inkSoft', local([x0 + 0.02, 1.15, -0.24, x0 + 0.05, 1.85, 0.24])); // window frame
+    block(hinge, 'tealLight', local([x0 + 0.05, 1.2, -0.19, x0 + 0.06, 1.8, 0.19])); // the pane
+    block(hinge, 'ink', local([x0 + 0.06, 1.49, -0.19, x0 + 0.07, 1.51, 0.19])); // a bar across it
+    block(hinge, 'concrete', local([x0 + 0.03, 0.98, 0.3, x0 + 0.07, 1.06, 0.42])); // handle plate
+    block(hinge, 'concrete', local([x0 + 0.07, 1.0, 0.31, x0 + 0.12, 1.04, 0.41])); // the lever
+    for (const y of [0.4, 1.0, 1.7]) block(hinge, 'ink', local([x0 + 0.03, y, z1 - 0.02, x0 + 0.08, y + 0.14, z1 + 0.04])); // hinges
+  }
   g.add(hinge);
   g.userData.setDoor = (open: number, knockTime?: number) => {
     // Knocking: two quick rattles, then a pause.
     const rattle =
       knockTime === undefined ? 0 : (Math.sin(knockTime * 40) * 0.025 * (knockTime % 1.6 < 0.45 ? 1 : 0));
     // +y rotation swings the free (+z) edge towards +x: outwards, away from the player.
-    hinge.rotation.y = open * 1.35 + rattle;
+    hinge.rotation.y = open * 2.0 + rattle;
   };
 
   // The how-to-play book, open on the back counter, with a sign so players notice it.

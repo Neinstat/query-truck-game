@@ -29,6 +29,8 @@
  *   game → app   'step'    the player took a step inside the truck (for a footstep sound)
  *   game → app   'weather' how hard it rains now (0–1; sent when it changes noticeably)
  *   game → app   'thunder' lightning flashed over the city (heavy rain only)
+ *   app → game   'managerFocus' the talk with the Manager is on: turn the view to him
+ *   game → app   'outside' the player is outside the truck (true) or inside (false)
  *   game → app   'lights'  the light switch (L) was flicked: the lamps are on (true) or off (false)
  *   game → app   'lookClock' the player is (true) or is no longer (false) looking at the wall clock
  *   app → game   'hint'    what to point at with a white outline (the customer at the window and/or the object to use), or null
@@ -128,6 +130,8 @@ type TruckEvents = {
   lookClock: boolean;
   /** The player flicked the light switch (L): the lamps are now on (true) or off (false). */
   lights: boolean;
+  managerFocus: boolean;
+  outside: boolean;
   showcase: boolean;
   filmShot: string | null;
   dev: DevCommand;
