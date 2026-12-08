@@ -693,7 +693,7 @@ export class TruckGame {
     for (const lamp of this.lamps) {
       const base = (lamp.userData.base as number) ?? 1;
       // The outdoor lights (exterior.ts yardLights) are off by day; the inside lamps are always on and glow warmer in the dark.
-      lamp.intensity = lamp.userData.night ? base * outside * Math.PI * 9 : base * (1 + 0.5 * dark) * Math.PI;
+      lamp.intensity = lamp.userData.night ? base * outside * Math.PI * 2 : base * (1 + 0.5 * dark) * Math.PI;
     }
     for (const { material } of (this.exteriorGroup?.userData.glow as { material: THREE.MeshBasicMaterial }[] | undefined) ?? []) material.color.setHex(outside > 0.05 ? 0xfff0c0 : 0x4a4638).multiplyScalar(0.35 + 0.65 * outside);
     this.setSky(sky);
