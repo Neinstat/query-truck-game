@@ -46,6 +46,7 @@ export const LOOK_SLOTS: readonly { key: keyof TruckLookInput; label: string; ma
   { key: 'machine', label: 'Espresso machine', max: 2 },
   { key: 'grinder', label: 'Grinder', max: 2 },
   { key: 'bodywork', label: 'Bodywork', max: 2 },
+  { key: 'yardLights', label: 'Outdoor lights', max: 2 },
 ];
 
 /** Every slot at its lowest tier (the shabby start) or its highest (everything bought). */

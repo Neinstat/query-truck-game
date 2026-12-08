@@ -30,7 +30,7 @@ import { PACE_RULES, type Pace } from '../../sql-core/truck/pace';
 import { hashString, planShowers, rainAt, type Shower } from './weather';
 import type { PlaceId } from '../../sql-core/truck/places';
 import { LookPass } from './lookPass';
-import { skyAt } from './sky';
+import { outdoorGlow, skyAt } from './sky';
 import {
   aimedInteractable,
   CLOCK3D,
@@ -47,6 +47,7 @@ import {
   START,
   TRUCK,
   walkStep,
+  eyeHeight,
   type InteractableId,
   INTERACTABLE_BOXES,
 } from './world';
@@ -609,11 +610,11 @@ export class TruckGame {
         this.noclip = c.on;
         this.ghostY = EYE_Y;
         this.flying = { up: false, down: false };
-        if (!c.on) this.at = walkStep(this.at, this.yaw, { forward: false, back: false, left: false, right: false }, 0);
+        if (!c.on) this.at = walkStep(this.at, this.yaw, { forward: false, back: false, left: false, right: false }, 0, false, this.place);
         break;
       case 'noclip':
         this.noclip = c.on || this.ghost;
-        if (!c.on) this.at = walkStep(this.at, this.yaw, { forward: false, back: false, left: false, right: false }, 0);
+        if (!c.on) this.at = walkStep(this.at, this.yaw, { forward: false, back: false, left: false, right: false }, 0, false, this.place);
         break;
       case 'stats':
         this.statsOn = c.on;
@@ -688,7 +689,13 @@ export class TruckGame {
     // The lamps hang where their bulbs are (build.ts): each one glows warmer as it gets dark or rains.
     const dark = Math.max(sky.lamps, wet * 0.5);
     this.inside.intensity = dark * 0.5 * Math.PI;
-    for (const lamp of this.lamps) lamp.intensity = ((lamp.userData.base as number) ?? 1) * (1 + 0.5 * dark) * Math.PI;
+    const outside = outdoorGlow(sky.lamps, wet, this.clock);
+    for (const lamp of this.lamps) {
+      const base = (lamp.userData.base as number) ?? 1;
+      // The outdoor lights (exterior.ts yardLights) are off by day; the inside lamps are always on and glow warmer in the dark.
+      lamp.intensity = lamp.userData.night ? base * outside * Math.PI * 9 : base * (1 + 0.5 * dark) * Math.PI;
+    }
+    for (const { material } of (this.exteriorGroup?.userData.glow as { material: THREE.MeshBasicMaterial }[] | undefined) ?? []) material.color.setHex(outside > 0.05 ? 0xfff0c0 : 0x4a4638).multiplyScalar(0.35 + 0.65 * outside);
     this.setSky(sky);
   }
 
@@ -848,7 +855,7 @@ export class TruckGame {
   /** One frame (also used by tests in the browser to move time forward). */
   step(seconds: number): void {
     const dt = this.paused ? 0 : seconds;
-    this.at = walkStep(this.at, this.yaw, this.keys, dt, this.noclip);
+    this.at = walkStep(this.at, this.yaw, this.keys, dt, this.noclip, this.place);
     if (this.ghost) {
       const lift = (this.flying.up ? 1 : 0) - (this.flying.down ? 1 : 0);
       this.ghostY = Math.max(0.3, Math.min(40, this.ghostY + lift * 4 * dt));
@@ -894,11 +901,11 @@ export class TruckGame {
       this.camera.position.set(this.tourView.x, this.tourView.y, this.tourView.z);
       this.camera.rotation.set(this.tourView.pitch, this.tourView.yaw, 0, 'YXZ');
     } else {
-      this.camera.position.set(this.at.x, this.ghost ? this.ghostY : EYE_Y + bob, this.at.z);
+      this.camera.position.set(this.at.x, this.ghost ? this.ghostY : eyeHeight(this.at.x) + bob, this.at.z);
       this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     }
 
-    const eye = { x: this.at.x, y: EYE_Y, z: this.at.z };
+    const eye = { x: this.at.x, y: eyeHeight(this.at.x), z: this.at.z };
     const aimed = this.paused || this.ghost ? null : aimedInteractable(eye, lookDirection(this.yaw, this.pitch));
     if (aimed !== this.aimed) {
       this.aimed = aimed;

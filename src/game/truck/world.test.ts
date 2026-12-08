@@ -28,6 +28,9 @@ import {
   TRUCK,
   WALK,
   walkStep,
+  walkable,
+  eyeHeight,
+  YARD,
   type Vec3,
 } from './world';
 
@@ -232,5 +235,30 @@ describe('the truck tour', () => {
 
   it('visits every object the player can use, once', () => {
     expect(TOUR_STOPS.map((s) => s.object).sort()).toEqual([...new Set(INTERACTABLE_BOXES.map((b) => b.id))].sort());
+  });
+});
+
+describe('stepping out of the back door', () => {
+  it('lets the player through the doorway into the yard, and no further than the invisible walls', () => {
+    let at = { x: 0, z: 0 };
+    for (let i = 0; i < 400; i++) at = walkStep(at, -Math.PI / 2, { forward: true, back: false, left: false, right: false }, 0.05, false, 'park');
+    expect(at.x).toBeGreaterThan(YARD.minX);
+    expect(at.x).toBeLessThanOrEqual(YARD.maxX);
+  });
+  it('keeps the player inside the truck when no place is given (the old rule)', () => {
+    let at = { x: 0, z: 0 };
+    for (let i = 0; i < 400; i++) at = walkStep(at, -Math.PI / 2, { forward: true, back: false, left: false, right: false }, 0.05);
+    expect(at.x).toBeLessThanOrEqual(WALK.maxX);
+  });
+  it('does not let the player walk through the back wall beside the door', () => {
+    expect(walkable(WALK.maxX + 0.3, 1.0, 'park')).toBe(false);
+    expect(walkable(WALK.maxX + 0.3, 0, 'park')).toBe(true);
+  });
+  it('sets the eye lower on the ground than on the truck floor', () => {
+    expect(eyeHeight(0)).toBe(EYE_Y);
+    expect(eyeHeight(YARD.minX)).toBeCloseTo(EYE_Y + GROUND_Y, 5);
+  });
+  it('keeps the yard clear of props in every place', () => {
+    for (const { id } of PLACES) for (const p of PLACE_PROPS[id]) if (p.x > YARD.minX && p.x < YARD.maxX) expect(walkable(p.x, p.z, id)).toBe(false);
   });
 });

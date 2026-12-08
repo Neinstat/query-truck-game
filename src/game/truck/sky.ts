@@ -60,3 +60,12 @@ export function skyAt(minutes: number): Sky {
     lamps: mix(a.lamps, b.lamps, t),
   };
 }
+
+/**
+ * How much the outdoor lights shine (0–1; owner, 8 Dec 2026: lit in the dark morning and evening): at night and dusk the sky's own
+ * lamp level, in rain at least a good half, and for the first three-quarters of an hour of the morning, while it is still grey.
+ */
+export function outdoorGlow(lamps: number, wet: number, minutes: number): number {
+  const dawn = Math.max(0, 1 - (minutes - OPENING) / 45) * 0.8;
+  return Math.min(1, Math.max(lamps, wet * 0.6, dawn));
+}

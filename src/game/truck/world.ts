@@ -103,6 +103,33 @@ export function lensPoint(box: Box3): Vec3 {
   return { x: (box.min.x + box.max.x) / 2, y: Math.min(box.max.y + 0.15, TRUCK.height - 0.1), z: (box.min.z + box.max.z) / 2 };
 }
 
+/**
+ * Stepping out (owner, 8 Dec 2026): the back door leads to a small yard behind the truck, closed in by invisible walls.
+ * The doorway is a strip from the inside floor to the yard; the yard keeps clear of the props that stand there.
+ */
+export const YARD = { minX: HX + 0.45, maxX: HX + 4.2, minZ: -HZ + 0.4, maxZ: HZ + 1.6 } as const;
+export const DOORWAY = { minX: WALK.maxX - 0.05, maxX: YARD.minX + 0.05, minZ: -0.4, maxZ: 0.4 } as const;
+/** The step below the back door: the floor is 0.35 m above the ground. */
+export const DOOR_STEP = { minX: HX, maxX: HX + 0.45, top: GROUND_Y / 2 } as const;
+
+const inRect = (r: { minX: number; maxX: number; minZ: number; maxZ: number }, x: number, z: number) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
+
+/** Can the player stand here? Inside the truck always; the doorway and the yard when a place is given (its props keep them out). */
+export function walkable(x: number, z: number, place?: PlaceId): boolean {
+  if (inRect(WALK, x, z)) return true;
+  if (!place) return false;
+  if (inRect(DOORWAY, x, z)) return true;
+  if (!inRect(YARD, x, z)) return false;
+  return !PLACE_PROPS[place].some((p) => Math.hypot(x - p.x, z - p.z) < propRadius(p) + 0.35);
+}
+
+/** The eye's height: level with the truck floor inside, lower on the ground outside (the step in between eases the drop). */
+export function eyeHeight(x: number): number {
+  if (x <= DOOR_STEP.minX) return EYE_Y;
+  const k = Math.min(1, (x - DOOR_STEP.minX) / (DOOR_STEP.maxX - DOOR_STEP.minX));
+  return EYE_Y + (GROUND_Y - 0) * k;
+}
+
 export function clampWalk(x: number, z: number): { x: number; z: number } {
   return {
     x: Math.min(WALK.maxX, Math.max(WALK.minX, x)),
@@ -127,11 +154,13 @@ export function walkStep(
   seconds: number,
   /** Developer mode: walk anywhere (through the walls), twice as fast. */
   free = false,
+  /** With a place the player may step out of the back door into the yard. */
+  place?: PlaceId,
 ): { x: number; z: number } {
   const f = (keys.forward ? 1 : 0) - (keys.back ? 1 : 0);
   const s = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   const length = Math.hypot(f, s);
-  if (length === 0) return at;
+  if (length === 0) return free || walkable(at.x, at.z, place) ? at : clampWalk(at.x, at.z);
   const step = (WALK_SPEED * (free ? 2 : 1) * seconds) / length;
   const fx = -Math.sin(yaw);
   const fz = -Math.cos(yaw);
@@ -140,7 +169,12 @@ export function walkStep(
   const rz = -Math.sin(yaw);
   const x = at.x + (fx * f + rx * s) * step;
   const z = at.z + (fz * f + rz * s) * step;
-  return free ? { x, z } : clampWalk(x, z);
+  if (free) return { x, z };
+  // Slide along the invisible walls: try the whole step, then each direction alone.
+  if (walkable(x, z, place)) return { x, z };
+  if (walkable(x, at.z, place)) return { x, z: at.z };
+  if (walkable(at.x, z, place)) return { x: at.x, z };
+  return walkable(at.x, at.z, place) ? at : clampWalk(x, z);
 }
 
 /** Distance along a ray to a box (slab method), or null when it misses. */
