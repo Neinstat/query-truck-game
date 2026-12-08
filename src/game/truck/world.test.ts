@@ -24,6 +24,7 @@ import {
   TRUCK,
   WALK,
   walkStep,
+  BACK_PROPS,
   MANAGER_AT,
   walkable,
   eyeHeight,
@@ -280,5 +281,23 @@ describe('the Manager at the back door', () => {
       expect(Math.hypot(MANAGER_AT.x - x, MANAGER_AT.z - z)).toBeGreaterThan(0.35);
     }
     expect(MANAGER_AT.x).toBeGreaterThan(tip.x + 0.3);
+  });
+});
+
+describe('what stands behind the truck', () => {
+  it('has things in every place, none overlapping another or standing on the queue path', () => {
+    for (const { id } of PLACES) {
+      const all = [...PLACE_PROPS[id], ...BACK_PROPS[id]];
+      expect(BACK_PROPS[id].length, id).toBeGreaterThanOrEqual(8);
+      BACK_PROPS[id].forEach((p, i) => {
+        expect(distanceToQueuePath(p.x, p.z, id), `${id} ${p.kind}`).toBeGreaterThan(propRadius(p) + PATH_CLEARANCE - 0.5);
+        all.forEach((q, j) => {
+          if (q === p) return;
+          const bothBack = BACK_PROPS[id].includes(q);
+          if (bothBack && j < PLACE_PROPS[id].length + i) return; // each pair once
+          expect(Math.hypot(p.x - q.x, p.z - q.z), `${id}: ${p.kind} (${p.x}, ${p.z}) and ${q.kind} (${q.x}, ${q.z})`).toBeGreaterThanOrEqual((propRadius(p) + propRadius(q)) * 0.8);
+        });
+      });
+    }
   });
 });

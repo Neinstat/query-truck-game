@@ -114,7 +114,7 @@ export function walkable(x: number, z: number, place?: PlaceId, doorOpen = false
   if (!place) return false;
   if (inRect(DOORWAY, x, z)) return doorOpen;
   if (!inRect(OUTSIDE, x, z) || inRect(TRUCK_BLOCK, x, z) || inRect(CAR_BLOCK, x, z)) return false;
-  return !PLACE_PROPS[place].some((p) => Math.hypot(x - p.x, z - p.z) < propRadius(p) + 0.35);
+  return !PLACE_PROPS[place].concat(BACK_PROPS[place]).some((p) => Math.hypot(x - p.x, z - p.z) < propRadius(p) + 0.35);
 }
 
 /** The eye's height: level with the truck floor inside, on the ground outside (the step at the door eases the drop). */
@@ -449,6 +449,77 @@ export const PLACE_PROPS: Record<PlaceId, readonly Prop[]> = {
     { kind: 'aFrame', x: -1.3, z: -3.8, yaw: 0.3 },
     { kind: 'bistroSet', x: -2, z: -6.5, yaw: -0.5 },
     { kind: 'bistroSet', x: -8, z: -4.5, yaw: 0.5 },
+  ],
+};
+
+/**
+ * What stands behind and beside the truck, where the player may walk now (owner, 8 Dec 2026: the area behind the truck was empty).
+ * Nothing here is near the queue path; these are seen from outside the truck, so each place gets things of its own.
+ */
+export const BACK_PROPS: Record<PlaceId, readonly Prop[]> = {
+  park: [
+    { kind: 'bench', x: -4.5, z: 4.6, yaw: Math.PI },
+    { kind: 'bin', x: -2.6, z: 4.4 },
+    { kind: 'lamp', x: 0.4, z: 4.8 },
+    { kind: 'planter', x: 3.2, z: 4.6 },
+    { kind: 'bench', x: 6.4, z: 4.4, yaw: Math.PI + 0.3 },
+    { kind: 'tree', x: -11, z: 3.5, size: 1.2 },
+    { kind: 'tree', x: 11.5, z: 4.5, size: 1.1 },
+    { kind: 'picnicTable', x: -9, z: 6.4, yaw: 0.3 },
+    { kind: 'bush', x: 9, z: 2.6, size: 1.2 },
+    { kind: 'bush', x: -7.5, z: 2.8, size: 1.1 },
+  ],
+  skatepark: [
+    { kind: 'bench', x: -4.5, z: 4.4, yaw: Math.PI },
+    { kind: 'bin', x: -2.4, z: 4.2 },
+    { kind: 'lamp', x: 0.6, z: 4.6 },
+    { kind: 'bikeRack', x: 4.2, z: 4.4, yaw: 0.2 },
+    { kind: 'crates', x: 7.4, z: 3.6, yaw: 0.4 },
+    { kind: 'barrel', x: 8.8, z: 4.4 },
+    { kind: 'bollard', x: -8, z: 5 },
+    { kind: 'bollard', x: -9.2, z: 5 },
+    { kind: 'planter', x: 10.5, z: 3 },
+    { kind: 'lamp', x: -11, z: 3.4 },
+  ],
+  school: [
+    { kind: 'bench', x: -4.6, z: 4.4, yaw: Math.PI },
+    { kind: 'bin', x: -2.6, z: 4.2 },
+    { kind: 'bikeRack', x: 1.8, z: 4.6, yaw: 0 },
+    { kind: 'bikeRack', x: 4.2, z: 4.6, yaw: 0 },
+    { kind: 'planter', x: 7, z: 4.4 },
+    { kind: 'planter', x: -7.4, z: 4.6 },
+    { kind: 'picnicTable', x: -10, z: 5.6, yaw: 0.2 },
+    { kind: 'tree', x: 11, z: 4, size: 1.2 },
+    { kind: 'tree', x: -12.5, z: 3, size: 1.1 },
+    { kind: 'lamp', x: 9.6, z: 3 },
+    { kind: 'lamp', x: 4.9, z: 3.4 },
+    { kind: 'lamp', x: -1.2, z: 3.4 },
+    { kind: 'lamp', x: -8, z: 3.6 },
+    { kind: 'flagPole', x: 13, z: 5.6 },
+  ],
+  harbour: [
+    { kind: 'bollard', x: -8, z: 6.4 },
+    { kind: 'bollard', x: -4, z: 6.4 },
+    { kind: 'bollard', x: 4, z: 6.4 },
+    { kind: 'bollard', x: 8, z: 6.4 },
+    { kind: 'crates', x: -6.5, z: 3.6, yaw: 0.2 },
+    { kind: 'barrel', x: -5.2, z: 4.2 },
+    { kind: 'barrel', x: -5.8, z: 4.9 },
+    { kind: 'lamp', x: 0, z: 5.4 },
+    { kind: 'bench', x: 4.6, z: 4.2, yaw: Math.PI },
+    { kind: 'crates', x: 7.4, z: 3.4, yaw: -0.3 },
+  ],
+  square: [
+    { kind: 'bench', x: -4.6, z: 4.4, yaw: Math.PI },
+    { kind: 'planter', x: -2.2, z: 4.4 },
+    { kind: 'lamp', x: 0.5, z: 4.6 },
+    { kind: 'planter', x: 3, z: 4.4 },
+    { kind: 'bench', x: 6, z: 4.4, yaw: Math.PI },
+    { kind: 'bin', x: 8, z: 4 },
+    { kind: 'stall', x: -9.5, z: 4.6, yaw: Math.PI },
+    { kind: 'tree', x: 11, z: 3.6, size: 1 },
+    { kind: 'bistroSet', x: -7, z: 3.6, yaw: 0.4 },
+    { kind: 'bollard', x: 9.6, z: 5.6 },
   ],
 };
 

@@ -430,16 +430,15 @@ export class WorkshopViewer {
       const dy = e.clientY - drag.y;
       drag.x = e.clientX;
       drag.y = e.clientY;
-      if (drag.pan && !this.locked) this.pan(-dx * this.dist * 0.0016, dy * this.dist * 0.0016);
-      else {
-        this.yaw -= dx * 0.005;
-        this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch + dy * 0.005));
-      }
+      // Like the in-game ghost (owner, 8 Dec 2026): dragging turns the view on the spot; only the figure stages orbit.
+      this.turn(-dx * 0.005, dy * 0.005);
     };
     const up = () => (drag = null);
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      this.dist = this.locked ? Math.max(1.6, Math.min(7, this.dist * Math.exp(e.deltaY * 0.0012))) : Math.max(0.8, Math.min(220, this.dist * Math.exp(e.deltaY * 0.0012)));
+      if (this.locked) this.dist = Math.max(1.6, Math.min(7, this.dist * Math.exp(e.deltaY * 0.0012)));
+      // Free flying: the wheel sets how fast you fly.
+      else this.flySpeed = Math.max(1, Math.min(80, this.flySpeed * Math.exp(-e.deltaY * 0.0012)));
     };
     const key = (e: KeyboardEvent, on: boolean) => {
       if ((e.target as HTMLElement)?.tagName === 'SELECT' || (e.target as HTMLElement)?.tagName === 'INPUT') return;
@@ -465,6 +464,24 @@ export class WorkshopViewer {
       () => window.removeEventListener('keydown', kd),
       () => window.removeEventListener('keyup', ku),
     );
+  }
+
+  /** How fast the free camera flies (m/s); the wheel changes it. */
+  private flySpeed = 8;
+
+  /**
+   * Turn the view. Free flying turns on the spot (the camera stays where it is and the point it orbits moves); a figure on its stage
+   * turns round the figure; inside the truck the camera is already at the target.
+   */
+  private turn(dyaw: number, dpitch: number): void {
+    const inside = this.mode === 'inside' && this.active === 'trucks';
+    const before = this.camera.position.clone();
+    this.yaw += dyaw;
+    this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch + dpitch));
+    if (this.locked || inside) return;
+    const cp = Math.cos(this.pitch);
+    const offset = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
+    this.target.copy(before).addScaledVector(offset, -this.dist);
   }
 
   /** Slide the target along the screen's right and forward directions. */
@@ -503,14 +520,15 @@ export class WorkshopViewer {
       this.dist = from[3] * Math.pow(to[3] / from[3], k);
       if (this.tween.t >= 1) this.tween = null;
     }
-    const speed = (this.keys.has('shift') ? 3 : 1) * this.dist * 0.6 * dt;
+    // Flying as in the game's ghost: WASD (or the arrows) walk along the view, Space (or E) up, Shift (or Q) down.
+    const speed = this.flySpeed * dt;
     const k = this.keys;
     if (k.has('w') || k.has('arrowup')) this.pan(0, -speed);
     if (k.has('s') || k.has('arrowdown')) this.pan(0, speed);
     if (k.has('a') || k.has('arrowleft')) this.pan(-speed, 0);
     if (k.has('d') || k.has('arrowright')) this.pan(speed, 0);
-    if (!this.locked && k.has('q') && this.camera.position.y > MIN_Y + 1e-3) this.target.y -= speed; // stops when the camera is on the ground
-    if (!this.locked && k.has('e')) this.target.y += speed;
+    if (!this.locked && (k.has('shift') || k.has('q')) && this.camera.position.y > MIN_Y + 1e-3) this.target.y -= speed; // stops when the camera is on the ground
+    if (!this.locked && (k.has(' ') || k.has('e'))) this.target.y += speed;
     if (this.autoTurn && this.locked) this.yaw += dt * 0.6;
 
     // Orbit: inside the truck the camera is at the target and looks outwards.
@@ -529,7 +547,7 @@ export class WorkshopViewer {
       this.camera.lookAt(this.target);
     }
     // A near plane that grows with the distance keeps the depth precise, so flat patches on the ground do not shimmer.
-    const near = this.mode === 'inside' ? 0.05 : Math.max(0.1, Math.min(4, this.dist * 0.02));
+    const near = this.mode === 'inside' ? 0.05 : this.locked ? Math.max(0.1, Math.min(4, this.dist * 0.02)) : 0.1;
     if (Math.abs(near - this.camera.near) > 1e-4) {
       this.camera.near = near;
       this.camera.far = 1500;

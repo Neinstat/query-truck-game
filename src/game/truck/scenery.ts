@@ -13,7 +13,7 @@ import { inkColour } from './colour';
 import { dirtTexture, dirtyBlock, type DirtKind } from './textures';
 import type { Sky } from './sky';
 import { contactShadows, type Spot } from './contactShadow';
-import { GROUND_Y, PLACE_PROPS, distanceToQueuePath, propRadius, type Prop, type PropKind } from './world';
+import { BACK_PROPS, GROUND_Y, PLACE_PROPS, distanceToQueuePath, propRadius, type Prop, type PropKind } from './world';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRivalTrailer } from './exterior';
 import { PARK_PADS, PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceToPaths, groundHeight, parkHeight, pathBlend } from './terrain';
@@ -340,7 +340,8 @@ function hoop(g: THREE.Group): void {
   // The net hanging from the rim.
   const net = new THREE.Mesh(
     new THREE.CylinderGeometry(0.23, 0.15, 0.4, 10, 2, true),
-    new THREE.MeshBasicMaterial({ color: 0xfffaf0, wireframe: true }),
+    // Lit like everything else (a basic material was pure white and ignored light and shadow): a worn, creamy cord.
+    new THREE.MeshLambertMaterial({ color: 0xcbc3ae, wireframe: true }),
   );
   net.position.set(0, 2.85, -0.25);
   g.add(net);
@@ -670,14 +671,15 @@ const hashId = (id: string): number => [...id].reduce((h, c) => (h * 31 + c.char
 
 function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
   /** Trees in a band: scattered at random (never in a row), at least a few metres apart, in sizes and kinds that suit the place. */
-  const trees = (z1: number, z2: number, from = -40, to = 40, sizes: [number, number] = [0.9, 1.3]) => {
+  const trees = (z1: number, z2: number, from = -40, to = 40, sizes: [number, number] = [0.9, 1.3], perTree = 28) => {
     const placed: [number, number][] = [];
-    const want = Math.round(((to - from) * (z2 - z1)) / 28);
+    const want = Math.round(((to - from) * (z2 - z1)) / perTree);
     for (let tries = 0; tries < want * 12 && placed.length < want; tries++) {
       const x = from + rand() * (to - from);
       const tz = z1 + rand() * (z2 - z1);
       const size = sizes[0] + rand() * sizes[1];
       if (placed.some(([px, pz]) => Math.hypot(px - x, pz - tz) < 2.6 + size * 1.6)) continue;
+      if (id === 'park' && !clearOfPaths(x, tz, size * 1.4)) continue; // never on a gravel walk
       placed.push([x, tz]);
       const t = new THREE.Group();
       t.position.set(x, groundAt(x, tz), tz);
@@ -700,6 +702,40 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     skyline(far, -z, inks);
     g.add(far);
   };
+
+  // ── The sides (owner, 8 Dec 2026: nothing may look empty where the player can now look): beyond the sides a hedge and then
+  // belts of trees (or a wall, at the harbour and the skatepark), so the view always ends in something. ──
+  const hedgeAlong = (x: number, z1: number, z2: number) => {
+    for (let z = z1; z <= z2; z += 1.5 + rand() * 1.0) {
+      const b = new THREE.Group();
+      const bx = x + rand() * 0.6;
+      if (id === 'park' && !clearOfPaths(bx, z, 1)) continue;
+      b.position.set(bx, groundAt(bx, z), z);
+      bush(b, 0.7 + rand() * 0.5);
+      g.add(b);
+    }
+  };
+  if (id === 'harbour' || id === 'skatepark') {
+    // A long wall with pilasters and a cap along each side, and the far corners closed.
+    for (const sx of [-1, 1]) {
+      const x1 = sx > 0 ? 30 : -31;
+      // At the harbour the wall stands on the pier (the sea is round it), at the skatepark on the ground.
+      const z1 = id === 'harbour' ? -14 : -16;
+      const z2 = id === 'harbour' ? 8 : 30;
+      block(g, 'concrete', [x1, GROUND_Y, z1, x1 + 1, GROUND_Y + 3.2, z2]);
+      block(g, 'inkSoft', [x1 - 0.1, GROUND_Y + 3.2, z1, x1 + 1.1, GROUND_Y + 3.45, z2]);
+      for (let z = z1 + 2; z <= z2 - 1; z += 6) block(g, 'inkSoft', [x1 - 0.3, GROUND_Y, z - 0.35, x1 + 1.3, GROUND_Y + 3.18, z + 0.35]);
+    }
+    if (id === 'skatepark') {
+      trees(-60, 40, -58, -36, [1.0, 1.2], 90);
+      trees(-60, 40, 36, 58, [1.0, 1.2], 90);
+    }
+  } else {
+    hedgeAlong(-26, -40, 12);
+    hedgeAlong(26, -40, 12);
+    trees(-60, 40, -56, -30, [1.0, 1.3], 60);
+    trees(-60, 40, 30, 56, [1.0, 1.3], 60);
+  }
 
   if (id === 'park') {
     // A paved footpath behind the truck, lamps along it, hedges and a belt of trees.
@@ -810,9 +846,6 @@ function park(g: THREE.Group, animations: Animate[]): void {
     g.add(trailer);
     register(pad.x, pad.z, pad.r + 0.3);
   });
-  // String lights between the lamps.
-  const lamps = PLACE_PROPS.park.filter((p) => p.kind === 'lamp').map((l) => new THREE.Vector3(l.x, groundAt(l.x, l.z) + 3.3, l.z));
-  stringLights(g, lamps);
 
   const seat = (x: number, z: number, yaw: number, r: number, make: (t: THREE.Group) => void): boolean => {
     if (!claim(x, z, r)) return false;
@@ -1358,6 +1391,19 @@ function lawn(g: THREE.Group, animations: Animate[]): { x: number; z: number; s:
     });
   }
   return rocks;
+}
+
+/** Lamps strung together: each lamp joins the run of its left neighbour when they are at most `reach` apart; a lone lamp has no string. */
+export function lampRuns<T extends { x: number; z: number }>(lamps: readonly T[], reach = 12): T[][] {
+  const sorted = [...lamps].sort((a, b) => a.x - b.x);
+  const runs: T[][] = [];
+  for (const lamp of sorted) {
+    const run = runs[runs.length - 1];
+    const last = run?.[run.length - 1];
+    if (run && last && Math.hypot(lamp.x - last.x, lamp.z - last.z) <= reach) run.push(lamp);
+    else runs.push([lamp]);
+  }
+  return runs.filter((r) => r.length > 1);
 }
 
 function stringLights(g: THREE.Group, points: THREE.Vector3[]): void {
@@ -2534,12 +2580,17 @@ export function buildPlace(id: PlaceId): THREE.Group {
   else if (id === 'harbour') harbour(g, animations, rand);
   else square(g, animations, rand);
   behindTheTruck(g, id, seeded(hashId(id) * 104729 + 17));
-  for (const p of PLACE_PROPS[id]) {
+  for (const p of [...PLACE_PROPS[id], ...BACK_PROPS[id]]) {
     const animate = buildProp(g, p, rand);
     if (animate) animations.push(animate);
     const foot = FOOTPRINT[p.kind];
     if (foot) stand(p.x, p.z, foot[0] * (p.size ?? 1), foot[1] * (p.size ?? 1), p.yaw ?? 0);
   }
+  // String lights between neighbouring lamps, everywhere a place has lamps (owner, 8 Dec 2026: one lone run near the truck looked
+  // like a mistake; every group of lamps in a place is strung the same way).
+  const lamps: { x: number; z: number }[] = [...PLACE_PROPS[id], ...BACK_PROPS[id]].filter((p) => p.kind === 'lamp');
+  if (id === 'park') for (let x = -24; x <= 24; x += 8) lamps.push({ x, z: 9 }); // the footpath's lamps (behindTheTruck)
+  for (const run of lampRuns(lamps)) stringLights(g, run.map((l) => new THREE.Vector3(l.x, groundAt(l.x, l.z) + 3.3, l.z)));
   if (spots.length) g.add(contactShadows(spots));
 
   // The sun, which crosses the sky over the day, and the moon at night.

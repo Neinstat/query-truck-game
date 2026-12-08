@@ -49,3 +49,16 @@ describe('trees', () => {
     }
   });
 });
+
+describe('string lights between lamps', () => {
+  it('strings every place with at least one run, and never strings a lone lamp', async () => {
+    const { lampRuns } = await import('./scenery');
+    const { PLACE_PROPS, BACK_PROPS } = await import('./world');
+    expect(lampRuns([{ x: 0, z: 0 }])).toEqual([]);
+    expect(lampRuns([{ x: 0, z: 0 }, { x: 8, z: 0 }, { x: 30, z: 0 }]).map((r) => r.length)).toEqual([2]);
+    for (const id of ['park', 'skatepark', 'school', 'harbour', 'square'] as const) {
+      const lamps = [...PLACE_PROPS[id], ...BACK_PROPS[id]].filter((p) => p.kind === 'lamp');
+      expect(lampRuns(lamps).length, id).toBeGreaterThan(0);
+    }
+  });
+});
