@@ -4864,3 +4864,30 @@ body { line-height: 1.45; }
 .summary-danger:hover { background: rgba(228, 87, 61, 0.25); }
 .summary-sure { margin-left: auto; display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.8rem; border: 3px solid #e4573d; border-radius: 12px; background: rgba(90, 20, 12, 0.55); color: #ffd0c4; }
 .summary-sure b { font-size: 1.05rem; }
+
+/* ── The days screen as a popup window over a darker screen (owner, 8 Dec 2026) ── */
+.days-screen { background: rgba(20, 10, 4, 0.62); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.days-window { position: relative; display: flex; flex-direction: column; width: min(52rem, 100%); max-height: min(42rem, 100%); padding: 0; overflow: hidden; color: #fff3dc; font-family: 'Fredoka', system-ui, sans-serif; }
+.days-body { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1rem 1.2rem 1.2rem; background: #f6e7c8; color: #4a2412; border-top: 3px solid #4a2412; }
+.days-list { display: grid; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
+.days-row { display: grid; gap: 0.5rem; padding: 0.8rem 1rem; border: 3px solid #4a2412; border-radius: 14px; background: #fffaf0; box-shadow: 0 3px 0 rgba(74, 36, 18, 0.45); }
+.days-row-today { border-color: #b9721b; box-shadow: 0 3px 0 #d98a1c; background: #fff3d6; }
+.days-row-practising { border-color: #1c6b63; background: #e1f4ec; }
+.days-row-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.9rem; }
+.days-row-day { font-size: 1.3rem; font-weight: 700; }
+.days-row-place { font-size: 1rem; opacity: 0.85; }
+.days-row-score { margin-left: auto; font-size: 1rem; font-weight: 600; }
+.days-topics { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.days-topics li { padding: 0.2rem 0.7rem; border: 2px solid rgba(74, 36, 18, 0.45); border-radius: 999px; background: #f6e7c8; font-size: 0.9rem; }
+.days-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; }
+.days-actions .wood-button { padding: 0.4rem 1rem; font-size: 1rem; }
+.days-main { background: linear-gradient(180deg, #ffe7a0, #f6b93b 60%, #d98a1c); color: #4a2412; }
+.days-danger { padding: 0.4rem 1rem; border: 3px solid #a83b2a; border-radius: 12px; background: transparent; color: #a83b2a; font: 700 1rem 'Fredoka', system-ui, sans-serif; cursor: pointer; }
+.days-danger:hover { background: rgba(228, 87, 61, 0.15); }
+.days-more { position: sticky; bottom: -1.2rem; margin: 0.6rem 0 -1rem; padding: 0.3rem; text-align: center; font-size: 0.85rem; font-weight: 700; color: #6e4430; background: linear-gradient(180deg, rgba(246, 231, 200, 0), #f6e7c8 60%); pointer-events: none; }
+.days-ask { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1rem; background: rgba(10, 5, 2, 0.6); }
+.days-ask-card { width: min(26rem, 100%); padding: 1.2rem 1.4rem; color: #fff3dc; font-family: 'Fredoka', system-ui, sans-serif; text-align: center; }
+.days-ask-red { border-color: #7a1f12; }
+.days-ask-text { margin: 0 0 1rem; font-size: 1.25rem; font-weight: 600; line-height: 1.35; }
+.days-ask-buttons { display: flex; justify-content: center; gap: 0.8rem; }
+.days-ask-buttons .wood-button, .days-ask-buttons .summary-danger-yes { padding: 0.5rem 1.4rem; font-size: 1.05rem; }
