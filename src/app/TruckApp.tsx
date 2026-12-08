@@ -21,7 +21,8 @@ import { Guide, LoadingScreen, PauseMenu, TitleScreen, TruckTour } from './Menus
 import { guideFor } from './guide';
 import { DaySummary } from './DaySummary';
 import { WeekCard } from './WeekCard';
-import { DifficultyPicker, StartFlow } from './StartFlow';
+import { DifficultyPicker, PacePicker, StartFlow } from './StartFlow';
+import { loadPace, usePace } from './usePace';
 import { useDifficulty } from './useDifficulty';
 import { useSound } from './useSound';
 import { DevPanel, devAllowed } from './DevPanel';
@@ -130,6 +131,8 @@ export function TruckApp() {
   /** A new player's backstory and difficulty choice (before the first day), and the picker in the pause menu. */
   const [introOpen, setIntroOpen] = useState(false);
   const [difficultyOpen, setDifficultyOpen] = useState(false);
+  const [pace, choosePace] = usePace();
+  const [paceOpen, setPaceOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
   /** The help card on screen (help.ts): opens by itself the first time a feature is used, and on H. */
   const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
@@ -152,7 +155,7 @@ export function TruckApp() {
   useEffect(() => bridge.emit('touch', touchMode), [bridge, touchMode, ready]);
   const eggs = useEggs();
   const [eggToast, closeEggToast] = useEggToast();
-  const menuOpen = introOpen || difficultyOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk || helpTopic !== null;
+  const menuOpen = introOpen || difficultyOpen || paceOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk || helpTopic !== null;
   const { setParking, front, order, answerWhere, answerObject, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, consoleKind, overlays, devServe } =
     useTruckShift(bridge, lang, t, menuOpen, difficulty ?? 'grow');
   /** The day number shown: today's, or the day a practice run comes from. */
@@ -230,6 +233,7 @@ export function TruckApp() {
     forceRain: new URLSearchParams(window.location.search).has('rain'),
     // What the upgrades bought in the shop make the truck look like (7.2).
     look,
+    pace: loadPace(),
   });
   const place = todaysPlace(dayNumber, day.place);
   // A fresh morning from day 2: the map opens first (once the records are loaded, in the truck).
@@ -320,6 +324,7 @@ export function TruckApp() {
   // A console, the shop, the database, the days or the badges cover the whole view (the world behind is hardly seen).
   const covered = consoleOpen || shopOpen || dbMenuOpen || daysOpen || badgesOpen;
   useEffect(() => bridge.emit('cover', covered), [bridge, covered]);
+  useEffect(() => bridge.emit('pace', pace ?? 'normal'), [bridge, pace]);
 
   // Into the truck (from the title, the pause menu or the guide): capture the mouse again.
   /** Close a menu opened from an object in the truck and go back to looking around. */
@@ -743,6 +748,7 @@ export function TruckApp() {
             t={t}
             onNamed={saveName}
             lang={lang}
+            onPace={choosePace}
             onChoose={(d) => {
               chooseDifficulty(d);
               setIntroOpen(false);
@@ -771,7 +777,7 @@ export function TruckApp() {
         {touchMode && screen === 'playing' && !menuOpen && !consoleOpen && !devOpen && (
           <TouchControls bridge={bridge} t={t} canvasParent={parentRef.current} onLens={() => setLens((on) => !on)} />
         )}
-        {settingsOpen && <SettingsScreen lang={lang} setLang={setLang} t={t} onClose={() => setSettingsOpen(false)} onDifficulty={difficulty === null ? undefined : () => setDifficultyOpen(true)} onAbout={() => setAboutOpen(true)} onTouchLayout={touchMode ? () => setLayoutEditor(true) : undefined} />}
+        {settingsOpen && <SettingsScreen lang={lang} setLang={setLang} t={t} onClose={() => setSettingsOpen(false)} onDifficulty={difficulty === null ? undefined : () => setDifficultyOpen(true)} onPace={() => setPaceOpen(true)} onAbout={() => setAboutOpen(true)} onTouchLayout={touchMode ? () => setLayoutEditor(true) : undefined} />}
         {layoutEditor && <TouchLayoutEditor t={t} onClose={() => setLayoutEditor(false)} />}
         {aboutOpen && <AboutScreen lang={lang} t={t} onClose={() => setAboutOpen(false)} />}
         {phoneNotice && <PhoneNotice t={t} onDismiss={() => setPhoneNotice(false)} />}
@@ -792,6 +798,17 @@ export function TruckApp() {
               setDifficultyOpen(false);
             }}
             onCancel={() => setDifficultyOpen(false)}
+          />
+        )}
+        {paceOpen && (
+          <PacePicker
+            t={t}
+            current={pace}
+            onChoose={(p) => {
+              choosePace(p);
+              setPaceOpen(false);
+            }}
+            onCancel={() => setPaceOpen(false)}
           />
         )}
         {daysOpen && (

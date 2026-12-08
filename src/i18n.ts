@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Lang } from './sql-core/feedback';
 import type { Difficulty } from './sql-core/truck/difficulty';
 import { cash } from './sql-core/truck/money';
+import type { Pace } from './sql-core/truck/pace';
 import { STATION_NAMES, type StationId } from './sql-core/stations';
 
 export type { Lang };
@@ -243,14 +244,25 @@ const en = {
   storyCallRinging: 'Grandpa is calling…',
   storyCallOn: 'On the phone with Grandpa',
   storyCallEnded: 'Call ended',
-  difficultyTitle: 'How do you want to play?',
-  difficultyIntro: 'Pick how much of each query you write. You can change it any time from the pause menu.',
+  difficultyTitle: 'How do you want to write queries?',
+  difficultyIntro: 'Pick how much of each query you write. You can change it any time in Settings.',
   difficultyChange: 'Change how much of each query you write. Your progress stays.',
   difficultyNow: 'In use now',
   difficultyCancel: 'Keep it as it is',
-  difficultyButton: 'Difficulty',
-  difficultyMeter: 'Difficulty',
-  difficultyLevels: { cards: 'EASY', fill: 'MEDIUM', write: 'HARD', grow: 'AUTO' } as Record<Difficulty, string>,
+  difficultyButton: 'How you write queries',
+  difficultyMeter: 'Typing',
+  paceTitle: 'How busy should the days be?',
+  paceIntro: 'Pick the pace of the customers. You can change it any time in Settings.',
+  paceChange: 'Change the pace. Your progress stays.',
+  paceButton: 'Game pace',
+  paceCancel: 'Keep it',
+  paceNow: 'In use',
+  paceNames: { easy: 'Easy', normal: 'Normal', hard: 'Hard' } as Record<Pace, string>,
+  paceFor: { easy: 'New to SQL, or playing relaxed', normal: 'A steady day at the window', hard: 'You know SQL and want a rush' } as Record<Pace, string>,
+  paceFacts: (customers: number, patience: string, speed: string) => ({ customers: `${customers} customers a day`, patience, speed }),
+  paceSpeeds: { easy: 'Come slowly', normal: 'Come steadily', hard: 'Come fast' } as Record<Pace, string>,
+  pacePatience: { easy: 'Wait a long time', normal: 'Wait a while', hard: 'Want it fast' } as Record<Pace, string>,
+  difficultyLevels: { cards: 'CARDS', fill: 'FILL IN', write: 'TYPE', grow: 'AUTO' } as Record<Difficulty, string>,
   difficulties: {
     cards: {
       name: 'Cards',
@@ -680,14 +692,25 @@ const id: UiText = {
   storyCallRinging: 'Kakek menelepon…',
   storyCallOn: 'Sedang menelepon Kakek',
   storyCallEnded: 'Panggilan berakhir',
-  difficultyTitle: 'Mau main dengan cara apa?',
-  difficultyIntro: 'Pilih seberapa banyak query yang kamu tulis sendiri. Bisa diubah kapan saja lewat menu jeda.',
+  difficultyTitle: 'Mau menulis query dengan cara apa?',
+  difficultyIntro: 'Pilih seberapa banyak query yang kamu tulis sendiri. Bisa diubah kapan saja di Pengaturan.',
   difficultyChange: 'Ubah seberapa banyak query yang kamu tulis. Progres tetap aman.',
   difficultyNow: 'Sedang dipakai',
   difficultyCancel: 'Biarkan seperti ini',
-  difficultyButton: 'Tingkat kesulitan',
-  difficultyMeter: 'Tingkat kesulitan',
-  difficultyLevels: { cards: 'MUDAH', fill: 'SEDANG', write: 'SULIT', grow: 'OTOMATIS' } as Record<Difficulty, string>,
+  difficultyButton: 'Cara menulis query',
+  difficultyMeter: 'Mengetik',
+  paceTitle: 'Seramai apa hari-harinya?',
+  paceIntro: 'Pilih kecepatan pelanggan. Bisa diubah kapan saja di Pengaturan.',
+  paceChange: 'Ubah kecepatan. Progres tetap aman.',
+  paceButton: 'Kecepatan permainan',
+  paceCancel: 'Biarkan',
+  paceNow: 'Dipakai',
+  paceNames: { easy: 'Mudah', normal: 'Normal', hard: 'Sulit' } as Record<Pace, string>,
+  paceFor: { easy: 'Baru kenal SQL, atau main santai', normal: 'Hari yang stabil di jendela', hard: 'Kamu paham SQL dan ingin tantangan' } as Record<Pace, string>,
+  paceFacts: (customers: number, patience: string, speed: string) => ({ customers: `${customers} pelanggan sehari`, patience, speed }),
+  paceSpeeds: { easy: 'Datang pelan', normal: 'Datang stabil', hard: 'Datang cepat' } as Record<Pace, string>,
+  pacePatience: { easy: 'Menunggu lama', normal: 'Menunggu sebentar', hard: 'Ingin cepat' } as Record<Pace, string>,
+  difficultyLevels: { cards: 'KARTU', fill: 'ISI', write: 'KETIK', grow: 'OTOMATIS' } as Record<Difficulty, string>,
   difficulties: {
     cards: {
       name: 'Kartu',

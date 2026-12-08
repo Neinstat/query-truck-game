@@ -20,6 +20,7 @@ import { masteryFrom, nextDay, parsePastDays, practiceOrders } from '../sql-core
 import type { FrontCustomer, TruckBridge } from '../game/truck/bridge';
 import { ConsoleOverlay } from './ConsoleOverlay';
 import { TalkBox } from './TalkBox';
+import { ordersPerDay } from './usePace';
 import { HelpButton } from './HelpContext';
 import { getDayDatabase } from './database';
 
@@ -89,7 +90,7 @@ function loadProgress(): { past: DayLog[]; day: DayLog; today: DayLog; practice:
   const past = parsePastDays(read(PAST_KEY));
   const saved = parseDayLog(read(DAY_KEY));
   const last = past[past.length - 1];
-  const today = saved && (!last || saved.date > last.date) ? saved : nextDay(past);
+  const today = saved && (!last || saved.date > last.date) ? saved : nextDay(past, ordersPerDay());
   const practice = parsePractice(read(PRACTICE_KEY));
   if (practice && practice.from <= past.length + 1) {
     // Today is kept as it was (saved once more, in case it was new), and the practice is played.
@@ -171,7 +172,7 @@ export function restartDay(day: DayLog): void {
 export function startNextDay(past: readonly DayLog[], day: DayLog): void {
   const done = [...past, day];
   write(PAST_KEY, done);
-  saveDay(nextDay(done));
+  saveDay(nextDay(done, ordersPerDay()));
   markLoading({ kind: 'morning' });
   skipTitleNextLoad();
   window.location.reload();
@@ -181,7 +182,7 @@ export function startNextDay(past: readonly DayLog[], day: DayLog): void {
 export function startNextWeek(past: readonly DayLog[], day: DayLog): void {
   let done = [...past, day];
   for (let i = 0; i < 5; i++) {
-    const next = nextDay(done);
+    const next = nextDay(done, ordersPerDay());
     if (isWeekStart(done.length + 1) || i === 4) {
       saveDay(next);
       break;
@@ -197,9 +198,9 @@ export function startNextWeek(past: readonly DayLog[], day: DayLog): void {
 export function skipToDay(past: readonly DayLog[], day: DayLog, target: number): void {
   let done = [...past, day];
   if (done.length + 1 >= target) return;
-  while (done.length + 1 < target) done = [...done, nextDay(done)];
+  while (done.length + 1 < target) done = [...done, nextDay(done, ordersPerDay())];
   write(PAST_KEY, done);
-  saveDay(nextDay(done));
+  saveDay(nextDay(done, ordersPerDay()));
   skipTitleNextLoad();
   window.location.reload();
 }

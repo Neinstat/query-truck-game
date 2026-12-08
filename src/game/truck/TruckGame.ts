@@ -11,7 +11,6 @@ import {
   GAME_MINUTES_PER_SECOND,
   KNOCK_TIME,
   OPENING,
-  PATIENCE_MINUTES,
   QUIET_SPEEDUP,
 } from '../../sql-core/truck/day';
 import type { CustomerLook } from '../../sql-core/truck/orders';
@@ -27,6 +26,7 @@ import { buildPlace } from './scenery';
 import { buildExterior } from './exterior';
 import { setTruckLook, type TruckLookInput } from './look';
 import { Rain } from './rain';
+import { PACE_RULES, type Pace } from '../../sql-core/truck/pace';
 import { hashString, planShowers, rainAt, type Shower } from './weather';
 import type { PlaceId } from '../../sql-core/truck/places';
 import { LookPass } from './lookPass';
@@ -177,6 +177,8 @@ export class TruckGame {
   private paused = false;
   /** A full-screen window hides the view (see bridge.ts 'cover'): draw rarely. */
   private covered = false;
+  /** How busy the days are. */
+  private pace: Pace = 'normal';
   private nextCoveredDraw = 0;
   /** The title film is showing the Manager shot: the back door is open and The Manager stands on the step. */
   private filmManager = false;
@@ -262,6 +264,8 @@ export class TruckGame {
       forceRain?: boolean;
       /** What the player's upgrades make the truck look like (7.2). */
       look?: TruckLookInput;
+      /** How busy the days are (sql-core/truck/pace.ts); changes arrive on the bridge. */
+      pace?: Pace;
     },
   ) {
     setTruckLook(start.look);
@@ -338,6 +342,7 @@ export class TruckGame {
       bridge.on('serve', () => this.queue.serveFront()),
       bridge.on('pause', (paused) => this.setPaused(paused)),
       bridge.on('cover', (covered) => (this.covered = covered)),
+      bridge.on('pace', (pace) => (this.pace = pace)),
       bridge.on('lens', (on) => {
         // The mouse stays captured with the lens on (no cursor): aim at an object and press E to
         // open its tables, as always.
@@ -379,6 +384,7 @@ export class TruckGame {
     );
     // The app may have stopped time before the game existed (e.g. the title screen is open).
     this.paused = bridge.last('pause') ?? false;
+    this.pace = start.pace ?? bridge.last('pace') ?? 'normal';
     this.lensOn = bridge.last('lens') ?? false;
     this.touch = bridge.last('touch') ?? false;
     this.loop(performance.now());
@@ -1089,7 +1095,7 @@ export class TruckGame {
     const gameMinutes = this.updateClock(seconds);
     // Customers arrive at their time of day, until closing.
     const next = this.orders[this.nextOrder];
-    const due = this.devSpawn || this.clock >= arrivalTime(this.allOrders.indexOf(next));
+    const due = this.devSpawn || this.clock >= arrivalTime(this.allOrders.indexOf(next), PACE_RULES[this.pace].arrival);
     if (next && this.clock < CLOSING && due && this.queue.canJoin() && seconds > 0) {
       this.devSpawn = false;
       const order = this.orders[this.nextOrder++];
@@ -1105,7 +1111,7 @@ export class TruckGame {
     }
     // Patience starts when the customer reaches the window (owner, 28 Nov 2026: it was already 3/4 gone on arrival).
     if (!this.ghost) {
-      for (const customer of this.queue.tickPatience(gameMinutes, PATIENCE_MINUTES)) this.bridge.emit('gaveUp', customer.orderId);
+      for (const customer of this.queue.tickPatience(gameMinutes, PACE_RULES[this.pace].patience)) this.bridge.emit('gaveUp', customer.orderId);
     }
     for (const gone of this.queue.update(seconds)) {
       const model = this.customers.get(gone);
@@ -1152,7 +1158,7 @@ export class TruckGame {
       this.frontOrderId = frontId;
       this.bridge.emit('front', front ? { orderId: front.orderId } : null);
     }
-    const patience = front ? { orderId: front.orderId, left: Math.max(0, 1 - front.waited / PATIENCE_MINUTES) } : null;
+    const patience = front ? { orderId: front.orderId, left: Math.max(0, 1 - front.waited / PACE_RULES[this.pace].patience) } : null;
     const patienceKey = patience ? `${patience.orderId}:${patience.left.toFixed(2)}` : '';
     if (patienceKey !== this.lastPatience) {
       this.lastPatience = patienceKey;

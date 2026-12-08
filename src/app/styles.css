@@ -4908,3 +4908,47 @@ body { line-height: 1.45; }
 .badge-icon { font-size: 2.2rem; }
 .badge-locked { opacity: 0.7; }
 .badge-item { grid-template-areas: 'thumb info'; grid-template-columns: 4.6rem 1fr; }
+
+/* The pace choice (O14.8): the same cards as the query-style choice. */
+.pace-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem;
+  margin: 0.8rem 0;
+}
+.pace-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 1.1rem;
+  text-align: left;
+  font: inherit;
+  color: #25304f;
+  background: #f6ecd2;
+  border: 3px solid #25304f;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.pace-option:hover,
+.pace-option:focus-visible,
+.pace-option.difficulty-current {
+  background: #fff4d6;
+  outline: 3px solid #e0a53a;
+}
+.pace-name {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.pace-for {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #8a3b1d;
+}
+.pace-facts {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}

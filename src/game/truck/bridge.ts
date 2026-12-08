@@ -10,6 +10,7 @@
  *   game → app   'locked'  the mouse is captured for looking around (pointer lock)
  *   app → game   'serve'   the front customer has been served and walks away
  *   app → game   'pause'   an overlay is open (true): time stops and the player can't move
+ *   app → game   'pace'    the pace of the days (easy, normal, hard): how fast customers come and how long they wait
  *   app → game   'cover'   a full-screen window hides the view (true): the game draws only a few frames a second
  *   game → app   'clock'   the truck's clock moved on (minutes since midnight, whole minutes)
  *   game → app   'patience' how much patience the customer at the window has left (0–1), or null
@@ -41,6 +42,7 @@
  *   game → app   'devStats' what the game is doing, twice a second while the panel asks for it
  */
 import type { PlaceId } from '../../sql-core/truck/places';
+import type { Pace } from '../../sql-core/truck/pace';
 import type { TruckLookInput } from './look';
 
 import type { InteractableId } from './world';
@@ -103,6 +105,8 @@ type TruckEvents = {
   locked: boolean;
   serve: true;
   pause: boolean;
+  /** The pace of the days changed (settings): customers come and lose patience at the new speed. */
+  pace: Pace;
   /** A full-screen window (a console, the shop...) hides the view: the game only needs a few frames a second, so typing and dragging stay smooth. */
   cover: boolean;
   clock: number;
