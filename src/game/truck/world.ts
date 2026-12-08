@@ -109,6 +109,8 @@ export function lensPoint(box: Box3): Vec3 {
  */
 export const YARD = { minX: HX + 0.45, maxX: HX + 4.2, minZ: -HZ + 0.4, maxZ: HZ + 1.6 } as const;
 export const DOORWAY = { minX: WALK.maxX - 0.05, maxX: YARD.minX + 0.05, minZ: -0.4, maxZ: 0.4 } as const;
+/** Where the Manager stands at the open back door: on the ground, clear of the door's swing (the door is about 1 m wide, open 1.35 rad). */
+export const MANAGER_AT = { x: HX + 1.3, z: 0.05 } as const;
 /** The step below the back door: the floor is 0.35 m above the ground. */
 export const DOOR_STEP = { minX: HX, maxX: HX + 0.45, top: GROUND_Y / 2 } as const;
 

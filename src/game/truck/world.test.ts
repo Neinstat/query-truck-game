@@ -28,6 +28,7 @@ import {
   TRUCK,
   WALK,
   walkStep,
+  MANAGER_AT,
   walkable,
   eyeHeight,
   YARD,
@@ -260,5 +261,23 @@ describe('stepping out of the back door', () => {
   });
   it('keeps the yard clear of props in every place', () => {
     for (const { id } of PLACES) for (const p of PLACE_PROPS[id]) if (p.x > YARD.minX && p.x < YARD.maxX) expect(walkable(p.x, p.z, id)).toBe(false);
+  });
+});
+
+describe('the Manager at the back door', () => {
+  it('stands clear of the swinging door, on the ground', () => {
+    const d = LAYOUT.door;
+    const width = d.max.z - d.min.z;
+    const open = 1.35; // the door's open angle (build.ts setDoor)
+    // The door hangs on its −z edge; its free end swings out to this point.
+    const tip = { x: d.min.x + Math.sin(open) * width, z: d.min.z + Math.cos(open) * width };
+    // Every point of the leaf is nearer the hinge than the tip; the Manager (0.3 m wide) must be beyond the whole arc.
+    for (let k = 0; k <= 10; k++) {
+      const a = (open * k) / 10;
+      const x = d.min.x + Math.sin(a) * width;
+      const z = d.min.z + Math.cos(a) * width;
+      expect(Math.hypot(MANAGER_AT.x - x, MANAGER_AT.z - z)).toBeGreaterThan(0.35);
+    }
+    expect(MANAGER_AT.x).toBeGreaterThan(tip.x + 0.3);
   });
 });

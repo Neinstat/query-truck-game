@@ -13,6 +13,10 @@ browser and listed in the pull request.** Open items come first and are worked b
 | O15.2 | Manager console layout is ugly (chat skip, top bar when the table opens); the case must follow the chosen query style (cards, fill, free write); steps tick when read or scrolled, then send your answer; hints must help from the start, the answer only at hint 3 or 4 | `ConsoleOverlay.tsx`, `manager.ts`, `managerCases.ts` | |
 | O15.3 | Wrong lighting inside the truck at closing (black ceiling, odd glow) | `TruckGame.ts`, `sky.ts` | |
 | O15.4 | Buying outdoor lights gives a divine glare; make it right | `TruckGame.ts` | |
+| O15.6 | Stepping out: the player must open the back door first (E), and the walkable area must be wider and go all the way round the truck, not only behind it; the point is to look at the truck's paint and exterior (owner, 8 Dec 2026) | `world.ts`, `TruckGame.ts` | |
+| O15.7 | Database screen: show the columns and types straight away on the right, with a view you can drag and zoom when the data is too wide; the sidebar may hold anything useful or go | `DatabaseBrowser.tsx` | |
+| O15.8 | Database screen: the star on a table is important and nobody sees it; make it clear (owner, 8 Dec 2026) | `DatabaseBrowser.tsx` | |
+| O15.9 | Remove the Data Lens completely: the database makes it useless (owner, 8 Dec 2026: delete it clean) | `lens`, `LENS_SPOTS`, help, controls, tour | |
 | O15.5 | A customer waits long and never leaves; check every bug | `queue.ts`, `TruckGame.ts` | |
 
 ## Done

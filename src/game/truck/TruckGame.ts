@@ -47,6 +47,7 @@ import {
   START,
   TRUCK,
   walkStep,
+  MANAGER_AT,
   eyeHeight,
   type InteractableId,
   INTERACTABLE_BOXES,
@@ -322,9 +323,10 @@ export class TruckGame {
     this.scene.add(fill);
     this.inside.position.set(0, TRUCK.height - 0.15, 0);
     this.scene.add(this.inside);
-    // The Manager waits on the step outside the back door, facing in (−x); seen when it opens.
+    // The Manager waits on the ground outside the back door, facing in (−x), out of the door's swing (owner, 8 Dec 2026: he stood
+    // inside it and floated at floor height); he steps up to where he stands as it opens.
     this.manager = buildManager();
-    this.manager.position.set(TRUCK.length / 2 + 0.42, 0, 0.05);
+    this.manager.position.set(MANAGER_AT.x, GROUND_Y, MANAGER_AT.z);
     this.manager.rotation.y = Math.PI / 2;
     this.manager.visible = false;
     this.place = start.place ?? 'park';
@@ -336,6 +338,14 @@ export class TruckGame {
     this.applySky();
     this.spawnStrollers();
     this.spawnSitters();
+    // Build the Manager's shaders now: the first time he appears would otherwise stall a frame just as the door opens.
+    this.manager.visible = true;
+    try {
+      this.renderer.compile(this.scene, this.camera);
+    } catch {
+      // A renderer that cannot precompile simply compiles later.
+    }
+    this.manager.visible = false;
 
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(parent);
@@ -927,6 +937,9 @@ export class TruckGame {
     this.doorAmount = Math.min(1, Math.max(0, this.doorAmount + (this.doorTarget || this.filmManager ? 1 : -1) * seconds * 2.2));
     this.setDoor(this.doorAmount, this.knocking && this.doorAmount === 0 ? this.walkClock : undefined);
     this.manager.visible = (this.knocking || this.filmManager) && this.doorAmount > 0.02;
+    // He walks up to the open door as it swings, with a small step-bob, and then stands still.
+    const arrive = 1 - Math.min(1, this.doorAmount);
+    this.manager.position.set(MANAGER_AT.x + arrive * arrive * 1.2, GROUND_Y + (arrive > 0.01 && this.doorAmount > 0.02 ? Math.abs(Math.sin(this.walkClock * 9)) * 0.03 : 0), MANAGER_AT.z);
     // The OPEN sign turns to CLOSED at closing time.
     const open = this.clock < CLOSING;
     if (open !== this.signOpen) {

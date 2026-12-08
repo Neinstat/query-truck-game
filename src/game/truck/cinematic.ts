@@ -34,7 +34,7 @@ export const SHOTS: readonly Shot[] = [
   // The whole rig from the back corner: the trailer, the tongue and the car in front of it.
   { name: 'rig', from: v(7.5, 1.6, 6), to: v(6.0, 1.7, 7.5), lookFrom: v(-3.5, 0.9, 0), lookTo: v(-4.5, 0.9, -0.5), seconds: 6 },
   // The back door opens on The Manager, waiting on the step in a suit.
-  { name: 'manager', from: v(0.5, 1.55, -0.45), to: v(1.5, 1.6, -0.3), lookFrom: v(3.4, 1.5, 0.05), lookTo: v(3.4, 1.5, 0.05), seconds: 6 },
+  { name: 'manager', from: v(0.5, 1.55, -0.45), to: v(1.5, 1.6, -0.3), lookFrom: v(4.3, 1.5, 0.05), lookTo: v(4.3, 1.5, 0.05), seconds: 6 },
   // Out by the seats where customers eat in, looking back at the truck.
   { name: 'seats', from: v(6, 3.6, -11), to: v(4, 3.3, -10.5), lookFrom: v(0.5, 0.8, -4.5), lookTo: v(0, 0.9, -4), seconds: 7 },
 ];
