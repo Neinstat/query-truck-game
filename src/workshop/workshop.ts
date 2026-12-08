@@ -7,8 +7,10 @@ import type { TruckLookInput } from '../game/truck/look';
 
 /** Where Grandpa's garage stands in the flat world (far from everything else). */
 export const GARAGE_SPOT = { z: -600 } as const;
+/** Where the morning map's little city stands (the same model the map photo is taken of). */
+export const MAP_SPOT = { x: 0, z: -900 } as const;
 
-export type SectionId = 'trucks' | 'customers' | 'characters' | 'places' | 'garage' | 'curriculum';
+export type SectionId = 'trucks' | 'customers' | 'characters' | 'places' | 'garage' | 'map' | 'curriculum';
 
 export type Section = {
   id: SectionId;
@@ -25,6 +27,7 @@ export const SECTIONS: readonly Section[] = [
   { id: 'characters', title: '🧓 Characters', hint: 'One character at a time. Arrow keys go to the next one.', focus: { x: 0, z: -400, distance: 3.6 } },
   { id: 'places', title: '🌳 Places', hint: 'The five places the truck parks at, side by side.', focus: { x: 0, z: 370, distance: 75 } },
   { id: 'garage', title: '🏚 Garage', hint: 'Grandpa\'s old garage where the story ends: the room, the truck and both people. Drag to look round.', focus: { x: -2.5, z: GARAGE_SPOT.z - 2, distance: 9 } },
+  { id: 'map', title: '🗺 City map', hint: 'The little city on the morning map: home and the five places, each a miniature of the real one. Drag to look round.', focus: { x: MAP_SPOT.x, z: MAP_SPOT.z, distance: 70 } },
   { id: 'curriculum', title: '📚 SQL curriculum', hint: 'Every week, its concepts and the order templates. No 3D here.', focus: null },
 ];
 

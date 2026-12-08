@@ -15,7 +15,8 @@ import { CLOSING, OPENING } from '../sql-core/truck/day';
 import { skyAt } from '../game/truck/sky';
 import { GROUND_Y } from '../game/truck/world';
 import { buildGarageRoom, type GarageRoom } from '../game/garage/garageRoom';
-import { GARAGE_SPOT, FIGURE_SPOT, SECTIONS, cameraFor, placeSpot, type SectionId } from './workshop';
+import { buildCityMap } from '../game/truck/cityMap';
+import { GARAGE_SPOT, MAP_SPOT, FIGURE_SPOT, SECTIONS, cameraFor, placeSpot, type SectionId } from './workshop';
 
 /** Where customers stand in the queue at the serving window (the game's line, world.ts). */
 const QUEUE_SPOTS = [
@@ -130,6 +131,7 @@ export class WorkshopViewer {
     this.buildStage();
     this.buildPlaces();
     this.buildGarage();
+    this.buildCityModel();
     this.applyView();
 
     this.observer = new ResizeObserver(() => this.resize());
@@ -300,6 +302,13 @@ export class WorkshopViewer {
     manager.rotation.y = -Math.PI * 0.1;
     root.add(grandpa, manager);
     this.scene.add(root);
+  }
+
+  /** The morning map's city (cityMap.ts), seen as a model: every miniature can be checked against the real place. */
+  private buildCityModel(): void {
+    const city = buildCityMap();
+    city.position.set(MAP_SPOT.x, 0, MAP_SPOT.z);
+    this.scene.add(city);
   }
 
   /** The turntable the figures stand on (customers and characters are shown one at a time, on it). */
