@@ -532,7 +532,7 @@ export class WorkshopViewer {
     if (k.has('s') || k.has('arrowdown')) this.pan(0, speed);
     if (k.has('a') || k.has('arrowleft')) this.pan(-speed, 0);
     if (k.has('d') || k.has('arrowright')) this.pan(speed, 0);
-    if (!this.locked && (k.has('shift') || k.has('q')) && this.camera.position.y > MIN_Y + 1e-3) this.target.y -= speed; // stops when the camera is on the ground
+    if (!this.locked && k.has('q') && this.camera.position.y > MIN_Y + 1e-3) this.target.y -= speed; // stops when the camera is on the ground
     if (!this.locked && (k.has(' ') || k.has('e'))) this.target.y += speed;
     if (this.autoTurn && this.locked) this.yaw += dt * 0.6;
 

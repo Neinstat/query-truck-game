@@ -56,7 +56,7 @@ export type DevCommand =
   | { cmd: 'spawn' }
   | { cmd: 'knock' }
   | { cmd: 'noclip'; on: boolean }
-  /** Ghost: fly anywhere (Space up, Shift down) with nothing to do — customers serve themselves,
+  /** Ghost: fly anywhere (Space up, Q down) with nothing to do — customers serve themselves,
    * nobody runs out of patience, the Manager doesn't knock and nothing can be used. */
   | { cmd: 'ghost'; on: boolean }
   | { cmd: 'stats'; on: boolean }

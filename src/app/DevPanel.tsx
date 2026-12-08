@@ -194,7 +194,7 @@ export function DevPanel({ bridge, day, past, place, hasOrder, onServe, onRestar
           </div>
           {stats?.ghost && (
             <p className="dev-note">
-              Fly anywhere: WASD to move, Space up, Shift down. Customers serve themselves (not saved as yours), nobody runs out of
+              Fly anywhere: WASD to move, Space up, Q down. Customers serve themselves (not saved as yours), nobody runs out of
               patience, the Manager doesn't knock and nothing can be used. Turn it off to play again.
             </p>
           )}

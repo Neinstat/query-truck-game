@@ -455,14 +455,15 @@ export class TruckGame {
     const onKey = (down: boolean) => (e: KeyboardEvent) => {
       if (this.paused) return;
       // With the developer panel open the mouse stays free for the panel, but the player can still walk (owner, 8 Dec 2026).
-      if (this.panelOpen && !keyMap[e.code] && !(this.ghost && (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight'))) return;
+      if (this.panelOpen && !keyMap[e.code] && !(this.ghost && (e.code === 'Space' || e.code === 'KeyQ'))) return;
       // Any key but Esc counts as the player's action: capture the mouse again if it is free.
       if (down && !this.panelOpen && e.code !== 'Escape' && !this.lockUnavailable && document.pointerLockElement !== canvas) this.lockMouse();
       const key = keyMap[e.code];
       if (key) {
         this.keys[key] = down;
         e.preventDefault();
-      } else if (this.ghost && (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight')) {
+      } else if (this.ghost && (e.code === 'Space' || e.code === 'KeyQ')) {
+        // Space flies up, Q flies down (owner, 8 Dec 2026: Shift is not used for going down).
         this.flying[e.code === 'Space' ? 'up' : 'down'] = down;
         e.preventDefault();
       } else if (down && e.code === 'KeyL' && !e.repeat && !this.panelOpen) {
