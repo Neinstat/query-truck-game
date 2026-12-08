@@ -157,6 +157,10 @@ One week = five working days. v1's chapters map onto weeks:
 | 5. Regulars & Recipes | `JOIN`, `LEFT JOIN` (Ch4) | "Which drinks have no milk?" | Where Did the Regulars Go? | Free |
 | 6. The Big Question | Everything | A mix of all concepts | Analysis Case: October Sales Dropped | Free |
 
+**Only taught SQL is asked** (owner, 8 Dec 2026). `sql-core/truck/taught.ts` knows which week teaches each SQL feature (the week lists above, plus `MIN`/`MAX` in week 4 from the `GROUP BY` lesson); `taught.test.ts` checks every Manager case step, every order template and the first knock against it, so a query nobody has learnt can never be asked. What is not taught (`CASE`, subqueries, `WITH`, `UNION`, window functions, `BETWEEN`, `COALESCE`) never appears in a query the player sees; hidden answer queries may use more. The lessons keep the basics first and add one *Tip* line beyond them (`DISTINCT` on two columns; `MIN`/`MAX` and grouping by two columns).
+
+**Game pace** (owner, 8 Dec 2026): a second choice besides *how to write SQL*, asked after it at the start and changeable in Settings. *Easy*: 5 customers a day, slow arrivals, long patience, for beginners and a relaxed game. *Normal*: 7 a day (the old game). *Hard*: 9 a day, fast arrivals and impatient customers, for people who know SQL. `sql-core/truck/pace.ts`; the game reads it through the bridge (`pace`), the day planner through `nextDay(past, perDay)`.
+
 After week 6: an **endless free mode**. Days keep coming with spaced repetition; new locations and advanced topics (subqueries, CTEs, window functions, month-over-month analysis) can be added later.
 
 ### Existing level content (v1, 34 levels in `src/sql-core/levels/`)

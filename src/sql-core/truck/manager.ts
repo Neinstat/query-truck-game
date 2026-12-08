@@ -63,7 +63,7 @@ export function managerQueries(date: string) {
   return {
     orders: `SELECT COUNT(DISTINCT order_id) AS orders FROM sales WHERE channel = 'truck' AND sold_at::date = '${d}';`,
     orderIds: `SELECT DISTINCT order_id FROM sales WHERE channel = 'truck' AND sold_at::date = '${d}';`,
-    revenue: `SELECT COALESCE(SUM(quantity * unit_price), 0) AS revenue FROM sales WHERE channel = 'truck' AND sold_at::date = '${d}';`,
+    revenue: `SELECT SUM(quantity * unit_price) AS revenue FROM sales WHERE channel = 'truck' AND sold_at::date = '${d}';`,
     bestChannel: `SELECT channel, SUM(quantity * unit_price) AS revenue FROM sales WHERE sold_at >= '2026-10-01' AND sold_at < '2026-11-01' GROUP BY channel ORDER BY revenue DESC LIMIT 1;`,
   };
 }
@@ -83,7 +83,7 @@ export async function buildManagerCase(db: CafeDatabase, date: string): Promise<
   if (bestIndex < 0) throw new Error(`Unexpected channel: ${best}`);
   const starters = [
     `SELECT COUNT(DISTINCT order_id) AS orders\nFROM sales\nWHERE channel = ___\n  AND sold_at::date = '${date}';`,
-    `SELECT COALESCE(SUM(quantity * unit_price), 0) AS revenue\nFROM sales\nWHERE channel = 'truck'\n  AND sold_at::date = ___;`,
+    `SELECT SUM(quantity * unit_price) AS revenue\nFROM sales\nWHERE channel = 'truck'\n  AND sold_at::date = ___;`,
     `SELECT channel, SUM(quantity * unit_price) AS revenue\nFROM sales\nWHERE sold_at >= '2026-10-01' AND sold_at < ___\nGROUP BY channel\nORDER BY revenue DESC;`,
   ];
 

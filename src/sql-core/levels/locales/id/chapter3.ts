@@ -88,6 +88,7 @@ export const chapter3Id: ChapterTranslation = {
         body: [
           'GROUP BY mengumpulkan baris dengan nilai yang sama; SUM dan COUNT lalu bekerja per kelompok.',
           'Setiap kolom di SELECT harus ada di GROUP BY atau berada di dalam SUM, COUNT, AVG, MIN, atau MAX.',
+          'Tips: MIN dan MAX memberi nilai terkecil dan terbesar tiap kelompok: MAX(sold_at) adalah penjualan terakhir. Kelompokkan dua kolom, seperti category, is_available, untuk satu baris per pasangan.',
         ],
       },
       dialogue: [

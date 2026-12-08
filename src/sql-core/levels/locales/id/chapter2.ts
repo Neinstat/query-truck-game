@@ -57,6 +57,7 @@ export const chapter2Id: ChapterTranslation = {
         body: [
           'SELECT DISTINCT membuang baris yang sama, jadi setiap nilai hanya muncul sekali.',
           'Ini menjawab pertanyaan "nilai apa saja yang berbeda?"',
+          'Tips: DISTINCT melihat seluruh baris. SELECT DISTINCT category, is_available memberi tiap pasangan sekali.',
         ],
       },
       dialogue: [

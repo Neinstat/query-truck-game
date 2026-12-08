@@ -9,21 +9,13 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | # | Request (owner) | Where | Notes |
 |---|---|---|---|
-| O14.1 | Day summary: lots of empty space and too small; the revenue query tip is meaningless to a new player (owner, 8 Dec 2026) | `DaySummary.tsx` | Fill the page, bigger text, no long query |
-| O14.2 | *Practise again* needs a red warning and "Are you sure?" | `DaySummary.tsx` | |
-| O14.3 | Case studies and the Manager's cases must only use what was taught; no multi-line queries nobody learned. Lessons need advanced tips too (DISTINCT, GROUP BY) to balance the basics | `sql-core/`, curriculum | Audit every case against the weekly lessons |
-| O14.4 | 3D map: miniatures must match the real places, simplified but designed (the skatepark is ugly) | `cityMap.ts` | One place at a time, check each |
-| O14.5 | Controls: explain H (only inside a feature), put an H button in every feature, check every control is explained | `guide.ts`, `i18n.ts`, consoles | |
-| O14.6 | Days screen (image 5) layout: make it a popup with a dimmed backdrop, fix the layout | `DaysScreen.tsx` | |
-| O14.7 | Customers: walking backwards or through each other after ordering or leaving; more dine-in and correct sitting posture; park and map people sit, idle, do things; 2D cartoons walk backwards while facing me (must show their back) | `TruckGame.ts`, `dineIn.ts`, `strollers.ts` | |
-| O14.8 | Settings: two choices: how to play SQL (existing) and how hard the game is (easy: slower and fewer customers; hard: busy and impatient) | `difficulty.ts`, settings | |
-| O14.9 | Devtools: cheats lag when clicked repeatedly; the player cannot move while the panel is open; add FPS and device metrics | `DevPanel.tsx` | |
-| O14.10 | Outdoor lights (on in the dark morning and evening, upgradeable in the shop); the player may step out of the truck inside invisible walls | shop, `TruckGame.ts` | |
+| _none_ | | | |
 
 ## Done
 
 | Request | Done in |
 |---|---|
+| Review of 8 Dec 2026 (PR #21): day summary filled and bigger with no query tip, and a red *Are you sure?* before practising again (O14.1–2); the curriculum audit: every Manager case, order template and the first knock only use SQL taught by their week (`taught.ts`, tested), with advanced tips for DISTINCT, GROUP BY, MIN and MAX in the lessons, and COALESCE taken out of the Manager's query (O14.3); the map's miniatures redrawn after the real places, with a *City map* section in the Workshop (O14.4); H explained and a ? button in every window, controls checked against the keys in the code (O14.5); Days as a popup (O14.6); strollers face where they walk, walkers who give up pass beside the line, cartoons show their back, people sit on the park's benches and idle, more eat in (O14.7); Easy, Normal and Hard pace at the start and in Settings (O14.8); devtools walk and drag-look with the panel open, cheats no longer pile up, FPS and device facts (O14.9); outdoor lights as a shop upgrade lit at dusk, in rain and in the grey morning, and a step out of the back door into a walled yard (O14.10) | O14, 8 Dec |
 | UI round (owner, 7 Dec 2026): outline only on the outside (not round glasses); tidier HUD layout, crisp rain tag, better star and coin icons; one consistent currency (tips as coins, dollars only for the till); shortcut hints on the buttons and in Controls; hint button next to Menu; tablet without type explanations (button for full description and example rows); a clear *Correct* bar; a step-by-step skippable tablet tour on a 50% dark screen; smaller *first order served* card on the side, hideable; customer number in the console; a back door on the other trailers; people strolling in every place; contact shading (darker in corners and under objects) in every map | O13, 7 Dec |
 | Review of PR #20 (owner, 7 Dec 2026): the shading was messy, dizzy and unsteady, so it was redone steadily (lighting plus soft contact patches, no screen-space effect); the Manager's call can be skipped or put off and customers can be served first; money is dollars only (a right answer pays dollars, happy and quick customers tip) | O13b, 7 Dec |
 | Outline had dark strokes of the object poking through the white rim (owner, 7 Dec 2026, screenshot): the rim is now drawn in screen space round the whole silhouette, so it is one clean line | O13c, 7 Dec |

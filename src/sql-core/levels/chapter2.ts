@@ -74,6 +74,7 @@ export const chapter2: Chapter = {
         body: [
           'SELECT DISTINCT removes duplicate rows, so each value shows up only once.',
           'It answers the question "which different values are there?"',
+          'Tip: DISTINCT looks at the whole row. SELECT DISTINCT category, is_available gives each pair once.',
         ],
         example: 'SELECT DISTINCT is_available FROM menu_items;',
       },
