@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { HelpButton } from './HelpContext';
 import type { UiText } from '../i18n';
 import { getSchema, runQuery, type CafeDatabase, type QueryResult, type TableInfo } from '../sql-core/db';
 import { formatFeedback, type Lang } from '../sql-core/feedback';
@@ -128,6 +129,7 @@ export function DatabaseBrowser({
         ) : (
           <p className="dbb-side-hint">{t.dbbPickHint}</p>
         )}
+        <HelpButton topic="database" />
         <button type="button" className="dbb-close" onClick={onClose}>
           {t.shopClose}
         </button>

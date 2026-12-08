@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PixelStreet } from './PixelStreet';
+import { HelpButton } from './HelpContext';
 import type { CityMapShot } from '../game/truck/cityMap';
 import type { UiText } from '../i18n';
 import type { Lang } from '../sql-core/feedback';
@@ -73,6 +74,7 @@ export function MapScreen({
       <PixelStreet tone="morning" windowLit={false} truck="parked" />
       <div className="map-view">
         <header className="map-header wood-panel">
+          <div className="map-help"><HelpButton topic="map" /></div>
           <p className="week-card-kicker">{t.mapKicker}</p>
           <h2 className="map-title">{t.mapTitle}</h2>
           {event && eventPlace && <p className="map-event">🎉 {t.eventToday(event.name[lang], eventPlace.name[lang], payLabel(event.place, date))}</p>}

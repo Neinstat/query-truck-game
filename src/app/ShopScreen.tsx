@@ -5,6 +5,7 @@ import { itemName, itemText, SHOP_GROUPS, SHOP_ITEMS, type ShopGroup, type ShopI
 import type { UiText } from '../i18n';
 import { RISO } from '../game/art/riso';
 import { PixelIcon } from './pixel/icons';
+import { HelpButton } from './HelpContext';
 import { ShopIcon } from './pixel/shopIcons';
 
 /** The kinds of item that are a colour, not a make: they show a swatch and no level. */
@@ -65,6 +66,7 @@ export function ShopScreen({
             <h2 className="shop-title">{t.shopTitle}</h2>
             <p className="shop-intro">{t.shopIntro}</p>
           </div>
+          <HelpButton topic="shop" />
           <button type="button" className="shop-close wood-button" onClick={onClose} aria-label={t.shopClose}>
             ✕
           </button>

@@ -46,6 +46,7 @@ import { TouchControls, TouchLayoutEditor } from './TouchControls';
 import { AboutScreen, isTouchOnly, PhoneNotice, SettingsScreen } from './InfoScreens';
 import { BadgesScreen } from './BadgesScreen';
 import { HelpTour } from './HelpTour';
+import { HelpContext } from './HelpContext';
 import { AUTO_HELP, helpSeen, markHelpSeen, type HelpTopic } from './help';
 import { useEggs, useEggToast } from './eggs';
 import { eggText, eggTitle } from '../sql-core/truck/eggs';
@@ -503,6 +504,7 @@ export function TruckApp() {
   }, [bridge]);
 
   return (
+    <HelpContext.Provider value={{ open: openHelp, lang, touch: touchMode }}>
     <div className="truck-app">
       <div className="truck-view" ref={parentRef}>
         {ready && screen !== 'title' && tourStep === null && (
@@ -825,6 +827,7 @@ export function TruckApp() {
         )}
       </div>
     </div>
+    </HelpContext.Provider>
   );
 }
 

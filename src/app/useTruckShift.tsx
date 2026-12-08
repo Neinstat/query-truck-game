@@ -20,6 +20,7 @@ import { masteryFrom, nextDay, parsePastDays, practiceOrders } from '../sql-core
 import type { FrontCustomer, TruckBridge } from '../game/truck/bridge';
 import { ConsoleOverlay } from './ConsoleOverlay';
 import { TalkBox } from './TalkBox';
+import { HelpButton } from './HelpContext';
 import { getDayDatabase } from './database';
 
 /**
@@ -525,6 +526,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
         <section className="console-panel" role="dialog" aria-label={t.truckExplore(t.truckThings[exploring])}>
           <header className="console-panel-header">
             <h2 className="console-panel-title">{t.truckExplore(t.truckThings[exploring])}</h2>
+            <HelpButton topic="explore" />
             <button className="close-button" onClick={closeExplore} aria-label={t.dialogueClose}>
               ✕
             </button>

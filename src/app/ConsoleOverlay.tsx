@@ -9,6 +9,7 @@ import { GuidedCase } from '../console/GuidedCase';
 import type { Table } from '../console/SchemaPanel';
 import { Hints, Lesson } from './LevelParts';
 import { RewardLine } from './Stars';
+import { HelpButton } from './HelpContext';
 import type { Reward } from './rewards';
 
 type Props = {
@@ -99,6 +100,7 @@ export function ConsoleOverlay(props: Props) {
         <header className="console-panel-header">
           <h2 className="console-panel-title">{stationName}</h2>
           {props.orderNo && props.orderNo.n > 0 && <span className="order-pill">{t.orderNo(props.orderNo.n, props.orderNo.total)}</span>}
+          <HelpButton topic={speech ? 'manager' : 'order'} />
           <button className="close-button" onClick={onClose} aria-label={t.dialogueClose}>
             ✕
           </button>

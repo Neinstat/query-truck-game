@@ -6,6 +6,7 @@ import { OPENING, type DayLog } from '../sql-core/truck/day';
 import { placeForDay } from '../sql-core/truck/places';
 import { dayConcepts } from '../sql-core/truck/repetition';
 import type { Practice, PracticeMode } from './useTruckShift';
+import { HelpButton } from './HelpContext';
 
 /**
  * The Days screen (GAME_DESIGN.md §5, owner's idea 23 Nov 2026), from the pause menu: every day
@@ -57,6 +58,7 @@ export function DaysScreen({
             <h2 className="shop-title">{t.daysTitle}</h2>
             <p className="shop-intro">{practice ? t.daysPractising(practice.from) : t.daysIntro(todayNumber)}</p>
           </div>
+          <HelpButton topic="days" />
           <button type="button" className="shop-close wood-button" onClick={onClose} aria-label={t.dialogueClose}>
             ✕
           </button>
