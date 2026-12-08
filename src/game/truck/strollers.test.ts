@@ -37,3 +37,13 @@ describe('people strolling in the park', () => {
     expect(states.size).toBe(2);
   });
 });
+
+describe('which way strollers face', () => {
+  it('face where they walk (yaw 0 = towards −z, like every walker)', () => {
+    const s = { route: [{ x: 0, z: 0 }, { x: 0, z: 10 }], speed: 1, pause: 0, offset: 0, seed: 1 };
+    // Walking towards +z: the model must face +z, which is yaw π.
+    expect(Math.abs(Math.cos(strollerAt(s, 2).yaw) + 1)).toBeLessThan(1e-9);
+    // Walking back towards −z: yaw 0.
+    expect(Math.abs(Math.cos(strollerAt(s, 12).yaw) - 1)).toBeLessThan(1e-9);
+  });
+});

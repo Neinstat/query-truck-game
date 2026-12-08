@@ -19,7 +19,7 @@ import type { DevCommand, HintGuide, HintTarget, LensCard, TruckBridge } from '.
 import { Outline, meshesInBox, meshesOf } from './outline';
 import { TruckQueue, type QueueCustomer } from './queue';
 import { strollerAt, strollersAt, type Stroller } from './strollers';
-import { alongPath, DineIn, stepAside, type Diner } from './dineIn';
+import { alongPath, ambientSeats, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
 import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerModel } from './build';
 import { buildPlace } from './scenery';
@@ -190,6 +190,8 @@ export class TruckGame {
   private customers = new Map<QueueCustomer, CustomerModel>();
   /** Customers eating in (dineIn.ts), with their model and the cup on their table. */
   private dineIn = new DineIn('park');
+  /** People already sitting on the place's benches when the day starts (dineIn.ts ambientSeats). */
+  private sitters: { seat: ReturnType<typeof ambientSeats>[number]; model: CustomerModel }[] = [];
   /** People strolling about the place (strollers.ts), for life in the background. */
   private strollers: { s: Stroller; model: CustomerModel }[] = [];
   private strollTime = 0;
@@ -332,6 +334,7 @@ export class TruckGame {
     for (const group of [place, this.manager]) group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) { o.castShadow = true; o.receiveShadow = true; } });
     this.applySky();
     this.spawnStrollers();
+    this.spawnSitters();
 
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(parent);
@@ -1047,13 +1050,47 @@ export class TruckGame {
     });
   }
 
+  /** Someone sitting on the seat, thighs forward and feet down, with a hand that lifts now and then. */
+  private sitOn(model: CustomerModel, seat: { x: number; z: number; yaw: number; height: number }, seconds: number): void {
+    const hip = model.hipY ?? 0.86;
+    const seatTop = seat.height + 0.03;
+    model.root.position.set(seat.x, GROUND_Y + seatTop - hip, seat.z);
+    const diff = Math.atan2(Math.sin(seat.yaw - model.root.rotation.y), Math.cos(seat.yaw - model.root.rotation.y));
+    model.root.rotation.y += diff * Math.min(1, seconds * 10);
+    const bend = Math.max(1.0, Math.acos(Math.min(1, seatTop / hip)));
+    model.legs[0].rotation.x = bend;
+    model.legs[1].rotation.x = bend;
+    const sip = Math.max(0, Math.sin(this.walkClock * 0.9 + seat.x * 3) - 0.85) / 0.15;
+    model.arms[0].rotation.x = 0.55 + sip * 1.1;
+    model.arms[1].rotation.x = 0.4;
+  }
+
+  private spawnSitters(): void {
+    for (const { model } of this.sitters) this.scene.remove(model.root);
+    this.sitters = ambientSeats(this.place).map((seat, i) => {
+      // Only people with legs sit (a flat cartoon has none).
+      const look = LOOKS_FOR_STROLL[(i + 2) % LOOKS_FOR_STROLL.length];
+      const model = buildCustomer(look, 200 + i * 13);
+      model.root.rotation.y = seat.yaw;
+      this.scene.add(model.root);
+      model.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+      return { seat, model };
+    });
+  }
+
   private updateStrollers(seconds: number): void {
+    for (const { seat, model } of this.sitters) {
+      this.sitOn(model, seat, seconds);
+      if (model.head) model.head.rotation.y = Math.sin(this.time * 0.3 + seat.x) * 0.4;
+    }
     this.strollTime += seconds;
     for (const { s, model } of this.strollers) {
       const p = strollerAt(s, this.strollTime);
       model.root.position.set(p.x, GROUND_Y, p.z);
       const diff = Math.atan2(Math.sin(p.yaw - model.root.rotation.y), Math.cos(p.yaw - model.root.rotation.y));
       model.root.rotation.y += diff * Math.min(1, seconds * 6);
+      // Standing at the end of the walk they idle (breathe, look about) instead of freezing.
+      if (!p.walking) this.idle(model, p.x, p.z, s.seed);
       const swing = p.walking ? Math.sin(this.strollTime * 6 + s.seed) * 0.5 : 0;
       model.legs[0].rotation.x = swing;
       model.legs[1].rotation.x = -swing;
@@ -1061,13 +1098,23 @@ export class TruckGame {
       model.arms[1].rotation.x = swing * 0.8;
       if (model.card) {
         model.card.mesh.rotation.y = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z) - model.root.rotation.y;
-        const frame = p.walking && Math.sin(this.strollTime * 6 + s.seed) > 0 ? 1 : 0;
-        const material = model.card.mesh.material as THREE.MeshBasicMaterial;
-        if (material.map !== model.card.frames[frame]) {
-          material.map = model.card.frames[frame];
-          material.needsUpdate = true;
-        }
+        this.showCard(model, p.x, p.z, p.walking && Math.sin(this.strollTime * 6 + s.seed) > 0 ? 1 : 0);
       }
+    }
+  }
+
+  /** A flat cartoon steps between two frames, and shows its back when it walks away from the player. */
+  private showCard(model: CustomerModel, x: number, z: number, step: 0 | 1): void {
+    const card = model.card;
+    if (!card) return;
+    // Where the cartoon looks (yaw 0 = −z) against where the player is.
+    const yaw = model.root.rotation.y;
+    const away = -Math.sin(yaw) * (this.camera.position.x - x) - Math.cos(yaw) * (this.camera.position.z - z) < 0;
+    const material = card.mesh.material as THREE.MeshBasicMaterial;
+    const map = (away ? card.back : card.frames)[step];
+    if (material.map !== map) {
+      material.map = map;
+      material.needsUpdate = true;
     }
   }
 
@@ -1123,9 +1170,12 @@ export class TruckGame {
     for (const [customer, model] of this.customers) {
       const p = queuePosition(customer.x, this.place);
       const walking = customer.state !== 'waiting';
-      model.root.position.set(p.x, GROUND_Y, p.z);
+      // Someone who gave up walks the way they came, facing where they go and beside the line, never through it (owner, 8 Dec 2026).
+      const back = customer.state === 'leaving' && customer.walkOff === 'back';
+      const side = back ? 0.85 : 0;
+      model.root.position.set(p.x + Math.cos(p.yaw) * side, GROUND_Y, p.z - Math.sin(p.yaw) * side);
       // Turn smoothly towards where they walk, or towards the truck while waiting.
-      const target = walking ? p.yaw : FACING_TRUCK;
+      const target = walking ? (back ? p.yaw + Math.PI : p.yaw) : FACING_TRUCK;
       const diff = Math.atan2(Math.sin(target - model.root.rotation.y), Math.cos(target - model.root.rotation.y));
       model.root.rotation.y += diff * Math.min(1, seconds * 8);
       const swing = walking ? Math.sin(this.walkClock * 8 + p.x) * 0.55 : 0;
@@ -1137,12 +1187,7 @@ export class TruckGame {
       if (model.card) {
         const toCamera = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z);
         model.card.mesh.rotation.y = toCamera - model.root.rotation.y;
-        const frame = walking && Math.sin(this.walkClock * 8 + p.x) > 0 ? 1 : 0;
-        const material = model.card.mesh.material as THREE.MeshBasicMaterial;
-        if (material.map !== model.card.frames[frame]) {
-          material.map = model.card.frames[frame];
-          material.needsUpdate = true;
-        }
+        this.showCard(model, p.x, p.z, walking && Math.sin(this.walkClock * 8 + p.x) > 0 ? 1 : 0);
         model.card.mesh.position.y = 0.855 + (walking ? Math.abs(Math.sin(this.walkClock * 8 + p.x)) * 0.05 : 0);
       }
       // Waiting is not standing like a statue: they breathe, shift, fidget and look at the player.
@@ -1304,6 +1349,7 @@ export class TruckGame {
     this.lastSkyMinute = -1;
     this.applySky();
     this.spawnStrollers();
+    this.spawnSitters();
   }
 
   /** The truck's inside and outside, built from the current look (also called again when an upgrade is bought). */

@@ -108,7 +108,7 @@ export function strollerAt(s: Stroller, time: number): Point & { yaw: number; wa
       const k = seg === 0 ? 0 : Math.min(1, left / seg);
       const a = route[i - 1];
       const b = route[i];
-      return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, yaw: Math.atan2(b.x - a.x, b.z - a.z), walking };
+      return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, yaw: Math.atan2(-(b.x - a.x), -(b.z - a.z)), walking };
     }
     left -= seg;
   }

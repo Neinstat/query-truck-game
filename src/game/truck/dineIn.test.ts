@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLACES } from '../../sql-core/truck/places';
-import { alongPath, blockedWay, DineIn, DINE_IN_SHARE, reachableSeats, seatsAt, walkTo } from './dineIn';
+import { alongPath, ambientSeats, blockedWay, DineIn, DINE_IN_SHARE, reachableSeats, seatsAt, walkTo } from './dineIn';
 
 describe('eating in', () => {
   for (const place of PLACES) {
@@ -43,7 +43,7 @@ describe('eating in', () => {
     const dine = new DineIn('square');
     expect(dine.tryToSit('a', DINE_IN_SHARE + 0.01)).toBeNull();
     expect(dine.tryToSit('b', 0.1, false)).toBeNull();
-    const seats = reachableSeats('square').length;
+    const seats = reachableSeats('square').length - ambientSeats('square').length;
     for (let i = 0; i < seats; i++) expect(dine.tryToSit(`c${i}`, 0.1)).not.toBeNull();
     expect(dine.tryToSit('late', 0.1)).toBeNull();
     // One person per seat.
@@ -56,4 +56,19 @@ describe('eating in', () => {
     expect(alongPath(path, 0)).toMatchObject({ x: path[0].x, z: path[0].z, done: false });
     expect(alongPath(path, 1000)).toMatchObject({ x: seat.x, z: seat.z, done: true });
   });
+});
+
+describe('people already sitting', () => {
+  for (const { id: place } of PLACES) {
+    it(`${place}: their seats are reachable and never offered to customers`, () => {
+      const sitting = ambientSeats(place);
+      expect(sitting.length).toBeLessThanOrEqual(4);
+      const reachable = reachableSeats(place).map((s) => s.id);
+      const offered = new DineIn(place).freeSeats().map((s) => s.id);
+      for (const seat of sitting) {
+        expect(reachable).toContain(seat.id);
+        expect(offered).not.toContain(seat.id);
+      }
+    });
+  }
 });
