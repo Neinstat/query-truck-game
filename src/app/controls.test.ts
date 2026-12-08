@@ -17,7 +17,7 @@ describe('the controls', () => {
   });
   it('lists every letter key the game uses, except the developer panel key', () => {
     for (const letter of letters) {
-      if (letter === 'T') continue; // the developer panel (?dev only)
+      if (letter === 'T' || letter === 'Q') continue; // the developer panel and its ghost's fly-down key (?dev only)
       expect(documented.has(letter), `${letter} in the guide`).toBe(true);
       expect(documentedInSettings.has(letter), `${letter} in Settings`).toBe(true);
     }
