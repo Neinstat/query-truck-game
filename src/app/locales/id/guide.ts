@@ -24,7 +24,6 @@ export const GUIDE_ID: readonly GuidePage[] = [
           { keys: ['W', 'A', 'S', 'D'], text: 'Berjalan (tombol panah juga bisa)' },
           { keys: ['Mouse'], text: 'Melihat sekeliling (klik gambar dulu kalau mouse bebas)' },
           { keys: ['E'], text: 'Memakai yang ditunjuk titik (atau klik)' },
-          { keys: ['L'], text: 'Data Lens nyala atau mati' },
           { keys: ['B'], text: 'Database: semua tabel di satu tempat' },
           { keys: ['G'], text: 'Petunjuk nyala atau mati: garis putih, panah, dan label' },
           { keys: ['H'], text: 'Bantuan untuk jendela yang sedang dibuka (tablet, melihat-lihat, Manajer, toko, database, hari, lencana, peta). Masing-masing punya tombol ? juga. Tidak ada di truk biasa' },
@@ -40,7 +39,6 @@ export const GUIDE_ID: readonly GuidePage[] = [
           { keys: ['Geser'], text: 'Geser di gambar untuk melihat sekeliling' },
           { keys: ['Stik'], text: 'Berjalan dengan stik bulat' },
           { keys: ['Pakai'], text: 'Memakai yang ditunjuk titik' },
-          { keys: ['🔍'], text: 'Data Lens nyala atau mati' },
           { keys: ['Menu'], text: 'Tombol di pojok membuka menu' },
           { keys: ['?'], text: 'Di setiap jendela: bantuannya, langkah demi langkah' },
           { keys: ['Atur'], text: 'Menu, Pengaturan, Atur kontrol sentuh: geser stik dan tombol ke tempat ibu jarimu, dan ubah ukurannya' },
@@ -154,12 +152,12 @@ export const GUIDE_ID: readonly GuidePage[] = [
     ],
   },
   {
-    id: 'lens',
-    icon: '🔍',
-    title: 'Data Lens',
+    id: 'database',
+    icon: '🗄️',
+    title: 'Database',
     paragraphs: [
-      'Data Lens mengubah truck jadi cetak biru. Setiap benda menampilkan tabelnya dan beberapa baris contoh.',
-      'Tabel yang dibutuhkan pesanan saat ini ditandai ★. Bidik sebuah benda dan pakai untuk membuka tabelnya.',
+      'Tekan B, atau pakai komputer di meja depan: semua tabel beserta kolom, tipe, dan barisnya.',
+      'Tabel yang dibutuhkan pesanan saat ini ditandai ★.',
     ],
   },
   {

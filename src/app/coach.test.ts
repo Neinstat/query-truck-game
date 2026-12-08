@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { COACH, coachStep, loadCoach, saveCoach, stepsDone, type CoachState } from './coach';
 import { COACH_ID } from './locales/id/coach';
 
-const idle: CoachState = { front: false, consoleOpen: false, lens: false, served: 0 };
+const idle: CoachState = { front: false, consoleOpen: false, served: 0 };
 
 describe('the first-day coach', () => {
   beforeEach(() => {
@@ -13,22 +13,21 @@ describe('the first-day coach', () => {
       removeItem: (k: string) => void store.delete(k),
     } as Storage;
   });
-  it('walks through the objective, the customer, the lens and the rewards in order', () => {
+  it('walks through the objective, the customer, the database tip and the rewards in order', () => {
     expect(coachStep(idle, [])).toBe('goal');
     expect(coachStep({ ...idle, front: true }, ['goal'])).toBe('aim');
-    expect(coachStep({ ...idle, front: true, consoleOpen: true }, ['goal', 'aim'])).toBe('lens');
-    expect(coachStep({ ...idle, served: 1 }, ['goal', 'aim', 'lens'])).toBe('rewards');
-    expect(coachStep({ ...idle, served: 1 }, ['goal', 'aim', 'lens', 'rewards'])).toBeNull();
+    expect(coachStep({ ...idle, front: true, consoleOpen: true }, ['goal', 'aim'])).toBe('database');
+    expect(coachStep({ ...idle, served: 1 }, ['goal', 'aim', 'database'])).toBe('rewards');
+    expect(coachStep({ ...idle, served: 1 }, ['goal', 'aim', 'database', 'rewards'])).toBeNull();
   });
-  it('never shows the lens hint when the lens is already on, or a step twice', () => {
-    expect(coachStep({ ...idle, front: true, consoleOpen: true, lens: true }, ['goal', 'aim'])).toBeNull();
+  it('never shows a step twice', () => {
     expect(coachStep(idle, ['goal'])).toBeNull();
   });
   it('marks steps done by what the player did', () => {
     expect(stepsDone(idle)).toEqual([]);
     expect(stepsDone({ ...idle, front: true })).toEqual(['goal']);
     expect(stepsDone({ ...idle, front: true, consoleOpen: true })).toEqual(['goal', 'aim']);
-    expect(stepsDone({ ...idle, served: 1 })).toEqual(['goal', 'aim', 'lens']);
+    expect(stepsDone({ ...idle, served: 1 })).toEqual(['goal', 'aim', 'database']);
   });
   it('remembers the steps seen, and is off until it is started', () => {
     expect(loadCoach()).toBeNull();

@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ui, useLang, type UiText } from '../i18n';
 import { orderLine } from '../sql-core/truck/orders';
-import { TruckBridge, type LensCard } from '../game/truck/bridge';
-import { STATIONS } from '../sql-core/stations';
-import { DataLens, useTableSummaries } from './DataLens';
+import { TruckBridge } from '../game/truck/bridge';
 import { placeOnScreen } from './overlayLayout';
 import { loadBonus, saveBonus } from './devBonus';
 import { mouseLossMeansPause } from './pauseRules';
@@ -53,9 +51,6 @@ import { useEggs, useEggToast } from './eggs';
 import { eggText, eggTitle } from '../sql-core/truck/eggs';
 import { ANALYSIS_DAY, newBadges } from '../sql-core/truck/badges';
 
-/** Every table in the truck, for the Data Lens cards. */
-const ALL_TABLES = [...new Set(Object.values(STATIONS).flatMap((s) => s.tables))];
-
 /** After "next day" or "play again" the page reloads straight into the truck (no title). */
 /** Where the truck parks today; `?place=harbour` in the address picks a place (for testing). */
 function todaysPlace(dayNumber: number, chosen?: PlaceId) {
@@ -85,7 +80,7 @@ export function TruckApp() {
   const [locked, setLocked] = useState(false);
   const [aimed, setAimed] = useState<string | null>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
-  // The 3D view's size in pixels, to keep the bubble and the lens cards on screen.
+  // The 3D view's size in pixels, to keep the bubble on screen.
   const [view, setView] = useState({ width: 0, height: 0 });
   useEffect(() => {
     const el = parentRef.current;
@@ -137,9 +132,9 @@ export function TruckApp() {
   /** The help card on screen (help.ts): opens by itself the first time a feature is used, and on H. */
   const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
   const [badgesOpen, setBadgesOpen] = useState(false);
-  /** The Data Lens database menu (D while the lens is on). */
+  /** The database screen (B, or the computer on the front counter). */
   const [dbMenuOpen, setDbMenuOpen] = useState(false);
-  /** The table the database opens on (when opened from the lens or an object), if any. */
+  /** The table the database opens on (when opened from an object), if any. */
   const [dbStart, setDbStart] = useState<string | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -247,14 +242,13 @@ export function TruckApp() {
     if (!practice && needsMap(dayNumber, day, OPENING)) setMapOpen(true);
   }, [screen, ready, dataReady, practice, dayNumber, day]);
   useEffect(() => sound.setPlace(place.id), [place.id]);
-  const [lens, setLens] = useState(false);
   // A customer's patience runs low: a short warning sound (9.4).
   const wasAnnoyed = useRef(false);
   useEffect(() => {
     if (mood === 'annoyed' && !wasAnnoyed.current && !menuOpen) sound.play('angry');
     wasAnnoyed.current = mood === 'annoyed';
   }, [mood, menuOpen]);
-  const coachState = { front: front !== null, consoleOpen, lens, served: day.served.length };
+  const coachState = { front: front !== null, consoleOpen, served: day.served.length };
   const coachDone = coachSeen === null || practice ? [] : stepsDone(coachState);
   useEffect(() => {
     if (coachSeen === null || practice) return;
@@ -283,27 +277,26 @@ export function TruckApp() {
   const coachNow = !hintsOn || coachSeen === null || practice || menuOpen ? null : coachStep(coachState, coachSeen);
   // What to outline: the Manager's door when he knocks, otherwise the customer at the window and where to answer them.
   const hintTargets = useMemo(() => {
-    if (!hintsOn || menuOpen || consoleOpen || lens || dayDone || screen !== 'playing') return null;
+    if (!hintsOn || menuOpen || consoleOpen || dayDone || screen !== 'playing') return null;
     // The Manager can wait: with a customer at the window both are shown, the customer's answer first.
     if (knocking) return front ? (answerObject ? (['customer', answerObject, 'back-door'] as const).slice() : (['customer', 'back-door'] as const).slice()) : ['back-door' as const];
     if (front) return answerObject ? (['customer', answerObject] as const).slice() : ['customer' as const];
     return null;
-  }, [hintsOn, menuOpen, consoleOpen, lens, dayDone, screen, knocking, front, answerObject]);
+  }, [hintsOn, menuOpen, consoleOpen, dayDone, screen, knocking, front, answerObject]);
   useEffect(() => {
     bridge.emit('hint', hintTargets ? [...hintTargets] : null);
   }, [bridge, hintTargets]);
-  // The lens and rewards cards go away by themselves: they never take the mouse, so there is no button.
+  // The rewards card goes away by themselves: they never take the mouse, so there is no button.
   useEffect(() => {
-    if ((coachNow !== 'rewards' && coachNow !== 'lens') || coachSeen === null) return;
+    if (coachNow !== 'rewards' || coachSeen === null) return;
     const step = coachNow;
     const timer = window.setTimeout(() => {
       const next = [...coachSeen, step];
       setCoachSeen(next);
       saveCoach(next);
-    }, step === 'lens' ? 12000 : 10000);
+    }, 10000);
     return () => window.clearTimeout(timer);
   }, [coachNow, coachSeen]);
-  const [lensCards, setLensCards] = useState<LensCard[]>([]);
   /** How hard it rains (0–1), for the clock card's icon. */
   const [rain, setRain] = useState(0);
   useEffect(() => bridge.on('weather', setRain), [bridge]);
@@ -312,8 +305,7 @@ export function TruckApp() {
   useEffect(() => bridge.on('lookClock', setLookClock), [bridge]);
   // The title screen shows the truck from outside.
   useEffect(() => bridge.emit('showcase', screen === 'title'), [bridge, screen, ready]);
-  useSound(bridge, { knocking, consoleOpen, dayDone, lens, paused: menuOpen });
-  const summaries = useTableSummaries(lens ? db : null, ALL_TABLES, day.served.length);
+  useSound(bridge, { knocking, consoleOpen, dayDone, paused: menuOpen });
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -321,10 +313,6 @@ export function TruckApp() {
   useEffect(() => bridge.on('locked', setLocked), [bridge]);
   useEffect(() => bridge.on('hover', setAimed), [bridge]);
   useEffect(() => bridge.on('anchor', setAnchor), [bridge]);
-  // The Data Lens: L in the game, or the button; the game dissolves the view and places the cards.
-  useEffect(() => bridge.on('lensKey', () => setLens((on) => !on)), [bridge]);
-  useEffect(() => bridge.on('lensCards', setLensCards), [bridge]);
-  useEffect(() => bridge.emit('lens', lens), [bridge, lens, ready]);
   // A console, the shop, the database, the days or the badges cover the whole view (the world behind is hardly seen).
   const covered = consoleOpen || shopOpen || dbMenuOpen || daysOpen || badgesOpen;
   useEffect(() => bridge.emit('cover', covered), [bridge, covered]);
@@ -420,16 +408,16 @@ export function TruckApp() {
     [bridge],
   );
   // Esc frees the mouse (the browser does that itself): that opens the pause menu, unless a
-  // console, the Data Lens or the guide took the mouse.
+  // console or the guide took the mouse.
   const wasLocked = useRef(false);
   useEffect(() => {
     // The phone (shop), calendar (days) and pinboard (badges) free the mouse too: that is not Esc.
     const objectMenuOpen = shopOpen || daysOpen || badgesOpen || dbMenuOpen || helpTopic !== null;
-    if (mouseLossMeansPause({ wasLocked: wasLocked.current, locked, playing: screen === 'playing', consoleOpen, lens, guideOpen, dayDone, devOpen, objectMenuOpen })) {
+    if (mouseLossMeansPause({ wasLocked: wasLocked.current, locked, playing: screen === 'playing', consoleOpen, guideOpen, dayDone, devOpen, objectMenuOpen })) {
       setScreen('paused');
     }
     wasLocked.current = locked;
-  }, [locked, screen, consoleOpen, lens, guideOpen, dayDone, devOpen, shopOpen, daysOpen, badgesOpen, dbMenuOpen, helpTopic]);
+  }, [locked, screen, consoleOpen, guideOpen, dayDone, devOpen, shopOpen, daysOpen, badgesOpen, dbMenuOpen, helpTopic]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // In the pause menu, Enter or Esc carries on (after Esc the browser wants one click before
@@ -490,7 +478,6 @@ export function TruckApp() {
         setGuideOpen(false);
         if (screen === 'playing') bridge.emit('lock', true);
       }
-      else if (screen === 'playing' && lens && !consoleOpen) setLens(false);
       else if (screen === 'playing' && !consoleOpen && !dayDone) setScreen('paused');
     };
     window.addEventListener('keydown', onKey);
@@ -528,7 +515,6 @@ export function TruckApp() {
               date={day.date}
               served={day.served.length}
               total={day.orders.length}
-              lens={lens}
               raining={rain > 0.15}
               place={`${place.icon} ${place.name[lang]}`}
               t={t}
@@ -626,12 +612,6 @@ export function TruckApp() {
         {loadingKind && screen === 'playing' && (!ready || !dataReady) && <TravelLoading kind={loadingKind} lang={lang} t={t} />}
         {travel && <TravelLoading kind={{ kind: 'park', place: travel }} lang={lang} t={t} />}
         {tripOpen && <HomeTrip t={t} nextDay={dayNumber + 1} goalText={goalText} onDone={() => startNextDay(past, day)} />}
-        {ready && !consoleOpen && !menuOpen && lens && (
-          <>
-            <DataLens cards={lensCards} summaries={summaries} needed={orderTables} view={view} aimed={aimed as LensCard['object'] | null} t={t} />
-            <p className="lens-hint">🔍 {t.lensClickHint}</p>
-          </>
-        )}
         {ready && !consoleOpen && !dayDone && !menuOpen && (
           <>
             <div className={aimed ? 'crosshair crosshair-on' : 'crosshair'} aria-hidden="true" />
@@ -643,7 +623,7 @@ export function TruckApp() {
             )}
           </>
         )}
-        {front && order && anchor && !consoleOpen && !lens && !menuOpen && view.width > 0 && (
+        {front && order && anchor && !consoleOpen && !menuOpen && view.width > 0 && (
           <div
             className="order-bubble"
             role="status"
@@ -662,7 +642,7 @@ export function TruckApp() {
             <p className="order-bubble-text">{orderLine(order, lang)}</p>
           </div>
         )}
-        {touchMode && ready && !dayDone && !menuOpen && !consoleOpen && !lens && screen === 'playing' && (
+        {touchMode && ready && !dayDone && !menuOpen && !consoleOpen && screen === 'playing' && (
           <>
             <button className={coachNow && !infoOpen ? 'info-fab info-fab-pulse' : 'info-fab'} onClick={() => setInfoOpen((o) => !o)} aria-label={t.touchInfo} aria-expanded={infoOpen}>
               {infoOpen ? '✕' : '!'}
@@ -779,7 +759,7 @@ export function TruckApp() {
         )}
         {badgesOpen && <BadgesScreen input={{ past, shop, eggs }} xp={xp} lang={lang} t={t} onClose={() => closeToTruck(() => setBadgesOpen(false))} />}
         {touchMode && screen === 'playing' && !menuOpen && !consoleOpen && !devOpen && (
-          <TouchControls bridge={bridge} t={t} canvasParent={parentRef.current} onLens={() => setLens((on) => !on)} />
+          <TouchControls bridge={bridge} t={t} canvasParent={parentRef.current} />
         )}
         {settingsOpen && <SettingsScreen lang={lang} setLang={setLang} t={t} onClose={() => setSettingsOpen(false)} onDifficulty={difficulty === null ? undefined : () => setDifficultyOpen(true)} onPace={() => setPaceOpen(true)} onAbout={() => setAboutOpen(true)} onTouchLayout={touchMode ? () => setLayoutEditor(true) : undefined} />}
         {layoutEditor && <TouchLayoutEditor t={t} onClose={() => setLayoutEditor(false)} />}
@@ -885,13 +865,12 @@ function ClockWidget(props: {
   date: string;
   served: number;
   total: number;
-  lens: boolean;
   raining: boolean;
   /** Where the truck parks today. */
   place: string;
   t: UiText;
 }) {
-  const { clock, shut, week, dayInWeek, freeDay, practice, date, served, total, lens, raining, place, t } = props;
+  const { clock, shut, week, dayInWeek, freeDay, practice, date, served, total, raining, place, t } = props;
   const progress = Math.min(1, Math.max(0, (clock - OPENING) / (CLOSING - OPENING)));
   return (
     <div className={shut ? 'hud-clock hud-clock-shut' : 'hud-clock'} title={t.clockTitle}>
@@ -901,12 +880,7 @@ function ClockWidget(props: {
         </span>
         <span className="hud-clock-time">{formatClock(clock)}</span>
         {shut && <span className="hud-clock-closed">{t.closedLabel}</span>}
-        {lens && (
-          <span className="hud-clock-lens">
-            <PixelIcon name="lens" size={14} /> {t.dataLens}
-          </span>
-        )}
-        {raining && !lens && !shut && <span className="hud-clock-rain">{t.raining}</span>}
+        {raining && !shut && <span className="hud-clock-rain">{t.raining}</span>}
       </div>
       <div className="hud-clock-bar" aria-hidden="true">
         <span style={{ width: `${progress * 100}%` }} />

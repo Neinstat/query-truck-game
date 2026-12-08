@@ -37,7 +37,7 @@ You are the new hire at **Query Truck**, a coffee food truck that parks somewher
 1. The mouse looks around by itself once you press *Start* (**Esc** frees it and pauses the game).
 2. **WASD** or the arrow keys to walk around the truck, the **mouse** to look.
 3. Aim the crosshair at something and press **E** (or click). Each object sees its own tables: the **tablet** (sales, customers, menu), the **fridge** (stock, suppliers), the **menu board** and the **recipe binders**. The speech bubble tells you where to answer each order; any other object lets you look around its data freely.
-4. Press **L** (or 🔍 Data Lens) to see the data behind everything: the truck turns into a blueprint and every object shows its tables, with the ones the current order needs starred. Press **E** on an object while the lens is on to open its tables, or **D** for a list of every table.
+4. Press **B** (or use the computer on the front counter) to open the database: every table with its columns, types and rows, and the ones the current order needs starred.
 5. Read the customer's request, write SQL, press **Run** (or Ctrl/⌘ + Enter). Your *result* is graded, not your text, with specific feedback when it isn't right yet.
 6. **Hand over the order**, and the next customer steps up. Every order you serve becomes real rows in the `sales` table (`channel = 'truck'`), so you can query your own day.
 7. Watch the clock: the truck opens 10:00–17:00. Time stops while a console is open and speeds up when nobody is waiting. Customers get impatient (😊 → 😐 → 😠) and tip less, or leave. At closing time you get a summary of the day, with the SQL that counted your revenue.
@@ -61,10 +61,6 @@ The truck parks somewhere different each day, each with its own scenery, crowd a
 ## The look
 
 The world is **low-poly**: flat-shaded shapes in a small palette with a thin ink outline, and the sky goes from morning to night over each working day. The models are simple placeholders for now (see [docs/ASSETS.md](docs/ASSETS.md)).
-
-**The Data Lens** turns the same picture into a teal blueprint: the world dissolves pixel by pixel, and a card floats over every object with its tables, row counts and sample rows.
-
-![The Data Lens: the truck as a teal blueprint, with table cards over the customer and the tablet; the table the order needs is starred](docs/screenshots/data-lens.jpg)
 
 ## Status
 

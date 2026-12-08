@@ -163,18 +163,6 @@ const GRIDS = {
     '..kBBBBk..',
     '...kkkk...',
   ],
-  lens: [
-    '..kkkk....',
-    '.k8ee8k...',
-    'k8e88e8k..',
-    'k8e88e8k..',
-    'k8e88e8k..',
-    '.k8ee8k...',
-    '..kkkkk...',
-    '.....kXk..',
-    '......kXk.',
-    '.......kk.',
-  ],
 } as const satisfies Record<string, readonly string[]>;
 
 export type PixelIconName = keyof typeof GRIDS;

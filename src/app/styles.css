@@ -1013,158 +1013,6 @@ body {
   color: var(--ink);
 }
 
-/* Data Lens (4.8): blueprint cards in the shader's lens inks — paper #f4ead5, teal #1c6b63,
-   light teal #9ad6c8, mustard #f2b234 for the tables the order needs. */
-
-
-
-
-/* The layer lets clicks through to the 3D view (dragging to look); the cards themselves catch them. */
-.lens-layer {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.lens-card {
-  pointer-events: auto;
-}
-
-/* A fixed width (set inline) and nothing wider than it: long names and values end in "…". */
-.lens-card {
-  position: absolute;
-  box-sizing: border-box;
-  overflow: hidden;
-  padding: 0.35rem 0.5rem 0.45rem;
-  border: 2px solid #1c6b63;
-  border-radius: 4px;
-  background: rgba(244, 234, 213, 0.95);
-  color: #1c6b63;
-  box-shadow: 3px 3px 0 #9ad6c8;
-  transform-origin: 50% 100%;
-  animation: lens-card-in 0.25s ease-out;
-}
-
-.lens-card-needed {
-  border-color: #c58a1f;
-  box-shadow: 3px 3px 0 #f2b234;
-}
-
-/* Each table line is a button: click to open that table. */
-.lens-card-head {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  width: 100%;
-  margin: 0;
-  padding: 0.05rem 0.2rem;
-  border: none;
-  border-radius: 3px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-
-.lens-card-count {
-  margin-left: auto;
-}
-
-/* The card of the object under the crosshair: E opens its tables. */
-.lens-card-aimed {
-  outline: 3px solid #f2b234;
-  outline-offset: 2px;
-}
-
-.lens-card-use {
-  margin: 0.25rem 0 0;
-  padding: 0.1rem 0.3rem;
-  border-radius: 3px;
-  background: #f2b234;
-  color: #25304f;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.lens-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 1rem;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 0.35rem 0.8rem;
-  border: 2px solid #1c6b63;
-  border-radius: 999px;
-  background: rgba(244, 234, 213, 0.95);
-  color: #1c6b63;
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.lens-card-table {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 0.9rem;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lens-card-count {
-  font-size: 0.72rem;
-  white-space: nowrap;
-}
-
-.lens-card-needed-label {
-  margin: 0.1rem 0 0;
-  color: #a8740f;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.lens-card-rows {
-  width: 100%;
-  margin-top: 0.3rem;
-  border-collapse: collapse;
-  /* Columns share the card's width instead of pushing past it. */
-  table-layout: fixed;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.62rem;
-}
-
-.lens-card-rows th,
-.lens-card-rows td {
-  overflow: hidden;
-  padding: 0.1rem 0.25rem;
-  border-top: 1px dashed #9ad6c8;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lens-card-rows th {
-  border-top: none;
-  font-weight: 700;
-}
-
-@keyframes lens-card-in {
-  from {
-    opacity: 0;
-  }
-}
-
-.lens-card-head + .lens-card-head {
-  margin-top: 0.1rem;
-}
-
-.lens-card-head-needed .lens-card-table {
-  color: #a8740f;
-}
 
 
 
@@ -1966,12 +1814,6 @@ body {
 }
 
 .hud-clock-closed,
-.hud-clock-lens {
-  padding: 0.05rem 0.4rem;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  font-weight: 700;
-}
 
 .hud-clock-closed {
   background: #e4573d;
@@ -1979,10 +1821,6 @@ body {
   text-transform: uppercase;
 }
 
-.hud-clock-lens {
-  background: #2b9c8e;
-  color: #fffaf0;
-}
 
 /* How far through the working day: morning yellow → evening red. */
 .hud-clock-bar {
@@ -3694,7 +3532,6 @@ a.menu-button { text-align: center; text-decoration: none; }
 .touch-knob { width: calc(56px * var(--tc-scale, 1)); height: calc(56px * var(--tc-scale, 1)); border-radius: 50%; background: rgba(255, 255, 255, 0.75); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
 .touch-button { pointer-events: auto; position: absolute; border: 3px solid #4a2412; border-radius: 16px; background: #f2c14e; color: #4a2412; font-weight: 700; font-size: 1.1rem; font-family: inherit; box-shadow: 0 4px 0 #2f150a; touch-action: manipulation; }
 .touch-use { width: calc(104px * var(--tc-scale, 1)); height: calc(64px * var(--tc-scale, 1)); transform: translate(-50%, -50%); }
-.touch-lens { width: calc(56px * var(--tc-scale, 1)); height: calc(52px * var(--tc-scale, 1)); transform: translate(-50%, -50%); }
 @media (max-height: 520px) {
   .title-card { padding: 0.8rem 1rem; gap: 6px; }
   .title-card .menu-button { padding: 0.4rem 0.8rem; font-size: 1rem; }
@@ -3972,7 +3809,7 @@ a.menu-button { text-align: center; text-decoration: none; }
   .order-mood-annoyed, .reward-pop { animation: none; }
 }
 
-/* The Data Lens database menu (9.4b). */
+/* The database screen. */
 .db-list { list-style: none; margin: 0.6rem 0 1rem; padding: 0; display: grid; gap: 0.4rem; }
 .db-table {
   display: grid;
@@ -4152,12 +3989,6 @@ a.menu-button { text-align: center; text-decoration: none; }
 .dbb { position: absolute; inset: 0; z-index: 45; display: grid; grid-template-columns: 15rem minmax(0, 1fr); background: #d6dccd; color: #3b2a22; overflow: hidden; }
 .dbb-side { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.8rem; background: #78655a; color: #fff6e3; overflow-y: auto; }
 .dbb-title { margin: 0; font-size: 1.15rem; }
-.dbb-side-table { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin: 0; font-weight: 700; }
-.dbb-side-table span, .dbb-side-hint { font-size: 0.8rem; opacity: 0.85; font-weight: 400; margin: 0; }
-.dbb-columns { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-.dbb-columns th { text-align: left; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; padding: 0 0.3rem 0.2rem; }
-.dbb-columns td { padding: 0.2rem 0.3rem; background: rgba(255, 255, 255, 0.85); color: #3b2a22; border-bottom: 1px solid #c9bfb5; }
-.dbb-columns td:last-child { font-family: var(--code, monospace); font-size: 0.78rem; }
 .dbb-open, .dbb-close { padding: 0.45rem 0.7rem; border: 2px solid #3b2a22; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
 .dbb-open { background: #f2c14e; color: #3b2a22; }
 .dbb-close { margin-top: auto; background: #fff6e3; color: #3b2a22; }
@@ -4167,14 +3998,6 @@ a.menu-button { text-align: center; text-decoration: none; }
 .dbb-tab button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
 .dbb-tab.on { background: #78655a; color: #fff6e3; }
 .dbb-tab-x { margin-left: 0.4rem; opacity: 0.8; }
-.dbb-graph { position: relative; flex: 1; margin: 0 0.6rem 0.6rem; min-height: 0; background: #e7ebe0; border-radius: 0 8px 8px 8px; }
-.dbb-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-.dbb-lines line { stroke: #c89f68; stroke-width: 0.8; vector-effect: non-scaling-stroke; }
-.dbb-node { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0.4rem 0.7rem; border: 2px solid #8a4f1f; border-radius: 8px; background: #bd763a; color: #fff6e3; font: inherit; font-size: 0.8rem; cursor: pointer; text-align: center; max-width: 11rem; touch-action: manipulation; }
-.dbb-node code { font-weight: 700; font-size: 0.9rem; }
-.dbb-node span { font-size: 0.7rem; opacity: 0.9; }
-.dbb-node.picked { background: #e2a24f; color: #3b2a22; outline: 3px solid #3b2a22; z-index: 2; }
-.dbb-centre { left: 50%; top: 50%; cursor: default; background: #8a4f1f; font-weight: 700; font-size: 0.95rem; }
 .dbb-table { flex: 1; min-height: 0; overflow-y: auto; margin: 0 0.6rem 0.6rem; padding: 0.7rem; background: #e7ebe0; border-radius: 0 8px 8px 8px; -webkit-overflow-scrolling: touch; }
 .dbb-hint { margin: 0 0 0.4rem; font-size: 0.85rem; }
 .dbb-pager { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0.5rem 0; font-size: 0.85rem; }
@@ -4183,9 +4006,7 @@ a.menu-button { text-align: center; text-decoration: none; }
 @media (max-width: 700px), (max-height: 520px) {
   .dbb { grid-template-columns: 11rem minmax(0, 1fr); }
   .dbb-side { padding: 0.5rem; gap: 0.4rem; }
-  .dbb-node { padding: 0.25rem 0.4rem; font-size: 0.7rem; max-width: 7.5rem; }
-  .dbb-node code { font-size: 0.78rem; }
-}
+    }
 
 /* The opening story (9.16): a pixel-art visual novel, a dialogue box with the speaker's portrait. */
 .story-screen { position: absolute; inset: 0; z-index: 60; overflow: hidden; background: #2b1d19; color: #2b1d19; font-family: 'Pixelify Sans', var(--code), monospace; user-select: none; }
@@ -4533,7 +4354,6 @@ a.menu-button { text-align: center; text-decoration: none; }
 .hud-clock-bottom, .hud-clock-place { color: #fff3dc; }
 .hud-clock-served { display: inline-flex; align-items: center; gap: 0.25rem; }
 .hud-clock-icon { display: inline-flex; }
-.hud-clock-lens { display: inline-flex; align-items: center; gap: 0.25rem; background: #2b9c8e; color: #fff6e3; }
 .hud-xp { border-radius: 12px; font-weight: 600; text-shadow: 0 2px 0 rgba(47, 21, 10, 0.7); }
 .hud-xp-star { display: inline-flex; filter: drop-shadow(0 2px 0 rgba(47, 21, 10, 0.6)); }
 .hud-xp-value { color: #ffe7a0; font-size: 1.05rem; }
@@ -4958,3 +4778,32 @@ body { line-height: 1.45; }
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
+
+/* The database board: cards of tables with their columns, on a board you drag and zoom (O15.7). */
+.dbb-legend { margin: 0; padding: 0.5rem 0.6rem; border-radius: 8px; background: rgba(0, 0, 0, 0.2); color: #fff6e3; font-size: 0.9rem; line-height: 1.3; }
+.dbb-legend-on { background: #f6b93b; color: #3b2a22; font-weight: 700; }
+.dbb-star { display: inline-block; min-width: 1.1em; color: #f6b93b; font-weight: 900; }
+.dbb-legend-on .dbb-star { color: #3b2a22; }
+.dbb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.dbb-item { width: 100%; display: grid; grid-template-columns: 1.2em 1fr; grid-template-rows: auto auto; column-gap: 0.3rem; align-items: baseline; text-align: left; padding: 0.4rem 0.6rem; border: 2px solid #4a2412; border-radius: 10px; background: #fff3dc; color: #3b2a22; font: inherit; cursor: pointer; touch-action: manipulation; }
+.dbb-item code { font-weight: 700; }
+.dbb-item small { grid-column: 2; opacity: 0.75; }
+.dbb-item-needed { background: #ffe29a; border-color: #b9770e; }
+.dbb-item-needed .dbb-star { color: #b9770e; }
+.dbb-board { position: relative; flex: 1; min-height: 0; margin: 0 0.6rem 0.6rem; overflow: hidden; border-radius: 0 8px 8px 8px; background: #e7ebe0; background-image: radial-gradient(#c9d0be 1.2px, transparent 1.2px); background-size: 24px 24px; cursor: grab; touch-action: none; }
+.dbb-board-drag { cursor: grabbing; }
+.dbb-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.dbb-card { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; padding: 0.6rem 0.7rem 0.7rem; border: 3px solid #8a4f1f; border-radius: 12px; background: #fff6e3; color: #3b2a22; box-shadow: 0 4px 0 rgba(74, 36, 18, 0.35); }
+.dbb-card-needed { border-color: #e0a020; background: #fff0c2; box-shadow: 0 0 0 4px rgba(246, 185, 59, 0.5), 0 4px 0 rgba(74, 36, 18, 0.35); }
+.dbb-card-head { display: flex; align-items: baseline; gap: 0.5rem; min-height: 1.6rem; }
+.dbb-card-head code { font-size: 1.1rem; font-weight: 800; }
+.dbb-card-head small { margin-left: auto; opacity: 0.7; }
+.dbb-card-star { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: #f6b93b; color: #3b2a22; font-weight: 900; box-shadow: 0 0 0 2px #3b2a22; }
+.dbb-card-needed-label { margin: 0.1rem 0 0; font-size: 0.8rem; font-weight: 800; color: #9a5d00; min-height: 1.1rem; }
+.dbb-card-columns { width: 100%; border-collapse: collapse; margin-top: 0.3rem; font-size: 0.9rem; }
+.dbb-card-columns td { padding: 0.18rem 0.35rem; border-bottom: 1px solid #d9c9b0; height: 28px; box-sizing: border-box; }
+.dbb-card-columns td:last-child { font-family: var(--code, monospace); font-size: 0.8rem; text-align: right; opacity: 0.8; }
+.dbb-card .dbb-open { margin-top: auto; }
+.dbb-zoom { position: absolute; right: 0.7rem; bottom: 0.7rem; display: flex; gap: 0.3rem; }
+.dbb-zoom button { min-width: 2.4rem; height: 2.4rem; padding: 0 0.6rem; border: 3px solid #4a2412; border-radius: 10px; background: linear-gradient(180deg, #ffe7a0, #f6b93b); color: #3b2a22; font: inherit; font-weight: 800; font-size: 1.1rem; cursor: pointer; }
+.dbb-drag-hint { position: absolute; left: 0.8rem; bottom: 0.6rem; margin: 0; font-size: 0.8rem; opacity: 0.65; pointer-events: none; }

@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OBJECT_STATION } from '../../sql-core/truck/objects';
-import { STATIONS, tablesInQuery } from '../../sql-core/stations';
 import { objectForOrder } from '../../sql-core/truck/objects';
-import { TEMPLATES } from '../../sql-core/truck/templates';
 import { PLACES } from '../../sql-core/truck/places';
 import { QUEUE, spotX } from './queue';
 import {
@@ -11,8 +9,6 @@ import {
   EYE_Y,
   GROUND_Y,
   INTERACTABLE_BOXES,
-  LENS_SPOTS,
-  lensPoint,
   distanceToQueuePath,
   PLACE_PROPS,
   PROP_RADIUS,
@@ -124,49 +120,12 @@ describe('the queue in the park', () => {
   });
 });
 
-describe('the Data Lens', () => {
-  it('only lists tables on a card that its object can see, with unique card ids', () => {
-    expect(new Set(LENS_SPOTS.map((s) => s.id)).size).toBe(LENS_SPOTS.length);
-    for (const spot of LENS_SPOTS) {
-      const station = OBJECT_STATION[spot.object];
-      expect(station, spot.id).not.toBeNull();
-      for (const table of spot.tables) expect(STATIONS[station!].tables, `${spot.id}: ${table}`).toContain(table);
-    }
-  });
-
-  it('shows every table the truck can query somewhere, apart from customers (on a customer)', () => {
-    const all = new Set(Object.values(STATIONS).flatMap((s) => s.tables));
-    all.delete('customers');
-    expect(new Set(LENS_SPOTS.flatMap((s) => s.tables))).toEqual(all);
-  });
-
-  it('shows every table an order needs on a card of the same storeroom or station as the object where it is answered', () => {
-    for (const template of TEMPLATES) {
-      for (const v of template.variants) {
-        const tables = tablesInQuery(template.solution(v.params));
-        const object = objectForOrder(template.station, tables);
-        // The fridge and the stock shelves open the same ledger (9.8), so either one's cards count.
-        const onCards = LENS_SPOTS.filter((s) => OBJECT_STATION[s.object] === OBJECT_STATION[object]).flatMap((s) => s.tables);
-        // The customer at the window carries the `customers` card, and the tablet opens it (TruckGame).
-        if (object === 'tablet') onCards.push('customers');
-        for (const table of tables) expect(onCards, `${template.id}: ${table}`).toContain(table);
-      }
-    }
-  });
-
+describe('where orders are answered', () => {
   it('answers an order about only suppliers at the stock shelves, and anything with inventory at the fridge', () => {
     expect(objectForOrder('stock-ledger', ['suppliers'])).toBe('stock-shelves');
     expect(objectForOrder('stock-ledger', ['inventory'])).toBe('fridge');
     expect(objectForOrder('stock-ledger', ['inventory', 'suppliers'])).toBe('fridge');
     expect(OBJECT_STATION['stock-shelves']).toBe(OBJECT_STATION.fridge);
-  });
-
-  it('keeps every card inside the truck', () => {
-    for (const { box, id } of LENS_SPOTS) {
-      const p = lensPoint(box);
-      expect(p.y, id).toBeLessThan(TRUCK.height);
-      expect(Math.abs(p.x), id).toBeLessThanOrEqual(TRUCK.length / 2);
-    }
   });
 });
 

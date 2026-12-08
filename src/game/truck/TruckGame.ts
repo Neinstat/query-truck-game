@@ -15,7 +15,7 @@ import {
 } from '../../sql-core/truck/day';
 import type { CustomerLook } from '../../sql-core/truck/orders';
 import { inkColour } from './colour';
-import type { DevCommand, HintGuide, HintTarget, LensCard, TruckBridge } from './bridge';
+import type { DevCommand, HintGuide, HintTarget, TruckBridge } from './bridge';
 import { Outline, meshesInBox, meshesOf } from './outline';
 import { patienceMinutes, TruckQueue, type QueueCustomer } from './queue';
 import { strollerAt, strollersAt, type Stroller } from './strollers';
@@ -38,8 +38,6 @@ import {
   EYE_Y,
   FACING_TRUCK,
   GROUND_Y,
-  LENS_SPOTS,
-  lensPoint,
   lookAtAngles,
   lookDirection,
   queuePosition,
@@ -84,10 +82,6 @@ const FOV = 70;
 const TOUR_FOV = 62;
 const PICTURE_FOV = 42;
 const MAX_PITCH = 1.25;
-/** Seconds for the Data Lens to dissolve in or out. */
-const LENS_SECONDS = 0.45;
-/** Cards further away than this (m) are hidden: the truck is small, the park is not. */
-const LENS_MAX_DISTANCE = 6;
 
 type Pose = { x: number; y: number; z: number; yaw: number; pitch: number };
 
@@ -227,7 +221,6 @@ export class TruckGame {
   private doorAmount = 0;
   private lastAnchor = '';
   private walkClock = 0;
-  private lensOn = false;
   /**
    * The browser cannot capture the mouse at all here (e.g. an embedded preview): then moving the
    * mouse over the view looks around instead. Never used in a normal browser tab.
@@ -239,8 +232,6 @@ export class TruckGame {
    * cursor hidden, so play feels the same.
    */
   private freeLook = false;
-  private lensAmount = 0;
-  private lastCards = '';
   /** The truck tour: where the camera is and where it is flying to (null: the player's own view). */
   private tourView: Pose | null = null;
   private tourTarget: Pose | null = null;
@@ -357,11 +348,6 @@ export class TruckGame {
       bridge.on('pause', (paused) => this.setPaused(paused)),
       bridge.on('cover', (covered) => (this.covered = covered)),
       bridge.on('pace', (pace) => (this.pace = pace)),
-      bridge.on('lens', (on) => {
-        // The mouse stays captured with the lens on (no cursor): aim at an object and press E to
-        // open its tables, as always.
-        this.lensOn = on;
-      }),
       bridge.on('door', (open) => (this.doorTarget = open ? 1 : 0)),
       bridge.on('look', (look) => this.rebuildTruck(look)),
       bridge.on('place', (id) => this.changePlace(id)),
@@ -399,7 +385,6 @@ export class TruckGame {
     // The app may have stopped time before the game existed (e.g. the title screen is open).
     this.paused = bridge.last('pause') ?? false;
     this.pace = start.pace ?? bridge.last('pace') ?? 'normal';
-    this.lensOn = bridge.last('lens') ?? false;
     this.touch = bridge.last('touch') ?? false;
     this.loop(performance.now());
   }
@@ -461,8 +446,6 @@ export class TruckGame {
         e.preventDefault();
       } else if (down && e.code === 'KeyE' && !this.ghost) {
         this.use();
-      } else if (down && e.code === 'KeyL' && !e.repeat) {
-        this.bridge.emit('lensKey', true);
       }
     };
     const keydown = onKey(true);
@@ -821,8 +804,6 @@ export class TruckGame {
     out.height = 200;
     const ctx = out.getContext('2d');
     if (!ctx) return pictures;
-    const lens = this.lensAmount;
-    this.look.setLens(0);
     const knocked = this.manager.visible;
     this.manager.visible = false;
     const fov = this.camera.fov;
@@ -840,7 +821,6 @@ export class TruckGame {
       ctx.drawImage(canvas, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h, 0, 0, out.width, out.height);
       pictures[stop.object] = out.toDataURL('image/jpeg', 0.85);
     }
-    this.look.setLens(lens);
     this.manager.visible = knocked;
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
@@ -929,10 +909,6 @@ export class TruckGame {
     }
 
     this.updateCustomers(dt);
-    // The lens dissolves in and out even while time is stopped (it is part of the interface).
-    const lensStep = seconds / LENS_SECONDS;
-    this.lensAmount = Math.min(1, Math.max(0, this.lensAmount + (this.lensOn ? lensStep : -lensStep)));
-    this.look.setLens(this.lensAmount);
     // The back door: opens for the Manager (even while time is stopped), rattles while they knock.
     this.doorAmount = Math.min(1, Math.max(0, this.doorAmount + (this.doorTarget || this.filmManager ? 1 : -1) * seconds * 2.2));
     this.setDoor(this.doorAmount, this.knocking && this.doorAmount === 0 ? this.walkClock : undefined);
@@ -953,7 +929,6 @@ export class TruckGame {
     this.look.render(this.renderer, this.scene, this.camera, this.outline.active ? this.outline.group : undefined);
     this.emitAnchor();
     this.emitHints();
-    this.emitLensCards();
   }
 
   /**
@@ -1314,35 +1289,6 @@ export class TruckGame {
     if (gkey !== this.lastHint) {
       this.lastHint = gkey;
       this.bridge.emit('hintGuide', guide);
-    }
-  }
-
-  /** Where each table's card is on screen while the Data Lens is (mostly) on. */
-  private emitLensCards(): void {
-    const cards: LensCard[] = [];
-    if (this.lensAmount > 0.5) {
-      const place = (id: string, tables: string[], object: InteractableId, point: THREE.Vector3) => {
-        const distance = point.distanceTo(this.camera.position);
-        const p = point.clone().project(this.camera);
-        if (distance <= LENS_MAX_DISTANCE && p.z < 1 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1) {
-          cards.push({ id, tables, object, x: (p.x + 1) / 2, y: (1 - p.y) / 2, distance });
-        }
-      };
-      for (const spot of LENS_SPOTS) {
-        const at = lensPoint(spot.box);
-        place(spot.id, spot.tables, spot.object, new THREE.Vector3(at.x, at.y, at.z));
-      }
-      const front = this.queue.front();
-      if (front) {
-        const p = queuePosition(front.x, this.place);
-        // Customers live in the till's data: the tablet opens their table.
-        place('customer', ['customers'], 'tablet', new THREE.Vector3(p.x - 0.55, GROUND_Y + 1.6, p.z));
-      }
-    }
-    const key = cards.map((c) => `${c.id}:${c.x.toFixed(3)},${c.y.toFixed(3)}`).join('|');
-    if (key !== this.lastCards) {
-      this.lastCards = key;
-      this.bridge.emit('lensCards', cards);
     }
   }
 

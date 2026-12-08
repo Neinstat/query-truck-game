@@ -66,11 +66,11 @@ export const HELP: Record<HelpTopic, HelpText> = {
   database: {
     icon: '🗄️',
     title: 'The database',
-    intro: 'Every table in one list: its columns, its rows, and which object holds it.',
+    intro: 'Every table on one board, with all its columns and types.',
     items: [
-      { head: 'Pick a table', text: 'See its columns and types, and example rows. Open it to run queries on it.', selector: '.dbb-side' },
-      { head: 'Stars', text: 'A star marks the tables the current order needs.' },
-      { head: 'Different from the Data Lens', text: 'The lens (L) shows each object\'s tables where they stand; this list shows all of them at once.' },
+      { head: 'The board', text: 'Drag it to move, use the wheel or the + and − buttons to zoom, and Fit to see everything.', selector: '.dbb-board' },
+      { head: 'Stars', text: 'A star and a gold card mark the tables the current order needs.', selector: '.dbb-legend' },
+      { head: 'Tables', text: 'Click a table in the list to jump to it. Open rows shows its rows and lets you run queries.', selector: '.dbb-list' },
     ],
   },
   days: {

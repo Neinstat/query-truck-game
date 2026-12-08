@@ -25,10 +25,6 @@
  *   app → game   'managerDone' the Manager got their answers and leaves
  *   game → app   'closed'  the day is over: closing time (or no one left to come), the line is empty,
  *                          and the Manager has been answered (or it is closing time)
- *   game → app   'lensKey' the player pressed L (the app decides whether the Data Lens is on)
- *   app → game   'lens'    turn the Data Lens on or off
- *   game → app   'lensCards' where each table's card is on screen while the lens is on (empty
- *                          when it is off): 0–1 from the top left, and how far away it is (m)
  *   game → app   'arrive'  a customer stepped into the queue (for a sound)
  *   game → app   'step'    the player took a step inside the truck (for a footstep sound)
  *   game → app   'weather' how hard it rains now (0–1; sent when it changes noticeably)
@@ -48,12 +44,6 @@ import type { TruckLookInput } from './look';
 import type { InteractableId } from './world';
 
 export type FrontCustomer = { orderId: string };
-
-/**
- * A Data Lens card on screen: its tables, the object that holds them (clicking a table opens it
- * there), where it is (0–1 from the top left), and its distance.
- */
-export type LensCard = { id: string; tables: string[]; object: InteractableId; x: number; y: number; distance: number };
 
 /** Developer commands (the developer panel). */
 export type DevCommand =
@@ -116,9 +106,6 @@ type TruckEvents = {
   knock: true;
   door: boolean;
   managerDone: true;
-  lensKey: true;
-  lens: boolean;
-  lensCards: LensCard[];
   lock: true;
   /** Touch screens (8.1b): the game stops using the mouse and listens to the on-screen controls. */
   touch: boolean;

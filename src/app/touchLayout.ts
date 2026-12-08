@@ -2,7 +2,7 @@
  * Where the touch controls sit (owner feedback, 28 Nov 2026: the stick was too far into the corner on a tablet).
  * Positions are fractions of the screen (the centre of each control), so they survive rotation and any screen size.
  */
-export type TouchControlId = 'stick' | 'use' | 'lens';
+export type TouchControlId = 'stick' | 'use';
 export type TouchLayout = { scale: number; pos: Record<TouchControlId, { x: number; y: number }> };
 
 export const SCALE_MIN = 0.7;
@@ -11,7 +11,7 @@ const KEY = 'query-truck.touch-layout';
 
 export const DEFAULT_LAYOUT: TouchLayout = {
   scale: 1,
-  pos: { stick: { x: 0.14, y: 0.74 }, use: { x: 0.88, y: 0.78 }, lens: { x: 0.88, y: 0.58 } },
+  pos: { stick: { x: 0.14, y: 0.74 }, use: { x: 0.88, y: 0.78 } },
 };
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
@@ -27,7 +27,7 @@ export function parseLayout(raw: unknown): TouchLayout {
   if (!raw || typeof raw !== 'object') return out;
   const r = raw as { scale?: unknown; pos?: Record<string, { x?: unknown; y?: unknown } | undefined> };
   if (typeof r.scale === 'number' && Number.isFinite(r.scale)) out.scale = clamp(r.scale, SCALE_MIN, SCALE_MAX);
-  for (const id of ['stick', 'use', 'lens'] as const) {
+  for (const id of ['stick', 'use'] as const) {
     const p = r.pos?.[id];
     if (p && typeof p.x === 'number' && typeof p.y === 'number' && Number.isFinite(p.x) && Number.isFinite(p.y)) out.pos[id] = clampPos({ x: p.x, y: p.y });
   }

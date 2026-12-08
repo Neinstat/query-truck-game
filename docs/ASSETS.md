@@ -25,7 +25,6 @@ with their source and licence. Earlier 2D art lives only in git history (see `do
 | Opening story (9.16): pixel portraits of the player, Grandpa and The Manager, the office backdrops (`src/app/pixel/`), dialogue box in Pixelify Sans | 🟨 Style chosen | More expressions per portrait (happy, surprised) could come later |
 | Grandpa's garage (`src/game/garage/GarageGame.ts`): walls, roller door, workbench, shelves, lamps; Grandpa's 3D figure | 🟥 Placeholder | A CC0 garage / workshop kit |
 | Crosshair, aim label, speech bubble (HTML) | 🟨 Style chosen | |
-| Data Lens: blueprint mode in the shader, table cards (HTML) | 🟨 Style chosen | Cards may need a smarter layout when several overlap |
 | Title screen, pause menu, how-to-play guide (HTML) | 🟨 Style chosen | |
 
 Legend: 🟥 placeholder · 🟨 style chosen, may be polished · 🟩 final · ⬜ not made yet

@@ -2,9 +2,6 @@
  * The low-poly look (GAME_DESIGN.md §7, changed 21 Nov 2026): the scene is drawn at full
  * resolution with flat colours, and a thin, soft ink outline where depth jumps, so the shapes
  * read clearly. No dither, no big pixels: the earlier risograph look made players dizzy.
- *
- * The Data Lens turns the same picture into a teal blueprint on paper with a grid; it fades in
- * smoothly as `lens` goes from 0 to 1.
  */
 import * as THREE from 'three';
 import { RISO } from '../art/riso';
@@ -29,10 +26,6 @@ const fragmentShader = /* glsl */ `
   uniform float cameraNear;
   uniform float cameraFar;
   uniform vec3 outlineInk;
-  uniform float lens;
-  uniform vec3 lensPaper;
-  uniform vec3 lensLight;
-  uniform vec3 lensDark;
   /** The sun on the screen: x, y in 0–1 and how strong it shines (0 = not in view). */
   uniform vec3 sun;
   uniform vec3 sunColour;
@@ -84,16 +77,6 @@ const fragmentShader = /* glsl */ `
     return smoothstep(0.06 * d, 0.12 * d, jump) * (1.0 - smoothstep(12.0, 40.0, d));
   }
 
-  /** The Data Lens look: a teal blueprint on paper, with a grid in the light parts. */
-  vec3 blueprint(vec2 px, vec3 c, float e) {
-    float l = dot(c, vec3(0.3, 0.59, 0.11));
-    float gridSize = 18.0 * pixelRatio;
-    bool grid = mod(px.x, gridSize) < pixelRatio || mod(px.y, gridSize) < pixelRatio;
-    vec3 base = l > 0.7 ? lensPaper : (l > 0.42 ? mix(lensPaper, lensLight, 0.7) : lensLight);
-    if (grid && l > 0.42) base = mix(base, lensLight, 0.8);
-    return mix(base, lensDark, e);
-  }
-
   /** How much of the sun's disc is not hidden behind something (the depth there is the far plane = open sky). */
   float sunVisible() {
     float v = 0.0;
@@ -133,9 +116,7 @@ const fragmentShader = /* glsl */ `
     float e = edge(vUv);
     vec3 world = grade(mix(c, outlineInk, e * 0.55));
     world = mix(world, vec3(1.0), rim(vUv));
-    if (lens <= 0.0) { gl_FragColor = vec4(world, 1.0); return; }
-    vec3 data = blueprint(vUv * resolution, c, e);
-    gl_FragColor = vec4(mix(world, data, smoothstep(0.0, 1.0, lens)), 1.0);
+    gl_FragColor = vec4(world, 1.0);
   }
 `;
 
@@ -170,10 +151,6 @@ export class LookPass {
         cameraNear: { value: 0.05 },
         cameraFar: { value: 100 },
         outlineInk: { value: hexColour(RISO.ink) },
-        lens: { value: 0 },
-        lensPaper: { value: hexColour(RISO.paper) },
-        lensLight: { value: hexColour(RISO.tealLight) },
-        lensDark: { value: hexColour(RISO.tealDark) },
         sun: { value: new THREE.Vector3(0.5, 0.5, 0) },
         sunColour: { value: new THREE.Color(1, 0.86, 0.6) },
       },
@@ -199,10 +176,6 @@ export class LookPass {
     if (colour) (this.material.uniforms.sunColour.value as THREE.Color).copy(colour);
   }
 
-  /** How far the Data Lens has faded in: 0 = the normal picture, 1 = all data view. */
-  setLens(amount: number): void {
-    this.material.uniforms.lens.value = Math.min(1, Math.max(0, amount));
-  }
 
   /** `outlined`: the shapes to rim in white (outline.ts); the rim is drawn in screen space from their depth. */
   render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, outlined?: THREE.Object3D): void {

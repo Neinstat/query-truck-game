@@ -46,7 +46,6 @@ export const GUIDE: readonly GuidePage[] = [
           { keys: ['W', 'A', 'S', 'D'], text: 'Walk (arrow keys work too)' },
           { keys: ['Mouse'], text: 'Look around (click the picture first if the mouse is free)' },
           { keys: ['E'], text: 'Use what the dot points at (or click)' },
-          { keys: ['L'], text: 'Data Lens on or off' },
           { keys: ['B'], text: 'The database: every table in one place' },
           { keys: ['G'], text: 'Hints on or off: white outline, arrow and label' },
           { keys: ['H'], text: 'Help for the window you have open (tablet, look-around, Manager, shop, database, days, badges, map). Each has a ? button too. Not in the plain truck' },
@@ -62,7 +61,6 @@ export const GUIDE: readonly GuidePage[] = [
           { keys: ['Drag'], text: 'Drag on the picture to look around' },
           { keys: ['Stick'], text: 'Walk with the round stick' },
           { keys: ['Use'], text: 'Use what the dot points at' },
-          { keys: ['🔍'], text: 'Data Lens on or off' },
           { keys: ['Menu'], text: 'The button in the corner opens the menu' },
           { keys: ['?'], text: 'In every window: its help, step by step' },
           { keys: ['Move'], text: 'Menu, Settings, Adjust touch controls: drag the stick and buttons where your thumbs rest, and change their size' },
@@ -176,12 +174,12 @@ export const GUIDE: readonly GuidePage[] = [
     ],
   },
   {
-    id: 'lens',
-    icon: '🔍',
-    title: 'Data Lens',
+    id: 'database',
+    icon: '🗄️',
+    title: 'The database',
     paragraphs: [
-      'The Data Lens turns the truck into a blueprint. Every object shows its tables and a few sample rows.',
-      'Tables the current order needs are marked ★. Aim at an object and use it to open its tables.',
+      'Press B, or use the computer on the front counter: every table with its columns, types and rows.',
+      'Tables the current order needs are marked ★.',
     ],
   },
   {

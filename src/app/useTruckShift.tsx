@@ -249,7 +249,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   const [front, setFront] = useState<FrontCustomer | null>(null);
   const [orderOpen, setOrderOpen] = useState(false);
   const [exploring, setExploring] = useState<TruckObjectId | null>(null);
-  /** The table the look-around console starts on (from a Data Lens card). */
+  /** The table the look-around console starts on. */
   const [exploreTable, setExploreTable] = useState<string | undefined>(undefined);
   /** Set once the order's answer is right: how many wrong runs came before it (for stars). */
   const [solved, setSolved] = useState<{ mistakes: number } | null>(null);
@@ -345,10 +345,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   useEffect(
     () =>
       bridge.on('use', (id) => {
-        // With the Data Lens on, E always opens the object's data (even where the order is
-        // answered): the lens is for looking at the database.
-        const lensOn = bridge.last('lens') === true;
-        if (order && id === orderObject && !(lensOn && OBJECT_STATION[id])) setOrderOpen(true);
+        if (order && id === orderObject) setOrderOpen(true);
         else if (id === 'guide-book') {
           // The app opens the guide (TruckApp listens too).
         } else if (id === 'radio') {
@@ -450,13 +447,6 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   }, [updateDay]);
 
   const closeExplore = useCallback(() => setExploring(null), []);
-
-  /** A table clicked in the Data Lens: look around it with the object that holds it. */
-  const openTable = useCallback((object: TruckObjectId, table: string) => {
-    if (!OBJECT_STATION[object]) return;
-    setExploreTable(table);
-    setExploring(object);
-  }, []);
 
   // Esc closes the look-around console (the order console handles its own).
   useEffect(() => {
@@ -572,7 +562,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     answerWhere: orderObject ? t.truckWhere[orderObject] : null,
     /** The truck object where the current order is answered (the hint outlines it). */
     answerObject: orderObject,
-    /** The tables the current order needs (highlighted by the Data Lens). */
+    /** The tables the current order needs (starred in the database). */
     orderTables: level ? tablesInQuery(level.solution) : [],
     db,
     dbError,
@@ -601,7 +591,6 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     consoleKind: (orderOpen ? 'order' : managerOpen ? 'manager' : managerTalk ? 'talk' : exploring !== null ? 'explore' : null) as 'order' | 'manager' | 'talk' | 'explore' | null,
     /** Developer mode: serve the current order without SQL. */
     devServe,
-    openTable,
     overlays: (
       <>
         {orderConsole}

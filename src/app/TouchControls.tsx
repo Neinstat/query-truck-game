@@ -7,10 +7,10 @@ const RADIUS = 56; // in CSS pixels at scale 1; the stick is scaled by the layou
 
 /**
  * Phone and tablet controls (8.1b): drag anywhere to look, a stick to walk, a Use button for the
- * object in the middle of the view, and a lens button (the menu button is the one in the corner). Everything else (the
+ * object in the middle of the view, (the menu button is the one in the corner). Everything else (the
  * tablet, word blocks, the on-screen keyboard) already works by touch.
  */
-export function TouchControls({ bridge, t, canvasParent, onLens }: { bridge: TruckBridge; t: UiText; canvasParent: HTMLElement | null; onLens?: () => void }) {
+export function TouchControls({ bridge, t, canvasParent }: { bridge: TruckBridge; t: UiText; canvasParent: HTMLElement | null }) {
   const look = useRef<{ id: number; x: number; y: number } | null>(null);
   const stick = useRef<{ id: number; x: number; y: number } | null>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
@@ -85,16 +85,11 @@ export function TouchControls({ bridge, t, canvasParent, onLens }: { bridge: Tru
       <button className="touch-button touch-use" style={controlStyle(layout, 'use')} onClick={() => bridge.emit('touchUse', true)}>
         {t.touchUse}
       </button>
-      {onLens && (
-        <button className="touch-button touch-lens" style={controlStyle(layout, 'lens')} onClick={onLens} aria-label={t.touchLens}>
-          🔍
-        </button>
-      )}
     </div>
   );
 }
 
-const LABEL: Record<TouchControlId, keyof Pick<UiText, 'touchWalk' | 'touchUse' | 'touchLens'>> = { stick: 'touchWalk', use: 'touchUse', lens: 'touchLens' };
+const LABEL: Record<TouchControlId, keyof Pick<UiText, 'touchWalk' | 'touchUse'>> = { stick: 'touchWalk', use: 'touchUse' };
 
 /** A full-screen editor (opened from Settings): drag each control to where the thumbs rest, change the size. */
 export function TouchLayoutEditor({ t, onClose }: { t: UiText; onClose: () => void }) {
@@ -140,7 +135,6 @@ export function TouchLayoutEditor({ t, onClose }: { t: UiText; onClose: () => vo
     <div className="touch-editor" ref={stage} role="dialog" aria-label={t.touchLayoutTitle}>
       {handle('stick', 'touch-stick', <div className="touch-knob" />)}
       {handle('use', 'touch-button touch-use', t.touchUse)}
-      {handle('lens', 'touch-button touch-lens', '🔍')}
       <div className="touch-editor-panel">
         <strong>{t.touchLayoutTitle}</strong>
         <span>{t.touchLayoutHelp}</span>
