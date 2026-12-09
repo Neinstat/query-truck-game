@@ -103,7 +103,8 @@ var Do=Object.defineProperty;var Po=(t,o,e)=>o in t?Do(t,o,{enumerable:!0,config
   void main() {
     vec3 c = texture2D(tColor, vUv).rgb;
     float e = edge(vUv);
-    vec3 world = grade(mix(c, outlineInk, e * 0.55));
+    // The line is never lighter than the picture under it: at night a fixed ink colour showed as pale threads round every blade of grass.
+    vec3 world = grade(mix(c, min(outlineInk, c * 0.5), e * 0.55));
     world = mix(world, vec3(1.0), rim(vUv));
     gl_FragColor = vec4(world, 1.0);
   }
