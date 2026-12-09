@@ -194,6 +194,132 @@ export function tree(g: THREE.Group, size: number, seed = 1, kind?: TreeKind): v
   g.rotation.z = (r() - 0.5) * 0.05;
 }
 
+// ── Birds and butterflies (owner, 9 Dec 2026: they were flat slabs): small models with real shapes ──
+
+/** A flattened, pointed ellipsoid: a feather-like wing piece, a body or a tail. */
+function blob(g: THREE.Object3D, ink: Ink, sx: number, sy: number, sz: number, x: number, y: number, z: number, detail = 1): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, detail), mat(ink));
+  m.scale.set(sx, sy, sz);
+  m.position.set(x, y, z);
+  g.add(m);
+  return m;
+}
+
+/**
+ * A gull in flight, about 1.2 m across: a plump white body, head and orange beak, a fanned tail with a dark band, and two wings of
+ * two parts each (an arm and a grey-tipped hand) that bend at the elbow as they beat. It looks along +x; `flap(t)` beats the wings.
+ */
+function gullModel(): { root: THREE.Group; flap: (phase: number) => void } {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  blob(body, 'white', 0.3, 0.12, 0.1, 0, 0, 0); // the body
+  blob(body, 'white', 0.1, 0.085, 0.085, 0.3, 0.035, 0); // the head
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.14, 5), mat('mustard'));
+  beak.rotation.z = -Math.PI / 2;
+  beak.position.set(0.44, 0.02, 0);
+  body.add(beak);
+  blob(body, 'ink', 0.012, 0.012, 0.012, 0.36, 0.06, 0.04, 0); // the eyes
+  blob(body, 'ink', 0.012, 0.012, 0.012, 0.36, 0.06, -0.04, 0);
+  blob(body, 'white', 0.17, 0.018, 0.08, -0.4, 0, 0, 0); // the tail
+  blob(body, 'inkSoft', 0.05, 0.02, 0.08, -0.54, 0, 0, 0); // its dark tip
+  const wings: { arm: THREE.Group; hand: THREE.Group; side: number }[] = [];
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group();
+    arm.position.set(0.06, 0.04, side * 0.06);
+    body.add(arm);
+    blob(arm, 'white', 0.15, 0.015, 0.2, -0.02, 0, side * 0.2, 1); // the arm: broad and rounded
+    const hand = new THREE.Group();
+    hand.position.set(0, 0, side * 0.4);
+    arm.add(hand);
+    blob(hand, 'white', 0.11, 0.012, 0.2, -0.08, 0, side * 0.18, 1); // the hand: long and narrow, swept back
+    blob(hand, 'inkSoft', 0.07, 0.013, 0.1, -0.14, 0, side * 0.34, 0); // its dark tip
+    wings.push({ arm, hand, side });
+  }
+  return {
+    root,
+    flap: (phase) => {
+      const beat = Math.sin(phase);
+      for (const { arm, hand, side } of wings) {
+        arm.rotation.x = side * (0.25 + beat * 0.5); // up and down about the shoulder
+        hand.rotation.x = side * (0.1 + beat * 0.35); // the hand follows a little further
+        hand.rotation.y = -side * 0.12;
+      }
+      body.position.y = Math.sin(phase + 1.2) * 0.02; // the body rides the beat
+    },
+  };
+}
+
+/** A butterfly, about 18 cm across: veined wings of two lobes (a larger upper and a smaller lower), a dark rim, a bright patch, and a body with feelers. */
+function butterflyModel(ink: Ink, patch: Ink): { root: THREE.Group; left: THREE.Group; right: THREE.Group } {
+  const root = new THREE.Group();
+  const wing = new THREE.Shape();
+  wing.moveTo(0, 0.005);
+  wing.bezierCurveTo(0.02, 0.09, 0.13, 0.14, 0.17, 0.08); // the upper lobe's rounded front
+  wing.bezierCurveTo(0.19, 0.04, 0.13, 0.015, 0.09, 0.0); // back along its trailing edge
+  wing.bezierCurveTo(0.14, -0.02, 0.15, -0.1, 0.09, -0.115); // the lower lobe
+  wing.bezierCurveTo(0.04, -0.12, 0.01, -0.05, 0, -0.005);
+  const patchShape = new THREE.Shape();
+  patchShape.moveTo(0.03, 0.02);
+  patchShape.bezierCurveTo(0.05, 0.08, 0.11, 0.1, 0.13, 0.07);
+  patchShape.bezierCurveTo(0.12, 0.04, 0.08, 0.025, 0.05, 0.015);
+  const make = (flip: number): THREE.Group => {
+    const half = new THREE.Group();
+    const rim = new THREE.Mesh(new THREE.ShapeGeometry(wing), mat('ink'));
+    rim.scale.setScalar(1.08);
+    rim.position.set(-0.004, 0, -0.001);
+    const base = new THREE.Mesh(new THREE.ShapeGeometry(wing), mat(ink));
+    const spot = new THREE.Mesh(new THREE.ShapeGeometry(patchShape), mat(patch));
+    spot.position.z = 0.001;
+    for (const m of [rim, base, spot]) {
+      (m.material as THREE.Material).side = THREE.DoubleSide;
+      half.add(m);
+    }
+    half.scale.x = flip;
+    // The wing lies flat (the shape is in x/y): turn it so it spreads sideways from the body, hinged along the body's line.
+    half.rotation.x = -Math.PI / 2;
+    const hinge = new THREE.Group();
+    hinge.add(half);
+    return hinge;
+  };
+  const left = make(1);
+  const right = make(-1);
+  root.add(left, right);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.007, 0.13, 5), mat('ink'));
+  body.rotation.z = Math.PI / 2;
+  root.add(body);
+  blob(root, 'ink', 0.016, 0.016, 0.016, 0.07, 0, 0, 0); // the head
+  for (const side of [-1, 1]) {
+    const feeler = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.07, 3), mat('ink'));
+    feeler.position.set(0.1, 0.02, side * 0.02);
+    feeler.rotation.set(side * 0.4, 0, -0.9);
+    root.add(feeler);
+  }
+  return { root, left, right };
+}
+
+/** A pigeon standing on the ground, about 30 cm long: a round grey body, a glossy teal-green neck, head and beak, folded wings, a fanned tail and pink feet. It looks along +z. */
+function pigeonModel(light: boolean): THREE.Group {
+  const bird = new THREE.Group();
+  const grey: Ink = light ? 'white' : 'inkSoft';
+  blob(bird, grey, 0.085, 0.085, 0.14, 0, 0.14, 0, 1); // the body
+  blob(bird, 'tealDark', 0.07, 0.065, 0.07, 0, 0.19, 0.1, 1); // the neck and breast, glossy
+  blob(bird, grey, 0.048, 0.048, 0.05, 0, 0.255, 0.15, 1); // the head
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.05, 4), mat('mustard'));
+  beak.rotation.x = Math.PI / 2;
+  beak.position.set(0, 0.25, 0.21);
+  bird.add(beak);
+  for (const side of [-1, 1]) {
+    blob(bird, 'ink', 0.008, 0.008, 0.008, side * 0.03, 0.27, 0.18, 0); // an eye
+    blob(bird, light ? 'paperShade' : 'ink', 0.025, 0.06, 0.12, side * 0.075, 0.16, -0.01, 1); // a folded wing
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.07, 4), mat('pink'));
+    foot.position.set(side * 0.035, 0.035, 0.01);
+    bird.add(foot);
+  }
+  blob(bird, 'ink', 0.07, 0.015, 0.1, 0, 0.12, -0.2, 1); // the tail
+  return bird;
+}
+
 /** A thin rope or wire through points (for string lights and bunting). */
 function rope(g: THREE.Group, points: THREE.Vector3[], ink: Ink = 'ink'): void {
   for (let i = 1; i < points.length; i++) {
@@ -1557,17 +1683,10 @@ function lawn(g: THREE.Group, animations: Animate[]): { x: number; z: number; s:
   g.add(flowers);
 
   // Butterflies drifting in loops over the grass; they stay in when it rains.
-  const wing = new THREE.Shape();
-  wing.moveTo(0, 0);
-  wing.lineTo(0.09, 0.05);
-  wing.lineTo(0.07, -0.05);
+  const butterflyColours: [Ink, Ink][] = [['mustard', 'red'], ['tealLight', 'white'], ['white', 'mustard'], ['pink', 'lilac']];
   for (let k = 0; k < 8; k++) {
-    const body = new THREE.Group();
-    const tone = new THREE.MeshLambertMaterial({ color: inkColour((['mustard', 'pink', 'white', 'red'] as const)[k % 4]), side: THREE.DoubleSide });
-    const left = new THREE.Mesh(new THREE.ShapeGeometry(wing), tone);
-    const right = new THREE.Mesh(new THREE.ShapeGeometry(wing), tone);
-    right.scale.x = -1;
-    body.add(left, right);
+    const [ink, patch] = butterflyColours[k % butterflyColours.length];
+    const { root: body, left, right } = butterflyModel(ink, patch);
     const cx = -12 + rand() * 30;
     const cz = -6 - rand() * 26;
     const radius = 1.6 + rand() * 2.6;
@@ -1581,9 +1700,10 @@ function lawn(g: THREE.Group, animations: Animate[]): { x: number; z: number; s:
       const z = cz + Math.sin(a * 1.3) * radius * 0.7;
       body.position.set(x, GROUND_Y + parkHeight(x, z) + 1.0 + Math.sin(a * 2.1) * 0.35, z);
       body.rotation.y = -a * 1.1 + Math.PI / 2;
-      const flap = Math.sin(time * 13 + phase) * 0.9;
-      left.rotation.z = flap;
-      right.rotation.z = -flap;
+      body.rotation.z = Math.sin(time * 1.7 + phase) * 0.18; // lurching a little as it flutters
+      const flap = Math.sin(time * 13 + phase) * 1.0;
+      left.rotation.x = flap;
+      right.rotation.x = -flap;
     });
   }
   return rocks;
@@ -2155,15 +2275,10 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
     shape(g, new THREE.ConeGeometry(r * 0.7, h * 0.8, 6), 'grass', x + r * 0.6, GROUND_Y + h * 0.4, -157);
   }
   // Gulls circling.
-  const gulls: THREE.Group[] = [];
+  const gulls: ReturnType<typeof gullModel>[] = [];
   for (let i = 0; i < 5; i++) {
-    const gull = new THREE.Group();
-    for (const side of [-1, 1]) {
-      const wing = block(gull, 'white', [0, -0.02, -0.12, 0.45, 0.02, 0.12]);
-      wing.rotation.y = side < 0 ? Math.PI : 0;
-      wing.rotation.z = side * 0.35;
-    }
-    g.add(gull);
+    const gull = gullModel();
+    g.add(gull.root);
     gulls.push(gull);
   }
   animations.push((time) => {
@@ -2177,9 +2292,13 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
     });
     gulls.forEach((gull, i) => {
       const a = time * (0.25 + i * 0.04) + i * 1.3;
-      gull.position.set(Math.cos(a) * (8 + i * 2) - 2, GROUND_Y + 8 + i * 0.8 + Math.sin(time * 2 + i) * 0.3, -22 + Math.sin(a) * 6);
-      gull.rotation.y = -a;
-      gull.children.forEach((w, k) => (w.rotation.z = (k ? 1 : -1) * (0.2 + Math.sin(time * 6 + i) * 0.35)));
+      gull.root.position.set(Math.cos(a) * (8 + i * 2) - 2, GROUND_Y + 8 + i * 0.8 + Math.sin(time * 2 + i) * 0.3, -22 + Math.sin(a) * 6);
+      // Flying along its circle (the model looks along +x), leaning into the turn.
+      gull.root.rotation.y = -a - Math.PI;
+      gull.root.rotation.x = 0.18;
+      // Beat for a while, then glide with the wings level.
+      const gliding = Math.sin(time * 0.4 + i * 2.1) > 0.35;
+      gull.flap(gliding ? 0.6 : time * 7 + i);
     });
   });
 }
@@ -2674,11 +2793,7 @@ function squareFurniture(g: THREE.Group, b: Batch, rand: () => number): void {
     const px = 4.5 + Math.cos(a) * rr;
     const pz = -11 + Math.sin(a) * rr;
     if (Math.abs(px - 4.5) < 0.1 && Math.abs(pz + 11) < 0.1) continue;
-    const bird = new THREE.Group();
-    block(bird, i % 3 === 0 ? 'white' : 'inkSoft', [-0.09, 0.08, -0.14, 0.09, 0.22, 0.12]);
-    block(bird, 'inkSoft', [-0.05, 0.2, 0.08, 0.05, 0.3, 0.18]);
-    block(bird, 'mustard', [-0.015, 0.23, 0.18, 0.015, 0.25, 0.23]);
-    block(bird, 'ink', [-0.06, 0.1, -0.24, 0.06, 0.15, -0.12]);
+    const bird = pigeonModel(i % 3 === 0);
     bird.position.set(px, y0, pz);
     bird.rotation.y = rand() * Math.PI * 2;
     g.add(bird);
