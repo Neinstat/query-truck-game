@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { HelpButton } from './HelpContext';
+import { HelpButton, LessonsButton } from './HelpContext';
 import type { UiText } from '../i18n';
 import { getSchema, runQuery, type CafeDatabase, type QueryResult, type TableInfo } from '../sql-core/db';
 import { formatFeedback, type Lang } from '../sql-core/feedback';
@@ -191,6 +191,7 @@ export function DatabaseBrowser({
             </li>
           ))}
         </ul>
+        <LessonsButton />
         <HelpButton topic="database" />
         <button type="button" className="dbb-close" onClick={onClose}>
           {t.shopClose}

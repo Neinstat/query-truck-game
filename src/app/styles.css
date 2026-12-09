@@ -4958,3 +4958,6 @@ body { line-height: 1.45; }
   .lessons-body { grid-template-columns: 1fr; }
   .lessons-list { max-height: 28vh; }
 }
+.lessons-progress { margin: 0 auto 0 0.8rem; color: #fff4dc; font-size: 0.95rem; opacity: 0.9; }
+.lessons-head { justify-content: flex-start; }
+.lessons-head .close-button { margin-left: auto; }

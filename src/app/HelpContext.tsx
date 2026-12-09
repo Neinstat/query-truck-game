@@ -23,7 +23,7 @@ export function HelpButton({ topic }: { topic: HelpTopic }) {
 export function LessonsButton({ concept }: { concept?: string }) {
   const api = useContext(HelpContext);
   if (!api?.lessons) return null;
-  const label = api.lang === 'id' ? 'Materi' : 'Lessons';
+  const label = api.lang === 'id' ? 'Jurnal' : 'Journal';
   return (
     <button type="button" className="help-button lessons-button" onClick={() => api.lessons?.(concept)} title={label}>
       <span aria-hidden="true">📘</span>

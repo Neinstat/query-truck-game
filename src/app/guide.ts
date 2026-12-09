@@ -48,6 +48,7 @@ export const GUIDE: readonly GuidePage[] = [
           { keys: ['E'], text: 'Use what the dot points at (or click). On the back door: open it to step out and look at the truck' },
           { keys: ['B'], text: 'The database: every table in one place' },
           { keys: ['G'], text: 'Hints on or off: white outline, arrow and label' },
+          { keys: ['J'], text: 'The SQL journal: every lesson by week, open or locked. Windows have a Lessons button too' },
           { keys: ['H'], text: 'Help for the window you have open (tablet, look-around, Manager, shop, database, days, badges, map). Each has a ? button too. Not in the plain truck' },
           { keys: ['Esc'], text: 'Menu. Also closes a window and frees the mouse' },
           { keys: ['Enter'], text: 'Carry on: in the menu, talks and help steps (arrows move through help)' },

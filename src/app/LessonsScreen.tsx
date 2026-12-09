@@ -40,6 +40,7 @@ export function LessonsScreen({ lang, t, week, free, focus, db, onClose }: { lan
       <div className="lessons-card wood-panel">
         <header className="lessons-head">
           <h2>📘 {t.lessonsTitle}</h2>
+          <p className="lessons-progress">{t.lessonsProgress(CONCEPTS.filter((c) => lessonUnlocked(c, week, free)).length, CONCEPTS.length)}</p>
           <button className="close-button" onClick={onClose} aria-label={t.dialogueClose}>
             ✕
           </button>

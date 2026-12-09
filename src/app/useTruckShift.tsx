@@ -21,7 +21,7 @@ import type { FrontCustomer, TruckBridge } from '../game/truck/bridge';
 import { ConsoleOverlay } from './ConsoleOverlay';
 import { TalkBox } from './TalkBox';
 import { ordersPerDay } from './usePace';
-import { HelpButton } from './HelpContext';
+import { HelpButton, LessonsButton } from './HelpContext';
 import { getDayDatabase } from './database';
 
 /**
@@ -522,6 +522,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
         <section className="console-panel" role="dialog" aria-label={t.truckExplore(t.truckThings[exploring])}>
           <header className="console-panel-header">
             <h2 className="console-panel-title">{t.truckExplore(t.truckThings[exploring])}</h2>
+            <LessonsButton concept={order?.concept} />
             <HelpButton topic="explore" />
             <button className="close-button" onClick={closeExplore} aria-label={t.dialogueClose}>
               ✕

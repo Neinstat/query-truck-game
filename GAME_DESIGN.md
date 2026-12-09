@@ -603,3 +603,4 @@ The owner's review of the game part asked for the following; all of it is to be 
 
 ### Lessons window (9 Dec 2026)
 Every lesson stays reachable at any time (pause menu, or the *Lessons* button in the order console, which opens on the order's lesson). Lessons are listed by week: those whose week has come are open (explanation, example and its result), the rest are locked and say which week they open in. In free play (after week 6) everything is open. The lesson link inside a console is always there, also for a concept met before.
+The window is called the **SQL journal**: key `J` in the plain truck, the pause menu, and a *Journal* button in the order console, the look-around consoles and the database. It also says how many lessons are open.

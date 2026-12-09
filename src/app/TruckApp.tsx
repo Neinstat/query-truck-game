@@ -456,6 +456,13 @@ export function TruckApp() {
         }
       }
       if (difficultyOpen || shopOpen || dbMenuOpen) return; // their own keys (Esc closes them)
+      // J: the SQL journal (every lesson, open and locked) from the plain truck; windows have a Lessons button instead.
+      if (e.code === 'KeyJ' && !e.repeat && screen === 'playing' && !consoleOpen && !dayDone && !menuOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        if (document.pointerLockElement) document.exitPointerLock();
+        setLessonsFor({});
+        return;
+      }
       if (e.code === 'KeyB' && !e.repeat && screen === 'playing' && !consoleOpen && !dayDone && !menuOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         setDbMenuOpen(true);
