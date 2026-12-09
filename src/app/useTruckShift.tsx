@@ -354,10 +354,9 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
           setExploreTable(undefined);
           setExploring(id);
         }
-        else if (id === 'back-door' && knocking && db) {
-          bridge.emit('door', true);
-          // Back to a case already started: straight in. Otherwise: the door swings open and the view turns to him first (his scene,
-          // owner, 8 Dec 2026), then he talks, while the case is worked out from the data as it is right now.
+        else if (id === 'manager' && knocking && db) {
+          // The door is the player's own (E on the door); talking to the Manager is his own scene (owner, 9 Dec 2026). Back to a case
+          // already started: straight in. Otherwise: the view turns to him first, then he talks, while the case is worked out from the data as it is right now.
           if (managerLevel) {
             setManagerOpen(true);
             return;
@@ -368,21 +367,20 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
             .then(setManagerLevel)
             .catch((err) => {
               setManagerTalk(false);
-              bridge.emit('door', false);
-    bridge.emit('managerFocus', false);
+              bridge.emit('managerFocus', false);
               setToast(String(err));
             });
-        } else if (id === 'back-door' && knocking) {
+        } else if (id === 'manager' && knocking) {
           // The records are still loading (just after a reload): say so instead of ignoring the knock.
           setToast(t.stillLoading);
-        } else setToast(day.manager ? t.managerGone : t.truckDoor);
+        } else if (id === 'manager') setToast(t.managerGone);
+        else if (id !== 'back-door') setToast(day.manager ? t.managerGone : t.truckDoor);
       }),
     [bridge, order, orderObject, t, knocking, db, day.date, day.manager, lang, managerLevel, managerWeek, managerDay],
   );
 
   const closeManager = useCallback(() => {
     setManagerOpen(false);
-    bridge.emit('door', false);
     bridge.emit('managerFocus', false);
     if (!managerSolved) return;
     // Answered: the Manager leaves, and the day log keeps the stars.
@@ -399,7 +397,6 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   /** Send the Manager away for today without answering: no stars, no reward, and he does not knock again. */
   const skipManager = useCallback(() => {
     setManagerOpen(false);
-    bridge.emit('door', false);
     bridge.emit('managerFocus', false);
     setKnocking(false);
     setManagerLevel(null);
@@ -612,8 +609,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
             }}
             onClose={() => {
               setManagerTalk(false);
-              bridge.emit('door', false);
-    bridge.emit('managerFocus', false);
+              bridge.emit('managerFocus', false);
             }}
             onSkipCase={() => {
               setManagerTalk(false);

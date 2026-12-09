@@ -323,10 +323,10 @@ export function TruckApp() {
   useEffect(
     () =>
       bridge.on('closeShopAsk', () => {
-        if (document.pointerLockElement) document.exitPointerLock();
-        setHomeAsk(true);
+        // The shutter is down and the line has gone: close the day (the summary follows).
+        goHome();
       }),
-    [bridge],
+    [bridge, goHome],
   );
   useEffect(() => bridge.on('hover', setAimed), [bridge]);
   useEffect(() => bridge.on('anchor', setAnchor), [bridge]);

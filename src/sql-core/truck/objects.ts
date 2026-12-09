@@ -5,9 +5,9 @@
  */
 import type { StationId } from '../stations';
 
-export type TruckObjectId = 'tablet' | 'fridge' | 'stock-shelves' | 'menu-board' | 'recipe-shelf' | 'back-door' | 'guide-book' | 'radio' | 'phone' | 'calendar' | 'badge-board' | 'database' | 'switch-inside' | 'switch-outside' | 'shutter-lever';
+export type TruckObjectId = 'tablet' | 'fridge' | 'stock-shelves' | 'menu-board' | 'recipe-shelf' | 'back-door' | 'guide-book' | 'radio' | 'phone' | 'calendar' | 'badge-board' | 'database' | 'switch-inside' | 'switch-outside' | 'shutter-lever' | 'manager';
 
-export const TRUCK_OBJECTS: readonly TruckObjectId[] = ['tablet', 'fridge', 'stock-shelves', 'menu-board', 'recipe-shelf', 'back-door', 'guide-book', 'radio', 'phone', 'calendar', 'badge-board', 'database', 'switch-inside', 'switch-outside', 'shutter-lever'];
+export const TRUCK_OBJECTS: readonly TruckObjectId[] = ['tablet', 'fridge', 'stock-shelves', 'menu-board', 'recipe-shelf', 'back-door', 'guide-book', 'radio', 'phone', 'calendar', 'badge-board', 'database', 'switch-inside', 'switch-outside', 'shutter-lever', 'manager'];
 
 /** The tables an object shows when the player looks around with it (null: nothing to query). */
 export const OBJECT_STATION: Record<TruckObjectId, StationId | null> = {
@@ -36,6 +36,8 @@ export const OBJECT_STATION: Record<TruckObjectId, StationId | null> = {
   'switch-inside': null,
   'switch-outside': null,
   'shutter-lever': null,
+  // The Manager waiting at the back door: talking to him is his own thing, apart from the door (owner, 9 Dec 2026).
+  manager: null,
 };
 
 /**

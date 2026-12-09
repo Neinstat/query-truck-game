@@ -185,6 +185,7 @@ export class TruckGame {
   private paused = false;
   /** A full-screen window hides the view (see bridge.ts 'cover'): draw rarely. */
   private covered = false;
+  private nextTalkDraw = 0;
   /** How busy the days are. */
   private pace: Pace = 'normal';
   private nextCoveredDraw = 0;
@@ -245,6 +246,9 @@ export class TruckGame {
   private shutterAmount = 1;
   private shutterTarget = 1;
   private indoorOn = true;
+  /** The lever was pulled to close up: the shutter comes down, the line walks away, then the summary. */
+  private closingUp = false;
+  private closeDelay = 0;
   private setShutter: (closed: number) => void = () => {};
   private setSwitches: (indoorOn: boolean, outdoorOn: boolean) => void = () => {};
   private lastAnchor = '';
@@ -626,7 +630,7 @@ export class TruckGame {
         }
       }
     } else if (this.managerPhase === 'waiting') {
-      if (!this.knocking && this.doorAmount < 0.05) this.managerPhase = 'leaving';
+      if (!this.knocking) this.managerPhase = 'leaving';
     } else if (this.managerPhase === 'leaving') {
       this.managerT = Math.max(0, this.managerT - (seconds * MANAGER_SPEED * 0.9) / walk);
       if (this.managerT <= 0) this.managerPhase = 'away';
@@ -642,7 +646,9 @@ export class TruckGame {
     const z = MANAGER_AT.z;
     this.manager.position.set(x, this.floor(x, z) + (walking ? Math.abs(Math.sin(this.walkClock * 9)) * 0.03 : 0), z);
     // He faces the truck as he comes and waits, and his back when he goes.
-    const want = this.managerPhase === 'leaving' ? -Math.PI / 2 : Math.PI / 2;
+    // Talking, he turns to the player, wherever they stand; otherwise he faces the truck.
+    const talking = this.focusManager && this.managerPhase === 'waiting';
+    const want = this.managerPhase === 'leaving' ? -Math.PI / 2 : talking ? Math.atan2(-(this.at.x - x), -(this.at.z - z)) : Math.PI / 2;
     const diff = Math.atan2(Math.sin(want - this.manager.rotation.y), Math.cos(want - this.manager.rotation.y));
     this.manager.rotation.y += diff * Math.min(1, seconds * 6);
     const rig = this.manager.userData.rig as { legs: THREE.Object3D[]; arms: THREE.Object3D[] } | undefined;
@@ -659,7 +665,7 @@ export class TruckGame {
     if (this.paused || !this.aimed) return;
     // The back door is the player's own door too (owner, 8 Dec 2026): E opens it to step out and shuts it again. While the
     // Manager is knocking it is his door, and the app handles it.
-    if (this.aimed === 'back-door' && !this.knocking) {
+    if (this.aimed === 'back-door') {
       const open = this.doorTarget === 0;
       // Never shut it on someone standing in the doorway.
       if (!open && Math.abs(this.at.z) < DOORWAY.maxZ && this.at.x > WALK.maxX - 0.05 && this.at.x < DOORWAY.maxX) return;
@@ -686,9 +692,16 @@ export class TruckGame {
         this.shopOpened = true;
         this.bridge.emit('shopOpen', true);
         this.bridge.emit('lights', true);
-      } else if (this.clock < CLOSING && !this.closed) {
-        // Pulling it down ends the day early: the app asks first.
-        this.bridge.emit('closeShopAsk', true);
+      } else if (this.clock < CLOSING && !this.closed && !this.closingUp) {
+        // Pulling it down ends the day early (owner, 9 Dec 2026): the shutter rolls down and everybody still in the line walks away;
+        // when that is done the day's summary follows (closeShopAsk).
+        this.closingUp = true;
+        this.closeDelay = 0;
+        this.shutterTarget = 1;
+        for (const customer of [...this.queue.line]) {
+          this.queue.giveUp(customer);
+          this.bridge.emit('gaveUp', customer.orderId);
+        }
       }
       return;
     }
@@ -966,12 +979,15 @@ export class TruckGame {
     this.frame = requestAnimationFrame(this.loop);
     // Behind a full-screen window nobody sees the world: a few frames a second keep the page responsive for the window on top.
     if (this.covered && now < this.nextCoveredDraw) return;
+    // While the Manager talks the world stands still: draw it at about 20 frames a second, so the talk box stays quick on slower computers.
+    if (this.paused && this.focusManager && now < this.nextTalkDraw) return;
     const seconds = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
     const began = performance.now();
     this.step(seconds);
     // The slower a frame is on this computer, the longer the wait: the world never takes more than about 1/7 of the time.
     if (this.covered) this.nextCoveredDraw = now + Math.max(COVERED_FRAME_MS, (performance.now() - began) * 6);
+    if (this.paused && this.focusManager) this.nextTalkDraw = now + Math.max(50, (performance.now() - began) * 3);
   };
 
   /** One frame (also used by tests in the browser to move time forward). */
@@ -1045,7 +1061,8 @@ export class TruckGame {
     if (!aimed && !this.paused && !this.ghost && this.knocking && this.manager.visible) {
       const m = this.manager.position;
       const hit = rayBox(eye, lookDirection(this.yaw, this.pitch), { min: { x: m.x - 0.4, y: m.y, z: m.z - 0.4 }, max: { x: m.x + 0.4, y: m.y + 1.9, z: m.z + 0.4 } });
-      if (hit !== null && hit <= 3.4) aimed = 'back-door';
+      // From inside he can only be spoken to through an open door.
+      if (hit !== null && hit <= 3.4 && (isOutside(this.at.x, this.at.z) || this.doorAmount > 0.5)) aimed = 'manager';
     }
     const outside = isOutside(this.at.x, this.at.z);
     if (outside !== this.wasOutside) {
@@ -1068,6 +1085,13 @@ export class TruckGame {
     this.doorAmount = Math.min(1, Math.max(0, this.doorAmount + (this.doorTarget || this.filmManager ? 1 : -1) * seconds * 2.2));
     this.setDoor(this.doorAmount, this.knocking && this.doorAmount === 0 ? this.walkClock : undefined);
     if (this.clock >= CLOSING || this.closed) this.shutterTarget = 1;
+    if (this.closingUp) {
+      this.closeDelay += seconds;
+      if (this.shutterAmount >= 1 && this.closeDelay > 2.6) {
+        this.closingUp = false;
+        this.bridge.emit('closeShopAsk', true);
+      }
+    }
     if (this.shutterAmount !== this.shutterTarget) {
       this.shutterAmount += Math.sign(this.shutterTarget - this.shutterAmount) * Math.min(Math.abs(this.shutterTarget - this.shutterAmount), seconds * 1.6);
       this.setShutter(this.shutterAmount);

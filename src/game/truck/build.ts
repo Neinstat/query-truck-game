@@ -959,9 +959,25 @@ export function buildTruck(): THREE.Group {
   const local = (b: [number, number, number, number, number, number]) =>
     [b[0] - pinX, b[1], b[2] - d.min.z, b[3] - pinX, b[4], b[5] - d.min.z] as [number, number, number, number, number, number];
   block(hinge, truckLook().paint, local([d.min.x - 0.02, d.min.y, d.min.z, d.max.x, d.max.y, d.max.z])); // painted like the body, so the open leaf never looks black
-  block(hinge, 'peach', local([d.min.x - 0.03, 1.3, -0.25, d.min.x - 0.02, 1.8, 0.25]));
-  block(hinge, 'mustard', local([d.min.x - 0.03, 1.05, -0.3, d.min.x - 0.02, 1.15, 0.3]));
-  block(hinge, 'mustard', local([d.min.x - 0.08, 0.95, 0.32, d.min.x - 0.02, 1.0, 0.42]));
+  // The INSIDE face (owner, 9 Dec 2026: it was plain and flat): a wooden skin with raised panels, a glazed window in a frame, a
+  // lever handle with a deadbolt, hinges on the hinge side, a kick plate; every layer stands on its own plane in front of the last.
+  {
+    const xi = d.min.x - 0.02; // the leaf's inner face
+    const z0 = d.min.z;
+    const z1 = d.max.z;
+    block(hinge, 'wood', local([xi - 0.012, 0.03, z0 + 0.03, xi, 2.07, z1 - 0.03])); // the wooden skin
+    block(hinge, 'woodDark', local([xi - 0.03, 0.12, z0 + 0.16, xi - 0.012, 0.95, z1 - 0.16])); // lower panel
+    block(hinge, 'woodDark', local([xi - 0.03, 1.0, z0 + 0.16, xi - 0.012, 1.18, z1 - 0.16])); // rail panel
+    block(hinge, 'woodDark', local([xi - 0.03, 1.92, z0 + 0.16, xi - 0.012, 2.03, z1 - 0.16])); // top panel
+    block(hinge, 'inkSoft', local([xi - 0.034, 1.24, z0 + 0.2, xi - 0.0125, 1.88, z1 - 0.2])); // window frame
+    block(hinge, 'tealLight', local([xi - 0.038, 1.3, z0 + 0.26, xi - 0.034, 1.82, z1 - 0.26])); // the glass
+    block(hinge, 'inkSoft', local([xi - 0.04, 1.55, z0 + 0.26, xi - 0.038, 1.57, z1 - 0.26])); // a bar across it
+    block(hinge, 'concrete', local([xi - 0.034, 0.03, z0 + 0.06, xi - 0.0135, 0.2, z1 - 0.06])); // kick plate
+    block(hinge, 'concrete', local([xi - 0.04, 0.95, z1 - 0.2, xi - 0.0145, 1.1, z1 - 0.08])); // handle plate
+    block(hinge, 'concrete', local([xi - 0.1, 1.0, z1 - 0.18, xi - 0.04, 1.04, z1 - 0.1])); // the lever
+    block(hinge, 'mustard', local([xi - 0.06, 1.16, z1 - 0.18, xi - 0.04, 1.2, z1 - 0.1])); // the deadbolt's thumb turn
+    for (const hy of [0.3, 1.05, 1.8]) block(hinge, 'ink', local([xi - 0.04, hy, z0 + 0.0, xi - 0.0155, hy + 0.14, z0 + 0.06])); // hinges
+  }
   // The OUTSIDE face (owner, 8 Dec 2026: from outside it was a flat slab): a panel in the truck's own colour with a raised border,
   // a window, a lever handle, hinges, a kick plate and a rubber seal. Every layer sits on its own plane in front of the one before.
   {
@@ -980,6 +996,12 @@ export function buildTruck(): THREE.Group {
     block(hinge, 'concrete', local([x0 + 0.07, 1.0, 0.31, x0 + 0.12, 1.04, 0.41])); // the lever
     for (const y of [0.4, 1.0, 1.7]) block(hinge, 'ink', local([x0 + 0.03, y, z1 - 0.02, x0 + 0.08, y + 0.14, z1 + 0.04])); // hinges
   }
+  // A wooden architrave round the opening on the inside wall.
+  const arc = d.max.x - 0.0;
+  block(g, 'woodDark', [HX - 0.03, d.min.y, d.min.z - 0.09, HX - 0.001, d.max.y + 0.09, d.min.z - 0.001]);
+  block(g, 'woodDark', [HX - 0.03, d.min.y, d.max.z + 0.001, HX - 0.001, d.max.y + 0.09, d.max.z + 0.09]);
+  block(g, 'woodDark', [HX - 0.03, d.max.y + 0.001, d.min.z - 0.09, HX - 0.001, d.max.y + 0.09, d.max.z + 0.09]);
+  void arc;
   g.add(hinge);
   g.userData.setDoor = (open: number, knockTime?: number) => {
     // Knocking: two quick rattles, then a pause.
