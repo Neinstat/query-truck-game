@@ -1009,7 +1009,7 @@ export class TruckGame {
     }
 
     const eye = { x: this.at.x, y: eyeHeight(this.at.x, this.at.z), z: this.at.z };
-    let aimed = this.paused || this.ghost ? null : aimedInteractable(eye, lookDirection(this.yaw, this.pitch));
+    let aimed = this.paused || this.ghost ? null : aimedInteractable(eye, lookDirection(this.yaw, this.pitch), this.doorAmount);
     // Outside, only the back door can be used (the rest is behind walls).
     if (aimed && aimed !== 'back-door' && isOutside(this.at.x, this.at.z)) aimed = null;
     // The Manager waiting at the door can be talked to directly, from outside as well (the talk does not need the door).

@@ -898,11 +898,14 @@ export function buildTruck(): THREE.Group {
   // Back door with a little window and a handle. It hangs on a hinge at its −z edge and swings
   // outwards; `setDoor(0…1)` opens it, `setDoor(0, t)` with a time gives the knocking rattle.
   const d = LAYOUT.door;
+  // The pin sits on the OUTER face of the wall (owner, 9 Dec 2026: the open leaf cut through the wall and the frame), so the whole
+  // leaf swings out clear of it and lies free beside the doorway.
   const hinge = new THREE.Group();
-  hinge.position.set(d.min.x, 0, d.min.z);
+  const pinX = d.max.x + 0.12;
+  hinge.position.set(pinX, 0, d.min.z);
   const local = (b: [number, number, number, number, number, number]) =>
-    [b[0] - d.min.x, b[1], b[2] - d.min.z, b[3] - d.min.x, b[4], b[5] - d.min.z] as [number, number, number, number, number, number];
-  block(hinge, 'inkSoft', local([d.min.x - 0.02, d.min.y, d.min.z, d.max.x, d.max.y, d.max.z]));
+    [b[0] - pinX, b[1], b[2] - d.min.z, b[3] - pinX, b[4], b[5] - d.min.z] as [number, number, number, number, number, number];
+  block(hinge, 'woodDark', local([d.min.x - 0.02, d.min.y, d.min.z, d.max.x, d.max.y, d.max.z]));
   block(hinge, 'peach', local([d.min.x - 0.03, 1.3, -0.25, d.min.x - 0.02, 1.8, 0.25]));
   block(hinge, 'mustard', local([d.min.x - 0.03, 1.05, -0.3, d.min.x - 0.02, 1.15, 0.3]));
   block(hinge, 'mustard', local([d.min.x - 0.08, 0.95, 0.32, d.min.x - 0.02, 1.0, 0.42]));

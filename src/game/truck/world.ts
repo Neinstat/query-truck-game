@@ -193,11 +193,30 @@ export function rayBox(origin: Vec3, dir: Vec3, b: Box3): number | null {
   return tMin;
 }
 
+/** The door leaf swings about a pin on the outer face of the wall, at its −z edge; fully open is this many radians. */
+export const DOOR_SWING = 2.0;
+/** The pin, and the leaf in the pin's own frame (x outwards, z along the closed leaf): 0.19 m thick, a metre wide, 2.1 m high. */
+const DOOR_PIN = { x: HX + 0.12, z: -0.5 } as const;
+const DOOR_LEAF: Box3 = { min: { x: -0.22, y: 0, z: -0.03 }, max: { x: 0.03, y: 2.1, z: 1.03 } };
+
+/** Distance along a ray to the door leaf at `open` (0…1), or null: the ray is turned into the leaf's own frame and tested there. */
+export function rayDoorLeaf(eye: Vec3, dir: Vec3, open: number): number | null {
+  const a = open * DOOR_SWING;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  // Inverse of the leaf's turn (x′ = x c + z s, z′ = −x s + z c) about the pin.
+  const to = (x: number, z: number) => ({ x: x * c - z * s, z: x * s + z * c });
+  const o = to(eye.x - DOOR_PIN.x, eye.z - DOOR_PIN.z);
+  const d = to(dir.x, dir.z);
+  return rayBox({ x: o.x, y: eye.y, z: o.z }, { x: d.x, y: dir.y, z: d.z }, DOOR_LEAF);
+}
+
 /** The thing under the crosshair, within reach. */
-export function aimedInteractable(eye: Vec3, dir: Vec3): InteractableId | null {
+export function aimedInteractable(eye: Vec3, dir: Vec3, doorOpen = 0): InteractableId | null {
   let best: { id: InteractableId; t: number } | null = null;
   for (const { id, box: b } of INTERACTABLE_BOXES) {
-    const t = rayBox(eye, dir, b);
+    // The door is its leaf, wherever it hangs now (owner, 9 Dec 2026: not the empty place where it used to be).
+    const t = id === 'back-door' ? rayDoorLeaf(eye, dir, doorOpen) : rayBox(eye, dir, b);
     if (t !== null && t <= REACH && (!best || t < best.t)) best = { id, t };
   }
   return best?.id ?? null;
