@@ -614,7 +614,8 @@ export function TruckApp() {
         {tripOpen && <HomeTrip t={t} nextDay={dayNumber + 1} goalText={goalText} onDone={() => startNextDay(past, day)} />}
         {ready && !consoleOpen && !dayDone && !menuOpen && (
           <>
-            <div className={aimed ? 'crosshair crosshair-on' : 'crosshair'} aria-hidden="true" />
+            {/* The dot shows only when something can be used (owner, 9 Dec 2026: a dot in the middle all the time looked like a stuck cursor). */}
+            {aimed && <div className="crosshair crosshair-on" aria-hidden="true" />}
             {aimed && <p className="aim-label">E · {t.truckThings[aimed]}</p>}
             {lookClock && !aimed && (
               <p className="clock-popup" role="status">
