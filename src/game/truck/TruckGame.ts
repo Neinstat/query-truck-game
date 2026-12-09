@@ -405,6 +405,7 @@ export class TruckGame {
     );
     // The app may have stopped time before the game existed (e.g. the title screen is open).
     this.paused = bridge.last('pause') ?? false;
+    this.updateCursor();
     this.pace = start.pace ?? bridge.last('pace') ?? 'normal';
     this.touch = bridge.last('touch') ?? false;
     this.loop(performance.now());
@@ -576,6 +577,11 @@ export class TruckGame {
     this.bridge.emit('lockFailed', true);
   }
 
+  /** While the game is being played the mouse arrow is never drawn over the 3D view, locked or not (owner, 9 Dec 2026: an odd cursor on top of the game). */
+  private updateCursor(): void {
+    this.renderer?.domElement.classList.toggle('truck-canvas-playing', !this.paused && !this.panelOpen && !this.destroyed);
+  }
+
   private setFreeLook(on: boolean): void {
     this.freeLook = on;
     this.renderer.domElement.classList.toggle('truck-canvas-free-look', on);
@@ -584,6 +590,7 @@ export class TruckGame {
   private setPaused(paused: boolean): void {
     const resuming = this.paused && !paused;
     this.paused = paused;
+    this.updateCursor();
     // Back from a console or a menu (just after the player's click or key): capture the mouse
     // again straight away, so nobody has to click into the game first.
     if (resuming) this.lockMouse();
@@ -703,6 +710,7 @@ export class TruckGame {
         break;
       case 'panel':
         this.panelOpen = c.open;
+        this.updateCursor();
         this.keys = { forward: false, back: false, left: false, right: false };
         if (c.open) {
           this.setFreeLook(false);
