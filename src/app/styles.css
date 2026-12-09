@@ -4833,3 +4833,52 @@ body { line-height: 1.45; }
   font-size: 0.95rem;
   pointer-events: none;
 }
+
+/* Scroll bars inside the wooden windows (owner, 9 Dec 2026): thin, brown, rounded, drawn inside the panel instead of a pale
+   system bar at its edge. */
+.title-card,
+.wood-panel,
+.shop-body,
+.days-body,
+.summary-page,
+.guide-page,
+.info-sheet,
+.story-letter {
+  scrollbar-width: thin;
+  scrollbar-color: #d9a25b rgba(58, 28, 8, 0.45);
+}
+.title-card::-webkit-scrollbar,
+.wood-panel::-webkit-scrollbar,
+.shop-body::-webkit-scrollbar,
+.days-body::-webkit-scrollbar,
+.summary-page::-webkit-scrollbar,
+.guide-page::-webkit-scrollbar,
+.info-sheet::-webkit-scrollbar,
+.story-letter::-webkit-scrollbar {
+  width: 10px;
+}
+.title-card::-webkit-scrollbar-track,
+.wood-panel::-webkit-scrollbar-track,
+.shop-body::-webkit-scrollbar-track,
+.days-body::-webkit-scrollbar-track,
+.summary-page::-webkit-scrollbar-track,
+.guide-page::-webkit-scrollbar-track,
+.info-sheet::-webkit-scrollbar-track,
+.story-letter::-webkit-scrollbar-track {
+  margin: 14px 0;
+  border-radius: 6px;
+  background: rgba(58, 28, 8, 0.45);
+}
+.title-card::-webkit-scrollbar-thumb,
+.wood-panel::-webkit-scrollbar-thumb,
+.shop-body::-webkit-scrollbar-thumb,
+.days-body::-webkit-scrollbar-thumb,
+.summary-page::-webkit-scrollbar-thumb,
+.guide-page::-webkit-scrollbar-thumb,
+.info-sheet::-webkit-scrollbar-thumb,
+.story-letter::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: #d9a25b;
+  border: 2px solid #8a4f22;
+}
+.title-card, .settings-card { scrollbar-gutter: stable; }
