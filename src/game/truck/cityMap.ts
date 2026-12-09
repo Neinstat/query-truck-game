@@ -469,10 +469,11 @@ export function buildCityMap(): THREE.Group {
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   let placed = 0;
   for (let tries = 0; tries < 400 && placed < 46; tries++) {
-    const x = (rand() - 0.5) * 100;
-    const z = (rand() - 0.5) * 62;
+    const x = (rand() - 0.5) * 78; // kept inside the picture: nothing is cut by the right-hand frame
+    const z = (rand() - 0.5) * 54;
     if (z > 15 && x < 0) continue; // the sea
-    if (Object.values(STOP_AT).some((p) => Math.hypot(p.x - x, p.z - z) < 13)) continue;
+    if (Object.values(STOP_AT).some((p) => Math.hypot(p.x - x, p.z - z) < 15)) continue;
+    if (Math.abs(x - STOP_AT.skatepark.x) < 16 && Math.abs(z - STOP_AT.skatepark.z) < 14) continue; // the skatepark's plaza and its overpass are wider than the ring above
     const near = ROADS.some(([a, b]) => {
       const A = STOP_AT[a];
       const B = STOP_AT[b];

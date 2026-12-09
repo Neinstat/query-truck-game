@@ -261,6 +261,9 @@ export class TruckGame {
    * The browser cannot capture the mouse at all here (e.g. an embedded preview): then moving the
    * mouse over the view looks around instead. Never used in a normal browser tab.
    */
+  /** Which screen edge a free mouse rests on (−1 left/top, 1 right/bottom, 0 none). */
+  private edgeX = 0;
+  private edgeY = 0;
   private lockUnavailable = typeof document !== 'undefined' && !('requestPointerLock' in HTMLElement.prototype);
   /**
    * The browser refused to capture the mouse (it does after Esc, which never counts as a click):
@@ -506,6 +509,10 @@ export class TruckGame {
         this.yaw -= e.movementX * speed;
         this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, this.pitch - e.movementY * speed));
       }
+      // A free mouse stops at the screen's edge and the view would stop turning (owner, 9 Dec 2026): at an edge the view keeps turning.
+      const edge = document.pointerLockElement !== canvas && !this.dragging;
+      this.edgeX = edge ? (e.clientX <= 2 ? -1 : e.clientX >= window.innerWidth - 3 ? 1 : 0) : 0;
+      this.edgeY = edge ? (e.clientY <= 2 ? -1 : e.clientY >= window.innerHeight - 3 ? 1 : 0) : 0;
     };
     const onDown = (e: MouseEvent) => {
       if (this.touch || this.paused) return;
@@ -1014,6 +1021,12 @@ export class TruckGame {
         this.unlockedFor = 0;
         if (this.freeLook && (this.paused || this.panelOpen)) this.setFreeLook(false);
       }
+    }
+    if ((this.edgeX || this.edgeY) && this.freeLook && !this.paused && !this.panelOpen && !this.closingUp && document.pointerLockElement !== this.renderer.domElement) {
+      this.yaw -= this.edgeX * 1.8 * seconds * getLook();
+      this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, this.pitch - this.edgeY * 1.2 * seconds * getLook()));
+    } else if (this.edgeX || this.edgeY) {
+      if (document.pointerLockElement === this.renderer.domElement || this.paused) this.edgeX = this.edgeY = 0;
     }
     const dt = this.paused || this.closingUp ? 0 : seconds;
     this.at = walkStep(this.at, this.yaw, this.keys, dt, this.noclip, this.place, this.doorAmount > 0.6);

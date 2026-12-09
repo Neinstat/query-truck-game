@@ -4975,3 +4975,11 @@ body { line-height: 1.45; }
 .lessons-head .close-button { margin-left: auto; }
 .lesson-example { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: visible; padding: 14px 16px; line-height: 1.5; }
 .lessons-detail .lesson-example, .lessons-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: visible; }
+
+/* Map screen, right column (owner, 9 Dec 2026): the two boards fill the whole height of the map with no gap, and the Help button sits on its own row. */
+.map-view > .map-header { align-self: stretch; display: flex; flex-direction: column; justify-content: center; padding: 0.7rem 1rem 0.9rem; }
+.map-view > .map-detail { align-self: stretch; justify-content: space-between; }
+.map-header .map-help { position: static; align-self: flex-end; margin-bottom: 0.3rem; }
+.map-detail .map-detail-text { flex: 1; align-content: center; font-size: 1.05rem; }
+.map-detail .map-detail-text strong { font-size: 1.25rem; }
+.map-detail .wood-button { margin-top: auto; }
