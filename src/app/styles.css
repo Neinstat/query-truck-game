@@ -4973,3 +4973,5 @@ body { line-height: 1.45; }
 .lessons-progress { margin: 0 auto 0 0.8rem; color: #fff4dc; font-size: 0.95rem; opacity: 0.9; }
 .lessons-head { justify-content: flex-start; }
 .lessons-head .close-button { margin-left: auto; }
+.lesson-example { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: visible; padding: 14px 16px; line-height: 1.5; }
+.lessons-detail .lesson-example, .lessons-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: visible; }
