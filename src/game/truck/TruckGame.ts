@@ -709,10 +709,9 @@ export class TruckGame {
     this.closeDelay = 0;
     this.shutterTarget = 1;
     this.bridge.emit('packing', true);
-    for (const customer of [...this.queue.line]) {
-      this.queue.giveUp(customer);
-      this.bridge.emit('gaveUp', customer.orderId);
-    }
+    // The line simply walks away: this is not a customer's patience running out, so no "tired of waiting" message and nothing
+    // counted twice (closing the day marks what is left as missed anyway).
+    for (const customer of [...this.queue.line]) this.queue.giveUp(customer);
   }
 
   private applySwitches(): void {
@@ -1462,7 +1461,7 @@ export class TruckGame {
    * object to use, where to look (owner, 3 Dec 2026). The outline follows the shape of the thing itself.
    */
   private emitHints(): void {
-    const ids: HintTarget[] = this.tourView ? (this.tourObject ? [this.tourObject] : []) : this.hint && !this.paused && !this.panelOpen ? this.hint : [];
+    const ids: HintTarget[] = this.tourView ? (this.tourObject ? [this.tourObject] : []) : this.hint && !this.paused && !this.panelOpen && !this.closingUp ? this.hint : [];
     const front = this.queue.front();
     const key = ids.map((id) => (id === 'customer' ? `customer:${front ? front.orderId : ''}` : id)).join('|') + (this.truckGroup ? this.truckGroup.uuid : '');
     if (key !== this.outlineKey) {
@@ -1483,7 +1482,7 @@ export class TruckGame {
 
     // Where to look: the object to use (not the customer), while playing.
     let guide: HintGuide | null = null;
-    const target = this.tourView || this.paused || this.panelOpen ? null : this.hint?.find((id) => id !== 'customer');
+    const target = this.tourView || this.paused || this.panelOpen || this.closingUp ? null : this.hint?.find((id) => id !== 'customer');
     const box = target ? INTERACTABLE_BOXES.find((x) => x.id === target)?.box : undefined;
     if (target && box) {
       const c = new THREE.Vector3((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2);

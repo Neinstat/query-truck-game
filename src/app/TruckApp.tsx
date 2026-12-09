@@ -519,8 +519,9 @@ export function TruckApp() {
 
   return (
     <HelpContext.Provider value={{ open: openHelp, lang, touch: touchMode }}>
-    <div className="truck-app">
+    <div className={packing ? 'truck-app is-packing' : 'truck-app'}>
       <div className="truck-view" ref={parentRef}>
+        {packing && <div className="packing-bars" aria-hidden="true" />}
         {ready && screen !== 'title' && tourStep === null && (
           <>
             <ClockWidget
