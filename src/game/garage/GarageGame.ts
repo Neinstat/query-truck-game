@@ -94,7 +94,10 @@ export class GarageGame {
     this.room = buildGarageRoom();
     this.scene.add(this.room.group);
     // The truck, as every new player's truck starts (9.7): old but whole.
-    this.scene.add(buildTruck(), buildExterior());
+    // In the garage the truck is shut up: the window shutter is down, so nothing inside shows.
+    const truck = buildTruck();
+    (truck.userData.setShutter as ((closed: number) => void) | undefined)?.(1);
+    this.scene.add(truck, buildExterior());
     this.grandpa.position.set(GRANDPA_START.x, GROUND_Y, GRANDPA_START.z);
     this.manager.position.set(MANAGER_START.x, GROUND_Y, MANAGER_START.z);
     this.manager.visible = false;

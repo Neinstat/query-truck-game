@@ -849,7 +849,7 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     // The pier ends are closed by stacks of containers and a light (redone below, with the rest of the pier's back).
     harbourSides(g, rand);
   } else {
-    const hedgeEnd = id === 'square' ? 5.2 : 12; // the square's street starts at z 6
+    const hedgeEnd = id === 'square' || id === 'park' ? 5.2 : 12; // the square's street and the park's footpath start at z 6
     const hedgeX = id === 'skatepark' ? 33.5 : 26; // the skate yard's fence stands at ±30: its hedge grows outside it
     hedgeAlong(-hedgeX, -40, hedgeEnd);
     hedgeAlong(hedgeX, -40, hedgeEnd);
@@ -860,7 +860,7 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
   if (id === 'park') {
     // A paved footpath behind the truck, lamps along it, hedges and a belt of trees.
     // A real footpath: concrete paving slabs with joints, between two low kerbs (a bare white plate looked like nothing).
-    dirtyBlock(g, 'paving', [-45, GROUND_Y, 6.1, 45, GROUND_Y + 0.025, 8.3], 2.4, 0xa9a69e);
+    dirtyBlock(g, 'paving', [-45, GROUND_Y, 6.1, 45, GROUND_Y + 0.025, 8.3], 2.4, 0xa9a69e).userData.walkway = true; // the park's footpath: nothing stands on it
     block(g, 'concrete', [-45, GROUND_Y, 5.92, 45, GROUND_Y + 0.1, 6.1]);
     block(g, 'concrete', [-45, GROUND_Y, 8.3, 45, GROUND_Y + 0.1, 8.48]);
     for (let x = -24; x <= 24; x += 8) {

@@ -943,7 +943,7 @@ export function buildTruck(): THREE.Group {
     shutter.visible = closed > 0.01;
     lever.rotation.z = (closed > 0.5 ? 1 : -1) * 0.7;
   };
-  g.userData.setShutter(1);
+  g.userData.setShutter(0);
 
   // Back door with a little window and a handle. It hangs on a hinge at its −z edge and swings
   // outwards; `setDoor(0…1)` opens it, `setDoor(0, t)` with a time gives the knocking rattle.

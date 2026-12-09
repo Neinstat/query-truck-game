@@ -504,7 +504,7 @@ export const BACK_PROPS: Record<PlaceId, readonly Prop[]> = {
     { kind: 'bench', x: 6.4, z: 4.4, yaw: Math.PI + 0.3 },
     { kind: 'tree', x: -11, z: 3.5, size: 1.2 },
     { kind: 'tree', x: 11.5, z: 4.5, size: 1.1 },
-    { kind: 'picnicTable', x: -9, z: 6.4, yaw: 0.3 },
+    { kind: 'picnicTable', x: -8.6, z: 5.0, yaw: 0.1 },
     { kind: 'bush', x: 9, z: 2.6, size: 1.2 },
     { kind: 'bush', x: -7.5, z: 2.8, size: 1.1 },
   ],

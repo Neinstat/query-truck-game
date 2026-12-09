@@ -7,12 +7,12 @@
 import * as THREE from 'three';
 import { GROUND_Y } from './world';
 
-/** A road: a vehicle road (asphalt) that is not a yard. */
+/** A road: a vehicle road (asphalt) that is not a yard, or a footpath that is marked as a walkway. */
 export function roadBoxes(root: THREE.Object3D): THREE.Box3[] {
   root.updateMatrixWorld(true);
   const found: THREE.Box3[] = [];
   root.traverse((o) => {
-    if (o.userData.surface === 'asphalt' && !o.userData.yard) found.push(new THREE.Box3().setFromObject(o));
+    if ((o.userData.surface === 'asphalt' && !o.userData.yard) || o.userData.walkway) found.push(new THREE.Box3().setFromObject(o));
   });
   return found;
 }
