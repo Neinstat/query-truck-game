@@ -1024,7 +1024,7 @@ export class TruckGame {
     this.devStats(seconds);
     // A gentle head bob while walking.
     const moving = Object.values(this.keys).some(Boolean) && dt > 0;
-    this.walkClock += dt;
+    this.walkClock += this.paused ? 0 : seconds; // the line's walk cycle keeps going while closing up
     const bob = moving ? Math.sin(this.walkClock * 9) * 0.025 : 0;
     // A footstep at the bottom of each bob.
     const stepPhase = Math.floor((this.walkClock * 9) / Math.PI);
@@ -1110,7 +1110,8 @@ export class TruckGame {
       this.bridge.emit('lookClock', atClock);
     }
 
-    this.updateCustomers(dt);
+    // While closing up, time stands still (no clock, no new arrivals) but the line still walks away.
+    this.updateCustomers(this.paused ? 0 : seconds);
     // The back door: opens for the Manager (even while time is stopped), rattles while they knock.
     this.doorAmount = Math.min(1, Math.max(0, this.doorAmount + (this.doorTarget || this.filmManager ? 1 : -1) * seconds * 2.2));
     this.setDoor(this.doorAmount, this.knocking && this.doorAmount === 0 ? this.walkClock : undefined);
@@ -1382,11 +1383,11 @@ export class TruckGame {
   }
 
   private updateCustomers(seconds: number): void {
-    const gameMinutes = this.updateClock(seconds);
+    const gameMinutes = this.closingUp ? 0 : this.updateClock(seconds);
     // Customers arrive at their time of day, until closing.
     const next = this.orders[this.nextOrder];
     const due = this.devSpawn || this.clock >= arrivalTime(this.allOrders.indexOf(next), PACE_RULES[this.pace].arrival);
-    if (next && this.shopOpened && this.clock < CLOSING && due && this.queue.canJoin() && seconds > 0) {
+    if (next && this.shopOpened && this.clock < CLOSING && due && this.queue.canJoin() && seconds > 0 && !this.closingUp) {
       this.devSpawn = false;
       const order = this.orders[this.nextOrder++];
       const customer = this.queue.join(order.id);
