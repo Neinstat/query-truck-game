@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { PLACES } from '../../sql-core/truck/places';
 import { crownOf, isPlanted, isTree, roadBoxes, tallCells, treesOf, whyNot } from './tidy';
 
