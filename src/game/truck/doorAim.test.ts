@@ -20,7 +20,7 @@ describe('aiming at the back door', () => {
   });
 });
 
-describe('a door that shuts or swings onto the player', () => {
+describe('a door that shuts on the player', () => {
   it('moves someone standing in the doorway to the nearer side when it shuts', () => {
     const inside = pushFromDoor({ x: HX - 0.2, z: 0 }, 0.3);
     expect(inside.x).toBeLessThan(DOORWAY.minX);
@@ -33,11 +33,5 @@ describe('a door that shuts or swings onto the player', () => {
     const at = { x: HX + 2, z: 2 };
     expect(pushFromDoor(at, 0.5)).toBe(at);
     expect(pushFromDoor({ x: 0, z: 0 }, 1)).toEqual({ x: 0, z: 0 });
-  });
-  it('pushes someone ahead of the swinging leaf instead of letting it pass through them', () => {
-    // Half open (1 rad): the leaf stands about 0.5 m out from the pin and 0.8 m along; a player right on it is moved off it.
-    const on = { x: HX + 0.12 + 0.55, z: -0.5 + 0.4 };
-    const moved = pushFromDoor(on, 0.5);
-    expect(Math.hypot(moved.x - on.x, moved.z - on.z)).toBeGreaterThan(0.1);
   });
 });

@@ -1082,8 +1082,8 @@ export class TruckGame {
     // The back door: opens for the Manager (even while time is stopped), rattles while they knock.
     this.doorAmount = Math.min(1, Math.max(0, this.doorAmount + (this.doorTarget || this.filmManager ? 1 : -1) * seconds * 2.2));
     this.setDoor(this.doorAmount, this.knocking && this.doorAmount === 0 ? this.walkClock : undefined);
-    // The leaf pushes the player ahead of it (or they are moved aside as it shuts) instead of passing through the body.
-    if (!this.ghost && !this.noclip) {
+    // Shutting the door on someone in the doorway moves them to the nearer side (the leaf itself passes through bodies).
+    if (!this.ghost && !this.noclip && this.doorTarget === 0) {
       const pushed = pushFromDoor(this.at, this.doorAmount);
       if (pushed !== this.at && walkable(pushed.x, pushed.z, this.place, this.doorAmount > 0.6)) this.at = pushed;
     }
