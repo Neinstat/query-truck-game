@@ -208,24 +208,43 @@ export function buildGarageRoom(): GarageRoom {
   block(g, 'woodDark', [maxX - 0.1, Y, doorB, maxX + 0.06, Y + DOOR.height + 0.1, doorB + 0.1]);
   block(g, 'woodDark', [maxX - 0.1, Y + DOOR.height, doorA - 0.1, maxX + 0.06, Y + DOOR.height + 0.12, doorB + 0.1]);
   block(g, 'concrete', [maxX - 0.1, Y, doorA, maxX + 0.1, Y + 0.04, doorB]); // the threshold
+  // Outside, a real little yard (owner, 9 Dec 2026: no white void behind the door): a clear sky, a gravel path out to a lawn,
+  // a fence, a tree and bushes, so The Manager walks in from somewhere.
   const outside = new THREE.Group();
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), flat(0xf2f8ff));
-  sky.position.set(maxX + 3.2, Y + 2.0, DOOR.z);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), flat(0x9ec9ee));
+  sky.position.set(maxX + 14, Y + 8, DOOR.z);
   sky.rotation.y = -Math.PI / 2;
   outside.add(sky);
-  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), flat(0x93b46a));
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), flat(0x6f9c52));
   lawn.rotation.x = -Math.PI / 2;
-  lawn.position.set(maxX + 3, Y - 0.02, DOOR.z);
+  lawn.position.set(maxX + 13, Y - 0.03, DOOR.z);
   outside.add(lawn);
-  for (const [dz, r] of [[-1.3, 0.9], [1.5, 1.2]] as const) {
-    const bush = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), flat(0x5c8a46));
-    bush.position.set(maxX + 3.0, Y + r * 0.6, DOOR.z + dz);
+  block(outside, 'concrete', [maxX, Y - 0.02, doorA - 0.2, maxX + 5, Y + 0.01, doorB + 0.2]); // a flagstone path to the door
+  for (let k = 0; k < 6; k++) block(outside, 'paperShade', [maxX + 0.3 + k * 0.8, Y + 0.01, doorA - 0.15, maxX + 0.35 + k * 0.8, Y + 0.012, doorB + 0.15]);
+  for (const [dz, r] of [[-2.3, 0.9], [2.1, 1.2], [3.6, 0.8]] as const) {
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), flat(0x4f8a49));
+    bush.position.set(maxX + 1.4, Y + r * 0.6, DOOR.z + dz);
     outside.add(bush);
   }
+  // A fence across the yard, with a tree and a house beyond it.
+  for (let dz = -9; dz <= 9; dz += 1.2) block(outside, 'wood', [maxX + 9, Y, DOOR.z + dz, maxX + 9.1, Y + 1.3, DOOR.z + dz + 0.14]);
+  block(outside, 'wood', [maxX + 9, Y + 0.3, DOOR.z - 9, maxX + 9.1, Y + 0.38, DOOR.z + 9]);
+  block(outside, 'wood', [maxX + 9, Y + 0.95, DOOR.z - 9, maxX + 9.1, Y + 1.03, DOOR.z + 9]);
+  block(outside, 'woodDark', [maxX + 6.2, Y, DOOR.z - 4.4, maxX + 6.6, Y + 3.2, DOOR.z - 4]);
+  for (const [dx, dy, dz, r] of [[6.4, 4.4, -4.2, 2.2], [5.4, 3.7, -3.4, 1.5], [7.4, 3.8, -5, 1.6]] as const) {
+    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), flat(0x3d7a4a));
+    crown.position.set(maxX + dx, Y + dy, DOOR.z + dz);
+    outside.add(crown);
+  }
+  block(outside, 'peach', [maxX + 14, Y, DOOR.z - 4, maxX + 22, Y + 5, DOOR.z + 6]);
+  block(outside, 'red', [maxX + 13.6, Y + 5, DOOR.z - 4.4, maxX + 22.4, Y + 5.6, DOOR.z + 6.4]);
   g.add(outside);
   const door = new THREE.Group();
   door.position.set(maxX - 0.06, Y, doorA);
-  dirtyBlock(door, 'wallLow', [-0.03, 0.02, 0.0, 0.03, DOOR.height, DOOR.width], 1.0, 0x2a6a60);
+  // An ordinary wooden door: a plank leaf with a raised panel above and below.
+  dirtyBlock(door, 'floor', [-0.03, 0.02, 0.0, 0.03, DOOR.height, DOOR.width], 0.8, 0x8a5a34);
+  block(door, 'woodDark', [-0.045, 0.2, 0.14, 0.045, 0.95, DOOR.width - 0.14]);
+  block(door, 'woodDark', [-0.045, 1.15, 0.14, 0.045, DOOR.height - 0.2, DOOR.width - 0.14]);
   block(door, 'woodDark', [-0.05, 0.9, DOOR.width - 0.18, 0.05, 1.0, DOOR.width - 0.06]); // handle plate
   block(door, 'mustard', [-0.07, 0.93, DOOR.width - 0.15, 0.07, 0.97, DOOR.width - 0.09]);
   block(door, 'inkSoft', [-0.035, 0.3, 0.0, 0.035, 0.36, DOOR.width]); // kick rail

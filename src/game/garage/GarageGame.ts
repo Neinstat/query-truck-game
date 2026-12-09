@@ -166,7 +166,10 @@ export class GarageGame {
     this.since += seconds;
     // Ease the view towards the speaker (along the short way round), following them while they walk.
     if (this.focus !== 'free' && this.dragging === null) {
-      this.target = this.focus === 'grandpa' || this.focus === 'manager' ? anglesTo(GARAGE_CAMERA, this.headOf(this.focus)) : lookAngles(GARAGE_CAMERA, this.focus);
+      // Whoever is walking is followed at once, whatever the story card points at (owner, 9 Dec 2026: the camera must not wait for Next).
+      const walker = this.manager.visible && this.actors.manager.moving ? 'manager' : this.actors.grandpa.moving ? 'grandpa' : null;
+      if (walker) this.target = anglesTo(GARAGE_CAMERA, this.headOf(walker));
+      else this.target = this.focus === 'grandpa' || this.focus === 'manager' ? anglesTo(GARAGE_CAMERA, this.headOf(this.focus)) : lookAngles(GARAGE_CAMERA, this.focus);
     }
     const k = Math.min(1, seconds * 3.2);
     const dy = Math.atan2(Math.sin(this.target.yaw - this.yaw), Math.cos(this.target.yaw - this.yaw));
