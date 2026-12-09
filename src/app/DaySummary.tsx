@@ -198,32 +198,29 @@ export function DaySummary({
         </p>
         {page === 0 && <p className="summary-cursor-note">{t.summaryCursorNote}</p>}
         {pages[page]}
-        {pages.length > 1 && (
-          <div className="summary-nav">
-            {page > 0 ? (
-              <button className="link-button" onClick={() => setPage(page - 1)}>
-                ◂ {t.summaryBack}
-              </button>
-            ) : (
-              <span />
-            )}
-            <span className="summary-dots" aria-label={`${page + 1} / ${pages.length}`}>
-              {pages.map((_, i) => (
-                <i key={i} className={i === page ? 'on' : ''} />
-              ))}
-            </span>
-            {!lastPage && (
-              <button className="wood-button summary-next" onClick={() => setPage(page + 1)} autoFocus>
-                {t.summaryNextPage} ▸
-              </button>
-            )}
-          </div>
-        )}
-        {lastPage && (
-          <div className="day-summary-buttons">
-            <button className="wood-button" onClick={onNewDay} autoFocus={pages.length === 1}>
+        <div className="summary-nav">
+          {page > 0 ? (
+            <button className="link-button summary-back" onClick={() => setPage(page - 1)}>
+              ◂ {t.summaryBack}
+            </button>
+          ) : (
+            <span />
+          )}
+          <span className="summary-dots" aria-label={`${page + 1} / ${pages.length}`}>
+            {pages.length > 1 && pages.map((_, i) => <i key={i} className={i === page ? 'on' : ''} />)}
+          </span>
+          {lastPage ? (
+            <button className="wood-button summary-next" onClick={onNewDay} autoFocus>
               {practice ? t.daysBack(dayAfter(past)) : t.newDay}
             </button>
+          ) : (
+            <button className="wood-button summary-next" onClick={() => setPage(page + 1)} autoFocus>
+              {t.summaryNextPage} ▸
+            </button>
+          )}
+        </div>
+        {lastPage && (
+          <div className="summary-extras">
             {onCredits && (
               <button className="link-button" onClick={onCredits}>
                 {t.creditsRoll}
@@ -240,7 +237,7 @@ export function DaySummary({
                 </button>
               </span>
             ) : (
-              <button className="summary-danger" onClick={() => setAskReplay(true)}>
+              <button className="link-button summary-replay" onClick={() => setAskReplay(true)}>
                 {practice ? t.practiceAgain : t.replayDay}
               </button>
             )}
