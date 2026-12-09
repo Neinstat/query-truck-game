@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { UiText } from '../i18n';
 import { ExploreConsole } from '../console/ExploreConsole';
 import type { Table } from '../console/SchemaPanel';
@@ -265,6 +265,8 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   const [managerOpen, setManagerOpen] = useState(false);
   /** Talking with the Manager at the door, before the case opens. */
   const [managerTalk, setManagerTalk] = useState(false);
+  /** The first second of the Manager's scene, before the talk box shows: more presses of E in it do nothing. */
+  const talkPending = useRef(false);
   const [managerSolved, setManagerSolved] = useState<{ wrong: number } | null>(null);
   const [managerHints, setManagerHints] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
@@ -355,17 +357,24 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
           setExploring(id);
         }
         else if (id === 'manager' && knocking && db) {
+          // Aiming and pressing E twice in the first second must not start a second scene, or skip the talk into the case.
+          if (talkPending.current || managerTalk) return;
           // The door is the player's own (E on the door); talking to the Manager is his own scene (owner, 9 Dec 2026). Back to a case
           // already started: straight in. Otherwise: the view turns to him first, then he talks, while the case is worked out from the data as it is right now.
           if (managerLevel) {
             setManagerOpen(true);
             return;
           }
+          talkPending.current = true;
           bridge.emit('managerFocus', true);
-          window.setTimeout(() => setManagerTalk(true), 1100);
+          window.setTimeout(() => {
+            talkPending.current = false;
+            setManagerTalk(true);
+          }, 1100);
           managerCaseFor(db, day.date, lang, managerWeek, managerDay)
             .then(setManagerLevel)
             .catch((err) => {
+              talkPending.current = false;
               setManagerTalk(false);
               bridge.emit('managerFocus', false);
               setToast(String(err));
@@ -376,7 +385,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
         } else if (id === 'manager') setToast(t.managerGone);
         else if (id !== 'back-door') setToast(day.manager ? t.managerGone : t.truckDoor);
       }),
-    [bridge, order, orderObject, t, knocking, db, day.date, day.manager, lang, managerLevel, managerWeek, managerDay],
+    [bridge, order, orderObject, t, knocking, db, day.date, day.manager, lang, managerLevel, managerWeek, managerDay, managerTalk],
   );
 
   const closeManager = useCallback(() => {
