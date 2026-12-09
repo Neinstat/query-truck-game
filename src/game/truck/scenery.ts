@@ -2696,7 +2696,7 @@ function square(g: THREE.Group, animations: Animate[], rand: () => number): void
   // The truck parks in a paved lay-by beside the square; the street proper is a one-lane asphalt road behind it, so nothing the
   // truck's neighbours need (benches, planters, lamps) ever stands in the road (owner, 9 Dec 2026).
   slab(g, 'paving', -45, -2.1, 45, 6, 0.012, 2.4, 0xa9a69e);
-  block(g, 'concrete', [-45, GROUND_Y + 0.001, 5.9, 45, GROUND_Y + 0.12, 6.08]); // the kerb between lay-by and street
+  block(g, 'concrete', [-44.97, GROUND_Y + 0.001, 5.9, 44.97, GROUND_Y + 0.12, 6.08]); // the kerb between lay-by and street
   slab(g, 'asphalt', -45, 6.08, 45, 9, 0.012, 4, 0x45474b);
   patch(g, 'white', -45, 8.6, 45, 8.68, 0.02);
   for (let x = -44; x < 44; x += 4) patch(g, 'white', x, 7.5, x + 2, 7.58, 0.02);
