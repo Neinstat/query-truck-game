@@ -153,9 +153,10 @@ export function buildExterior(rival = false): THREE.Group {
   block(g, 'inkSoft', [left - P, -0.14, -HZ + 0.1, end + P, SKIRT.bottom, HZ - 0.1]);
   // Under the truck the ground is in shade: a soft dark patch lies on it, so no sunlit grass shows through the gap under the skirt
   // (owner, 9 Dec 2026: light under the truck). It is only a shadow on the ground; the truck's own design is unchanged.
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(end - left + 2 * P - 0.1, back - front + 2 * P - 0.1), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.62, depthWrite: false }));
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(end - left + 2 * P - 0.1, back - front + 2 * P - 0.1), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   shade.rotation.x = -Math.PI / 2;
-  shade.position.set((left + end) / 2, GROUND_Y + 0.012, (front + back) / 2);
+  // Above every paved slab's top (they lie 0.012 to 0.024 above the ground): at 0.012 it flickered in stripes against the asphalt.
+  shade.position.set((left + end) / 2, GROUND_Y + 0.045, (front + back) / 2);
   shade.renderOrder = 2;
   shade.userData.noShadow = true;
   g.add(shade);
