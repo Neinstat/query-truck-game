@@ -1988,7 +1988,6 @@ body {
 }
 
 /* Looking around with the free mouse (the browser refused to capture it): no cursor. */
-.truck-canvas-playing,
 .truck-canvas-free-look {
   cursor: none;
 }
