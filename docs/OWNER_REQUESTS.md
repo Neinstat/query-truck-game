@@ -25,7 +25,8 @@ browser and listed in the pull request.** Open items come first and are worked b
 | R7.2 | The truck window / hatch shutter really built: a lever inside to close and open it, also shown in the truck tour; (R6.6, R6.7 above are the same job) | truck, tour | PR #21, 9 Dec |
 | R7.3 | No `L` shortcut for the lights; outdoor and indoor lights are light switches you interact with (inside and outside) | lights | PR #21, 9 Dec |
 | R7.4 | Back door: can be closed from outside too; its inside face looks black from outside, make it a normal colour | build.ts, TruckGame | PR #21, 9 Dec |
-| R7.5 | A bright seam of light shows under the truck body (light leaking through); the underside must be dark | exterior/build | PR #21, 9 Dec |
+| R7.5 | A bright seam of light shows under the truck body (light leaking through); the underside must be dark, WITHOUT changing the truck's design (done: a dark shadow patch on the ground under it; the apron was removed) | exterior | PR #21, 9 Dec |
+| R7.7 | The back door's outside looked black: the door and the outside switch keep the full sky light (they were shaded like the inside) | `build.ts` `lightFromLamps` | PR #21, 9 Dec |
 | R7.6 | Park: the footpath behind the truck is a road too: the picnic table and hedge that stood on it are moved; CI must be green so the preview updates | `tidy.ts`, `world.ts` | PR #21, 9 Dec |
 | R6.7 | The window starts closed at the start of the game and of each day; the player opens it to begin the day, and can pull a lever to close it and end the day early (the lessons skipped stay reachable from the calendar) | day flow | PR #21, 9 Dec |
 

@@ -165,9 +165,14 @@ export function buildExterior(rival = false): THREE.Group {
 
   // The chassis under the box: a dark frame, so the box does not float.
   block(g, 'inkSoft', [left - P, -0.14, -HZ + 0.1, end + P, SKIRT.bottom, HZ - 0.1]);
-  // A dark apron closes the gap under the skirt down to the ground, set back from the skirt's face: the underside is in shade, and
-  // no light shows through under the truck (owner, 9 Dec 2026).
-  block(g, 'ink', [left - P + 0.02, GROUND_Y + 0.005, front - P + 0.05, end + P - 0.02, SKIRT.bottom + 0.004, back + P - 0.05]);
+  // Under the truck the ground is in shade: a soft dark patch lies on it, so no sunlit grass shows through the gap under the skirt
+  // (owner, 9 Dec 2026: light under the truck). It is only a shadow on the ground; the truck's own design is unchanged.
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(end - left + 2 * P - 0.1, back - front + 2 * P - 0.1), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.62, depthWrite: false }));
+  shade.rotation.x = -Math.PI / 2;
+  shade.position.set((left + end) / 2, GROUND_Y + 0.012, (front + back) / 2);
+  shade.renderOrder = 2;
+  shade.userData.noShadow = true;
+  g.add(shade);
   // The roof: white aluminium, a little wider than the body, with rounded edges, an air-con box and a kitchen extractor.
   block(g, 'white', [left - P - 0.04, top, front - P - 0.04, end + P + 0.04, H + 0.2, back + P + 0.04]);
   edge(g, 'x', 2 * HX + 2 * T + 2 * P + 0.08, 0.1, 0, H + 0.15, front - P - 0.05);

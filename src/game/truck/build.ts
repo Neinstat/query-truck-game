@@ -932,7 +932,9 @@ export function buildTruck(): THREE.Group {
     }
   };
   plate(HX, 0.62, 1.0, -1, 2); // inside: ceiling lamps, then the outdoor lights
+  const before = g.children.length;
   plate(HX + T, -0.8, -0.62, 1, 1); // outside: the outdoor lights
+  for (const c of g.children.slice(before)) c.userData.outdoorLit = true;
   g.userData.setSwitches = (indoorOn: boolean, outdoorOn: boolean) => {
     const states = [indoorOn, outdoorOn, outdoorOn];
     rockers.forEach((r, i) => (r.rotation.z = (states[i] ? 1 : -1) * 0.35));
@@ -951,6 +953,7 @@ export function buildTruck(): THREE.Group {
   // The pin sits on the OUTER face of the wall (owner, 9 Dec 2026: the open leaf cut through the wall and the frame), so the whole
   // leaf swings out clear of it and lies free beside the doorway.
   const hinge = new THREE.Group();
+  hinge.userData.outdoorLit = true;
   const pinX = d.max.x + 0.12;
   hinge.position.set(pinX, 0, d.min.z);
   const local = (b: [number, number, number, number, number, number]) =>
@@ -1138,6 +1141,8 @@ export function lightFromLamps(truck: THREE.Object3D, indoor: { value: number })
   truck.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || Array.isArray(mesh.material) || !(mesh.material as THREE.MeshLambertMaterial).isMeshLambertMaterial) return;
+    // Things that face the open air (the back door's leaf, the switch outside) keep the full sky light (owner, 9 Dec 2026: the door looked black).
+    for (let a: THREE.Object3D | null = mesh; a; a = a.parent) if (a.userData.outdoorLit) return;
     let copy = copies.get(mesh.material);
     if (!copy) {
       copy = mesh.material.clone();
