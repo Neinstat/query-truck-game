@@ -900,8 +900,12 @@ export function buildTruck(): THREE.Group {
   const win = LAYOUT.window;
   const shutter = new THREE.Group();
   shutter.position.set(0, win.max.y, -HZ + 0.03);
-  for (let k = 0; k < 10; k++) block(shutter, k % 2 ? 'inkSoft' : 'concrete', [-1.48, -(k + 1) * 0.1, 0, 1.48, -k * 0.1 - 0.012, 0.04]);
-  block(shutter, 'red', [-1.46, -1.04, -0.02, 1.46, -0.98, 0.06]); // the pull bar
+  // Shut tight (owner, 9 Dec 2026: no gaps, it is a truck for the road): the slats touch each other, run a hand into the wall at both
+  // sides and sit on a solid backing, so no daylight shows between them; the grooves are lines drawn on the face, not slits.
+  block(shutter, 'ink', [-1.62, -1.06, 0.04, 1.62, 0.02, 0.06]); // the solid backing
+  for (let k = 0; k < 10; k++) block(shutter, 'concrete', [-1.6, -(k + 1) * 0.1, 0, 1.6, -k * 0.1, 0.04]);
+  for (let k = 1; k < 10; k++) block(shutter, 'inkSoft', [-1.6, -k * 0.1 - 0.006, -0.003, 1.6, -k * 0.1 + 0.006, 0]); // the grooves
+  block(shutter, 'red', [-1.61, -1.07, -0.02, 1.61, -0.99, 0.06]); // the pull bar, seated on the sill
   block(shutter, 'ink', [-0.1, -1.03, -0.04, 0.1, -0.99, -0.02]); // its handle
   g.add(shutter);
   block(g, 'inkSoft', [-1.5, win.max.y + 0.004, -HZ + 0.008, 1.5, win.max.y + 0.11, -HZ + 0.1]); // the roller box above the opening

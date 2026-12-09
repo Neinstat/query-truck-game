@@ -227,7 +227,8 @@ export function rayDoorLeaf(eye: Vec3, dir: Vec3, open: number): number | null {
  */
 export function pushFromDoor(at: { x: number; z: number }, open: number): { x: number; z: number } {
   // Standing in the doorway while the door is (nearly) shut: step to the nearer side.
-  if (open <= 0.6 && at.x >= DOORWAY.minX && at.x <= DOORWAY.maxX && at.z >= DOORWAY.minZ && at.z <= DOORWAY.maxZ) {
+  // Only once past the floor's end (WALK.maxX): walking up to a shut door must never move the player.
+  if (open <= 0.6 && at.x > WALK.maxX + 0.001 && at.x <= DOORWAY.maxX && at.z >= DOORWAY.minZ && at.z <= DOORWAY.maxZ) {
     return at.x < HX ? { x: DOORWAY.minX - 0.1, z: at.z } : { x: DOORWAY.maxX + 0.1, z: at.z };
   }
   return at;
