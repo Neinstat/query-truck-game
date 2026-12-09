@@ -932,11 +932,8 @@ export function buildTruck(): THREE.Group {
     }
   };
   plate(HX, 0.62, 1.0, -1, 2); // inside: ceiling lamps, then the outdoor lights
-  const before = g.children.length;
-  plate(HX + T, -0.8, -0.62, 1, 1); // outside: the outdoor lights
-  for (const c of g.children.slice(before)) c.userData.outdoorLit = true;
   g.userData.setSwitches = (indoorOn: boolean, outdoorOn: boolean) => {
-    const states = [indoorOn, outdoorOn, outdoorOn];
+    const states = [indoorOn, outdoorOn];
     rockers.forEach((r, i) => (r.rotation.z = (states[i] ? 1 : -1) * 0.35));
   };
   g.userData.setSwitches(true, false);

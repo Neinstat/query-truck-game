@@ -104,7 +104,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
         icon: '🔆',
         object: 'switch-outside',
         name: 'Saklar lampu luar',
-        where: 'Dinding ujung, tombol kanan (dan satu di luar pintu)',
+        where: 'Dinding ujung, tombol kanan di samping pintu belakang',
         text: 'Lampu di luar. Menyala sendiri saat gelap dan hujan.',
       },
       {

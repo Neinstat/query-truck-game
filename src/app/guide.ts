@@ -126,7 +126,7 @@ export const GUIDE: readonly GuidePage[] = [
         icon: '🔆',
         object: 'switch-outside',
         name: 'Outdoor light switch',
-        where: 'End wall, right rocker (and one outside the door)',
+        where: 'End wall, right rocker beside the back door',
         text: 'The lights outside. They also come on by themselves in the dark and in rain.',
       },
       {

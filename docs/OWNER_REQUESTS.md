@@ -30,6 +30,7 @@ browser and listed in the pull request.** Open items come first and are worked b
 | R7.8 | Manager: the back door and the Manager are separate: E on the door only opens or shuts it; E on the Manager (waiting outside, or at the open door) starts the talk, and he turns to face the player. The talk no longer opens the door; the talk box draws at about 20 fps so the page stays quick | `TruckGame.ts`, `useTruckShift.tsx` | PR #21, 9 Dec |
 | R7.9 | Back door seen from inside: a real door (wooden skin, raised panels, window, lever, deadbolt, hinges, kick plate, architrave) | `build.ts` | PR #21, 9 Dec |
 | R7.10 | The shutter lever: no pause menu, no ask. The shutter rolls down, the line walks away, then the day summary | `TruckGame.ts` | PR #21, 9 Dec |
+| R7.11 | The outdoor lights' glow came through the walls and lit the inside: they are spot lights aimed away from the truck now. The switch outside the door is deleted (the two rockers inside stay) | `exterior.ts`, `world.ts`, `build.ts` | PR #21, 9 Dec |
 | R7.6 | Park: the footpath behind the truck is a road too: the picnic table and hedge that stood on it are moved; CI must be green so the preview updates | `tidy.ts`, `world.ts` | PR #21, 9 Dec |
 | R6.7 | The window starts closed at the start of the game and of each day; the player opens it to begin the day, and can pull a lever to close it and end the day early (the lessons skipped stay reachable from the calendar) | day flow | PR #21, 9 Dec |
 

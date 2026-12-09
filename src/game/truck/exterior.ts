@@ -327,17 +327,20 @@ function yardLights(g: THREE.Group, tier: 0 | 1 | 2, at: { front: number; end: n
     g.add(mesh);
     glow.push({ material });
   };
-  const light = (x: number, y: number, z: number, base: number, distance: number) => {
-    const l = new THREE.PointLight(0xffd9a0, 0, distance, 2);
+  // Outdoor lights are spot lights aimed AWAY from the truck (owner, 9 Dec 2026: their glow came through the walls and lit the
+  // inside): the cone never reaches back to the wall they hang on, so nothing behind it is lit.
+  const light = (x: number, y: number, z: number, base: number, distance: number, away: [number, number]) => {
+    const l = new THREE.SpotLight(0xffd9a0, 0, distance, 1.15, 0.7, 2);
     l.userData = { lamp: true, night: true, base };
     l.position.set(x, y, z);
-    g.add(l);
+    l.target.position.set(x + away[0] * 3, GROUND_Y, z + away[1] * 3);
+    g.add(l, l.target);
   };
   // The porch bulb: a small cage over the back door.
   const doorY = LAYOUT.door.max.y + 0.22;
   block(g, 'inkSoft', [at.end, doorY - 0.02, -0.07, at.end + 0.1, doorY + 0.02, 0.07]);
   bulb(at.end + 0.13, doorY - 0.03, 0, 0.05);
-  light(at.end + 0.6, doorY - 0.1, 0, 0.5, 3);
+  light(at.end + 0.6, doorY - 0.1, 0, 0.5, 3, [1, 0]);
   if (tier >= 1) {
     // A lantern on a bracket each side of the window: a lit glass box with a cap and a base.
     for (const x of [at.w.min.x - 0.42, at.w.max.x + 0.42]) {
@@ -347,7 +350,7 @@ function yardLights(g: THREE.Group, tier: 0 | 1 | 2, at: { front: number; end: n
       block(g, 'ink', [x - 0.08, y - 0.17, z - 0.08, x + 0.08, y - 0.14, z + 0.08]); // base
       block(g, 'ink', [x - 0.1, y + 0.06, z - 0.1, x + 0.1, y + 0.09, z + 0.1]); // cap
       bulb(x, y - 0.05, z, 0.07);
-      light(x, 1.4, at.front - 0.8, 0.28, 3.5);
+      light(x, 1.4, at.front - 0.8, 0.28, 3.5, [0, -1]);
     }
   }
   if (tier >= 2) {
@@ -358,7 +361,7 @@ function yardLights(g: THREE.Group, tier: 0 | 1 | 2, at: { front: number; end: n
     const x2 = at.w.max.x + 0.25;
     block(g, 'ink', [x1, y + 0.07, z - 0.006, x2, y + 0.08, z + 0.006]);
     for (let i = 0; i <= 8; i++) bulb(x1 + ((x2 - x1) * i) / 8, y + (i % 2 ? 0 : 0.03), z, 0.035);
-    light(0, y - 0.35, z - 0.6, 0.3, 4);
+    light(0, y - 0.35, z - 0.6, 0.3, 4, [0, -1]);
     // A lamp post in the yard behind the truck: a pole, a lantern head and a round foot.
     const px = at.end + 3.0;
     const pz = HZ + 1.0;
@@ -367,7 +370,7 @@ function yardLights(g: THREE.Group, tier: 0 | 1 | 2, at: { front: number; end: n
     block(g, 'ink', [px - 0.16, 2.6, pz - 0.16, px + 0.16, 2.66, pz + 0.16]);
     block(g, 'ink', [px - 0.2, 2.98, pz - 0.2, px + 0.2, 3.04, pz + 0.2]);
     bulb(px, 2.8, pz, 0.11);
-    light(px, 2.75, pz, 2.4, 9);
+    light(px, 2.75, pz, 2.4, 9, [0, 1]);
   }
   g.userData.glow = glow;
 }

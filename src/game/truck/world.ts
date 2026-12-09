@@ -64,8 +64,6 @@ export const LAYOUT = {
   /** Two rockers on a plate on the end wall beside the back door: the ceiling lamps, and the outdoor lights. */
   switchIndoor: box(HX - 0.06, 1.22, 0.62, HX, 1.46, 0.8),
   switchOutdoorIn: box(HX - 0.06, 1.22, 0.82, HX, 1.46, 1.0),
-  /** The outdoor lights' switch on the outside wall beside the door. */
-  switchOutdoorOut: box(HX + 0.08, 1.22, -0.8, HX + 0.14, 1.46, -0.62),
   /** The window itself: aimed at while the shutter is down, to roll it up. */
   windowShutter: box(-1.5, 1.05, -HZ - 0.06, 1.5, 2.05, -HZ + 0.12),
 } as const;
@@ -94,7 +92,6 @@ export const INTERACTABLE_BOXES: readonly { id: InteractableId; box: Box3 }[] = 
   { id: 'shutter-lever', box: LAYOUT.shutterLever },
   { id: 'switch-inside', box: LAYOUT.switchIndoor },
   { id: 'switch-outside', box: LAYOUT.switchOutdoorIn },
-  { id: 'switch-outside', box: LAYOUT.switchOutdoorOut },
 ];
 
 /**
