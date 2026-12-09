@@ -1748,6 +1748,13 @@ function stringLights(g: THREE.Group, points: THREE.Vector3[]): void {
   }
 }
 
+/** The skaters' lanes: along x at depth z, between `from` and `to`. */
+export const SKATE_LANES = [
+  { z: -18.6, from: -2, to: 10, speed: 0.35, kind: 'runner', seed: 101, deck: 'red' },
+  { z: -23.2, from: -16, to: 6, speed: 0.27, kind: 'student', seed: 202, deck: 'teal' },
+  { z: -17.6, from: 18, to: 27, speed: 0.42, kind: 'painter', seed: 303, deck: 'mustard' },
+] as const;
+
 function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): void {
   ground(g, 'grassDark', -40, 160, 'lawn');
   // The yard: grey concrete near the truck, dark asphalt in the overpass's shadow (no paint
@@ -1881,27 +1888,30 @@ function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): v
   warehouseRow(g, new THREE.Vector3(40, 0, -5), [14, 12], ['inkSoft', 'concrete'], ['teal', 'mustard', 'red'], 157, -Math.PI / 2);
   warehouseRow(g, new THREE.Vector3(36, 0, -36), [18, 14, 18, 14, 18], ['concrete', 'inkSoft', 'lilac', 'tealLight'], ['red', 'teal', 'mustard'], 163, 0);
   skyline(g, -60);
-  // Skaters rolling back and forth behind the ramps.
-  const lanes = [
-    { z: -18.6, from: -2, to: 10, speed: 0.35, kind: 'runner', seed: 101, deck: 'red' },
-    { z: -21.4, from: -16, to: 6, speed: 0.27, kind: 'student', seed: 202, deck: 'teal' },
-    { z: -16.8, from: 10, to: 20, speed: 0.42, kind: 'painter', seed: 303, deck: 'mustard' },
-  ] as const;
-  for (const lane of lanes) {
+  // Skaters rolling back and forth, each on a lane that stays clear of every ramp, pillar and walker (skateLanes.test.ts).
+  for (const lane of SKATE_LANES) {
     const skater = buildCustomer(lane.kind, lane.seed);
+    // The rider stands side-on to the way the board runs, as on a real board, with the knees bent a little.
+    const pivot = new THREE.Group();
     const board = new THREE.Group();
-    block(board, lane.deck, [-0.12, 0.08, -0.45, 0.12, 0.11, 0.45]);
-    for (const z of [-0.3, 0.3]) block(board, 'ink', [-0.13, 0, z - 0.05, 0.13, 0.08, z + 0.05]);
-    skater.root.add(board);
-    skater.root.children.forEach((c) => c !== board && (c.position.y += 0.11));
-    g.add(skater.root);
+    block(board, lane.deck, [-0.45, 0.08, -0.12, 0.45, 0.11, 0.12]);
+    for (const x of [-0.3, 0.3]) block(board, 'ink', [x - 0.05, 0, -0.13, x + 0.05, 0.08, 0.13]);
+    skater.root.rotation.y = Math.PI / 2;
+    skater.root.position.y = 0.11;
+    skater.root.scale.multiplyScalar(0.96);
+    pivot.add(board, skater.root);
+    g.add(pivot);
     const phase = lane.seed;
     animations.push((time) => {
-      const t = (Math.sin(time * lane.speed + phase) + 1) / 2;
-      skater.root.position.set(lane.from + t * (lane.to - lane.from), GROUND_Y, lane.z);
-      skater.root.rotation.y = Math.cos(time * lane.speed + phase) > 0 ? -Math.PI / 2 : Math.PI / 2;
-      skater.arms[0].rotation.z = 0.9;
-      skater.arms[1].rotation.z = -0.9;
+      const w = time * lane.speed + phase;
+      const t = (Math.sin(w) + 1) / 2;
+      const forward = Math.cos(w) > 0;
+      pivot.position.set(lane.from + t * (lane.to - lane.from), GROUND_Y, lane.z);
+      pivot.rotation.y = forward ? 0 : Math.PI; // the board's long side runs along x
+      skater.arms[0].rotation.z = 0.35;
+      skater.arms[1].rotation.z = -0.35;
+      skater.root.position.y = 0.11 - 0.03 - Math.sin(time * 2 + phase) * 0.015; // a gentle crouch
+      skater.root.rotation.x = 0.06;
     });
   }
 }
