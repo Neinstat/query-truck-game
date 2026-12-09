@@ -18,6 +18,8 @@ import { DaysScreen } from './DaysScreen';
 import { Guide, LoadingScreen, PauseMenu, TitleScreen, TruckTour } from './Menus';
 import { guideFor } from './guide';
 import { DaySummary } from './DaySummary';
+import { LessonsScreen } from './LessonsScreen';
+import type { ConceptId } from '../sql-core/truck/concepts';
 import { useOverlayKeys } from './keyNav';
 import { WeekCard } from './WeekCard';
 import { DifficultyPicker, PacePicker, StartFlow } from './StartFlow';
@@ -132,6 +134,8 @@ export function TruckApp() {
   const [shopOpen, setShopOpen] = useState(false);
   /** The help card on screen (help.ts): opens by itself the first time a feature is used, and on H. */
   const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
+  /** The lessons window (LessonsScreen): open from the pause menu or a console, on a lesson or on the newest one. */
+  const [lessonsFor, setLessonsFor] = useState<{ focus?: string } | null>(null);
   const [badgesOpen, setBadgesOpen] = useState(false);
   /** The database screen (B, or the computer on the front counter). */
   const [dbMenuOpen, setDbMenuOpen] = useState(false);
@@ -151,7 +155,7 @@ export function TruckApp() {
   useEffect(() => bridge.emit('touch', touchMode), [bridge, touchMode, ready]);
   const eggs = useEggs();
   const [eggToast, closeEggToast] = useEggToast();
-  const menuOpen = introOpen || difficultyOpen || paceOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk || helpTopic !== null;
+  const menuOpen = introOpen || difficultyOpen || paceOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk || helpTopic !== null || lessonsFor !== null;
   const { setParking, front, order, answerWhere, answerObject, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, consoleKind, overlays, devServe } =
     useTruckShift(bridge, lang, t, menuOpen, difficulty ?? 'grow');
   /** The day number shown: today's, or the day a practice run comes from. */
@@ -513,7 +517,7 @@ export function TruckApp() {
   }, [bridge]);
 
   return (
-    <HelpContext.Provider value={{ open: openHelp, lang, touch: touchMode }}>
+    <HelpContext.Provider value={{ open: openHelp, lang, touch: touchMode, lessons: (concept) => setLessonsFor({ focus: concept }) }}>
     <div className={packing ? 'truck-app is-packing' : 'truck-app'}>
       <div className="truck-view" ref={parentRef}>
         {ready && screen !== 'title' && tourStep === null && (
@@ -732,6 +736,7 @@ export function TruckApp() {
           <PauseMenu
             onResume={play}
             onGuide={() => setGuideOpen(true)}
+            onLessons={() => setLessonsFor({})}
             onTour={startTour}
             onSettings={() => setSettingsOpen(true)}
             onTitle={() => setScreen('title')}
@@ -824,6 +829,17 @@ export function TruckApp() {
         )}
         {tourStep !== null && (
           <TruckTour items={tourItems} step={tourStep} onStep={setTourStep} onClose={endTour} t={t} required={onboarding} />
+        )}
+        {lessonsFor && (
+          <LessonsScreen
+            lang={lang}
+            t={t}
+            week={week}
+            free={free}
+            focus={lessonsFor.focus as ConceptId | undefined}
+            db={db}
+            onClose={() => setLessonsFor(null)}
+          />
         )}
         {guideOpen && (
           <Guide

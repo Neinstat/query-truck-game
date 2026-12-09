@@ -9,7 +9,7 @@ import { GuidedCase } from '../console/GuidedCase';
 import type { Table } from '../console/SchemaPanel';
 import { Hints, Lesson } from './LevelParts';
 import { RewardLine } from './Stars';
-import { HelpButton } from './HelpContext';
+import { HelpButton, LessonsButton } from './HelpContext';
 import type { Reward } from './rewards';
 import type { Difficulty } from '../sql-core/truck/difficulty';
 
@@ -42,6 +42,8 @@ type Props = {
   lessonOpen?: boolean;
   /** A repeat of a concept already taught: no lesson pop-up and no lesson link. */
   lessonHidden?: boolean;
+  /** The concept of this order: the lessons window opens on it. */
+  lessonConcept?: string;
   /** A short note under the task (e.g. why the player writes more of the query this time). */
   note?: string;
   /** Which customer of the day this is, so a second order is not taken for the first. */
@@ -128,6 +130,7 @@ export function ConsoleOverlay(props: Props) {
               )}
             </div>
           )}
+          {!speech && <LessonsButton concept={props.lessonConcept} />}
           <HelpButton topic={speech ? 'manager' : 'order'} />
           <button className="close-button" onClick={onClose} aria-label={t.dialogueClose}>
             ✕

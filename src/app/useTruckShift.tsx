@@ -483,7 +483,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
         doneLabel={t.truckServe}
         onClose={closeOrder}
         lessonOpen={newConcept}
-        lessonHidden={!newConcept}
+        lessonConcept={order.concept}
         orderNo={{ n: day.orders.indexOf(order.id) + 1, total: day.orders.length }}
         note={difficulty !== 'grow' || stage === 'keyword' ? undefined : t.inputStageNote[stage]}
       />

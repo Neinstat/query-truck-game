@@ -167,6 +167,7 @@ export function LoadingScreen({ t }: { t: UiText }) {
 export function PauseMenu(props: {
   onResume: () => void;
   onGuide: () => void;
+  onLessons?: () => void;
   onTour: () => void;
   onSettings: () => void;
   onTitle: () => void;
@@ -176,7 +177,7 @@ export function PauseMenu(props: {
   setLang: (l: Lang) => void;
   t: UiText;
 }) {
-  const { onResume, onGuide, onTour, onSettings, onTitle, onHome, t } = props;
+  const { onResume, onGuide, onLessons, onTour, onSettings, onTitle, onHome, t } = props;
   return (
     <div className="menu-screen pause-screen" role="dialog" aria-label={t.pausedTitle}>
       <div className="title-card pause-card">
@@ -192,6 +193,11 @@ export function PauseMenu(props: {
             {t.tourStart}
           </button>
         </div>
+        {onLessons && (
+          <button className="menu-button" onClick={onLessons}>
+            📘 {t.lessonsTitle}
+          </button>
+        )}
         {onHome && (
           <button className="menu-button" onClick={onHome}>
             {t.goHome}

@@ -600,3 +600,6 @@ The owner's review of the game part asked for the following; all of it is to be 
 - **Lights:** the truck's ceiling lamps switch themselves (off in daylight, on at dusk and in rain); **L** is the light switch. Outdoor lights (a shop upgrade) shine only in the dark or in rain, softly, and never in daylight.
 - **Customers and walkers** stand on the ground's height (the park rises and falls), keep to their own lane when they pass each other, and a customer at the window still gives up after closing.
 - **Places:** things behind and beside the truck (`BACK_PROPS`), hedges and tree belts at the sides, string lights between every group of lamps, a skatepark wall in bays with a gate and a driveway, a redesigned harbour back, a Town Square back made of groups. The Workshop flies like the ghost cheat.
+
+### Lessons window (9 Dec 2026)
+Every lesson stays reachable at any time (pause menu, or the *Lessons* button in the order console, which opens on the order's lesson). Lessons are listed by week: those whose week has come are open (explanation, example and its result), the rest are locked and say which week they open in. In free play (after week 6) everything is open. The lesson link inside a console is always there, also for a concept met before.
