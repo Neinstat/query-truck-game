@@ -1066,7 +1066,10 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     harbourBack(g, rand);
     farSkyline(86);
   } else {
-    // The far side of the square: a pavement with trees and benches, and colourful shophouses.
+    // The far side of the square: a pavement with trees and benches, and colourful shophouses. It is laid out for a street that ends at
+    // z 9 and then moved back by what the wider street takes (STREET_WIDTH).
+    const farStart = g.children.length;
+    const farSpots = spots.length;
     slab(g, 'paving', -44, 9, 44, 14, 0.012, 2.4, 0xa9a69e);
     // The pavement is arranged in groups, not a row (owner, 8 Dec 2026: the back was repetitive): a café corner, a bus stop,
     // a kiosk, a pocket garden with a hedge, a bike rack and a few trees of different kinds, each its own spot.
@@ -1131,6 +1134,8 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     prop('barrel', -31.6, 10.2);
     // Detailed shophouses (shopfronts, awnings, balconies, roofs) across the road, facing the truck.
     shophouseRow(g, Math.PI, new THREE.Vector3(60, 0, 20), [8, 7, 9, 6, 8, 7, 9, 8, 6, 7, 8, 9, 7, 6, 8, 7], 97);
+    for (let i = farStart; i < g.children.length; i++) g.children[i].position.z += STREET_WIDTH - 2.92;
+    for (let i = farSpots; i < spots.length; i++) spots[i].z += STREET_WIDTH - 2.92;
     farSkyline(64);
   }
 }
@@ -2301,11 +2306,16 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
       w.position.x += Math.sin(time * 0.4 + i) * 0.004;
     });
     gulls.forEach((gull, i) => {
-      const a = time * (0.25 + i * 0.04) + i * 1.3;
-      gull.root.position.set(Math.cos(a) * (8 + i * 2) - 2, GROUND_Y + 8 + i * 0.8 + Math.sin(time * 2 + i) * 0.3, -22 + Math.sin(a) * 6);
-      // Flying along its circle (the model looks along +x), leaning into the turn.
-      gull.root.rotation.y = -a - Math.PI;
-      gull.root.rotation.x = 0.18;
+      // Gulls cross the harbour in straight lines (owner, 9 Dec 2026: they circled and turned), each at its own height, speed and
+      // depth, half going each way, and start over beyond the far edge of the view.
+      const dir = i % 2 ? -1 : 1;
+      const speed = 3.2 + i * 0.5;
+      const span = 140;
+      const travelled = (((time * speed + i * 31) % span) + span) % span;
+      const x = dir * (travelled - span / 2);
+      gull.root.position.set(x, GROUND_Y + 8 + i * 1.1 + Math.sin(time * 1.3 + i) * 0.25, -26 + i * 3.2);
+      gull.root.rotation.y = dir > 0 ? 0 : Math.PI; // the model looks along +x
+      gull.root.rotation.x = 0;
       // Beat for a while, then glide with the wings level.
       const gliding = Math.sin(time * 0.4 + i * 2.1) > 0.35;
       gull.flap(gliding ? 0.6 : time * 7 + i);
@@ -2846,6 +2856,9 @@ function shophouseRow(g: THREE.Group, rotation: number, at: THREE.Vector3, width
   g.add(row);
 }
 
+/** The square's street: from z 6.08 to 6.08 + this. */
+const STREET_WIDTH = 7.4;
+
 function square(g: THREE.Group, animations: Animate[], rand: () => number): void {
   void animations;
   // Grass beyond the square; the road the truck parks on (asphalt with a kerb and white edge);
@@ -2856,12 +2869,14 @@ function square(g: THREE.Group, animations: Animate[], rand: () => number): void
   // truck's neighbours need (benches, planters, lamps) ever stands in the road (owner, 9 Dec 2026).
   slab(g, 'paving', -45, -2.1, 45, 6, 0.012, 2.4, 0xa9a69e);
   block(g, 'concrete', [-44.97, GROUND_Y + 0.001, 5.9, 44.97, GROUND_Y + 0.12, 6.08]); // the kerb between lay-by and street
-  slab(g, 'asphalt', -45, 6.08, 45, 9, 0.012, 4, 0x45474b);
-  patch(g, 'white', -45, 8.6, 45, 8.68, 0.02);
-  for (let x = -44; x < 44; x += 4) patch(g, 'white', x, 7.5, x + 2, 7.58, 0.02);
+  // A proper two-lane street (owner, 9 Dec 2026: it was a lane and a half): 7.4 m of asphalt, edge lines and a dashed centre line.
+  slab(g, 'asphalt', -45, 6.08, 45, 6.08 + STREET_WIDTH, 0.012, 4, 0x45474b);
+  patch(g, 'white', -45, 6.4, 45, 6.48, 0.02);
+  patch(g, 'white', -45, 6.08 + STREET_WIDTH - 0.4, 45, 6.08 + STREET_WIDTH - 0.32, 0.02);
+  for (let x = -44; x < 44; x += 4) patch(g, 'white', x, 6.08 + STREET_WIDTH / 2 - 0.04, x + 2, 6.08 + STREET_WIDTH / 2 + 0.04, 0.02);
   patch(g, 'paperShade', -45, -2.35, 45, -2.1, 0.03);
   // The square itself: granite setts in staggered rows (O8: it was a plain pale plate with a grid of lines).
-  slab(g, 'cobble', -26, -23.9, 26, -2.35, 0.024, 1.6, 0x9c9c9c);
+  slab(g, 'cobble', -26, -23.9, 26, -2.35, 0.024, 3.2, 0x9c9c9c); // setts twice the size: the small pattern was dizzying
   // Lawns, each with a low kerb.
   const lawn = (x1: number, z1: number, x2: number, z2: number) => {
     patch(g, 'paperShade', x1 - 0.15, z1 - 0.15, x2 + 0.15, z2 + 0.15, 0.06);
