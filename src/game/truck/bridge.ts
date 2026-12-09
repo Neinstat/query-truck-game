@@ -110,6 +110,9 @@ type TruckEvents = {
   door: boolean;
   /** The player pulled the shutter lever while the window is open: ask whether to close up for the day. */
   closeShopAsk: true;
+  /** The player said yes to closing up: the game runs the closing (shutter, awning, the line leaves) and then sends closeShopDone. */
+  closeUp: true;
+  closeShopDone: true;
   /** The window shutter is up (true: the shop is open and the clock runs) or down (false), sent when it changes and at the start. */
   shopOpen: boolean;
   managerDone: true;

@@ -416,6 +416,7 @@ function awning(g: THREE.Group, x1: number, x2: number, y: number, z: number): v
   hinge.position.set(0, y, z);
   hinge.rotation.x = -tilt;
   g.add(hinge);
+  const flaps: THREE.Mesh[] = [];
   for (let i = 0; i < stripes; i++) {
     const x = x1 + i * width;
     const ink = i % 2 ? 'white' : truckLook().awning;
@@ -423,9 +424,20 @@ function awning(g: THREE.Group, x1: number, x2: number, y: number, z: number): v
     // A scallop hanging from the front edge, one per stripe.
     const flap = new THREE.Mesh(new THREE.CircleGeometry(width / 2, 8, Math.PI, Math.PI), mat(ink));
     flap.material.side = THREE.DoubleSide;
-    flap.position.set(x + width / 2, frontY + 0.005, frontZ - 0.004 - 0.002 * (i % 2));
-    g.add(flap);
+    // The scallop hangs from the awning's front edge, so it moves with it (the hinge turns it, the flap turns back to hang straight).
+    flap.position.set(x + width / 2, -0.005, -depth - 0.004 - 0.002 * (i % 2));
+    flap.rotation.x = tilt;
+    hinge.add(flap);
+    flaps.push(flap);
   }
+  void frontY;
+  void frontZ;
+  // `closed` 0…1: the awning swings down against the wall over the window (day over), or back out (the shop is open).
+  g.userData.setAwning = (closed: number) => {
+    const a = tilt + closed * (1.45 - tilt);
+    hinge.rotation.x = -a;
+    for (const f of flaps) f.rotation.x = a;
+  };
 }
 
 /** Another food trailer in other colours, parked on its own (no tow car, no Query Truck logo): the park's other tenants. */

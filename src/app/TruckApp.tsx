@@ -320,13 +320,12 @@ export function TruckApp() {
     setWindowUp(bridge.last('shopOpen') ?? true);
     return bridge.on('shopOpen', setWindowUp);
   }, [bridge]);
+  // The lever asks first; once the game has finished closing up (shutter, awning, the line gone) the day's summary follows.
+  useEffect(() => bridge.on('closeShopDone', () => goHome()), [bridge, goHome]);
   useEffect(
     () =>
-      bridge.on('closeShopAsk', () => {
-        // The shutter is down and the line has gone: close the day (the summary follows).
-        goHome();
-      }),
-    [bridge, goHome],
+      bridge.on('closeShopAsk', () => setHomeAsk(true)),
+    [bridge],
   );
   useEffect(() => bridge.on('hover', setAimed), [bridge]);
   useEffect(() => bridge.on('anchor', setAnchor), [bridge]);
@@ -429,7 +428,7 @@ export function TruckApp() {
   const wasLocked = useRef(false);
   useEffect(() => {
     // The phone (shop), calendar (days) and pinboard (badges) free the mouse too: that is not Esc.
-    const objectMenuOpen = shopOpen || daysOpen || badgesOpen || dbMenuOpen || helpTopic !== null;
+    const objectMenuOpen = shopOpen || daysOpen || badgesOpen || dbMenuOpen || helpTopic !== null || homeAsk;
     if (mouseLossMeansPause({ wasLocked: wasLocked.current, locked, playing: screen === 'playing', consoleOpen, guideOpen, dayDone, devOpen, objectMenuOpen })) {
       setScreen('paused');
     }
@@ -592,7 +591,7 @@ export function TruckApp() {
           <div className="home-ask wood-panel" role="dialog" aria-label={t.goHome}>
             <p>{t.goHomeAsk(Math.max(0, day.orders.length - day.served.length - day.missed.length))}</p>
             <div className="home-ask-buttons">
-              <button className="wood-button" onClick={() => { setHomeAsk(false); goHome(); }}>{t.goHomeYes}</button>
+              <button className="wood-button" onClick={() => { setHomeAsk(false); bridge.emit('closeUp', true); }}>{t.goHomeYes}</button>
               <button className="link-button" onClick={() => setHomeAsk(false)}>{t.goHomeNo}</button>
             </div>
           </div>

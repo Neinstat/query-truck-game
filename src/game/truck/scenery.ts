@@ -2510,40 +2510,28 @@ function muralWall(b: Batch, z: number, from: number, to: number, seed: number, 
         b.box(paints[(bay + k + 2) % paints.length], lx, y0 + y + 0.4, face - 0.12, lx + (x2 - x1 - 0.6) / letters - 0.25, y0 + y + h - 0.4, face - 0.08);
       }
     } else if (kind === 1) {
-      // A roller shutter in its frame, with its box above, a guide rail each side and a bottom bar.
-      framed(x1 + 0.1, 0, x2 - 0.1, 3.1, 'ink', 0.12);
-      b.box('inkSoft', x1 + 0.3, y0, face - 0.14, x2 - 0.3, y0 + 2.9, face - 0.12);
-      for (let k = 0; k < 14; k++) b.box('ink', x1 + 0.3, y0 + 0.15 + k * 0.2, face - 0.16, x2 - 0.3, y0 + 0.17 + k * 0.2, face - 0.14); // slats
-      b.box('mustard', x1 + 0.3, y0, face - 0.18, x2 - 0.3, y0 + 0.12, face - 0.16); // the bottom bar
-      b.box('inkSoft', x1 + 0.1, y0 + 3.1, face - 0.3, x2 - 0.1, y0 + 3.5, face); // the shutter box
+      // A notice panel in a frame with a wall lamp above it: what a yard's boundary wall really carries (no doors or shutters in it).
+      framed(x1 + 0.6, 1.3, x2 - 0.6, 2.7, 'ink', 0.04);
+      b.box('paperShade', x1 + 0.7, y0 + 1.38, face - 0.08, x2 - 0.7, y0 + 2.62, face - 0.04);
+      for (let k = 0; k < 3; k++) b.box('inkSoft', x1 + 0.95, y0 + 1.7 + k * 0.3, face - 0.1, x2 - 0.95, y0 + 1.76 + k * 0.3, face - 0.08); // lines of text
+      b.box('red', x1 + 0.95, y0 + 2.3, face - 0.1, x1 + 1.5, y0 + 2.5, face - 0.08); // a heading
+      b.box('inkSoft', (x1 + x2) / 2 - 0.2, y0 + 3.0, face - 0.26, (x1 + x2) / 2 + 0.2, y0 + 3.14, face); // wall lamp bracket and shade
+      b.box('mustard', (x1 + x2) / 2 - 0.15, y0 + 2.95, face - 0.22, (x1 + x2) / 2 + 0.15, y0 + 3.0, face - 0.06);
     } else if (kind === 2) {
-      // A steel door: frame, leaf with two raised panels, lever handle, hinges, kick plate, a step, a wall lamp and a louvre above.
-      const dx = x1 + 0.3;
-      framed(dx - 0.12, 0, dx + 1.32, 2.42, 'ink', 0.14);
-      b.box('inkSoft', dx, y0, face - 0.14, dx + 1.2, y0 + 2.3, face - 0.12); // the leaf
-      for (const [ya, yb] of [[0.55, 1.15], [1.35, 2.15]] as const) b.box('ink', dx + 0.15, y0 + ya, face - 0.16, dx + 1.05, y0 + yb, face - 0.14); // panels
-      b.box('concrete', dx + 0.05, y0 + 0.06, face - 0.18, dx + 1.15, y0 + 0.4, face - 0.16); // kick plate
-      b.box('concrete', dx + 0.95, y0 + 1.0, face - 0.2, dx + 1.1, y0 + 1.08, face - 0.14); // handle plate
-      b.box('concrete', dx + 0.85, y0 + 1.02, face - 0.26, dx + 1.08, y0 + 1.06, face - 0.2); // the lever
-      for (const hy of [0.4, 1.15, 1.9]) b.box('concrete', dx - 0.05, y0 + hy, face - 0.18, dx + 0.03, y0 + hy + 0.12, face - 0.14); // hinges
-      b.box('concrete', dx - 0.3, y0, face - 0.7, dx + 1.5, y0 + 0.16, face - 0.14); // the step
-      b.box('inkSoft', dx + 0.4, y0 + 2.6, face - 0.26, dx + 0.8, y0 + 2.8, face); // wall lamp bracket and shade
-      b.box('mustard', dx + 0.45, y0 + 2.55, face - 0.22, dx + 0.75, y0 + 2.6, face - 0.06);
-      // A louvred vent in a frame, higher on the wall, clear of the door and its lamp.
-      const lx = x1 + 2.1;
-      framed(lx - 0.08, 2.9, x2 - 0.2 + 0.08, 4.1, 'ink', 0.1);
-      b.box('inkSoft', lx, y0 + 2.98, face - 0.08, x2 - 0.2, y0 + 4.02, face - 0.06);
-      for (let k = 0; k < 5; k++) b.box('ink', lx, y0 + 3.05 + k * 0.19, face - 0.14, x2 - 0.2, y0 + 3.12 + k * 0.19, face - 0.08);
+      // A louvred vent in a frame, high on the wall, with a duct dropping to a small utility box.
+      const lx = x1 + 0.5;
+      framed(lx - 0.08, 2.9, x2 - 0.5 + 0.08, 4.1, 'ink', 0.1);
+      b.box('inkSoft', lx, y0 + 2.98, face - 0.08, x2 - 0.5, y0 + 4.02, face - 0.06);
+      for (let k = 0; k < 5; k++) b.box('ink', lx, y0 + 3.05 + k * 0.19, face - 0.14, x2 - 0.5, y0 + 3.12 + k * 0.19, face - 0.08);
+      b.box('inkSoft', (lx + x2 - 0.5) / 2 - 0.1, y0 + 1.2, face - 0.1, (lx + x2 - 0.5) / 2 + 0.1, y0 + 2.9, face); // the duct
+      b.box('concrete', (lx + x2 - 0.5) / 2 - 0.35, y0 + 0.5, face - 0.22, (lx + x2 - 0.5) / 2 + 0.35, y0 + 1.2, face); // a utility box
     } else if (kind === 3) {
-      // High windows: frame, glass with a mullion, a grille and a concrete sill.
-      for (let k = 0; k < 3; k++) {
-        const wx = x1 + 0.2 + k * 1.3;
-        framed(wx - 0.08, 2.52, wx + 0.98, 4.0, 'ink', 0.1);
-        b.box('tealLight', wx, y0 + 2.6, face - 0.08, wx + 0.9, y0 + 3.92, face - 0.06);
-        b.box('ink', wx + 0.43, y0 + 2.6, face - 0.14, wx + 0.47, y0 + 3.92, face - 0.08);
-        for (let q = 0; q < 3; q++) b.box('inkSoft', wx, y0 + 2.8 + q * 0.4, face - 0.14, wx + 0.9, y0 + 2.83 + q * 0.4, face - 0.08); // grille bars
-        b.box('concrete', wx - 0.14, y0 + 2.4, face - 0.3, wx + 1.04, y0 + 2.52, face); // the sill
-      }
+      // A second mural in its frame (no windows or doors: nothing opens in this wall).
+      const y = 0.7 + r() * 0.3;
+      framed(x1 - 0.08, y - 0.08, x2 + 0.08, y + 2.9, 'ink', 0.04);
+      b.box(pick(), x1, y0 + y, face - 0.08, x2, y0 + y + 2.82, face - 0.04);
+      b.box('white', x1 + 0.6, y0 + y + 0.6, face - 0.12, x2 - 0.6, y0 + y + 0.9, face - 0.08);
+      b.box(pick(), x1 + 0.6, y0 + y + 1.3, face - 0.12, x2 - 1.2, y0 + y + 2.1, face - 0.08);
     } else {
       // A painted band in a frame, with a downpipe at its side and a tag.
       framed(x1 - 0.48, 1.12, x2 + 0.48, 2.08, 'ink', 0.04);

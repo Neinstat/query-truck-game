@@ -18,7 +18,8 @@ adds a line to the log at the bottom** (what was built, what real thing it copie
    things come in groups and singles, never in tidy rows (except where real life does: hedges, lamps, bike racks).
 7. **Light is physical.** Lamps shine from a visible bulb or tube; shadows come from the sun; the sun disc casts none.
 8. **Upgrade tiers differ in shape or make, not only in colour.**
-9. **Check it before saying it is done:** render it from above and from the window, look for floating things, blank plates,
+9. **Everything has a reason to be there (owner, 9 Dec 2026).** No door, garage door, window or stair that leads nowhere: a boundary wall carries murals, notices, lamps, vents and downpipes, not doors; a door has a step, a lamp and a path to it; a gate stands where cars or people pass. If a real wall, yard or street would not have it, it is not built. Placing things is a design, not a scatter.
+10. **Check it before saying it is done:** render it from above and from the window, look for floating things, blank plates,
    overlaps and empty ground; run the scans in `terrain.test.ts` and `overlaps.test.ts`.
 
 ## Log
@@ -56,3 +57,5 @@ adds a line to the log at the bottom** (what was built, what real thing it copie
 | 9 Dec 2026 | Garage: an ordinary wooden door, and a real yard beyond it (sky, lawn, flagstones, fence, tree, house) instead of a white void | a back door onto a garden | render of the door shut and open |
 
 | 9 Dec 2026 | Skatepark wall rebuilt out from one face plane: framed mural, roller shutter, steel door with panels, hinges, step and lamp, framed louvre vent, grilled windows with sills, downpipes; no piece floats or hangs in front of a gap; the bay behind the sliding gate is a plain mural | a real industrial boundary wall | render from the pavement |\n| 9 Dec 2026 | Lawns of the skatepark, school and square: 6500 grass tufts, flower drifts and 26 shrubs, only where the ground is really lawn | a mown lawn with wild plants | renders, `tidy.test.ts` |\n| 9 Dec 2026 | Truck back door pinned on the wall's outer face so the open leaf clears the wall; E aims at the leaf | a door on hinges | `doorAim.test.ts` |\n
+| 9 Dec 2026 | Skatepark boundary wall: the steel door, roller shutter and windows are gone (a yard's wall has no garage door); its bays are murals, a notice panel with a lamp, a framed louvre vent with a duct and utility box, and painted bands with downpipes | the wall round a real skate yard | render of the wall, `places.audit.test.ts` |
+| 9 Dec 2026 | Truck closing up: the lever asks first, then the awning folds down on the wall and the shutter rolls down over about 12 seconds while the line walks off, and then the summary | a food truck shutting for the night | tests, `bridge.ts` |

@@ -248,6 +248,8 @@ export class TruckGame {
   private indoorOn = true;
   /** The lever was pulled to close up: the shutter comes down, the line walks away, then the summary. */
   private closingUp = false;
+  private awningAmount = 1;
+  private setAwning: (closed: number) => void = () => {};
   private closeDelay = 0;
   private setShutter: (closed: number) => void = () => {};
   private setSwitches: (indoorOn: boolean, outdoorOn: boolean) => void = () => {};
@@ -303,7 +305,7 @@ export class TruckGame {
     // A day already under way (a reload) has its window up; a fresh one starts with it down.
     this.shopOpened = start.clock > OPENING;
     this.bridge.emit('shopOpen', this.shopOpened);
-    this.shutterTarget = this.shutterAmount = this.shopOpened ? 0 : 1;
+    this.shutterTarget = this.shutterAmount = this.awningAmount = this.shopOpened ? 0 : 1;
     // The day's weather comes from its orders, so a reload brings the same showers.
     this.showers = planShowers(hashString(start.orders.map((o) => o.id).join('|')), start.forceRain);
     // Colours are used exactly as written (colour.ts); no conversion on output either.
@@ -418,6 +420,7 @@ export class TruckGame {
         this.knocking = false;
       }),
       bridge.on('managerFocus', (on) => (this.focusManager = on)),
+      bridge.on('closeUp', () => this.startClosingUp()),
     );
     // The app may have stopped time before the game existed (e.g. the title screen is open).
     this.paused = bridge.last('pause') ?? false;
@@ -691,19 +694,24 @@ export class TruckGame {
         this.bridge.emit('shopOpen', true);
         this.bridge.emit('lights', true);
       } else if (this.clock < CLOSING && !this.closed && !this.closingUp) {
-        // Pulling it down ends the day early (owner, 9 Dec 2026): the shutter rolls down and everybody still in the line walks away;
-        // when that is done the day's summary follows (closeShopAsk).
-        this.closingUp = true;
-        this.closeDelay = 0;
-        this.shutterTarget = 1;
-        for (const customer of [...this.queue.line]) {
-          this.queue.giveUp(customer);
-          this.bridge.emit('gaveUp', customer.orderId);
-        }
+        // Pulling it down closes up for the day, but the app asks first (owner, 9 Dec 2026).
+        this.bridge.emit('closeShopAsk', true);
       }
       return;
     }
     this.bridge.emit('use', this.aimed);
+  }
+
+  /** The player confirmed closing up: the line walks away, the awning folds down and the shutter rolls. */
+  private startClosingUp(): void {
+    if (this.closingUp || this.closed) return;
+    this.closingUp = true;
+    this.closeDelay = 0;
+    this.shutterTarget = 1;
+    for (const customer of [...this.queue.line]) {
+      this.queue.giveUp(customer);
+      this.bridge.emit('gaveUp', customer.orderId);
+    }
   }
 
   private applySwitches(): void {
@@ -1089,13 +1097,23 @@ export class TruckGame {
     }
     if (this.clock >= CLOSING || this.closed) this.shutterTarget = 1;
     if (this.closingUp) {
+      // Closing up takes about 12 seconds, so there is time to see the awning fold down and the shutter roll, and the line walk off.
       this.closeDelay += seconds;
-      if (this.shutterAmount >= 1 && this.closeDelay > 2.6) {
+      this.shutterAmount = Math.min(1, this.closeDelay / 10);
+      this.awningAmount = Math.min(1, Math.max(0, (this.closeDelay - 1.5) / 8));
+      this.setShutter(this.shutterAmount);
+      this.setAwning(this.awningAmount);
+      if (this.closeDelay >= 12.5) {
         this.closingUp = false;
-        this.bridge.emit('closeShopAsk', true);
+        this.bridge.emit('closeShopDone', true);
       }
+    } else if (this.awningAmount !== this.shutterTarget) {
+      this.awningAmount += Math.sign(this.shutterTarget - this.awningAmount) * Math.min(Math.abs(this.shutterTarget - this.awningAmount), seconds * 0.8);
+      this.setAwning(this.awningAmount);
     }
-    if (this.shutterAmount !== this.shutterTarget) {
+    if (this.closingUp) {
+      // (the shutter follows the clock above)
+    } else     if (this.shutterAmount !== this.shutterTarget) {
       this.shutterAmount += Math.sign(this.shutterTarget - this.shutterAmount) * Math.min(Math.abs(this.shutterTarget - this.shutterAmount), seconds * 1.6);
       this.setShutter(this.shutterAmount);
     }
@@ -1523,6 +1541,8 @@ export class TruckGame {
     this.setOpenSign = (exterior.userData.setOpen as (open: boolean) => void) ?? (() => {});
     this.truckGroup = truck;
     this.exteriorGroup = exterior;
+    this.setAwning = (exterior.userData.setAwning as (closed: number) => void) ?? (() => {});
+    this.setAwning(this.awningAmount);
     this.scene.add(truck, exterior);
     this.lamps = [];
     lightFromLamps(truck, this.indoor);
