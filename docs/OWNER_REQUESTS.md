@@ -16,7 +16,7 @@ browser and listed in the pull request.** Open items come first and are worked b
 | R6.5 | When the Manager or Grandpa moves, the camera follows at once instead of waiting for Next | cinematic | PR #21, 9 Dec |
 | R6.6 | Truck: a way to close the window and side hatch (closed in the garage, nothing visible inside), operated from inside the truck | truck design | PR #21, 9 Dec |
 | R6.8 | At night the grass tufts have thin white outlines: remove them | outline / grass | PR #21, 9 Dec |
-| R6.9 | Day summary: before it, say that Esc brings the cursor back when it is missing; Space or Enter goes on; arrows and W A S D choose buttons (done for the summary; other screens still to do) | `DaySummary.tsx`, `keyNav.ts` | PR #21, 9 Dec |
+| R6.9 | Day summary: before it, say that Esc brings the cursor back when it is missing; Space or Enter goes on; arrows and W A S D choose buttons (done for the summary and, with arrows and W A S D, for every window over the game) | `DaySummary.tsx`, `keyNav.ts` | PR #21, 9 Dec |
 | R6.10 | (Reverted, 9 Dec: the aim dot is as before.) | | PR #21, 9 Dec |
 | R6.11 | (Reverted, 9 Dec: hiding the arrow over the 3D view made Esc misbehave. Instead: the day summary now pauses the game, so the mouse is free there and keys cannot grab it back.) | `useTruckShift.tsx` | PR #21, 9 Dec |
 | R6.12 | Back door: tidy design (no parts cutting through the wall), and E works on the door leaf itself, shut or open | `build.ts`, `world.ts` `rayDoorLeaf`, `doorAim.test.ts` | PR #21, 9 Dec |

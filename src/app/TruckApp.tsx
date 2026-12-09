@@ -18,6 +18,7 @@ import { DaysScreen } from './DaysScreen';
 import { Guide, LoadingScreen, PauseMenu, TitleScreen, TruckTour } from './Menus';
 import { guideFor } from './guide';
 import { DaySummary } from './DaySummary';
+import { useOverlayKeys } from './keyNav';
 import { WeekCard } from './WeekCard';
 import { DifficultyPicker, PacePicker, StartFlow } from './StartFlow';
 import { loadPace, usePace } from './usePace';
@@ -305,6 +306,8 @@ export function TruckApp() {
   useEffect(() => bridge.on('lookClock', setLookClock), [bridge]);
   // The title screen shows the truck from outside.
   useEffect(() => bridge.emit('showcase', screen === 'title'), [bridge, screen, ready]);
+  // Arrows and W A S D pick a button in any window over the game (not in a console, which has its own keys).
+  useOverlayKeys(menuOpen && !consoleOpen);
   useSound(bridge, { knocking, consoleOpen, dayDone, paused: menuOpen });
 
   useEffect(() => {

@@ -43,3 +43,34 @@ export function useKeyNav(root: RefObject<HTMLElement | null>, primary: () => vo
     return () => window.removeEventListener('keydown', onKey);
   }, [root, primary]);
 }
+
+/** The window on top: the last visible dialog, card or question box in the page. */
+function topOverlay(): HTMLElement | null {
+  const all = [...document.querySelectorAll<HTMLElement>('[role="dialog"], .title-card, .home-ask')].filter((el) => el.offsetParent !== null || getComputedStyle(el).position === 'fixed');
+  return all[all.length - 1] ?? null;
+}
+
+/**
+ * Arrows and W A S D choose a button in whatever window is on top of the game (menus, settings, shop, days, the "go home?"
+ * question…): a way on when the mouse is stuck (owner, 9 Dec 2026). Never while typing, and never in a console (it has its own keys).
+ */
+export function useOverlayKeys(enabled: boolean): void {
+  useEffect(() => {
+    if (!enabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const step = keyStep(e.code);
+      if (!step) return;
+      const active = document.activeElement as HTMLElement | null;
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) return;
+      const top = topOverlay();
+      if (!top) return;
+      const buttons = [...top.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [role="button"]')].filter((b) => b.offsetParent !== null);
+      if (buttons.length === 0) return;
+      e.preventDefault();
+      buttons[stepIndex(buttons.findIndex((b) => b === active), step, buttons.length)]?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [enabled]);
+}
