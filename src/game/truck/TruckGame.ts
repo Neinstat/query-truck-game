@@ -186,6 +186,7 @@ export class TruckGame {
   /** A full-screen window hides the view (see bridge.ts 'cover'): draw rarely. */
   private covered = false;
   private nextTalkDraw = 0;
+  private showcaseShown = false;
   /** How busy the days are. */
   private pace: Pace = 'normal';
   private nextCoveredDraw = 0;
@@ -799,10 +800,11 @@ export class TruckGame {
 
   /** The sky, the sun and the lamps for the clock's time (changes once a game minute). */
   private applySky(): void {
-    const minute = Math.floor(this.clock);
+    // The title film is always shot on a bright afternoon (owner, 9 Dec 2026: it was dark and unseen at night).
+    const minute = this.showcase ? -7 : Math.floor(this.clock);
     if (minute === this.lastSkyMinute) return;
     this.lastSkyMinute = minute;
-    const sky = skyAt(this.clock);
+    const sky = skyAt(this.showcase ? 15 * 60 : this.clock);
     (this.scene.background as THREE.Color).set(sky.sky);
     this.scene.fog?.color.set(sky.sky);
     // Rain greys the sky, dims the light and pulls the haze in closer; lightning flashes.
@@ -1104,32 +1106,46 @@ export class TruckGame {
       const pushed = pushFromDoor(this.at, this.doorAmount);
       if (pushed !== this.at && walkable(pushed.x, pushed.z, this.place, this.doorAmount > 0.6)) this.at = pushed;
     }
-    if (this.clock >= CLOSING || this.closed) this.shutterTarget = 1;
-    if (this.closingUp) {
-      // Closing up takes about 12 seconds, so there is time to see the awning fold down and the shutter roll, and the line walk off.
-      this.closeDelay += seconds;
-      this.shutterAmount = Math.min(1, this.closeDelay / 10);
-      this.awningAmount = Math.min(1, Math.max(0, (this.closeDelay - 1.5) / 8));
-      this.setShutter(this.shutterAmount);
-      this.setAwning(this.awningAmount);
-      if (this.closeDelay >= 12.5) {
-        this.closingUp = false;
-        this.bridge.emit('packing', false);
-        this.bridge.emit('closeShopDone', true);
+    if (this.showcase) {
+      // The title film shows the truck open for business, standing still: the awning is out and the shutter is up whatever the day was.
+      if (!this.showcaseShown) {
+        this.setShutter(0);
+        this.setAwning(0);
+        this.showcaseShown = true;
       }
-    } else if (this.awningAmount !== this.shutterTarget) {
-      this.awningAmount += Math.sign(this.shutterTarget - this.awningAmount) * Math.min(Math.abs(this.shutterTarget - this.awningAmount), seconds * 0.8);
-      this.setAwning(this.awningAmount);
-    }
-    if (this.closingUp) {
-      // (the shutter follows the clock above)
-    } else     if (this.shutterAmount !== this.shutterTarget) {
-      this.shutterAmount += Math.sign(this.shutterTarget - this.shutterAmount) * Math.min(Math.abs(this.shutterTarget - this.shutterAmount), seconds * 1.6);
-      this.setShutter(this.shutterAmount);
+    } else {
+      if (this.showcaseShown) {
+        this.showcaseShown = false;
+        this.setShutter(this.shutterAmount);
+        this.setAwning(this.awningAmount);
+      }
+      if (this.clock >= CLOSING || this.closed) this.shutterTarget = 1;
+      if (this.closingUp) {
+        // Closing up takes about 12 seconds, so there is time to see the awning fold down and the shutter roll, and the line walk off.
+        this.closeDelay += seconds;
+        this.shutterAmount = Math.min(1, this.closeDelay / 10);
+        this.awningAmount = Math.min(1, Math.max(0, (this.closeDelay - 1.5) / 8));
+        this.setShutter(this.shutterAmount);
+        this.setAwning(this.awningAmount);
+        if (this.closeDelay >= 12.5) {
+          this.closingUp = false;
+          this.bridge.emit('packing', false);
+          this.bridge.emit('closeShopDone', true);
+        }
+      } else if (this.awningAmount !== this.shutterTarget) {
+        this.awningAmount += Math.sign(this.shutterTarget - this.awningAmount) * Math.min(Math.abs(this.shutterTarget - this.awningAmount), seconds * 0.8);
+        this.setAwning(this.awningAmount);
+      }
+      if (this.closingUp) {
+        // (the shutter follows the clock above)
+      } else     if (this.shutterAmount !== this.shutterTarget) {
+        this.shutterAmount += Math.sign(this.shutterTarget - this.shutterAmount) * Math.min(Math.abs(this.shutterTarget - this.shutterAmount), seconds * 1.6);
+        this.setShutter(this.shutterAmount);
+      }
     }
     this.updateManager(seconds);
     // The OPEN sign turns to CLOSED at closing time.
-    const open = this.clock < CLOSING;
+    const open = this.showcase || this.clock < CLOSING;
     if (open !== this.signOpen) {
       this.signOpen = open;
       this.setOpenSign(open);
