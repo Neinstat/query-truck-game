@@ -956,15 +956,24 @@ export function buildTruck(): THREE.Group {
   const local = (b: [number, number, number, number, number, number]) =>
     [b[0] - pinX, b[1], b[2] - d.min.z, b[3] - pinX, b[4], b[5] - d.min.z] as [number, number, number, number, number, number];
   block(hinge, truckLook().paint, local([d.min.x - 0.02, d.min.y, d.min.z, d.max.x, d.max.y, d.max.z])); // painted like the body, so the open leaf never looks black
-  // The INSIDE face: a wooden skin with a lever handle and hinges (kept plain: a door, not a showpiece).
+  // The INSIDE face is the outside face seen from behind (owner, 9 Dec 2026: one door, so the same door): the same painted panel with
+  // its white border, kick plate, window, lever handle and hinges. Each layer sits a little further in than the one before.
   {
-    const xi = d.min.x - 0.02; // the leaf's inner face
-    const z0 = d.min.z;
-    const z1 = d.max.z;
-    block(hinge, 'wood', local([xi - 0.012, 0.03, z0 + 0.03, xi, 2.07, z1 - 0.03])); // the wooden skin
-    block(hinge, 'concrete', local([xi - 0.03, 0.95, z1 - 0.2, xi - 0.012, 1.1, z1 - 0.08])); // handle plate
-    block(hinge, 'concrete', local([xi - 0.09, 1.0, z1 - 0.18, xi - 0.03, 1.04, z1 - 0.1])); // the lever
-    for (const hy of [0.3, 1.8]) block(hinge, 'ink', local([xi - 0.03, hy, z0 + 0.0, xi - 0.0135, hy + 0.14, z0 + 0.06])); // hinges
+    const xi = d.min.x - 0.02; // the leaf's inner face; the interior lies towards −x
+    const z1 = d.min.z + 0.05;
+    const z2 = d.max.z - 0.05;
+    const at = (depthA: number, depthB: number, y1: number, ya: number, zA: number, zB: number): [number, number, number, number, number, number] => local([xi - depthB, y1, zA, xi - depthA, ya, zB]);
+    const paint = truckLook().paint;
+    block(hinge, paint, at(0, 0.012, 0.06, 2.06, z1, z2)); // the painted panel
+    for (const [ya, yb] of [[0.06, 0.12], [2.0, 2.06]]) block(hinge, 'white', at(0.012, 0.032, ya, yb, z1, z2)); // border: bottom and top
+    for (const [za, zb] of [[z1, z1 + 0.06], [z2 - 0.06, z2]]) block(hinge, 'white', at(0.0125, 0.0325, 0.12, 2.0, za, zb)); // border: sides
+    block(hinge, 'concrete', at(0.013, 0.036, 0.12, 0.42, z1 + 0.06, z2 - 0.06)); // kick plate
+    block(hinge, 'inkSoft', at(0.014, 0.05, 1.15, 1.85, -0.24, 0.24)); // window frame
+    block(hinge, 'tealLight', at(0.05, 0.06, 1.2, 1.8, -0.19, 0.19)); // the pane
+    block(hinge, 'ink', at(0.06, 0.07, 1.49, 1.51, -0.19, 0.19)); // a bar across it
+    block(hinge, 'concrete', at(0.015, 0.074, 0.98, 1.06, z2 - 0.2, z2 - 0.08)); // handle plate
+    block(hinge, 'concrete', at(0.074, 0.12, 1.0, 1.04, z2 - 0.19, z2 - 0.09)); // the lever
+    for (const y of [0.4, 1.0, 1.7]) block(hinge, 'ink', at(0.016, 0.08, y, y + 0.14, z1 - 0.02, z1 + 0.04)); // hinges
   }
   // The OUTSIDE face (owner, 8 Dec 2026: from outside it was a flat slab): a panel in the truck's own colour with a raised border,
   // a window, a lever handle, hinges, a kick plate and a rubber seal. Every layer sits on its own plane in front of the one before.
