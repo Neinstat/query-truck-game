@@ -4664,6 +4664,7 @@ body { line-height: 1.45; }
 .summary-hero-label { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .summary-hero-value { font-family: 'Pixelify Sans', monospace; font-size: 3.6rem; line-height: 1; font-weight: 700; }
 .summary-hero-sub { font-size: 1.1rem; font-weight: 600; }
+.summary-cursor-note { margin: 0 0 0.4rem; font-size: 0.8rem; opacity: 0.8; text-align: center; }
 .summary-hero-note { margin: 0; font-size: 1.15rem; font-weight: 600; text-align: center; }
 .day-summary-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; margin: 0; }
 .day-summary.wood-panel .day-summary-stats div { padding: 0.8rem 1rem; min-height: 5.4rem; display: flex; flex-direction: column; justify-content: center; gap: 0.2rem; }

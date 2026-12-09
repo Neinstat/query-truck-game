@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useKeyNav } from './keyNav';
 import { dayCoins, bonusCoins, type DayBonus } from '../sql-core/truck/shop';
 import { cash } from '../sql-core/truck/money';
 import { PixelIcon } from './pixel/icons';
@@ -80,6 +81,7 @@ export function DaySummary({
 
   // A few big pages with Next, never one tall page to scroll (owner, 7 and 8 Dec 2026).
   const [page, setPage] = useState(0);
+  const panel = useRef<HTMLDivElement>(null);
   const pages: ReactNode[] = [
     <div key="today" className="summary-page summary-today">
       <div className="summary-hero">
@@ -184,13 +186,17 @@ export function DaySummary({
   }
   const lastPage = page === pages.length - 1;
 
+  // Space or Enter goes on; arrows and W A S D choose a button (owner, 9 Dec 2026).
+  useKeyNav(panel, () => (lastPage ? onNewDay() : setPage((p) => p + 1)));
+
   return (
     <div className="day-summary-screen">
       <PixelStreet tone="dusk" windowLit truck="parked" />
-      <div className="day-summary wood-panel" role="dialog" aria-label={t.summaryTitle(dateLabel)}>
+      <div ref={panel} className="day-summary wood-panel" role="dialog" aria-label={t.summaryTitle(dateLabel)}>
         <p className="day-summary-title">
           🌇 {t.summaryTitle(dateLabel)} <span className="day-summary-week">· {weekLabel}</span>
         </p>
+        {page === 0 && <p className="summary-cursor-note">{t.summaryCursorNote}</p>}
         {pages[page]}
         {pages.length > 1 && (
           <div className="summary-nav">
