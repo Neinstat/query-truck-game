@@ -221,6 +221,33 @@ export function rayDoorLeaf(eye: Vec3, dir: Vec3, open: number): number | null {
   return rayBox({ x: o.x, y: eye.y, z: o.z }, { x: d.x, y: dir.y, z: d.z }, DOOR_LEAF);
 }
 
+/**
+ * The door never passes through a body (owner, 9 Dec 2026): a player the leaf would sweep into is pushed ahead of it, out of the
+ * way, and one standing in the doorway when the door shuts is moved to the side they are nearer (inside or outside).
+ */
+export function pushFromDoor(at: { x: number; z: number }, open: number): { x: number; z: number } {
+  const R = 0.38; // the player's width
+  // Standing in the doorway while the door is (nearly) shut: step to the nearer side.
+  if (open <= 0.6 && at.x >= DOORWAY.minX && at.x <= DOORWAY.maxX && at.z >= DOORWAY.minZ && at.z <= DOORWAY.maxZ) {
+    return at.x < HX ? { x: DOORWAY.minX - 0.1, z: at.z } : { x: DOORWAY.maxX + 0.1, z: at.z };
+  }
+  if (open <= 0.02) return at;
+  // Swept by the leaf: seen in the leaf's own frame, a player inside its box (grown by the width) is moved out along x.
+  const a = open * DOOR_SWING;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const px = at.x - DOOR_PIN.x;
+  const pz = at.z - DOOR_PIN.z;
+  const lx = px * c - pz * s;
+  const lz = px * s + pz * c;
+  if (lx > DOOR_LEAF.min.x - R && lx < DOOR_LEAF.max.x + R && lz > DOOR_LEAF.min.z - R && lz < DOOR_LEAF.max.z + R) {
+    const nx = lx > (DOOR_LEAF.min.x + DOOR_LEAF.max.x) / 2 ? DOOR_LEAF.max.x + R : DOOR_LEAF.min.x - R;
+    // Back to the world: x = lx c + lz s, z = −lx s + lz c (the leaf's turn).
+    return { x: DOOR_PIN.x + nx * c + lz * s, z: DOOR_PIN.z - nx * s + lz * c };
+  }
+  return at;
+}
+
 /** The thing under the crosshair, within reach. */
 export function aimedInteractable(eye: Vec3, dir: Vec3, doorOpen = 0, shutterDown = false): InteractableId | null {
   let best: { id: InteractableId; t: number } | null = null;

@@ -40,7 +40,8 @@ const MANAGER_SPEED = 1.5;
 import {
   aimedInteractable,
   CLOCK3D,
-  DOORWAY,
+  pushFromDoor,
+  walkable,
   rayBox,
   EYE_Y,
   FACING_TRUCK,
@@ -55,7 +56,6 @@ import {
   MANAGER_AT,
   eyeHeight,
   isOutside,
-  WALK,
   type InteractableId,
   INTERACTABLE_BOXES,
 } from './world';
@@ -667,8 +667,6 @@ export class TruckGame {
     // Manager is knocking it is his door, and the app handles it.
     if (this.aimed === 'back-door') {
       const open = this.doorTarget === 0;
-      // Never shut it on someone standing in the doorway.
-      if (!open && Math.abs(this.at.z) < DOORWAY.maxZ && this.at.x > WALK.maxX - 0.05 && this.at.x < DOORWAY.maxX) return;
       this.bridge.emit('door', open);
       return;
     }
@@ -1084,6 +1082,11 @@ export class TruckGame {
     // The back door: opens for the Manager (even while time is stopped), rattles while they knock.
     this.doorAmount = Math.min(1, Math.max(0, this.doorAmount + (this.doorTarget || this.filmManager ? 1 : -1) * seconds * 2.2));
     this.setDoor(this.doorAmount, this.knocking && this.doorAmount === 0 ? this.walkClock : undefined);
+    // The leaf pushes the player ahead of it (or they are moved aside as it shuts) instead of passing through the body.
+    if (!this.ghost && !this.noclip) {
+      const pushed = pushFromDoor(this.at, this.doorAmount);
+      if (pushed !== this.at && walkable(pushed.x, pushed.z, this.place, this.doorAmount > 0.6)) this.at = pushed;
+    }
     if (this.clock >= CLOSING || this.closed) this.shutterTarget = 1;
     if (this.closingUp) {
       this.closeDelay += seconds;
