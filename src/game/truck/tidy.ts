@@ -133,3 +133,36 @@ export function tidyTrees(root: THREE.Object3D): { x: number; z: number; why: Re
   }
   return removed;
 }
+
+/**
+ * One-metre cells where something stands or lies that is not lawn: paved surfaces, building roofs, and any prop up to 12 m across.
+ * Grass, flowers and shrubs are only planted outside them (owner, 9 Dec 2026: a bare flat lawn looked empty).
+ */
+export function coveredCells(root: THREE.Object3D): Set<number> {
+  const cells = tallCells(root);
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  const add = (b: THREE.Box3, pad: number) => {
+    for (let ix = Math.floor((b.min.x - pad) / CELL); ix <= Math.floor((b.max.x + pad) / CELL); ix++) for (let iz = Math.floor((b.min.z - pad) / CELL); iz <= Math.floor((b.max.z + pad) / CELL); iz++) cells.add(key(ix, iz));
+  };
+  const visit = (o: THREE.Object3D) => {
+    if (o.userData.noShadow) return;
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh) {
+      box.setFromObject(o);
+      if (box.isEmpty()) return;
+      const w = box.max.x - box.min.x;
+      const d = box.max.z - box.min.z;
+      const h = box.max.y - box.min.y;
+      if (o.userData.surface && o.userData.surface !== 'lawn') add(box, 0.2);
+      else if (w <= 12 && d <= 12 && h > 0.3) add(box, 0.4);
+      else if (o.userData.surface === undefined && w < 100 && d < 100 && h <= 0.3 && w * d > 1 && w > 0.5 && d > 0.5 && box.min.y > GROUND_Y + 0.003) add(box, 0.2); // painted patches, rugs, slabs
+      return;
+    }
+    for (const c of o.children) visit(c);
+  };
+  visit(root);
+  return cells;
+}
+
+export const isCovered = (cells: Set<number>, x: number, z: number): boolean => cells.has(key(Math.floor(x / CELL), Math.floor(z / CELL)));

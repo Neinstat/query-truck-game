@@ -10,7 +10,7 @@ import { RISO, type Ink } from '../art/riso';
 import type { PlaceId } from '../../sql-core/truck/places';
 import { block, buildCustomer, mat } from './build';
 import { inkColour } from './colour';
-import { tidyTrees } from './tidy';
+import { coveredCells, isCovered, tidyTrees } from './tidy';
 import { dirtTexture, dirtyBlock, type DirtKind } from './textures';
 import type { Sky } from './sky';
 import { contactShadows, type Spot } from './contactShadow';
@@ -879,7 +879,7 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     // A wall in bays with a wide gate in it (owner, 8 Dec 2026: how does a car get in?): a driveway runs through the gate and
     // under the overpass out to the service road.
     muralWall(wall, 9, -40, 5, 5);
-    muralWall(wall, 9, 10, 40, 6);
+    muralWall(wall, 9, 10, 40, 6, [10.3, 15.3]);
     wall.flush(g);
     slab(g, 'asphalt', 5.4, 9.2, 9.6, 30, 0.02, 4, 0x45474b);
     slab(g, 'asphalt', -60, 24, 60, 29.5, 0.02, 4, 0x45474b);
@@ -2474,58 +2474,85 @@ function schoolBuilding(b: Batch): void {
  * into bays of five metres; each bay is one thing of its own: a mural, a plain panel with a stencil, vents and a door, a row of
  * windows, or a painted band. Nothing overlaps: every piece sits in its own bay, on its own plane in front of the wall.
  */
-function muralWall(b: Batch, z: number, from: number, to: number, seed: number): void {
+function muralWall(b: Batch, z: number, from: number, to: number, seed: number, calm?: [number, number]): void {
   const r = seeded(seed);
   const y0 = GROUND_Y;
   const BAY = 5;
-  b.box('concrete', from, y0, z, to, y0 + 4.6, z + 0.3);
-  b.box('inkSoft', from, y0 + 4.6, z - 0.1, to, y0 + 4.9, z + 0.4); // coping
-  b.box('ink', from, y0, z - 0.14, to, y0 + 0.5, z - 0.1); // dark base
+  // The wall's face is the plane z − 0.14; everything is built OUT from it (towards −z), layer on layer, so no piece floats
+  // (owner, 9 Dec 2026: doors and louvres hung in front of the wall with a gap behind them).
+  const face = z - 0.14;
+  b.box('concrete', from, y0, face, to, y0 + 4.6, z + 0.3);
+  for (let y = 0.9; y < 4.4; y += 0.9) b.box('inkSoft', from, y0 + y, face - 0.01, to, y0 + y + 0.03, face); // board-formed panel joints
+  b.box('inkSoft', from, y0 + 4.6, face - 0.1, to, y0 + 4.9, z + 0.4); // coping
+  b.box('ink', from, y0, face - 0.08, to, y0 + 0.5, face); // the dark plinth, proud of the wall
   const paints: Ink[] = ['teal', 'pink', 'mustard', 'red', 'lilac', 'white', 'tealLight'];
   const pick = () => paints[Math.floor(r() * paints.length)];
-  const front = z - 0.2; // the plane every piece sits on, clear of the base and the pilasters
   let bay = 0;
   for (let x = from; x + BAY <= to + 0.01; x += BAY, bay++) {
-    b.box('inkSoft', x - 0.15, y0, z - 0.14, x + 0.15, y0 + 4.9, z + 0.34); // pilaster
-    b.box('inkSoft', x - 0.2, y0 + 4.6, z - 0.2, x + 0.2, y0 + 4.9, z + 0.4);
+    b.box('inkSoft', x - 0.15, y0, face - 0.12, x + 0.15, y0 + 4.9, z + 0.34); // pilaster, proud of the wall
+    b.box('inkSoft', x - 0.2, y0 + 4.6, face - 0.18, x + 0.2, y0 + 4.9, z + 0.4);
     const x1 = x + 0.5;
     const x2 = x + BAY - 0.5;
-    const kind = (bay * 7 + Math.floor(r() * 5)) % 5;
+    // Where the sliding gate stands in front of the wall, the bay is a flat mural: no door or shutter behind a gate leaf.
+    const behindGate = !!calm && x < calm[1] && x + BAY > calm[0];
+    const kind = behindGate ? 0 : (bay * 7 + Math.floor(r() * 5)) % 5;
+    // A frame round an opening, then its infill: every layer starts where the last one ends.
+    const framed = (a: number, ya: number, c: number, yb: number, ink: Ink, depth = 0.1) => b.box(ink, a, y0 + ya, face - depth, c, y0 + yb, face);
     if (kind === 0) {
-      // A mural: a painted panel with block letters (each letter its own slot, none overlapping).
-      const y = y0 + 0.8 + r() * 0.5;
+      // A mural: a painted panel in a frame, with block letters (each letter its own slot, none overlapping).
+      const y = 0.8 + r() * 0.5;
       const h = 2.2 + r() * 1.2;
-      b.box(pick(), x1, y, front, x2, y + h, z - 0.14);
-      b.box('ink', x1 - 0.06, y - 0.06, front - 0.01, x2 + 0.06, y, z - 0.14); // outline: bottom and top (the sides sit beside the panel)
-      b.box('ink', x1 - 0.06, y + h, front - 0.01, x2 + 0.06, y + h + 0.06, z - 0.14);
+      framed(x1 - 0.08, y - 0.08, x2 + 0.08, y + h + 0.08, 'ink', 0.04);
+      b.box(pick(), x1, y0 + y, face - 0.08, x2, y0 + y + h, face - 0.04);
       const letters = 3;
       for (let k = 0; k < letters; k++) {
         const lx = x1 + 0.3 + (k * (x2 - x1 - 0.6)) / letters;
-        b.box(paints[(bay + k + 2) % paints.length], lx, y + 0.4, front - 0.04, lx + (x2 - x1 - 0.6) / letters - 0.25, y + h - 0.4, front);
+        b.box(paints[(bay + k + 2) % paints.length], lx, y0 + y + 0.4, face - 0.12, lx + (x2 - x1 - 0.6) / letters - 0.25, y0 + y + h - 0.4, face - 0.08);
       }
     } else if (kind === 1) {
-      // A plain panel with a big stencilled star.
-      b.box('paperShade', x1, y0 + 1.0, front, x2, y0 + 3.6, z - 0.14);
-      b.box('red', x1 + 1.3, y0 + 1.8, front - 0.04, x1 + 2.3, y0 + 2.8, front);
+      // A roller shutter in its frame, with its box above, a guide rail each side and a bottom bar.
+      framed(x1 + 0.1, 0, x2 - 0.1, 3.1, 'ink', 0.12);
+      b.box('inkSoft', x1 + 0.3, y0, face - 0.14, x2 - 0.3, y0 + 2.9, face - 0.12);
+      for (let k = 0; k < 14; k++) b.box('ink', x1 + 0.3, y0 + 0.15 + k * 0.2, face - 0.16, x2 - 0.3, y0 + 0.17 + k * 0.2, face - 0.14); // slats
+      b.box('mustard', x1 + 0.3, y0, face - 0.18, x2 - 0.3, y0 + 0.12, face - 0.16); // the bottom bar
+      b.box('inkSoft', x1 + 0.1, y0 + 3.1, face - 0.3, x2 - 0.1, y0 + 3.5, face); // the shutter box
     } else if (kind === 2) {
-      // Vents and a steel door.
-      b.box('inkSoft', x1 + 0.2, y0, front, x1 + 1.6, y0 + 2.3, z - 0.14); // the door
-      b.box('concrete', x1 + 1.3, y0 + 1.0, front - 0.04, x1 + 1.45, y0 + 1.15, front); // its handle
-      for (let k = 0; k < 4; k++) b.box('ink', x1 + 2.3, y0 + 3.0 + k * 0.28, front - 0.03, x2 - 0.2, y0 + 3.14 + k * 0.28, front); // louvres
+      // A steel door: frame, leaf with two raised panels, lever handle, hinges, kick plate, a step, a wall lamp and a louvre above.
+      const dx = x1 + 0.3;
+      framed(dx - 0.12, 0, dx + 1.32, 2.42, 'ink', 0.14);
+      b.box('inkSoft', dx, y0, face - 0.14, dx + 1.2, y0 + 2.3, face - 0.12); // the leaf
+      for (const [ya, yb] of [[0.55, 1.15], [1.35, 2.15]] as const) b.box('ink', dx + 0.15, y0 + ya, face - 0.16, dx + 1.05, y0 + yb, face - 0.14); // panels
+      b.box('concrete', dx + 0.05, y0 + 0.06, face - 0.18, dx + 1.15, y0 + 0.4, face - 0.16); // kick plate
+      b.box('concrete', dx + 0.95, y0 + 1.0, face - 0.2, dx + 1.1, y0 + 1.08, face - 0.14); // handle plate
+      b.box('concrete', dx + 0.85, y0 + 1.02, face - 0.26, dx + 1.08, y0 + 1.06, face - 0.2); // the lever
+      for (const hy of [0.4, 1.15, 1.9]) b.box('concrete', dx - 0.05, y0 + hy, face - 0.18, dx + 0.03, y0 + hy + 0.12, face - 0.14); // hinges
+      b.box('concrete', dx - 0.3, y0, face - 0.7, dx + 1.5, y0 + 0.16, face - 0.14); // the step
+      b.box('inkSoft', dx + 0.4, y0 + 2.6, face - 0.26, dx + 0.8, y0 + 2.8, face); // wall lamp bracket and shade
+      b.box('mustard', dx + 0.45, y0 + 2.55, face - 0.22, dx + 0.75, y0 + 2.6, face - 0.06);
+      // A louvred vent in a frame, higher on the wall, clear of the door and its lamp.
+      const lx = x1 + 2.1;
+      framed(lx - 0.08, 2.9, x2 - 0.2 + 0.08, 4.1, 'ink', 0.1);
+      b.box('inkSoft', lx, y0 + 2.98, face - 0.08, x2 - 0.2, y0 + 4.02, face - 0.06);
+      for (let k = 0; k < 5; k++) b.box('ink', lx, y0 + 3.05 + k * 0.19, face - 0.14, x2 - 0.2, y0 + 3.12 + k * 0.19, face - 0.08);
     } else if (kind === 3) {
-      // High windows with grilles.
+      // High windows: frame, glass with a mullion, a grille and a concrete sill.
       for (let k = 0; k < 3; k++) {
         const wx = x1 + 0.2 + k * 1.3;
-        b.box('tealLight', wx, y0 + 2.6, front, wx + 0.9, y0 + 3.9, z - 0.14);
-        b.box('ink', wx + 0.43, y0 + 2.6, front - 0.03, wx + 0.47, y0 + 3.9, front);
+        framed(wx - 0.08, 2.52, wx + 0.98, 4.0, 'ink', 0.1);
+        b.box('tealLight', wx, y0 + 2.6, face - 0.08, wx + 0.9, y0 + 3.92, face - 0.06);
+        b.box('ink', wx + 0.43, y0 + 2.6, face - 0.14, wx + 0.47, y0 + 3.92, face - 0.08);
+        for (let q = 0; q < 3; q++) b.box('inkSoft', wx, y0 + 2.8 + q * 0.4, face - 0.14, wx + 0.9, y0 + 2.83 + q * 0.4, face - 0.08); // grille bars
+        b.box('concrete', wx - 0.14, y0 + 2.4, face - 0.3, wx + 1.04, y0 + 2.52, face); // the sill
       }
     } else {
-      // A painted band along the whole bay, with a tag.
-      b.box(pick(), x1 - 0.4, y0 + 1.2, front, x2 + 0.4, y0 + 2.0, z - 0.14);
-      b.box('white', x1 + 1.0, y0 + 2.3, front, x1 + 1.6, y0 + 2.9, z - 0.14);
+      // A painted band in a frame, with a downpipe at its side and a tag.
+      framed(x1 - 0.48, 1.12, x2 + 0.48, 2.08, 'ink', 0.04);
+      b.box(pick(), x1 - 0.4, y0 + 1.2, face - 0.08, x2 + 0.4, y0 + 2.0, face - 0.04);
+      b.box('white', x1 + 1.0, y0 + 2.3, face - 0.06, x1 + 1.6, y0 + 2.9, face);
+      b.box('inkSoft', x2 + 0.5, y0, face - 0.1, x2 + 0.62, y0 + 4.5, face); // a downpipe
     }
   }
-  b.box('inkSoft', to - 0.15, y0, z - 0.14, to + 0.15, y0 + 4.9, z + 0.34);
+  b.box('inkSoft', to - 0.15, y0, face - 0.12, to + 0.15, y0 + 4.9, z + 0.34);
 }
 
 /** The clock tower: stone base with courses and an arched door, a shaft with clock faces on all four sides, a belfry and a spire. */
@@ -2823,6 +2850,77 @@ function square(g: THREE.Group, animations: Animate[], rand: () => number): void
  * The place around the truck. Returns a group with `setSky(sky)` (the sun or moon, and the
  * lamps) and `update(time, rain)` (the place's moving things) in its userData.
  */
+/**
+ * Life on the lawns (owner, 9 Dec 2026: a flat green plate looked empty): tufts of grass in two sizes, wild flowers in drifts and
+ * a few low shrubs, planted wherever the ground is really lawn: never on paving, under a building or a prop, or in the way
+ * of the queue and the truck.
+ */
+function lawnLife(g: THREE.Group, id: PlaceId): void {
+  const rand = seeded(hashId(id) * 31 + 5);
+  const covered = coveredCells(g);
+  const free = (x: number, z: number) => !isCovered(covered, x, z) && distanceToQueuePath(x, z, id) > 1.4 && !(x > -9 && x < 4 && z > -3.2 && z < 3.2);
+  const blade = (tiltX: number, tiltZ: number, h: number) => new THREE.ConeGeometry(0.045, h, 4).translate(0, h / 2, 0).rotateX(tiltX).rotateZ(tiltZ);
+  const tuft = mergeGeometries([blade(0, 0, 0.42), blade(0.35, 0.2, 0.3), blade(-0.3, -0.35, 0.32), blade(0.25, -0.5, 0.26)].map((x) => x.toNonIndexed()));
+  const count = 6500;
+  const tufts = new THREE.InstancedMesh(tuft, new THREE.MeshLambertMaterial(), count);
+  const m = new THREE.Matrix4();
+  const colour = new THREE.Color();
+  let placed = 0;
+  for (let tries = 0; tries < 40000 && placed < count; tries++) {
+    const x = (rand() - 0.5) * 90;
+    const z = (rand() - 0.5) * 90 - 6;
+    if (!free(x, z)) continue;
+    m.compose(new THREE.Vector3(x, groundAt(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * 6.3, 0)), new THREE.Vector3().setScalar(0.7 + rand() * 0.9));
+    tufts.setMatrixAt(placed, m);
+    tufts.setColorAt(placed, colour.set(rand() < 0.5 ? RISO.grassDark : RISO.grass).multiplyScalar(0.9 + rand() * 0.3));
+    placed++;
+  }
+  tufts.count = placed;
+  tufts.frustumCulled = false;
+  tufts.userData.noShadow = true;
+  g.add(tufts);
+  // Wild flowers in drifts of seven or so.
+  const stem = new THREE.ConeGeometry(0.012, 0.3, 4).translate(0, 0.15, 0).toNonIndexed();
+  const head = new THREE.IcosahedronGeometry(0.06, 0).scale(1, 0.7, 1).translate(0, 0.32, 0);
+  const flower = mergeGeometries([stem, head]);
+  const tones = [RISO.mustard, RISO.white, RISO.pink, RISO.lilac].map((hex) => new THREE.Color(hex));
+  const flowerCount = 500;
+  const flowers = new THREE.InstancedMesh(flower, new THREE.MeshLambertMaterial(), flowerCount);
+  let bloom = 0;
+  for (let k = 0; k < 120 && bloom < flowerCount; k++) {
+    const cx = (rand() - 0.5) * 80;
+    const cz = (rand() - 0.5) * 80 - 6;
+    if (!free(cx, cz)) continue;
+    const tone = tones[Math.floor(rand() * tones.length)];
+    for (let j = 0; j < 7 && bloom < flowerCount; j++) {
+      const x = cx + (rand() - 0.5) * 2.2;
+      const z = cz + (rand() - 0.5) * 2.2;
+      if (!free(x, z)) continue;
+      m.compose(new THREE.Vector3(x, groundAt(x, z), z), new THREE.Quaternion(), new THREE.Vector3().setScalar(0.8 + rand() * 0.5));
+      flowers.setMatrixAt(bloom, m);
+      flowers.setColorAt(bloom, tone);
+      bloom++;
+    }
+  }
+  flowers.count = bloom;
+  flowers.frustumCulled = false;
+  flowers.userData.noShadow = true;
+  g.add(flowers);
+  // A few low shrubs and clumps, each its own size, standing apart.
+  const spots: [number, number][] = [];
+  for (let tries = 0; tries < 400 && spots.length < 26; tries++) {
+    const x = (rand() - 0.5) * 80;
+    const z = (rand() - 0.5) * 80 - 6;
+    if (!free(x, z) || !free(x + 1, z) || !free(x - 1, z) || !free(x, z + 1) || !free(x, z - 1) || spots.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 4)) continue;
+    spots.push([x, z]);
+    const b = new THREE.Group();
+    b.position.set(x, groundAt(x, z), z);
+    bush(b, 0.6 + rand() * 0.6);
+    b.userData.noShadow = false;
+    g.add(b);
+  }
+}
+
 export function buildPlace(id: PlaceId): THREE.Group {
   building = id;
   spots = [];
@@ -2841,6 +2939,7 @@ export function buildPlace(id: PlaceId): THREE.Group {
     const foot = FOOTPRINT[p.kind];
     if (foot) stand(p.x, p.z, foot[0] * (p.size ?? 1), foot[1] * (p.size ?? 1), p.yaw ?? 0);
   }
+  if (id === 'skatepark' || id === 'school' || id === 'square') lawnLife(g, id);
   g.userData.tidied = tidyTrees(g); // no tree on a road or growing through a building (tidy.ts)
   // String lights between neighbouring lamps, everywhere a place has lamps (owner, 8 Dec 2026: one lone run near the truck looked
   // like a mistake; every group of lamps in a place is strung the same way).
