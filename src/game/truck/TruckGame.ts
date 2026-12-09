@@ -1148,13 +1148,13 @@ export class TruckGame {
       }
       if (this.clock >= CLOSING || this.closed) this.shutterTarget = 1;
       if (this.closingUp) {
-        // Closing up takes about 12 seconds, so there is time to see the awning fold down and the shutter roll, and the line walk off.
+        // Closing up takes about 8 seconds, so there is time to see the awning fold down and the shutter roll, and the line walk off.
         this.closeDelay += seconds;
-        this.shutterAmount = Math.min(1, this.closeDelay / 10);
-        this.awningAmount = Math.min(1, Math.max(0, (this.closeDelay - 1.5) / 8));
+        this.shutterAmount = Math.min(1, this.closeDelay / 6.5);
+        this.awningAmount = Math.min(1, Math.max(0, (this.closeDelay - 1) / 5));
         this.setShutter(this.shutterAmount);
         this.setAwning(this.awningAmount);
-        if (this.closeDelay >= 12.5) {
+        if (this.closeDelay >= 8.5) {
           this.closingUp = false;
           this.bridge.emit('packing', false);
           this.bridge.emit('closeShopDone', true);
