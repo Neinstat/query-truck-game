@@ -411,7 +411,10 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
 
   // Time stops while a console is open.
   const open = orderOpen || exploring !== null || managerOpen || managerTalk;
-  useEffect(() => bridge.emit('pause', open || menuOpen || wentHome), [bridge, open, menuOpen, wentHome]);
+  // The day summary is a screen to click and press keys on: the game stands still behind it and lets the mouse go, and a key
+  // press must not grab the mouse back (owner, 9 Dec 2026: the cursor was missing until Esc).
+  const summaryShown = (closed && !front) || wentHome;
+  useEffect(() => bridge.emit('pause', open || menuOpen || summaryShown), [bridge, open, menuOpen, summaryShown]);
 
   const closeOrder = useCallback(() => {
     setOrderOpen(false);

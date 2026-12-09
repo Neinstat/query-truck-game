@@ -17,8 +17,8 @@ browser and listed in the pull request.** Open items come first and are worked b
 | R6.6 | Truck: a way to close the window and side hatch (closed in the garage, nothing visible inside), operated from inside the truck | truck design | PR #21, 9 Dec |
 | R6.8 | At night the grass tufts have thin white outlines: remove them | outline / grass | PR #21, 9 Dec |
 | R6.9 | Day summary: before it, say that Esc brings the cursor back when it is missing; Space or Enter goes on; arrows and W A S D choose buttons (done for the summary; other screens still to do) | `DaySummary.tsx`, `keyNav.ts` | PR #21, 9 Dec |
-| R6.10 | A dot like a cursor stays in the middle of the screen while playing and Esc does not remove it: the dot now shows only when something can be used (if the real mouse arrow was meant, tell me) | `TruckApp.tsx` | PR #21, 9 Dec |
-| R6.11 | The real mouse arrow showed on top of the game while playing and Esc did not hide it: the arrow is now never drawn over the 3D view while playing (hidden whenever no menu, console or dev panel is open) | `TruckGame.ts` `updateCursor` | PR #21, 9 Dec |
+| R6.10 | (Reverted, 9 Dec: the aim dot is as before.) | | PR #21, 9 Dec |
+| R6.11 | (Reverted, 9 Dec: hiding the arrow over the 3D view made Esc misbehave. Instead: the day summary now pauses the game, so the mouse is free there and keys cannot grab it back.) | `useTruckShift.tsx` | PR #21, 9 Dec |
 | R6.12 | Back door: tidy design (no parts cutting through the wall), and E works on the door leaf itself, shut or open | `build.ts`, `world.ts` `rayDoorLeaf`, `doorAim.test.ts` | PR #21, 9 Dec |
 | R6.13 | Skatepark wall: tidy, realistic design (no odd doors); lawns not flat: grass, flowers and shrubs | `muralWall`, `lawnLife` | PR #21, 9 Dec |
 | R6.7 | The window starts closed at the start of the game and of each day; the player opens it to begin the day, and can pull a lever to close it and end the day early (the lessons skipped stay reachable from the calendar) | day flow | PR #21, 9 Dec |
