@@ -417,6 +417,11 @@ function awning(g: THREE.Group, x1: number, x2: number, y: number, z: number): v
   hinge.rotation.x = -tilt;
   g.add(hinge);
   const flaps: THREE.Mesh[] = [];
+  // What holds it up (owner, 9 Dec 2026: the canopy floated): a mounting board on the wall from the window frame up to the hinge, a
+  // bar under each side edge and a front rail the scallops hang from. All of it swings with the awning.
+  block(g, 'inkSoft', [x1, y - 0.12, z - 0.07, x2, y + 0.03, z - 0.01]);
+  for (const x of [x1, x2 - 0.04]) block(hinge, 'inkSoft', [x, -0.05, -depth, x + 0.04, 0, -0.02]);
+  block(hinge, 'inkSoft', [x1, -0.05, -depth - 0.03, x2, 0.0, -depth]);
   for (let i = 0; i < stripes; i++) {
     const x = x1 + i * width;
     const ink = i % 2 ? 'white' : truckLook().awning;

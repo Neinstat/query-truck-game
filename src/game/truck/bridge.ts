@@ -113,6 +113,8 @@ type TruckEvents = {
   /** The player said yes to closing up: the game runs the closing (shutter, awning, the line leaves) and then sends closeShopDone. */
   closeUp: true;
   closeShopDone: true;
+  /** The closing-up scene is running (true) or over (false): the app shows a caption under the view. */
+  packing: boolean;
   /** The window shutter is up (true: the shop is open and the clock runs) or down (false), sent when it changes and at the start. */
   shopOpen: boolean;
   managerDone: true;

@@ -322,6 +322,8 @@ export function TruckApp() {
   }, [bridge]);
   // The lever asks first; once the game has finished closing up (shutter, awning, the line gone) the day's summary follows.
   useEffect(() => bridge.on('closeShopDone', () => goHome()), [bridge, goHome]);
+  const [packing, setPacking] = useState(false);
+  useEffect(() => bridge.on('packing', setPacking), [bridge]);
   useEffect(
     () =>
       bridge.on('closeShopAsk', () => setHomeAsk(true)),
@@ -632,7 +634,8 @@ export function TruckApp() {
           <>
             <div className={aimed ? 'crosshair crosshair-on' : 'crosshair'} aria-hidden="true" />
             {aimed && <p className="aim-label">E · {t.truckThings[aimed]}</p>}
-            {!windowUp && !aimed && <p className="shutter-note">{t.shutterNote}</p>}
+            {packing && <p className="packing-note" role="status">{t.packingUp}</p>}
+            {!windowUp && !packing && !aimed && <p className="shutter-note">{t.shutterNote}</p>}
             {lookClock && !aimed && (
               <p className="clock-popup" role="status">
                 🕐 {t.clockNow(formatClock(day.clock))}

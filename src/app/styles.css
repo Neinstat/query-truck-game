@@ -4882,3 +4882,19 @@ body { line-height: 1.45; }
   border: 2px solid #8a4f22;
 }
 .title-card, .settings-card { scrollbar-gutter: stable; }
+
+/* The closing-up scene: a caption low on the view while the awning folds and the shutter rolls down. */
+.packing-note {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.55rem 1.1rem;
+  border-radius: 0.6rem;
+  background: rgba(40, 24, 12, 0.85);
+  color: #fff4dc;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}

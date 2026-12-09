@@ -495,7 +495,7 @@ export class TruckGame {
     window.addEventListener('keyup', keyup);
 
     const onMove = (e: MouseEvent) => {
-      if (this.paused || (this.panelOpen && !this.dragging)) return;
+      if (this.paused || this.closingUp || (this.panelOpen && !this.dragging)) return;
       // Captured mouse, dragging, or — only where the mouse can't be captured at all — simply
       // moving the mouse over the view.
       const free = (this.lockUnavailable && e.target === canvas) || this.freeLook;
@@ -708,6 +708,7 @@ export class TruckGame {
     this.closingUp = true;
     this.closeDelay = 0;
     this.shutterTarget = 1;
+    this.bridge.emit('packing', true);
     for (const customer of [...this.queue.line]) {
       this.queue.giveUp(customer);
       this.bridge.emit('gaveUp', customer.orderId);
@@ -998,7 +999,9 @@ export class TruckGame {
 
   /** One frame (also used by tests in the browser to move time forward). */
   step(seconds: number): void {
-    const dt = this.paused ? 0 : seconds;
+    // Closing up is a scene: the player stands still and the view is held on the window (below).
+    if (this.closingUp) this.keys = { forward: false, back: false, left: false, right: false };
+    const dt = this.paused || this.closingUp ? 0 : seconds;
     this.at = walkStep(this.at, this.yaw, this.keys, dt, this.noclip, this.place, this.doorAmount > 0.6);
     if (this.ghost) {
       const lift = (this.flying.up ? 1 : 0) - (this.flying.down ? 1 : 0);
@@ -1056,6 +1059,13 @@ export class TruckGame {
         this.yaw += Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw)) * k;
         this.pitch += (Math.max(-MAX_PITCH, Math.min(MAX_PITCH, wantPitch)) - this.pitch) * k;
       }
+      if (this.closingUp) {
+        // The view eases round to the window and stays there while the awning folds and the shutter rolls.
+        const want = lookAtAngles({ x: this.at.x, y: eyeHeight(this.at.x, this.at.z), z: this.at.z }, { x: 0, y: 1.55, z: -TRUCK.depth / 2 });
+        const k = Math.min(1, seconds * 2.5);
+        this.yaw += Math.atan2(Math.sin(want.yaw - this.yaw), Math.cos(want.yaw - this.yaw)) * k;
+        this.pitch += (Math.max(-MAX_PITCH, Math.min(MAX_PITCH, want.pitch)) - this.pitch) * k;
+      }
       this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     }
 
@@ -1105,6 +1115,7 @@ export class TruckGame {
       this.setAwning(this.awningAmount);
       if (this.closeDelay >= 12.5) {
         this.closingUp = false;
+        this.bridge.emit('packing', false);
         this.bridge.emit('closeShopDone', true);
       }
     } else if (this.awningAmount !== this.shutterTarget) {
