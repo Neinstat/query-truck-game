@@ -65,7 +65,7 @@ const everything = (id: string, place: Place, lines: TemplateText['lines'], buys
     hints: [
       () => `You want the whole ${place.table} table, with nothing left out.`,
       () => 'SELECT, then * for "every column", then FROM and the table name.',
-      () => `SELECT * FROM …, which table is it? Look at the tables in the lens.`,
+      () => `SELECT * FROM …, which table is it? Look at the tables in the database (B).`,
     ],
     success: () => success,
   },

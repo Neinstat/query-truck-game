@@ -24,7 +24,7 @@ export function findOverlaps(root: THREE.Object3D, minArea = 1e-4): Overlap[] {
   const faces: (Face & { frame: string })[] = [];
   root.traverse((o) => {
     const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh || !(mesh.geometry instanceof THREE.BoxGeometry) || !mesh.visible) return;
+    if (!mesh.isMesh || !(mesh.geometry instanceof THREE.BoxGeometry) || !shown(mesh)) return;
     // Boxes are compared in their own turned frame: two boxes turned the same way (a boat's
     // hull and its stripe) are axis-aligned with each other there.
     const pos = new THREE.Vector3();
@@ -87,6 +87,12 @@ export function findOverlaps(root: THREE.Object3D, minArea = 1e-4): Overlap[] {
     }
   }
   return found;
+}
+
+/** Drawn at all: the mesh and everything above it is visible (a rolled-up shutter's group is hidden as a whole). */
+function shown(o: THREE.Object3D): boolean {
+  for (let a: THREE.Object3D | null = o; a; a = a.parent) if (!a.visible) return false;
+  return true;
 }
 
 function describe(mesh: THREE.Mesh): string {

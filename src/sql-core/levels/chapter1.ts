@@ -21,7 +21,7 @@ export const chapter1: Chapter = {
           'WHERE keeps only the rows that match a condition. It comes after FROM.',
           'Conditions compare a column with a value: < (less than), > (greater than), = (equal), <= and >=.',
         ],
-        example: 'SELECT name FROM menu_items WHERE price > 5;',
+        example: 'SELECT name, price FROM menu_items WHERE price > 5;',
       },
       dialogue: [
         'The school children come in every afternoon with a few coins in their pockets.',
@@ -63,7 +63,7 @@ export const chapter1: Chapter = {
           "Numbers are written as they are, but text values go inside single quotes: 'coffee'.",
           "Text must match exactly, 'Coffee' with a capital C is a different value.",
         ],
-        example: "SELECT name FROM menu_items WHERE category = 'tea';",
+        example: "SELECT name, category FROM menu_items WHERE category = 'tea';",
       },
       dialogue: [
         "Hi! I'm the barista. I'm redoing the coffee board above the counter.",
@@ -94,7 +94,7 @@ export const chapter1: Chapter = {
           'AND joins two conditions. A row is kept only if both are true.',
           'is_available is a TRUE/FALSE column: it says whether we can make the item today.',
         ],
-        example: "SELECT name FROM menu_items WHERE category = 'tea' AND price < 4;",
+        example: "SELECT name, category, price FROM menu_items WHERE category = 'tea' AND price < 4;",
       },
       dialogue: [
         "Let's leave out what we can't make right now.",
@@ -125,7 +125,7 @@ export const chapter1: Chapter = {
           "To match any value from a list, use IN: category IN ('tea', 'dessert').",
           "It means the same as category = 'tea' OR category = 'dessert', but it is shorter.",
         ],
-        example: "SELECT name FROM menu_items WHERE category IN ('pastry', 'sandwich');",
+        example: "SELECT name, category FROM menu_items WHERE category IN ('pastry', 'sandwich');",
       },
       dialogue: [
         'Mrs. Hill from the book club wants to hold their meetings here on Thursdays!',
@@ -187,7 +187,7 @@ export const chapter1: Chapter = {
           'NULL means "unknown", nobody filled the value in. It is not zero and not empty text.',
           'You cannot find it with = NULL. Use IS NULL instead (and IS NOT NULL for the opposite).',
         ],
-        example: 'SELECT name FROM menu_items WHERE description IS NULL;',
+        example: 'SELECT name, description FROM menu_items WHERE description IS NULL;',
       },
       dialogue: [
         'Remember Banana Bread, with no cost written down? It got me worried.',

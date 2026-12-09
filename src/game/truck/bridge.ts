@@ -10,6 +10,7 @@
  *   game → app   'locked'  the mouse is captured for looking around (pointer lock)
  *   app → game   'serve'   the front customer has been served and walks away
  *   app → game   'pause'   an overlay is open (true): time stops and the player can't move
+ *   app → game   'pace'    the pace of the days (easy, normal, hard): how fast customers come and how long they wait
  *   app → game   'cover'   a full-screen window hides the view (true): the game draws only a few frames a second
  *   game → app   'clock'   the truck's clock moved on (minutes since midnight, whole minutes)
  *   game → app   'patience' how much patience the customer at the window has left (0–1), or null
@@ -24,14 +25,13 @@
  *   app → game   'managerDone' the Manager got their answers and leaves
  *   game → app   'closed'  the day is over: closing time (or no one left to come), the line is empty,
  *                          and the Manager has been answered (or it is closing time)
- *   game → app   'lensKey' the player pressed L (the app decides whether the Data Lens is on)
- *   app → game   'lens'    turn the Data Lens on or off
- *   game → app   'lensCards' where each table's card is on screen while the lens is on (empty
- *                          when it is off): 0–1 from the top left, and how far away it is (m)
  *   game → app   'arrive'  a customer stepped into the queue (for a sound)
  *   game → app   'step'    the player took a step inside the truck (for a footstep sound)
  *   game → app   'weather' how hard it rains now (0–1; sent when it changes noticeably)
  *   game → app   'thunder' lightning flashed over the city (heavy rain only)
+ *   app → game   'managerFocus' the talk with the Manager is on: turn the view to him
+ *   game → app   'outside' the player is outside the truck (true) or inside (false)
+ *   game → app   'lights'  a light switch was flicked: the lamps are on (true) or off (false)
  *   game → app   'lookClock' the player is (true) or is no longer (false) looking at the wall clock
  *   app → game   'hint'    what to point at with a white outline (the customer at the window and/or the object to use), or null
  *   game → app   'hintGuide' where the object to use is: on screen (0–1 from the top left) or which way to turn to find it
@@ -41,17 +41,12 @@
  *   game → app   'devStats' what the game is doing, twice a second while the panel asks for it
  */
 import type { PlaceId } from '../../sql-core/truck/places';
+import type { Pace } from '../../sql-core/truck/pace';
 import type { TruckLookInput } from './look';
 
 import type { InteractableId } from './world';
 
 export type FrontCustomer = { orderId: string };
-
-/**
- * A Data Lens card on screen: its tables, the object that holds them (clicking a table opens it
- * there), where it is (0–1 from the top left), and its distance.
- */
-export type LensCard = { id: string; tables: string[]; object: InteractableId; x: number; y: number; distance: number };
 
 /** Developer commands (the developer panel). */
 export type DevCommand =
@@ -61,7 +56,7 @@ export type DevCommand =
   | { cmd: 'spawn' }
   | { cmd: 'knock' }
   | { cmd: 'noclip'; on: boolean }
-  /** Ghost: fly anywhere (Space up, Shift down) with nothing to do — customers serve themselves,
+  /** Ghost: fly anywhere (Space up, Q down) with nothing to do — customers serve themselves,
    * nobody runs out of patience, the Manager doesn't knock and nothing can be used. */
   | { cmd: 'ghost'; on: boolean }
   | { cmd: 'stats'; on: boolean }
@@ -103,6 +98,8 @@ type TruckEvents = {
   locked: boolean;
   serve: true;
   pause: boolean;
+  /** The pace of the days changed (settings): customers come and lose patience at the new speed. */
+  pace: Pace;
   /** A full-screen window (a console, the shop...) hides the view: the game only needs a few frames a second, so typing and dragging stay smooth. */
   cover: boolean;
   clock: number;
@@ -111,10 +108,16 @@ type TruckEvents = {
   closed: true;
   knock: true;
   door: boolean;
+  /** The player pulled the shutter lever while the window is open: ask whether to close up for the day. */
+  closeShopAsk: true;
+  /** The player said yes to closing up: the game runs the closing (shutter, awning, the line leaves) and then sends closeShopDone. */
+  closeUp: true;
+  closeShopDone: true;
+  /** The closing-up scene is running (true) or over (false): the app shows a caption under the view. */
+  packing: boolean;
+  /** The window shutter is up (true: the shop is open and the clock runs) or down (false), sent when it changes and at the start. */
+  shopOpen: boolean;
   managerDone: true;
-  lensKey: true;
-  lens: boolean;
-  lensCards: LensCard[];
   lock: true;
   /** Touch screens (8.1b): the game stops using the mouse and listens to the on-screen controls. */
   touch: boolean;
@@ -134,6 +137,10 @@ type TruckEvents = {
   weather: number;
   thunder: true;
   lookClock: boolean;
+  /** The player flicked the light switch (L): the lamps are now on (true) or off (false). */
+  lights: boolean;
+  managerFocus: boolean;
+  outside: boolean;
   showcase: boolean;
   filmShot: string | null;
   dev: DevCommand;

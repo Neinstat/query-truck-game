@@ -9,9 +9,9 @@ import type { TruckBridge } from '../game/truck/bridge';
 
 export function useSound(
   bridge: TruckBridge,
-  state: { knocking: boolean; consoleOpen: boolean; dayDone: boolean; lens: boolean; paused: boolean },
+  state: { knocking: boolean; consoleOpen: boolean; dayDone: boolean; paused: boolean },
 ): void {
-  const { knocking, consoleOpen, dayDone, lens, paused } = state;
+  const { knocking, consoleOpen, dayDone, paused } = state;
 
   // Audio may only start after the player's first click or key press.
   useEffect(() => {
@@ -40,6 +40,7 @@ export function useSound(
       bridge.on('serve', () => sound.play('sale')),
       bridge.on('gaveUp', () => sound.play('gaveUp')),
       bridge.on('door', () => sound.play('door')),
+      bridge.on('lights', () => sound.play('equip')),
       bridge.on('pause', (p) => sound.setMuffled(p)),
     ];
     // The weather may have been sent before this hook listened.
@@ -56,15 +57,12 @@ export function useSound(
     return () => window.clearInterval(timer);
   }, [knocking, consoleOpen, dayDone, paused]);
 
-  // The tablet (or another console) opening and closing, the Data Lens, and the end of the day.
+  // The tablet (or another console) opening and closing, and the end of the day.
   const first = useRef(true);
   useEffect(() => {
     if (first.current) return;
     sound.play(consoleOpen ? 'open' : 'close');
   }, [consoleOpen]);
-  useEffect(() => {
-    if (!first.current && lens) sound.play('lens');
-  }, [lens]);
   useEffect(() => {
     if (!first.current && dayDone) sound.play('dayEnd');
   }, [dayDone]);

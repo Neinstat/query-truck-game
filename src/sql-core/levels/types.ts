@@ -132,6 +132,8 @@ export type CaseGuide = {
   read: string;
   /** The query the step starts with (SQL, never translated; may contain `___`). */
   starter: string;
+  /** The whole query that answers the step (SQL): the cards, the hints and the last hint are made from it. */
+  solution?: string;
   /** Hints for this step, simplest first; the last one shows the whole query. */
   hints: string[];
   /** What the asker says once the answer is right. */

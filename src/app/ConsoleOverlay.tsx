@@ -9,7 +9,9 @@ import { GuidedCase } from '../console/GuidedCase';
 import type { Table } from '../console/SchemaPanel';
 import { Hints, Lesson } from './LevelParts';
 import { RewardLine } from './Stars';
+import { HelpButton, LessonsButton } from './HelpContext';
 import type { Reward } from './rewards';
+import type { Difficulty } from '../sql-core/truck/difficulty';
 
 type Props = {
   stationName: string;
@@ -40,12 +42,16 @@ type Props = {
   lessonOpen?: boolean;
   /** A repeat of a concept already taught: no lesson pop-up and no lesson link. */
   lessonHidden?: boolean;
+  /** The concept of this order: the lessons window opens on it. */
+  lessonConcept?: string;
   /** A short note under the task (e.g. why the player writes more of the query this time). */
   note?: string;
   /** Which customer of the day this is, so a second order is not taken for the first. */
   orderNo?: { n: number; total: number };
   /** The Manager's case: send him away for today (no reward). */
   onSkipCase?: () => void;
+  /** How the player writes SQL (their choice at the start): the Manager's case follows it. */
+  difficulty?: Difficulty | null;
 };
 
 /** The SQL console (the truck's tablet), over the game world. */
@@ -99,35 +105,38 @@ export function ConsoleOverlay(props: Props) {
         <header className="console-panel-header">
           <h2 className="console-panel-title">{stationName}</h2>
           {props.orderNo && props.orderNo.n > 0 && <span className="order-pill">{t.orderNo(props.orderNo.n, props.orderNo.total)}</span>}
+          {/* The Manager's case: put him off, or send him away for today (one small row, in the header). */}
+          {speech && props.onSkipCase && !solved && (
+            <div className="manager-actions">
+              {skipAsk ? (
+                <>
+                  <span className="manager-actions-ask">{t.managerSkipSure}</span>
+                  <button type="button" className="manager-action manager-action-danger" onClick={props.onSkipCase}>
+                    {t.managerSkipYes}
+                  </button>
+                  <button type="button" className="manager-action" onClick={() => setSkipAsk(false)}>
+                    {t.dialogueClose}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="manager-action" onClick={onClose}>
+                    {t.managerLaterBtn}
+                  </button>
+                  <button type="button" className="manager-action manager-action-skip" onClick={() => setSkipAsk(true)}>
+                    {t.managerSkipBtn}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          {!speech && <LessonsButton concept={props.lessonConcept} />}
+          <HelpButton topic={speech ? 'manager' : 'order'} />
           <button className="close-button" onClick={onClose} aria-label={t.dialogueClose}>
             ✕
           </button>
         </header>
 
-        {/* The Manager's case: what he said is already in his talk, so this is just a bar to put him off or send him away. */}
-        {speech && props.onSkipCase && !solved && (
-          <div className="manager-bar">
-            <span className="manager-bar-hint" />
-            <button type="button" className="manager-bar-button" onClick={onClose}>
-              {t.managerLaterBtn}
-            </button>
-            {skipAsk ? (
-              <>
-                <span className="manager-bar-ask">{t.managerSkipSure}</span>
-                <button type="button" className="manager-bar-button manager-bar-danger" onClick={props.onSkipCase}>
-                  {t.managerSkipYes}
-                </button>
-                <button type="button" className="manager-bar-button" onClick={() => setSkipAsk(false)}>
-                  {t.dialogueClose}
-                </button>
-              </>
-            ) : (
-              <button type="button" className="manager-bar-button manager-bar-skip" onClick={() => setSkipAsk(true)}>
-                {t.managerSkipBtn}
-              </button>
-            )}
-          </div>
-        )}
         {speech && !props.onSkipCase && (
           <blockquote className="console-speech">
             <p className="console-speech-who">{speech.speaker}</p>
@@ -162,6 +171,7 @@ export function ConsoleOverlay(props: Props) {
             hintsUsed={hintsUsed}
             onRevealHint={onRevealHint}
             asker={speech?.speaker}
+            difficulty={props.difficulty}
             onSolved={(wrong) => {
               setSolved(true);
               onCorrect(wrong);

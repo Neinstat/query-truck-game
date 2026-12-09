@@ -12,10 +12,10 @@ export const COACH_ID: Record<CoachStepId, CoachText> = {
     title: 'Pelanggan pertamamu',
     text: 'Baca pesanan di gelembung ucapan. Garis putih menunjukkan pelanggan, dan penanda di layar menunjukkan ke mana harus melihat. Arahkan titik ke benda yang ditandai, lalu tekan E. Tombol bohlam menyembunyikan petunjuk ini.',
   },
-  lens: {
-    icon: '🔍',
+  database: {
+    icon: '🗄️',
     title: 'Bingung tabel mana?',
-    text: 'Tekan L untuk menyalakan Data Lens: tiap benda menampilkan tabelnya dan beberapa barisnya, dan tabel yang dibutuhkan pesanan ini diberi bintang ★. Tekan B untuk membuka seluruh database: semua tabel, kolom, dan barisnya. Tekan L lagi untuk kembali.',
+    text: 'Tekan B (atau pakai komputer di meja depan) untuk membuka database: semua tabel, kolom, dan barisnya. Tabel yang dibutuhkan pesanan ini diberi bintang ★.',
   },
   rewards: {
     icon: '⭐',

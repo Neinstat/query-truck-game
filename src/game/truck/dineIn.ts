@@ -140,8 +140,15 @@ export function reachableSeats(place: PlaceId): Seat[] {
   return seatsAt(place).filter((s) => blockedWay(s, place) === null);
 }
 
+/** Seats where someone is already sitting when the day starts (owner, 8 Dec 2026: people in the park sit, they do not only walk): about one seat in three, at most four. */
+export function ambientSeats(place: PlaceId): Seat[] {
+  return reachableSeats(place)
+    .filter((_, i) => i % 3 === 1)
+    .slice(0, 4);
+}
+
 /** About this share of customers (with legs) eat in when there is a free seat. */
-export const DINE_IN_SHARE = 0.6;
+export const DINE_IN_SHARE = 0.8;
 /** Walking speed off the route (m/s) and how long a diner stays (game minutes). */
 export const DINER_SPEED = 1.3;
 export const SIT_MINUTES = { min: 18, max: 40 } as const;
@@ -184,7 +191,9 @@ export class DineIn {
   private readonly seats: Seat[];
 
   constructor(readonly place: PlaceId) {
-    this.seats = reachableSeats(place);
+    // The seats where people already sit (ambientSeats) are not offered to customers.
+    const taken = new Set(ambientSeats(place).map((a) => a.id));
+    this.seats = reachableSeats(place).filter((x) => !taken.has(x.id));
   }
 
   freeSeats(): Seat[] {

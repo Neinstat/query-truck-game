@@ -443,6 +443,7 @@ export function dirtyBlock(parent: THREE.Object3D, kind: DirtKind, box: [number,
   const material = new THREE.MeshLambertMaterial(map ? { map } : { color: fallback });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+  mesh.userData.surface = kind; // lets the tidy pass (tidy.ts) tell roads from lawns
   parent.add(mesh);
   return mesh;
 }

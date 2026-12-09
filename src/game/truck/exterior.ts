@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { block, mat } from './build';
 import { buildCar, CAR } from './car';
 import { dirtyBlock } from './textures';
-import { GROUND_Y, LAYOUT, TRUCK } from './world';
+import { DOOR_STEP, GROUND_Y, LAYOUT, TRUCK, type Box3 } from './world';
 import { setTruckLook, truckLook } from './look';
 import { inkColour } from './colour';
 import type { Ink } from '../art/riso';
@@ -39,22 +39,8 @@ const P = 0.03;
 /** The tread-plate skirt: from just above the chassis to the trim strip; the painted body starts above it. */
 const SKIRT = { bottom: GROUND_Y + 0.32, top: 0.58 };
 const TRIM = { bottom: 0.58, top: 0.66 };
-
-/** A canvas texture, for the name board, the flowers and the painted side. */
-function textTexture(
-  width: number,
-  height: number,
-  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
-): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d')!;
-  draw(ctx, width, height);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.anisotropy = 4;
-  return texture;
-}
+/** How far the awning reaches out (m): long enough that, folded down against the wall, it covers the whole window and a little below it. */
+const AWNING_DEPTH = 1.35;
 
 /**
  * The official logo as a texture (cropped to the artwork). It loads after the truck is built,
@@ -165,6 +151,15 @@ export function buildExterior(rival = false): THREE.Group {
 
   // The chassis under the box: a dark frame, so the box does not float.
   block(g, 'inkSoft', [left - P, -0.14, -HZ + 0.1, end + P, SKIRT.bottom, HZ - 0.1]);
+  // Under the truck the ground is in shade: a soft dark patch lies on it, so no sunlit grass shows through the gap under the skirt
+  // (owner, 9 Dec 2026: light under the truck). It is only a shadow on the ground; the truck's own design is unchanged.
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(end - left + 2 * P - 0.1, back - front + 2 * P - 0.1), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  shade.rotation.x = -Math.PI / 2;
+  // Above every paved slab's top (they lie 0.012 to 0.024 above the ground): at 0.012 it flickered in stripes against the asphalt.
+  shade.position.set((left + end) / 2, GROUND_Y + 0.045, (front + back) / 2);
+  shade.renderOrder = 2;
+  shade.userData.noShadow = true;
+  g.add(shade);
   // The roof: white aluminium, a little wider than the body, with rounded edges, an air-con box and a kitchen extractor.
   block(g, 'white', [left - P - 0.04, top, front - P - 0.04, end + P + 0.04, H + 0.2, back + P + 0.04]);
   edge(g, 'x', 2 * HX + 2 * T + 2 * P + 0.08, 0.1, 0, H + 0.15, front - P - 0.05);
@@ -240,29 +235,8 @@ export function buildExterior(rival = false): THREE.Group {
     g.add(car);
   }
 
-  // An OPEN / CLOSED sign hanging beside the window; the game turns it at closing time.
-  const openSign = (text: string, colour: string) =>
-    textTexture(256, 112, (ctx, cw, ch) => {
-      ctx.fillStyle = colour;
-      ctx.beginPath();
-      ctx.roundRect(4, 4, cw - 8, ch - 8, 20);
-      ctx.fill();
-      ctx.fillStyle = '#fffaf0';
-      ctx.font = 'bold 60px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, cw / 2, ch / 2 + 2);
-    });
-  const open = openSign('OPEN', '#2b9c8e');
-  const closed = openSign('CLOSED', '#e4573d');
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.22), new THREE.MeshBasicMaterial({ map: open, transparent: true }));
-  sign.position.set(w.max.x + 0.5, w.max.y - 0.3, front - P - 0.012);
-  sign.rotation.y = Math.PI;
-  g.add(sign);
-  for (const dx of [-0.18, 0.18]) block(g, 'ink', [w.max.x + 0.5 + dx - 0.005, w.max.y - 0.19, front - P - 0.015, w.max.x + 0.5 + dx + 0.005, w.max.y + 0.0, front - P - 0.01]);
-  g.userData.setOpen = (isOpen: boolean) => {
-    (sign.material as THREE.MeshBasicMaterial).map = isOpen ? open : closed;
-  };
+  // (The hanging OPEN / CLOSED sign was taken away on 9 Dec 2026, owner's request; the game still calls setOpen.)
+  g.userData.setOpen = () => {};
 
   // The logo: a small plaque on each long side (left of the window, and on the back wall).
   if (!rival) {
@@ -287,8 +261,84 @@ export function buildExterior(rival = false): THREE.Group {
     block(g, 'concrete', [x2, bottom - 0.2, d.min.z, x2 + 0.4, bottom - 0.14, d.max.z]); // step
     block(g, 'inkSoft', [x2 + 0.02, bottom - 0.14, d.min.z + 0.05, x2 + 0.38, bottom, d.max.z - 0.05]);
   }
+  if (!rival) {
+    // The step below the back door (the floor is 0.35 m above the ground), so stepping out is a real step down.
+    block(g, 'concrete', [end + P, GROUND_Y, d.min.z, HX + 0.45, DOOR_STEP.top, d.max.z]);
+    block(g, 'inkSoft', [end + P + 0.01, GROUND_Y, d.min.z + 0.04, HX + 0.44, GROUND_Y + 0.02, d.max.z - 0.04]);
+    // A proper door frame round the opening: jambs and a header in white trim, with a drip rail over it.
+    const fx = end + P;
+    const bottom = SKIRT.bottom;
+    block(g, 'white', [fx, bottom, d.min.z - 0.07, fx + 0.05, d.max.y + 0.07, d.min.z]);
+    block(g, 'white', [fx, bottom, d.max.z, fx + 0.05, d.max.y + 0.07, d.max.z + 0.07]);
+    block(g, 'white', [fx, d.max.y, d.min.z - 0.07, fx + 0.05, d.max.y + 0.07, d.max.z + 0.07]);
+    block(g, 'inkSoft', [fx, d.max.y + 0.07, d.min.z - 0.12, fx + 0.09, d.max.y + 0.1, d.max.z + 0.12]);
+    yardLights(g, look.yardLights, { front: front - P, end: end + P, w });
+  }
   g.userData.steam = [];
   return g;
+}
+
+/**
+ * The outdoor lights (owner, 8 Dec 2026): they come on when it is dark (the game lights them with `outdoorGlow`, sky.ts) and
+ * are bought in the shop. 0 a porch bulb over the back door; 1 adds a lantern each side of the window; 2 adds a string of bulbs
+ * along the awning and a lamp post in the yard. Each lamp is a real light at its bulb; the bulbs are listed in `userData.glow`
+ * so the game can dim them by day.
+ */
+function yardLights(g: THREE.Group, tier: 0 | 1 | 2, at: { front: number; end: number; w: Box3 }): void {
+  const glow: { material: THREE.MeshBasicMaterial }[] = [];
+  const bulb = (x: number, y: number, z: number, r: number) => {
+    const material = new THREE.MeshBasicMaterial({ color: 0x4a4638 });
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), material);
+    mesh.position.set(x, y, z);
+    g.add(mesh);
+    glow.push({ material });
+  };
+  // Outdoor lights are spot lights aimed AWAY from the truck (owner, 9 Dec 2026: their glow came through the walls and lit the
+  // inside): the cone never reaches back to the wall they hang on, so nothing behind it is lit.
+  const light = (x: number, y: number, z: number, base: number, distance: number, away: [number, number]) => {
+    const l = new THREE.SpotLight(0xffd9a0, 0, distance, 1.15, 0.7, 2);
+    l.userData = { lamp: true, night: true, base };
+    l.position.set(x, y, z);
+    l.target.position.set(x + away[0] * 3, GROUND_Y, z + away[1] * 3);
+    g.add(l, l.target);
+  };
+  // The porch bulb: a small cage over the back door.
+  const doorY = LAYOUT.door.max.y + 0.22;
+  block(g, 'inkSoft', [at.end, doorY - 0.02, -0.07, at.end + 0.1, doorY + 0.02, 0.07]);
+  bulb(at.end + 0.13, doorY - 0.03, 0, 0.05);
+  light(at.end + 0.6, doorY - 0.1, 0, 0.5, 3, [1, 0]);
+  if (tier >= 1) {
+    // A lantern on a bracket each side of the window: a lit glass box with a cap and a base.
+    for (const x of [at.w.min.x - 0.42, at.w.max.x + 0.42]) {
+      const y = 1.95;
+      const z = at.front - 0.1;
+      block(g, 'inkSoft', [x - 0.03, y - 0.02, at.front - 0.12, x + 0.03, y + 0.02, at.front]); // bracket
+      block(g, 'ink', [x - 0.08, y - 0.17, z - 0.08, x + 0.08, y - 0.14, z + 0.08]); // base
+      block(g, 'ink', [x - 0.1, y + 0.06, z - 0.1, x + 0.1, y + 0.09, z + 0.1]); // cap
+      bulb(x, y - 0.05, z, 0.07);
+      light(x, 1.4, at.front - 0.8, 0.28, 3.5, [0, -1]);
+    }
+  }
+  if (tier >= 2) {
+    // A string of bulbs along the awning's front edge (the awning: y above the window, 0.95 deep, tilted 0.32).
+    const y = at.w.max.y + 0.22 - Math.sin(0.32) * AWNING_DEPTH - 0.1;
+    const z = at.front - Math.cos(0.32) * AWNING_DEPTH - 0.02;
+    const x1 = at.w.min.x - 0.25;
+    const x2 = at.w.max.x + 0.25;
+    block(g, 'ink', [x1, y + 0.07, z - 0.006, x2, y + 0.08, z + 0.006]);
+    for (let i = 0; i <= 8; i++) bulb(x1 + ((x2 - x1) * i) / 8, y + (i % 2 ? 0 : 0.03), z, 0.035);
+    light(0, y - 0.35, z - 0.6, 0.3, 4, [0, -1]);
+    // A lamp post in the yard behind the truck: a pole, a lantern head and a round foot.
+    const px = at.end + 3.0;
+    const pz = HZ + 1.0;
+    block(g, 'ink', [px - 0.12, GROUND_Y, pz - 0.12, px + 0.12, GROUND_Y + 0.12, pz + 0.12]);
+    block(g, 'inkSoft', [px - 0.035, GROUND_Y + 0.12, pz - 0.035, px + 0.035, 2.6, pz + 0.035]);
+    block(g, 'ink', [px - 0.16, 2.6, pz - 0.16, px + 0.16, 2.66, pz + 0.16]);
+    block(g, 'ink', [px - 0.2, 2.98, pz - 0.2, px + 0.2, 3.04, pz + 0.2]);
+    bulb(px, 2.8, pz, 0.11);
+    light(px, 2.75, pz, 2.4, 9, [0, 1]);
+  }
+  g.userData.glow = glow;
 }
 
 /**
@@ -311,7 +361,7 @@ function logoPlaque(g: THREE.Group, x: number, wallZ: number, side: -1 | 1): voi
   block(g, 'inkSoft', [x - hw, y - hh, f1, x + hw, y - hh + f, f2]);
   block(g, 'inkSoft', [x - hw, y - hh, f1, x - hw + f, y + hh, f2]);
   block(g, 'inkSoft', [x + hw - f, y - hh, f1, x + hw, y + hh, f2]);
-  const art = new THREE.Mesh(new THREE.PlaneGeometry(logoW, logoH), new THREE.MeshBasicMaterial({ map: logoTexture(), transparent: true, alphaTest: 0.5 }));
+  const art = new THREE.Mesh(new THREE.PlaneGeometry(logoW, logoH), new THREE.MeshLambertMaterial({ map: logoTexture(), transparent: true, alphaTest: 0.5 }));
   art.position.set(x, y, (side < 0 ? z1 : z2) + side * 0.012);
   art.rotation.y = side < 0 ? Math.PI : 0;
   g.add(art);
@@ -323,7 +373,7 @@ function logoPlaque(g: THREE.Group, x: number, wallZ: number, side: -1 | 1): voi
 function awning(g: THREE.Group, x1: number, x2: number, y: number, z: number): void {
   const stripes = 9;
   const width = (x2 - x1) / stripes;
-  const depth = 0.95;
+  const depth = AWNING_DEPTH;
   const tilt = 0.32;
   const frontY = y - Math.sin(tilt) * depth;
   const frontZ = z - Math.cos(tilt) * depth;
@@ -332,6 +382,12 @@ function awning(g: THREE.Group, x1: number, x2: number, y: number, z: number): v
   hinge.position.set(0, y, z);
   hinge.rotation.x = -tilt;
   g.add(hinge);
+  const flaps: THREE.Mesh[] = [];
+  // What holds it up (owner, 9 Dec 2026: the canopy floated): a mounting board on the wall from the window frame up to the hinge, a
+  // bar under each side edge and a front rail the scallops hang from. All of it swings with the awning.
+  block(g, 'inkSoft', [x1, y - 0.12, z - 0.07, x2, y + 0.03, z - 0.01]);
+  for (const x of [x1, x2 - 0.04]) block(hinge, 'inkSoft', [x, -0.05, -depth, x + 0.04, 0, -0.02]);
+  block(hinge, 'inkSoft', [x1, -0.05, -depth - 0.03, x2, 0.0, -depth]);
   for (let i = 0; i < stripes; i++) {
     const x = x1 + i * width;
     const ink = i % 2 ? 'white' : truckLook().awning;
@@ -339,9 +395,20 @@ function awning(g: THREE.Group, x1: number, x2: number, y: number, z: number): v
     // A scallop hanging from the front edge, one per stripe.
     const flap = new THREE.Mesh(new THREE.CircleGeometry(width / 2, 8, Math.PI, Math.PI), mat(ink));
     flap.material.side = THREE.DoubleSide;
-    flap.position.set(x + width / 2, frontY + 0.005, frontZ - 0.004 - 0.002 * (i % 2));
-    g.add(flap);
+    // The scallop hangs from the awning's front edge, so it moves with it (the hinge turns it, the flap turns back to hang straight).
+    flap.position.set(x + width / 2, -0.005, -depth - 0.004 - 0.002 * (i % 2));
+    flap.rotation.x = tilt;
+    hinge.add(flap);
+    flaps.push(flap);
   }
+  void frontY;
+  void frontZ;
+  // `closed` 0…1: the awning swings down against the wall over the window (day over), or back out (the shop is open).
+  g.userData.setAwning = (closed: number) => {
+    const a = tilt + closed * (1.45 - tilt);
+    hinge.rotation.x = -a;
+    for (const f of flaps) f.rotation.x = a;
+  };
 }
 
 /** Another food trailer in other colours, parked on its own (no tow car, no Query Truck logo): the park's other tenants. */

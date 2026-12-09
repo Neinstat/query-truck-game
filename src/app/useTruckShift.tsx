@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { UiText } from '../i18n';
 import { ExploreConsole } from '../console/ExploreConsole';
 import type { Table } from '../console/SchemaPanel';
@@ -20,6 +20,8 @@ import { masteryFrom, nextDay, parsePastDays, practiceOrders } from '../sql-core
 import type { FrontCustomer, TruckBridge } from '../game/truck/bridge';
 import { ConsoleOverlay } from './ConsoleOverlay';
 import { TalkBox } from './TalkBox';
+import { ordersPerDay } from './usePace';
+import { HelpButton, LessonsButton } from './HelpContext';
 import { getDayDatabase } from './database';
 
 /**
@@ -88,7 +90,7 @@ function loadProgress(): { past: DayLog[]; day: DayLog; today: DayLog; practice:
   const past = parsePastDays(read(PAST_KEY));
   const saved = parseDayLog(read(DAY_KEY));
   const last = past[past.length - 1];
-  const today = saved && (!last || saved.date > last.date) ? saved : nextDay(past);
+  const today = saved && (!last || saved.date > last.date) ? saved : nextDay(past, ordersPerDay());
   const practice = parsePractice(read(PRACTICE_KEY));
   if (practice && practice.from <= past.length + 1) {
     // Today is kept as it was (saved once more, in case it was new), and the practice is played.
@@ -170,7 +172,7 @@ export function restartDay(day: DayLog): void {
 export function startNextDay(past: readonly DayLog[], day: DayLog): void {
   const done = [...past, day];
   write(PAST_KEY, done);
-  saveDay(nextDay(done));
+  saveDay(nextDay(done, ordersPerDay()));
   markLoading({ kind: 'morning' });
   skipTitleNextLoad();
   window.location.reload();
@@ -180,7 +182,7 @@ export function startNextDay(past: readonly DayLog[], day: DayLog): void {
 export function startNextWeek(past: readonly DayLog[], day: DayLog): void {
   let done = [...past, day];
   for (let i = 0; i < 5; i++) {
-    const next = nextDay(done);
+    const next = nextDay(done, ordersPerDay());
     if (isWeekStart(done.length + 1) || i === 4) {
       saveDay(next);
       break;
@@ -196,9 +198,9 @@ export function startNextWeek(past: readonly DayLog[], day: DayLog): void {
 export function skipToDay(past: readonly DayLog[], day: DayLog, target: number): void {
   let done = [...past, day];
   if (done.length + 1 >= target) return;
-  while (done.length + 1 < target) done = [...done, nextDay(done)];
+  while (done.length + 1 < target) done = [...done, nextDay(done, ordersPerDay())];
   write(PAST_KEY, done);
-  saveDay(nextDay(done));
+  saveDay(nextDay(done, ordersPerDay()));
   skipTitleNextLoad();
   window.location.reload();
 }
@@ -247,7 +249,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   const [front, setFront] = useState<FrontCustomer | null>(null);
   const [orderOpen, setOrderOpen] = useState(false);
   const [exploring, setExploring] = useState<TruckObjectId | null>(null);
-  /** The table the look-around console starts on (from a Data Lens card). */
+  /** The table the look-around console starts on. */
   const [exploreTable, setExploreTable] = useState<string | undefined>(undefined);
   /** Set once the order's answer is right: how many wrong runs came before it (for stars). */
   const [solved, setSolved] = useState<{ mistakes: number } | null>(null);
@@ -263,6 +265,8 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   const [managerOpen, setManagerOpen] = useState(false);
   /** Talking with the Manager at the door, before the case opens. */
   const [managerTalk, setManagerTalk] = useState(false);
+  /** The first second of the Manager's scene, before the talk box shows: more presses of E in it do nothing. */
+  const talkPending = useRef(false);
   const [managerSolved, setManagerSolved] = useState<{ wrong: number } | null>(null);
   const [managerHints, setManagerHints] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
@@ -343,10 +347,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   useEffect(
     () =>
       bridge.on('use', (id) => {
-        // With the Data Lens on, E always opens the object's data (even where the order is
-        // answered): the lens is for looking at the database.
-        const lensOn = bridge.last('lens') === true;
-        if (order && id === orderObject && !(lensOn && OBJECT_STATION[id])) setOrderOpen(true);
+        if (order && id === orderObject) setOrderOpen(true);
         else if (id === 'guide-book') {
           // The app opens the guide (TruckApp listens too).
         } else if (id === 'radio') {
@@ -355,33 +356,41 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
           setExploreTable(undefined);
           setExploring(id);
         }
-        else if (id === 'back-door' && knocking && db) {
-          bridge.emit('door', true);
-          // Back to a case already started: straight in. Otherwise: talk first, while the case is
-          // worked out from the data as it is right now.
+        else if (id === 'manager' && knocking && db) {
+          // Aiming and pressing E twice in the first second must not start a second scene, or skip the talk into the case.
+          if (talkPending.current || managerTalk) return;
+          // The door is the player's own (E on the door); talking to the Manager is his own scene (owner, 9 Dec 2026). Back to a case
+          // already started: straight in. Otherwise: the view turns to him first, then he talks, while the case is worked out from the data as it is right now.
           if (managerLevel) {
             setManagerOpen(true);
             return;
           }
-          setManagerTalk(true);
+          talkPending.current = true;
+          bridge.emit('managerFocus', true);
+          window.setTimeout(() => {
+            talkPending.current = false;
+            setManagerTalk(true);
+          }, 1100);
           managerCaseFor(db, day.date, lang, managerWeek, managerDay)
             .then(setManagerLevel)
             .catch((err) => {
+              talkPending.current = false;
               setManagerTalk(false);
-              bridge.emit('door', false);
+              bridge.emit('managerFocus', false);
               setToast(String(err));
             });
-        } else if (id === 'back-door' && knocking) {
+        } else if (id === 'manager' && knocking) {
           // The records are still loading (just after a reload): say so instead of ignoring the knock.
           setToast(t.stillLoading);
-        } else setToast(day.manager ? t.managerGone : t.truckDoor);
+        } else if (id === 'manager') setToast(t.managerGone);
+        else if (id !== 'back-door') setToast(day.manager ? t.managerGone : t.truckDoor);
       }),
-    [bridge, order, orderObject, t, knocking, db, day.date, day.manager, lang, managerLevel, managerWeek, managerDay],
+    [bridge, order, orderObject, t, knocking, db, day.date, day.manager, lang, managerLevel, managerWeek, managerDay, managerTalk],
   );
 
   const closeManager = useCallback(() => {
     setManagerOpen(false);
-    bridge.emit('door', false);
+    bridge.emit('managerFocus', false);
     if (!managerSolved) return;
     // Answered: the Manager leaves, and the day log keeps the stars.
     const stars = starsFor(managerHints, managerSolved.wrong);
@@ -397,7 +406,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   /** Send the Manager away for today without answering: no stars, no reward, and he does not knock again. */
   const skipManager = useCallback(() => {
     setManagerOpen(false);
-    bridge.emit('door', false);
+    bridge.emit('managerFocus', false);
     setKnocking(false);
     setManagerLevel(null);
     setManagerSolved(null);
@@ -408,7 +417,10 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
 
   // Time stops while a console is open.
   const open = orderOpen || exploring !== null || managerOpen || managerTalk;
-  useEffect(() => bridge.emit('pause', open || menuOpen || wentHome), [bridge, open, menuOpen, wentHome]);
+  // The day summary is a screen to click and press keys on: the game stands still behind it and lets the mouse go, and a key
+  // press must not grab the mouse back (owner, 9 Dec 2026: the cursor was missing until Esc).
+  const summaryShown = (closed && !front) || wentHome;
+  useEffect(() => bridge.emit('pause', open || menuOpen || summaryShown), [bridge, open, menuOpen, summaryShown]);
 
   const closeOrder = useCallback(() => {
     setOrderOpen(false);
@@ -449,13 +461,6 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
 
   const closeExplore = useCallback(() => setExploring(null), []);
 
-  /** A table clicked in the Data Lens: look around it with the object that holds it. */
-  const openTable = useCallback((object: TruckObjectId, table: string) => {
-    if (!OBJECT_STATION[object]) return;
-    setExploreTable(table);
-    setExploring(object);
-  }, []);
-
   // Esc closes the look-around console (the order console handles its own).
   useEffect(() => {
     if (!exploring) return;
@@ -487,7 +492,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
         doneLabel={t.truckServe}
         onClose={closeOrder}
         lessonOpen={newConcept}
-        lessonHidden={!newConcept}
+        lessonConcept={order.concept}
         orderNo={{ n: day.orders.indexOf(order.id) + 1, total: day.orders.length }}
         note={difficulty !== 'grow' || stage === 'keyword' ? undefined : t.inputStageNote[stage]}
       />
@@ -514,6 +519,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
         doneLabel={t.managerHandOver}
         onClose={closeManager}
         onSkipCase={skipManager}
+        difficulty={difficulty}
         speech={{ speaker: t.managerName, lines: managerLevel.dialogue.slice(-1) }}
       />
     ) : null;
@@ -525,6 +531,8 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
         <section className="console-panel" role="dialog" aria-label={t.truckExplore(t.truckThings[exploring])}>
           <header className="console-panel-header">
             <h2 className="console-panel-title">{t.truckExplore(t.truckThings[exploring])}</h2>
+            <LessonsButton concept={order?.concept} />
+            <HelpButton topic="explore" />
             <button className="close-button" onClick={closeExplore} aria-label={t.dialogueClose}>
               ✕
             </button>
@@ -569,7 +577,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     answerWhere: orderObject ? t.truckWhere[orderObject] : null,
     /** The truck object where the current order is answered (the hint outlines it). */
     answerObject: orderObject,
-    /** The tables the current order needs (highlighted by the Data Lens). */
+    /** The tables the current order needs (starred in the database). */
     orderTables: level ? tablesInQuery(level.solution) : [],
     db,
     dbError,
@@ -598,21 +606,20 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     consoleKind: (orderOpen ? 'order' : managerOpen ? 'manager' : managerTalk ? 'talk' : exploring !== null ? 'explore' : null) as 'order' | 'manager' | 'talk' | 'explore' | null,
     /** Developer mode: serve the current order without SQL. */
     devServe,
-    openTable,
     overlays: (
       <>
         {orderConsole}
         {managerTalk && (
           <TalkBox
             speaker={t.managerName}
-            {...talkScript(managerIntroFor(lang, managerCaseIdFor(managerWeek, day.date, managerDay)), loadName())}
+            {...talkScript(managerIntroFor(lang, managerCaseIdFor(managerWeek, day.date, managerDay)), loadName(), bridge.last('outside') === true ? t.managerOutside : null)}
             onDone={() => {
               setManagerTalk(false);
               setManagerOpen(true);
             }}
             onClose={() => {
               setManagerTalk(false);
-              bridge.emit('door', false);
+              bridge.emit('managerFocus', false);
             }}
             onSkipCase={() => {
               setManagerTalk(false);
@@ -629,8 +636,9 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   };
 }
 
-const talkScript = (intro: ReturnType<typeof managerIntroFor>, name: string) => ({
-  lines: intro.lines.map((l) => withName(l, name)),
+const talkScript = (intro: ReturnType<typeof managerIntroFor>, name: string, outsideLine: string | null) => ({
+  // If the player is outside he is surprised first (natural: he came to the door expecting someone inside).
+  lines: [...(outsideLine ? [outsideLine] : []), ...intro.lines.map((l) => withName(l, name))],
   replies: intro.replies.map((r) => ({ ...r, answer: withName(r.answer, name) })),
   openLabel: intro.open,
 });

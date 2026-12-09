@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OBJECT_STATION } from '../../sql-core/truck/objects';
-import { STATIONS, tablesInQuery } from '../../sql-core/stations';
 import { objectForOrder } from '../../sql-core/truck/objects';
-import { TEMPLATES } from '../../sql-core/truck/templates';
 import { PLACES } from '../../sql-core/truck/places';
 import { QUEUE, spotX } from './queue';
 import {
@@ -11,8 +9,6 @@ import {
   EYE_Y,
   GROUND_Y,
   INTERACTABLE_BOXES,
-  LENS_SPOTS,
-  lensPoint,
   distanceToQueuePath,
   PLACE_PROPS,
   PROP_RADIUS,
@@ -28,6 +24,13 @@ import {
   TRUCK,
   WALK,
   walkStep,
+  BACK_PROPS,
+  MANAGER_AT,
+  walkable,
+  eyeHeight,
+  OUTSIDE,
+  HX,
+  HZ,
   type Vec3,
 } from './world';
 
@@ -120,49 +123,12 @@ describe('the queue in the park', () => {
   });
 });
 
-describe('the Data Lens', () => {
-  it('only lists tables on a card that its object can see, with unique card ids', () => {
-    expect(new Set(LENS_SPOTS.map((s) => s.id)).size).toBe(LENS_SPOTS.length);
-    for (const spot of LENS_SPOTS) {
-      const station = OBJECT_STATION[spot.object];
-      expect(station, spot.id).not.toBeNull();
-      for (const table of spot.tables) expect(STATIONS[station!].tables, `${spot.id}: ${table}`).toContain(table);
-    }
-  });
-
-  it('shows every table the truck can query somewhere, apart from customers (on a customer)', () => {
-    const all = new Set(Object.values(STATIONS).flatMap((s) => s.tables));
-    all.delete('customers');
-    expect(new Set(LENS_SPOTS.flatMap((s) => s.tables))).toEqual(all);
-  });
-
-  it('shows every table an order needs on a card of the same storeroom or station as the object where it is answered', () => {
-    for (const template of TEMPLATES) {
-      for (const v of template.variants) {
-        const tables = tablesInQuery(template.solution(v.params));
-        const object = objectForOrder(template.station, tables);
-        // The fridge and the stock shelves open the same ledger (9.8), so either one's cards count.
-        const onCards = LENS_SPOTS.filter((s) => OBJECT_STATION[s.object] === OBJECT_STATION[object]).flatMap((s) => s.tables);
-        // The customer at the window carries the `customers` card, and the tablet opens it (TruckGame).
-        if (object === 'tablet') onCards.push('customers');
-        for (const table of tables) expect(onCards, `${template.id}: ${table}`).toContain(table);
-      }
-    }
-  });
-
+describe('where orders are answered', () => {
   it('answers an order about only suppliers at the stock shelves, and anything with inventory at the fridge', () => {
     expect(objectForOrder('stock-ledger', ['suppliers'])).toBe('stock-shelves');
     expect(objectForOrder('stock-ledger', ['inventory'])).toBe('fridge');
     expect(objectForOrder('stock-ledger', ['inventory', 'suppliers'])).toBe('fridge');
     expect(OBJECT_STATION['stock-shelves']).toBe(OBJECT_STATION.fridge);
-  });
-
-  it('keeps every card inside the truck', () => {
-    for (const { box, id } of LENS_SPOTS) {
-      const p = lensPoint(box);
-      expect(p.y, id).toBeLessThan(TRUCK.height);
-      expect(Math.abs(p.x), id).toBeLessThanOrEqual(TRUCK.length / 2);
-    }
   });
 });
 
@@ -232,5 +198,106 @@ describe('the truck tour', () => {
 
   it('visits every object the player can use, once', () => {
     expect(TOUR_STOPS.map((s) => s.object).sort()).toEqual([...new Set(INTERACTABLE_BOXES.map((b) => b.id))].sort());
+  });
+});
+
+describe('stepping out of the back door', () => {
+  const east = { forward: false, back: false, left: false, right: true };
+  const walk = (keys: typeof east, yaw: number, steps: number, doorOpen: boolean, from = { x: 0, z: 0 }) => {
+    let at = from;
+    for (let i = 0; i < steps; i++) at = walkStep(at, yaw, keys, 0.05, false, 'park', doorOpen);
+    return at;
+  };
+  it('keeps the player in while the door is shut, and lets them out when it is open', () => {
+    expect(walk(east, 0, 400, false).x).toBeLessThanOrEqual(WALK.maxX);
+    expect(walk(east, 0, 400, true).x).toBeGreaterThan(HX + 1);
+  });
+  it('keeps the player inside the truck when no place is given (the old rule)', () => {
+    let at = { x: 0, z: 0 };
+    for (let i = 0; i < 400; i++) at = walkStep(at, 0, east, 0.05);
+    expect(at.x).toBeLessThanOrEqual(WALK.maxX);
+  });
+  it('never lets the player through the truck wall beside the door, or into the truck or its car from outside', () => {
+    expect(walkable(WALK.maxX + 0.3, 1.0, 'park', true)).toBe(false);
+    expect(walkable(WALK.maxX + 0.3, 0, 'park', true)).toBe(true);
+    expect(walkable(0, -HZ - 0.2, 'park', true)).toBe(false); // beside the serving window wall
+    expect(walkable(0, HZ + 0.2, 'park', true)).toBe(false); // the back wall
+    expect(walkable(-HX - 3, 0, 'park', true)).toBe(false); // the car
+  });
+  it('is open all the way round the truck, inside the invisible walls', () => {
+    expect(walkable(0, -HZ - 1.5, 'park', true) || walkable(1, -HZ - 1.6, 'park', true)).toBe(true); // in front
+    expect(walkable(0, HZ + 1.2, 'park', true) || walkable(1, HZ + 1.3, 'park', true)).toBe(true); // behind
+    expect(walkable(OUTSIDE.maxX + 1, 0, 'park', true)).toBe(false);
+    expect(walkable(0, OUTSIDE.minZ - 1, 'park', true)).toBe(false);
+  });
+  it('can walk right round the truck from the door', () => {
+    // Out of the door, then along the back, past the car end and along the front (a simple flood fill on a grid).
+    const step = 0.25;
+    const seen = new Set<string>();
+    const key = (x: number, z: number) => `${Math.round(x / step)},${Math.round(z / step)}`;
+    const queue: [number, number][] = [[HX + 0.9, 0]];
+    seen.add(key(HX + 0.9, 0));
+    for (let i = 0; i < queue.length; i++) {
+      const [x, z] = queue[i];
+      for (const [dx, dz] of [[step, 0], [-step, 0], [0, step], [0, -step]]) {
+        const nx = x + dx;
+        const nz = z + dz;
+        if (!seen.has(key(nx, nz)) && walkable(nx, nz, 'park', true)) {
+          seen.add(key(nx, nz));
+          queue.push([nx, nz]);
+        }
+      }
+    }
+    // A point in front of the serving window is reached from the door by going round.
+    expect(seen.has(key(0, -HZ - 1.5)) || seen.has(key(0.5, -HZ - 1.5))).toBe(true);
+    // And so is a point beside the car, on the far side.
+    expect(seen.has(key(-HX - 3, 2.5)) || seen.has(key(-HX - 3, 2.25))).toBe(true);
+  });
+  it('sets the eye lower on the ground than on the truck floor, and eases it down on the step', () => {
+    expect(eyeHeight(0, 0)).toBe(EYE_Y);
+    expect(eyeHeight(HX + 1, 0)).toBeCloseTo(EYE_Y + GROUND_Y, 5);
+    expect(eyeHeight(0, -HZ - 1)).toBeCloseTo(EYE_Y + GROUND_Y, 5);
+    const mid = eyeHeight(HX + 0.2, 0);
+    expect(mid).toBeLessThan(EYE_Y);
+    expect(mid).toBeGreaterThan(EYE_Y + GROUND_Y);
+  });
+  it('keeps the walkable ground clear of props in every place', () => {
+    for (const { id } of PLACES) for (const p of PLACE_PROPS[id]) expect(walkable(p.x, p.z, id, true)).toBe(false);
+  });
+});
+
+describe('the Manager at the back door', () => {
+  it('stands clear of the swinging door, on the ground', () => {
+    const d = LAYOUT.door;
+    const width = d.max.z - d.min.z;
+    const open = 2.0; // the door's open angle (build.ts setDoor)
+    // The door hangs on its −z edge; its free end swings out to this point.
+    const tip = { x: d.min.x + Math.sin(open) * width, z: d.min.z + Math.cos(open) * width };
+    // Every point of the leaf is nearer the hinge than the tip; the Manager (0.3 m wide) must be beyond the whole arc.
+    for (let k = 0; k <= 10; k++) {
+      const a = (open * k) / 10;
+      const x = d.min.x + Math.sin(a) * width;
+      const z = d.min.z + Math.cos(a) * width;
+      expect(Math.hypot(MANAGER_AT.x - x, MANAGER_AT.z - z)).toBeGreaterThan(0.35);
+    }
+    expect(MANAGER_AT.x).toBeGreaterThan(tip.x + 0.3);
+  });
+});
+
+describe('what stands behind the truck', () => {
+  it('has things in every place, none overlapping another or standing on the queue path', () => {
+    for (const { id } of PLACES) {
+      const all = [...PLACE_PROPS[id], ...BACK_PROPS[id]];
+      expect(BACK_PROPS[id].length, id).toBeGreaterThanOrEqual(8);
+      BACK_PROPS[id].forEach((p, i) => {
+        expect(distanceToQueuePath(p.x, p.z, id), `${id} ${p.kind}`).toBeGreaterThan(propRadius(p) + PATH_CLEARANCE - 0.5);
+        all.forEach((q, j) => {
+          if (q === p) return;
+          const bothBack = BACK_PROPS[id].includes(q);
+          if (bothBack && j < PLACE_PROPS[id].length + i) return; // each pair once
+          expect(Math.hypot(p.x - q.x, p.z - q.z), `${id}: ${p.kind} (${p.x}, ${p.z}) and ${q.kind} (${q.x}, ${q.z})`).toBeGreaterThanOrEqual((propRadius(p) + propRadius(q)) * 0.8);
+        });
+      });
+    }
   });
 });

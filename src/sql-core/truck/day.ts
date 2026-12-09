@@ -36,8 +36,9 @@ export const PATIENCE_MINUTES = 60;
  */
 export const ARRIVALS = [0, 35, 75, 120, 170, 230, 300] as const;
 
-export function arrivalTime(index: number): number {
-  return OPENING + (ARRIVALS[index] ?? ARRIVALS[ARRIVALS.length - 1] + 30 * (index - ARRIVALS.length + 1));
+/** `scale` is the pace's (pace.ts): above 1 the customers come slower, below 1 faster. */
+export function arrivalTime(index: number, scale = 1): number {
+  return OPENING + Math.round((ARRIVALS[index] ?? ARRIVALS[ARRIVALS.length - 1] + 30 * (index - ARRIVALS.length + 1)) * scale);
 }
 
 /** "10:05" */

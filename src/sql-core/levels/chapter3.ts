@@ -113,6 +113,7 @@ export const chapter3: Chapter = {
         body: [
           'GROUP BY puts rows with the same value together; SUM and COUNT then work per group.',
           'Every column in SELECT must be either in GROUP BY or inside SUM, COUNT, AVG, MIN or MAX.',
+          'Tip: MIN and MAX give the smallest and largest value of each group: MAX(sold_at) is the latest sale. Group by two columns, like category, is_available, for one row per pair.',
         ],
         example: 'SELECT channel, COUNT(*) AS lines FROM sales GROUP BY channel;',
       },

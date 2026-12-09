@@ -30,3 +30,12 @@ describe('the sky over the day', () => {
     }
   });
 });
+
+describe('the outdoor lights', () => {
+  it('are off at noon, on at night, in rain and in the grey early morning', async () => {
+    const { outdoorGlow } = await import('./sky');
+    expect(outdoorGlow(0, 0)).toBe(0);
+    expect(outdoorGlow(1, 0)).toBe(1);
+    expect(outdoorGlow(0, 1)).toBeGreaterThan(0.5);
+  });
+});

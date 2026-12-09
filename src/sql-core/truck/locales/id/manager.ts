@@ -39,7 +39,7 @@ export const MANAGER_CASE_ID: LevelText = {
         hints: [
           'sold_at::date mengubah waktu penjualan menjadi tanggalnya saja, supaya bisa dibandingkan dengan hari ini.',
           'Tanggal ditulis seperti teks, dalam tanda kutip satu: ganti ___ dengan tanggal hari ini, misalnya \'2026-11-01\'.',
-          "Query lengkapnya: SELECT COALESCE(SUM(quantity * unit_price), 0) AS revenue FROM sales WHERE channel = 'truck' AND sold_at::date = tanggal hari ini;",
+          "Query lengkapnya: SELECT SUM(quantity * unit_price) AS revenue FROM sales WHERE channel = 'truck' AND sold_at::date = tanggal hari ini;",
         ],
         reply: 'Lumayan. Terakhir, dan ini yang paling penting.',
       },

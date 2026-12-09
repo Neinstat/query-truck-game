@@ -26,7 +26,7 @@ export type CustomerModel = {
   /** The head, turning on the neck (low-poly people only), so a waiting customer can look at the player. */
   head?: THREE.Object3D;
   /** A flat cartoon: the card that turns to face the player, and its two walking frames. */
-  card?: { mesh: THREE.Mesh; frames: [THREE.Texture, THREE.Texture] };
+  card?: { mesh: THREE.Mesh; frames: [THREE.Texture, THREE.Texture]; /** The same cartoon seen from behind (no face), for when it walks away from the player. */ back: [THREE.Texture, THREE.Texture] };
   /** How high the hips are (m, after scaling): figures with real legs can sit down (dineIn.ts).
    * A flat cartoon has none and takes its order away. */
   hipY?: number;
@@ -543,7 +543,11 @@ function drawCat(ctx: CanvasRenderingContext2D, step: number, c: string[]): void
 }
 
 /** Two dot eyes with a shine and a wide, happy mouth. */
+/** Drawn from behind, a cartoon has no face (the back frames of a card). */
+let drawingBack = false;
+
 function face(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
+  if (drawingBack) return;
   for (const side of [-1, 1]) {
     ctx.beginPath();
     ctx.ellipse(x + side * 24 * s, y - 8 * s, 9 * s, 12 * s, 0, 0, Math.PI * 2);
@@ -587,7 +591,7 @@ function buildCartoon(seed: number): CustomerModel {
   const random = seededRandom(seed);
   const which = CARTOONS[Math.floor(random() * CARTOONS.length)];
   const colourSeed = random();
-  const frames = [0, 1].map((step) => {
+  const draw = (step: number, back: boolean) => {
     const canvas = document.createElement('canvas');
     canvas.width = 260;
     canvas.height = 460;
@@ -595,12 +599,21 @@ function buildCartoon(seed: number): CustomerModel {
     ctx.lineWidth = 6;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = OUTLINE;
-    // The same colours on both frames.
-    which(() => colourSeed).draw(ctx, step);
+    drawingBack = back;
+    try {
+      // The same colours on every frame.
+      which(() => colourSeed).draw(ctx, step);
+    } finally {
+      drawingBack = false;
+    }
     const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
-  }) as unknown as [THREE.Texture, THREE.Texture];
-  const material = new THREE.MeshBasicMaterial({ map: frames[0], transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+  };
+  const frames = [draw(0, false), draw(1, false)] as [THREE.Texture, THREE.Texture];
+  const back = [draw(0, true), draw(1, true)] as [THREE.Texture, THREE.Texture];
+  // Lit, so a cartoon darkens at dusk and in rain like the people round it (a basic material shone by itself; owner, 8 Dec 2026).
+  const material = new THREE.MeshLambertMaterial({ map: frames[0], transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
   const height = 1.75;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry((height * 260) / 460, height), material);
   mesh.position.y = height / 2 - 0.02;
@@ -608,7 +621,7 @@ function buildCartoon(seed: number): CustomerModel {
   root.add(mesh);
   root.position.y = GROUND_Y;
   const dummy = () => new THREE.Object3D();
-  return { root, legs: [dummy(), dummy()], arms: [dummy(), dummy()], card: { mesh, frames } };
+  return { root, legs: [dummy(), dummy()], arms: [dummy(), dummy()], card: { mesh, frames, back } };
 }
 
 // ── Customers ───────────────────────────────────────────────────────────────────────

@@ -18,7 +18,7 @@ type Props = {
   schema: Table[];
   lang: Lang;
   t: UiText;
-  /** Start on this table (e.g. one clicked in the Data Lens); default: the first one. */
+  /** Start on this table (e.g. opened from the database); default: the first one. */
   table?: string;
 };
 

@@ -10,7 +10,7 @@ import { DOOR, GARAGE } from './garageRules';
  * Grandpa's garage, the room itself (owner, 3 Dec 2026: the first thing a player sees of the game, so it must look like a real,
  * old, lived-in garage that fits a forty-year-old truck, not a clean empty box). Cracked, oil-stained concrete; yellowed,
  * damp plaster over a scuffed dado with bare brick showing; a plank ceiling with beams, pipes, cables and cobwebs; a rusty,
- * dented roller door with daylight leaking under it; high dirty windows that throw dusty shafts of sun with motes drifting in
+ * dented roller door with daylight leaking under it; high dirty windows that let the sun in as real light, with motes drifting in
  * them; a workbench under a window, pegboard tools, shelves of cans and jars, drums, tyres, a ladder, a bike, sacks, a
  * tarp over something, framed photos of the truck's early days. Nothing floats: every prop stands on the floor, on a shelf or
  * hangs from a hook (tested in garageRules.test.ts for being inside the room).
@@ -187,20 +187,8 @@ export function buildGarageRoom(): GarageRoom {
     for (const z of [(w.z0 + w.z1) / 2]) block(g, 'woodDark', [maxX - 0.07, y0, z - 0.03, maxX - 0.02, y1, z + 0.03]);
     block(g, 'woodDark', [maxX - 0.07, (y0 + y1) / 2 - 0.03, w.z0, maxX - 0.02, (y0 + y1) / 2 + 0.03, w.z1]);
     block(g, 'grime', [maxX - 0.075, y0, w.z0, maxX - 0.05, y0 + 0.3, w.z1]); // grime along the sill
-    // The shaft: a slanted translucent slab from the window down to a patch on the floor.
+    // The sun comes through as a real light (below): no flat glowing slabs or floor patches (owner, 8 Dec 2026: a strange light off the wall).
     const run = 4.6;
-    const verts = [maxX - 0.1, y1, w.z0, maxX - 0.1, y1, w.z1, maxX - 0.1 - run, Y + 0.02, w.z1 + 0.6, maxX - 0.1 - run, Y + 0.02, w.z0 + 0.6, maxX - 0.1, y0, w.z0, maxX - 0.1, y0, w.z1];
-    const idx = [0, 1, 2, 0, 2, 3, 3, 2, 5, 3, 5, 4].slice(0, 6);
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.Float32BufferAttribute(verts.slice(0, 12), 3));
-    geom.setIndex(idx);
-    const shaft = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color: 0xfff1cc, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    g.add(shaft);
-    const geom2 = new THREE.BufferGeometry();
-    geom2.setAttribute('position', new THREE.Float32BufferAttribute([maxX - 0.1, y0, w.z0, maxX - 0.1, y0, w.z1, maxX - 0.1 - run, Y + 0.02, w.z1 + 0.6, maxX - 0.1 - run, Y + 0.02, w.z0 + 0.6], 3));
-    geom2.setIndex([0, 1, 2, 0, 2, 3]);
-    g.add(new THREE.Mesh(geom2, new THREE.MeshBasicMaterial({ color: 0xfff1cc, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
-    patch(0xfff1cc, maxX - 0.1 - run * 0.95, (w.z0 + w.z1) / 2 + 0.6, 1.1, (w.z1 - w.z0) * 0.5, 0.16, 0.01, true);
     const sun = new THREE.SpotLight(0xffe7b8, 22, 12, 0.7, 0.7, 1.2);
     sun.position.set(maxX - 0.3, y1, (w.z0 + w.z1) / 2);
     sun.target.position.set(maxX - run, Y, (w.z0 + w.z1) / 2 + 0.6);
@@ -220,24 +208,43 @@ export function buildGarageRoom(): GarageRoom {
   block(g, 'woodDark', [maxX - 0.1, Y, doorB, maxX + 0.06, Y + DOOR.height + 0.1, doorB + 0.1]);
   block(g, 'woodDark', [maxX - 0.1, Y + DOOR.height, doorA - 0.1, maxX + 0.06, Y + DOOR.height + 0.12, doorB + 0.1]);
   block(g, 'concrete', [maxX - 0.1, Y, doorA, maxX + 0.1, Y + 0.04, doorB]); // the threshold
+  // Outside, a real little yard (owner, 9 Dec 2026: no white void behind the door): a clear sky, a gravel path out to a lawn,
+  // a fence, a tree and bushes, so The Manager walks in from somewhere.
   const outside = new THREE.Group();
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), flat(0xf2f8ff));
-  sky.position.set(maxX + 3.2, Y + 2.0, DOOR.z);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), flat(0x9ec9ee));
+  sky.position.set(maxX + 14, Y + 8, DOOR.z);
   sky.rotation.y = -Math.PI / 2;
   outside.add(sky);
-  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), flat(0x93b46a));
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), flat(0x6f9c52));
   lawn.rotation.x = -Math.PI / 2;
-  lawn.position.set(maxX + 3, Y - 0.02, DOOR.z);
+  lawn.position.set(maxX + 13, Y - 0.03, DOOR.z);
   outside.add(lawn);
-  for (const [dz, r] of [[-1.3, 0.9], [1.5, 1.2]] as const) {
-    const bush = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), flat(0x5c8a46));
-    bush.position.set(maxX + 3.0, Y + r * 0.6, DOOR.z + dz);
+  block(outside, 'concrete', [maxX, Y - 0.02, doorA - 0.2, maxX + 5, Y + 0.01, doorB + 0.2]); // a flagstone path to the door
+  for (let k = 0; k < 6; k++) block(outside, 'paperShade', [maxX + 0.3 + k * 0.8, Y + 0.01, doorA - 0.15, maxX + 0.35 + k * 0.8, Y + 0.012, doorB + 0.15]);
+  for (const [dz, r] of [[-2.3, 0.9], [2.1, 1.2], [3.6, 0.8]] as const) {
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), flat(0x4f8a49));
+    bush.position.set(maxX + 1.4, Y + r * 0.6, DOOR.z + dz);
     outside.add(bush);
   }
+  // A fence across the yard, with a tree and a house beyond it.
+  for (let dz = -9; dz <= 9; dz += 1.2) block(outside, 'wood', [maxX + 9, Y, DOOR.z + dz, maxX + 9.1, Y + 1.3, DOOR.z + dz + 0.14]);
+  block(outside, 'wood', [maxX + 9, Y + 0.3, DOOR.z - 9, maxX + 9.1, Y + 0.38, DOOR.z + 9]);
+  block(outside, 'wood', [maxX + 9, Y + 0.95, DOOR.z - 9, maxX + 9.1, Y + 1.03, DOOR.z + 9]);
+  block(outside, 'woodDark', [maxX + 6.2, Y, DOOR.z - 4.4, maxX + 6.6, Y + 3.2, DOOR.z - 4]);
+  for (const [dx, dy, dz, r] of [[6.4, 4.4, -4.2, 2.2], [5.4, 3.7, -3.4, 1.5], [7.4, 3.8, -5, 1.6]] as const) {
+    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), flat(0x3d7a4a));
+    crown.position.set(maxX + dx, Y + dy, DOOR.z + dz);
+    outside.add(crown);
+  }
+  block(outside, 'peach', [maxX + 14, Y, DOOR.z - 4, maxX + 22, Y + 5, DOOR.z + 6]);
+  block(outside, 'red', [maxX + 13.6, Y + 5, DOOR.z - 4.4, maxX + 22.4, Y + 5.6, DOOR.z + 6.4]);
   g.add(outside);
   const door = new THREE.Group();
   door.position.set(maxX - 0.06, Y, doorA);
-  dirtyBlock(door, 'wallLow', [-0.03, 0.02, 0.0, 0.03, DOOR.height, DOOR.width], 1.0, 0x2a6a60);
+  // An ordinary wooden door: a plank leaf with a raised panel above and below.
+  dirtyBlock(door, 'floor', [-0.03, 0.02, 0.0, 0.03, DOOR.height, DOOR.width], 0.8, 0x8a5a34);
+  block(door, 'woodDark', [-0.045, 0.2, 0.14, 0.045, 0.95, DOOR.width - 0.14]);
+  block(door, 'woodDark', [-0.045, 1.15, 0.14, 0.045, DOOR.height - 0.2, DOOR.width - 0.14]);
   block(door, 'woodDark', [-0.05, 0.9, DOOR.width - 0.18, 0.05, 1.0, DOOR.width - 0.06]); // handle plate
   block(door, 'mustard', [-0.07, 0.93, DOOR.width - 0.15, 0.07, 0.97, DOOR.width - 0.09]);
   block(door, 'inkSoft', [-0.035, 0.3, 0.0, 0.035, 0.36, DOOR.width]); // kick rail
@@ -285,10 +292,6 @@ export function buildGarageRoom(): GarageRoom {
   };
 
   // Back wall: the old sign (faded), pegboard with tool shapes, shelves of cans and jars, a tool chest and a spare wheel.
-  const since = sign('QUERY TRUCK · SINCE 1986', 4.2, 0.62, '#c9533c', '#f3e9d6');
-  since.position.set(0.5, Y + 4.3, maxZ - 0.01);
-  since.rotation.y = Math.PI;
-  g.add(since);
   block(g, 'woodDark', [-4.7, Y + 1.2, maxZ - 0.06, -1.7, Y + 2.6, maxZ]);
   const tools: [number, number, number, number, Ink][] = [[-4.5, 2.25, 0.07, 0.4, 'ink'], [-4.25, 2.0, 0.34, 0.06, 'red'], [-3.7, 1.55, 0.07, 0.6, 'inkSoft'], [-3.3, 2.15, 0.24, 0.24, 'teal'], [-2.8, 1.5, 0.07, 0.7, 'ink'], [-2.4, 1.9, 0.3, 0.05, 'mustard'], [-2.2, 2.3, 0.08, 0.2, 'ink']];
   for (const [x, y, w, h, ink] of tools) block(g, ink, [x, Y + y, maxZ - 0.1, x + w, Y + y + h, maxZ - 0.06]);

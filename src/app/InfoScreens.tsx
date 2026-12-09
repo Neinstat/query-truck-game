@@ -22,7 +22,7 @@ function useEscape(onClose: () => void) {
 }
 
 /** Settings (8.1): sound, language, mouse speed and resetting all progress (asks first). */
-export function SettingsScreen({ lang, setLang, t, onClose, onDifficulty, onAbout, onTouchLayout }: { lang: Lang; setLang: (l: Lang) => void; t: UiText; onClose: () => void; onDifficulty?: () => void; onAbout: () => void; onTouchLayout?: () => void }) {
+export function SettingsScreen({ lang, setLang, t, onClose, onDifficulty, onPace, onAbout, onTouchLayout }: { lang: Lang; setLang: (l: Lang) => void; t: UiText; onClose: () => void; onDifficulty?: () => void; onPace?: () => void; onAbout: () => void; onTouchLayout?: () => void }) {
   useEscape(onClose);
   const [look, setLookState] = useState(getLook);
   const [confirm, setConfirm] = useState(false);
@@ -75,6 +75,11 @@ export function SettingsScreen({ lang, setLang, t, onClose, onDifficulty, onAbou
         {onDifficulty && (
           <button className="menu-button" onClick={onDifficulty}>
             {t.difficultyButton}
+          </button>
+        )}
+        {onPace && (
+          <button className="menu-button" onClick={onPace}>
+            {t.paceButton}
           </button>
         )}
         <button className="menu-button" onClick={onAbout}>

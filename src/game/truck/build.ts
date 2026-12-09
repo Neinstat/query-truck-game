@@ -61,7 +61,10 @@ function espressoMachine(g: THREE.Group, c: Box3): void {
     const lever = block(g, 'ink', [-0.012, 0, -0.012, 0.012, 0.3, 0.012]);
     lever.position.set(c.max.x - 0.14, c.min.y + 0.4, c.min.z + 0.12);
     lever.rotation.z = -0.5;
-    block(g, 'ink', [c.max.x - 0.2, c.min.y + 0.66, c.min.z + 0.1, c.max.x - 0.1, c.min.y + 0.7, c.min.z + 0.14]);
+    // The knob sits at the lever's tip (the lever is 0.3 long, tilted 0.5 rad from its foot).
+    const tipX = c.max.x - 0.14 + Math.sin(0.5) * 0.3;
+    const tipY = c.min.y + 0.4 + Math.cos(0.5) * 0.3;
+    block(g, 'ink', [tipX - 0.035, tipY - 0.02, c.min.z + 0.1, tipX + 0.035, tipY + 0.03, c.min.z + 0.14]);
     block(g, 'concrete', [c.min.x + 0.1, c.min.y, c.min.z + 0.01, c.max.x - 0.14, c.min.y + 0.05, c.min.z + 0.16]);
     block(g, 'ink', [c.min.x + 0.26, c.min.y + 0.06, c.min.z + 0.01, c.min.x + 0.32, c.min.y + 0.2, c.min.z + 0.05]);
     block(g, 'wood', [c.min.x + 0.24, c.min.y + 0.05, c.min.z + 0.02, c.min.x + 0.34, c.min.y + 0.056, c.min.z + 0.14]);
@@ -451,8 +454,12 @@ function ceilingLights(g: THREE.Group): void {
     g.add(light, light.target);
     // No shadow map for the lamps: a spot light this wide on bare walls gives striped shadow acne (owner, 2 Dec 2026). The sun's shadows through the window stay.
   };
+  // The glowing parts, listed so the game can dim them when the lights are off (owner, 8 Dec 2026: no lamps lit in the morning).
+  const glow = ((g.userData.bulbs as { material: THREE.MeshBasicMaterial; on: number }[] | undefined) ?? (g.userData.bulbs = [])) as { material: THREE.MeshBasicMaterial; on: number }[];
   const bulb = (x: number, y: number, z: number, colour: number, r = 0.06) => {
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: colour }));
+    const material = new THREE.MeshBasicMaterial({ color: colour });
+    glow.push({ material, on: colour });
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), material);
     mesh.position.set(x, y, z);
     g.add(mesh);
   };
@@ -476,7 +483,9 @@ function ceilingLights(g: THREE.Group): void {
     // Two long LED strips set into the ceiling, running along the truck; the light comes from the strip itself.
     for (const x of [-1.5, 1.5]) {
       block(g, 'inkSoft', [x - 0.8, H - 0.07, -0.14, x + 0.8, H - 0.04, 0.14]);
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.012, 0.18), new THREE.MeshBasicMaterial({ color: 0xfff6e2 }));
+      const stripMaterial = new THREE.MeshBasicMaterial({ color: 0xfff6e2 });
+      glow.push({ material: stripMaterial, on: 0xfff6e2 });
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.012, 0.18), stripMaterial);
       strip.position.set(x, H - 0.08, 0);
       g.add(strip);
       shine(x, H - 0.1, 0, 0xfff1d8, 0.9, 5.5, 1.55);
@@ -787,7 +796,7 @@ export function buildTruck(): THREE.Group {
 
   // Floor and ceiling.
   floor(g);
-  block(g, 'inkSoft', [-HX, H, -HZ, HX, H + 0.1, HZ]);
+  block(g, 'paperShade', [-HX, H, -HZ, HX, H + 0.1, HZ]); // a pale ceiling, so it reads as a ceiling and not a black void
   for (let x = -2; x <= 2; x += 2) block(g, 'mustard', [x - 0.3, H - 0.04, -0.1, x + 0.3, H, 0.1]);
 
   // Front wall with the serving window cut out.
@@ -886,24 +895,116 @@ export function buildTruck(): THREE.Group {
   };
   g.userData.setClock(10 * 60);
 
+  // The serving window's roll-down shutter (owner, 9 Dec 2026): slats that unroll from the top of the opening, a red pull bar at the
+  // bottom, side guides, and a lever on the wall beside it. `setShutter(0…1)`: 0 open (rolled up out of sight), 1 closed.
+  const win = LAYOUT.window;
+  const shutter = new THREE.Group();
+  shutter.position.set(0, win.max.y, -HZ + 0.03);
+  // Shut tight (owner, 9 Dec 2026: no gaps, it is a truck for the road): the slats touch each other, run a hand into the wall at both
+  // sides and sit on a solid backing, so no daylight shows between them; the grooves are lines drawn on the face, not slits.
+  block(shutter, truckLook().wallPaint, [-1.62, -1.06, 0.04, 1.62, 0.02, 0.06]); // the solid backing: the colour of the inside walls, so it matches from within
+  for (let k = 1; k < 10; k++) block(shutter, 'paperShade', [-1.5, -k * 0.1 - 0.004, 0.06, 1.5, -k * 0.1 + 0.004, 0.063]); // faint seams on the inside face
+  for (let k = 0; k < 10; k++) block(shutter, 'concrete', [-1.6, -(k + 1) * 0.1, 0, 1.6, -k * 0.1, 0.04]);
+  for (let k = 1; k < 10; k++) block(shutter, 'inkSoft', [-1.6, -k * 0.1 - 0.006, -0.003, 1.6, -k * 0.1 + 0.006, 0]); // the grooves
+  block(shutter, 'red', [-1.61, -1.07, -0.02, 1.61, -0.99, 0.075]); // the pull bar, seated on the sill
+  block(shutter, 'ink', [-0.1, -1.03, -0.04, 0.1, -0.99, -0.02]); // its handle
+  g.add(shutter);
+  block(g, 'inkSoft', [-1.5, win.max.y + 0.004, -HZ + 0.008, 1.5, win.max.y + 0.11, -HZ + 0.1]); // the roller box above the opening
+  const sl = LAYOUT.shutterLever;
+  const lx = (sl.min.x + sl.max.x) / 2;
+  block(g, 'inkSoft', [sl.min.x, sl.min.y, -HZ + 0.006, sl.max.x, sl.max.y, -HZ + 0.03]); // a steel plate
+  block(g, 'concrete', [sl.min.x + 0.03, sl.min.y + 0.04, -HZ + 0.03, sl.max.x - 0.03, sl.min.y + 0.1, -HZ + 0.05]); // the slot's guide
+  block(g, 'concrete', [sl.min.x + 0.12, sl.min.y + 0.1, -HZ + 0.03, sl.min.x + 0.18, sl.max.y - 0.06, -HZ + 0.045]); // the slot
+  const lever = new THREE.Group();
+  lever.position.set(lx, (sl.min.y + sl.max.y) / 2, -HZ + 0.045);
+  block(lever, 'ink', [-0.012, -0.02, 0, 0.012, 0.2, 0.06]); // the arm, hinged at its foot
+  block(lever, 'red', [-0.03, 0.18, 0.04, 0.03, 0.26, 0.1]); // the grip
+  g.add(lever);
+  // The light switches: a white plate with a rocker for each circuit, inside beside the back door, and one outside.
+  const rockers: THREE.Group[] = [];
+  const plate = (x: number, z1: number, z2: number, face: 1 | -1, count: number) => {
+    const y1 = 1.2;
+    const px = x + face * 0.004; // a hair off the wall, so the plate's back never shares its plane
+    block(g, 'white', [Math.min(px, px + face * 0.03), y1, z1 - 0.02, Math.max(px, px + face * 0.03), y1 + 0.28, z2 + 0.02]);
+    for (let k = 0; k < count; k++) {
+      const a = z1 + k * ((z2 - z1) / count) + 0.02;
+      const b = z1 + (k + 1) * ((z2 - z1) / count) - 0.02;
+      const rocker = new THREE.Group();
+      rocker.position.set(px + face * 0.03, y1 + 0.14, (a + b) / 2);
+      block(rocker, 'paperShade', [0, -0.07, -(b - a) / 2, face * 0.025, 0.07, (b - a) / 2]);
+      g.add(rocker);
+      rockers.push(rocker);
+    }
+  };
+  plate(HX, 0.62, 1.0, -1, 2); // inside: ceiling lamps, then the outdoor lights
+  g.userData.setSwitches = (indoorOn: boolean, outdoorOn: boolean) => {
+    const states = [indoorOn, outdoorOn];
+    rockers.forEach((r, i) => (r.rotation.z = (states[i] ? 1 : -1) * 0.35));
+  };
+  g.userData.setSwitches(true, false);
+  g.userData.setShutter = (closed: number) => {
+    shutter.scale.y = Math.max(0.001, closed);
+    shutter.visible = closed > 0.01;
+    lever.rotation.z = (closed > 0.5 ? 1 : -1) * 0.7;
+  };
+  g.userData.setShutter(0);
+
   // Back door with a little window and a handle. It hangs on a hinge at its −z edge and swings
   // outwards; `setDoor(0…1)` opens it, `setDoor(0, t)` with a time gives the knocking rattle.
   const d = LAYOUT.door;
+  // The pin sits on the OUTER face of the wall (owner, 9 Dec 2026: the open leaf cut through the wall and the frame), so the whole
+  // leaf swings out clear of it and lies free beside the doorway.
   const hinge = new THREE.Group();
-  hinge.position.set(d.min.x, 0, d.min.z);
+  hinge.userData.outdoorLit = true;
+  const pinX = d.max.x + 0.12;
+  hinge.position.set(pinX, 0, d.min.z);
   const local = (b: [number, number, number, number, number, number]) =>
-    [b[0] - d.min.x, b[1], b[2] - d.min.z, b[3] - d.min.x, b[4], b[5] - d.min.z] as [number, number, number, number, number, number];
-  block(hinge, 'inkSoft', local([d.min.x - 0.02, d.min.y, d.min.z, d.max.x, d.max.y, d.max.z]));
-  block(hinge, 'peach', local([d.min.x - 0.03, 1.3, -0.25, d.min.x - 0.02, 1.8, 0.25]));
-  block(hinge, 'mustard', local([d.min.x - 0.03, 1.05, -0.3, d.min.x - 0.02, 1.15, 0.3]));
-  block(hinge, 'mustard', local([d.min.x - 0.08, 0.95, 0.32, d.min.x - 0.02, 1.0, 0.42]));
+    [b[0] - pinX, b[1], b[2] - d.min.z, b[3] - pinX, b[4], b[5] - d.min.z] as [number, number, number, number, number, number];
+  block(hinge, truckLook().paint, local([d.min.x - 0.02, d.min.y, d.min.z, d.max.x, d.max.y, d.max.z])); // painted like the body, so the open leaf never looks black
+  // The INSIDE face is the outside face seen from behind (owner, 9 Dec 2026: one door, so the same door): the same painted panel with
+  // its white border, kick plate, window, lever handle and hinges. Each layer sits a little further in than the one before.
+  {
+    const xi = d.min.x - 0.02; // the leaf's inner face; the interior lies towards −x
+    const z1 = d.min.z + 0.05;
+    const z2 = d.max.z - 0.05;
+    const at = (depthA: number, depthB: number, y1: number, ya: number, zA: number, zB: number): [number, number, number, number, number, number] => local([xi - depthB, y1, zA, xi - depthA, ya, zB]);
+    const paint = truckLook().paint;
+    block(hinge, paint, at(0, 0.012, 0.06, 2.06, z1, z2)); // the painted panel
+    for (const [ya, yb] of [[0.06, 0.12], [2.0, 2.06]]) block(hinge, 'white', at(0.012, 0.032, ya, yb, z1, z2)); // border: bottom and top
+    for (const [za, zb] of [[z1, z1 + 0.06], [z2 - 0.06, z2]]) block(hinge, 'white', at(0.0125, 0.0325, 0.12, 2.0, za, zb)); // border: sides
+    block(hinge, 'concrete', at(0.013, 0.036, 0.12, 0.42, z1 + 0.06, z2 - 0.06)); // kick plate
+    block(hinge, 'inkSoft', at(0.014, 0.05, 1.15, 1.85, -0.24, 0.24)); // window frame
+    block(hinge, 'tealLight', at(0.05, 0.06, 1.2, 1.8, -0.19, 0.19)); // the pane
+    block(hinge, 'ink', at(0.06, 0.07, 1.49, 1.51, -0.19, 0.19)); // a bar across it
+    block(hinge, 'concrete', at(0.015, 0.074, 0.98, 1.06, z2 - 0.2, z2 - 0.08)); // handle plate
+    block(hinge, 'concrete', at(0.074, 0.12, 1.0, 1.04, z2 - 0.19, z2 - 0.09)); // the lever
+    for (const y of [0.4, 1.0, 1.7]) block(hinge, 'ink', at(0.016, 0.08, y, y + 0.14, z1 - 0.02, z1 + 0.04)); // hinges
+  }
+  // The OUTSIDE face (owner, 8 Dec 2026: from outside it was a flat slab): a panel in the truck's own colour with a raised border,
+  // a window, a lever handle, hinges, a kick plate and a rubber seal. Every layer sits on its own plane in front of the one before.
+  {
+    const z1 = d.min.z + 0.05;
+    const z2 = d.max.z - 0.05;
+    const x0 = d.max.x; // the leaf's outer face
+    const paint = truckLook().paint;
+    block(hinge, paint, local([x0, 0.06, z1, x0 + 0.02, 2.06, z2])); // the painted panel
+    for (const [ya, yb] of [[0.06, 0.12], [2.0, 2.06]]) block(hinge, 'white', local([x0 + 0.02, ya, z1, x0 + 0.04, yb, z2])); // border: bottom and top
+    for (const [za, zb] of [[z1, z1 + 0.06], [z2 - 0.06, z2]]) block(hinge, 'white', local([x0 + 0.02, 0.12, za, x0 + 0.04, 2.0, zb])); // border: sides
+    block(hinge, 'concrete', local([x0 + 0.02, 0.12, z1 + 0.06, x0 + 0.045, 0.42, z2 - 0.06])); // kick plate
+    block(hinge, 'inkSoft', local([x0 + 0.02, 1.15, -0.24, x0 + 0.05, 1.85, 0.24])); // window frame
+    block(hinge, 'tealLight', local([x0 + 0.05, 1.2, -0.19, x0 + 0.06, 1.8, 0.19])); // the pane
+    block(hinge, 'ink', local([x0 + 0.06, 1.49, -0.19, x0 + 0.07, 1.51, 0.19])); // a bar across it
+    block(hinge, 'concrete', local([x0 + 0.03, 0.98, 0.3, x0 + 0.07, 1.06, 0.42])); // handle plate
+    block(hinge, 'concrete', local([x0 + 0.07, 1.0, 0.31, x0 + 0.12, 1.04, 0.41])); // the lever
+    for (const y of [0.4, 1.0, 1.7]) block(hinge, 'ink', local([x0 + 0.03, y, z1 - 0.02, x0 + 0.08, y + 0.14, z1 + 0.04])); // hinges
+  }
   g.add(hinge);
   g.userData.setDoor = (open: number, knockTime?: number) => {
     // Knocking: two quick rattles, then a pause.
     const rattle =
       knockTime === undefined ? 0 : (Math.sin(knockTime * 40) * 0.025 * (knockTime % 1.6 < 0.45 ? 1 : 0));
     // +y rotation swings the free (+z) edge towards +x: outwards, away from the player.
-    hinge.rotation.y = open * 1.35 + rattle;
+    hinge.rotation.y = open * 2.0 + rattle;
   };
 
   // The how-to-play book, open on the back counter, with a sign so players notice it.
@@ -969,8 +1070,20 @@ export function buildTruck(): THREE.Group {
   board.position.set((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, bb.max.z + 0.01);
   block(board, 'woodDark', [-0.45, -0.35, -0.02, 0.45, 0.35, 0.02]);
   block(board, 'wood', [-0.41, -0.31, 0.015, 0.41, 0.31, 0.03]);
-  const pins: [number, number, Ink][] = [[-0.25, 0.1, 'red'], [0, 0.12, 'teal'], [0.25, 0.08, 'red'], [-0.12, -0.12, 'teal'], [0.15, -0.14, 'white']];
-  for (const [x, y, ink] of pins) block(board, ink, [x - 0.08, y - 0.08, 0.03, x + 0.08, y + 0.08, 0.045]);
+  // Neat paper notes with a pin each and a few lines of writing (small tilts, like real notes), and a row of pin holes round the cork.
+  const notes: [number, number, number, Ink, number][] = [[-0.24, 0.1, 0.04, 'paper', 3], [0.02, 0.13, -0.03, 'peach', 2], [0.26, 0.08, 0.05, 'pink', 3], [-0.12, -0.14, -0.04, 'tealLight', 2], [0.15, -0.15, 0.03, 'paper', 3]];
+  for (const [x, y, tilt, ink, lines] of notes) {
+    const note = new THREE.Group();
+    note.position.set(x, y, 0.03);
+    note.rotation.z = tilt;
+    block(note, 'woodDark', [-0.092, -0.102, 0, 0.092, 0.098, 0.004]); // a soft shadow edge
+    block(note, ink, [-0.09, -0.1, 0.004, 0.09, 0.1, 0.012]);
+    for (let k = 0; k < lines; k++) block(note, 'inkSoft', [-0.07, 0.05 - k * 0.045, 0.012, 0.07 - (k % 2) * 0.03, 0.058 - k * 0.045, 0.015]);
+    const pin = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), mat('red'));
+    pin.position.set(0, 0.085, 0.02);
+    note.add(pin);
+    board.add(note);
+  }
   board.scale.set(1.25, 1.25, 1);
   g.add(board);
 
@@ -1046,6 +1159,8 @@ export function lightFromLamps(truck: THREE.Object3D, indoor: { value: number })
   truck.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || Array.isArray(mesh.material) || !(mesh.material as THREE.MeshLambertMaterial).isMeshLambertMaterial) return;
+    // Things that face the open air (the back door's leaf, the switch outside) keep the full sky light (owner, 9 Dec 2026: the door looked black).
+    for (let a: THREE.Object3D | null = mesh; a; a = a.parent) if (a.userData.outdoorLit) return;
     let copy = copies.get(mesh.material);
     if (!copy) {
       copy = mesh.material.clone();

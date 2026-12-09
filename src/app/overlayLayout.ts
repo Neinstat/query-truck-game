@@ -1,5 +1,5 @@
 /**
- * Placing HTML boxes (the order bubble, Data Lens cards) over the 3D view. Pure functions in
+ * Placing HTML boxes (the order bubble) over the 3D view. Pure functions in
  * screen pixels, tested on their own.
  *
  * A box is anchored on a point in the world (a customer's head, an object). It keeps a fixed

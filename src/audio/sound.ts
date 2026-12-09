@@ -34,7 +34,6 @@ export type SoundEffect =
   | 'gaveUp'
   | 'angry'
   | 'lesson'
-  | 'lens'
   | 'dayEnd'
   | 'xp'
   | 'buy'
@@ -308,11 +307,6 @@ class SoundEngine {
         break;
       case 'lesson':
         [392, 523.25, 659.25].forEach((f, i) => this.tone(f, t + i * 0.1, 0.6, 0.07, 'triangle'));
-        break;
-      case 'lens':
-        // A digital sweep for the hologram.
-        this.slide(300, 1600, t, 0.35, 0.06, 'sawtooth', 2600);
-        this.noiseBurst(t, 0.35, 0.05, 'bandpass', 4000, 2, true);
         break;
       case 'xp':
         // A tiny bright pling as a star lands on the XP counter.

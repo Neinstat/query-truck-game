@@ -72,7 +72,7 @@ export function masteryFrom(days: readonly DayLog[]): Mastery {
  * No order is repeated within the day, and orders from `recent` days are avoided when there is
  * another variant to use. Only concepts of `week` and earlier weeks are used (all, by default).
  */
-export function planDay(date: string, mastery: Mastery, recent: readonly string[] = [], week = LAST_WEEK): string[] {
+export function planDay(date: string, mastery: Mastery, recent: readonly string[] = [], week = LAST_WEEK, perDay = ORDERS_PER_DAY): string[] {
   const rand = seeded(hashText(`plan ${date}`));
   const taught = CONCEPTS.filter((c) => CONCEPT_WEEK[c] <= week);
   const known = taught.filter((c) => mastery[c]);
@@ -83,12 +83,12 @@ export function planDay(date: string, mastery: Mastery, recent: readonly string[
 
   const slots: ConceptId[] = [];
   const count = (c: ConceptId) => slots.filter((s) => s === c).length;
-  for (const c of [...due, ...fresh]) if (slots.length < ORDERS_PER_DAY) slots.push(c);
+  for (const c of [...due, ...fresh]) if (slots.length < perDay) slots.push(c);
 
   // Fill the rest: today's concepts and every concept met before, weaker ones more likely.
   const pool = [...new Set([...known, ...fresh])];
   const weight = (c: ConceptId) => MAX_LEVEL + 1 - (mastery[c]?.level ?? 0);
-  while (slots.length < ORDERS_PER_DAY) {
+  while (slots.length < perDay) {
     const open = pool.filter((c) => count(c) < MAX_PER_CONCEPT && ordersLeft(c, slots) > 0);
     if (open.length === 0) break;
     let r = rand() * open.reduce((sum, c) => sum + weight(c), 0);
@@ -127,10 +127,10 @@ function ordersLeft(concept: ConceptId, slots: readonly ConceptId[]): number {
  * The next working day after the given past days (the first play day when there are none), with its orders
  * planned from the mastery those days built. Yesterday's orders are avoided where possible.
  */
-export function nextDay(past: readonly DayLog[]): DayLog {
+export function nextDay(past: readonly DayLog[], perDay = ORDERS_PER_DAY): DayLog {
   const last = past[past.length - 1];
   const date = last ? nextWorkday(last.date) : FIRST_PLAY_DATE;
-  return newDay(date, planDay(date, masteryFrom(past), last?.orders ?? [], weekOfDay(past.length + 1).week));
+  return newDay(date, planDay(date, masteryFrom(past), last?.orders ?? [], weekOfDay(past.length + 1).week, perDay));
 }
 
 /** The saved past days, oldest first; unreadable days are dropped, and dates must keep rising. */

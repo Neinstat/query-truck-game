@@ -53,11 +53,11 @@ export const HELP_ID: Record<HelpTopic, HelpText> = {
   database: {
     icon: '🗄️',
     title: 'Database',
-    intro: 'Semua tabel dalam satu daftar: kolomnya, barisnya, dan benda yang menyimpannya.',
+    intro: 'Semua tabel di satu papan, lengkap dengan kolom dan tipenya.',
     items: [
-      { head: 'Pilih tabel', text: 'Lihat kolom dan tipenya, serta contoh baris. Buka untuk menjalankan query padanya.' },
-      { head: 'Bintang', text: 'Bintang menandai tabel yang dibutuhkan pesanan saat ini.' },
-      { head: 'Beda dengan Data Lens', text: 'Lens (L) menampilkan tabel tiap benda di tempatnya berdiri; daftar ini menampilkan semuanya sekaligus.' },
+      { head: 'Papan', text: 'Seret untuk menggeser, pakai roda atau tombol + dan − untuk zoom, dan Pas untuk melihat semuanya.', selector: '.dbb-board' },
+      { head: 'Bintang', text: 'Bintang dan kartu emas menandai tabel yang dibutuhkan pesanan saat ini.', selector: '.dbb-legend' },
+      { head: 'Tabel', text: 'Klik tabel di daftar untuk melompat ke sana. Buka baris menampilkan barisnya dan memungkinkan menjalankan query.', selector: '.dbb-list' },
     ],
   },
   days: {

@@ -63,7 +63,7 @@ export function managerQueries(date: string) {
   return {
     orders: `SELECT COUNT(DISTINCT order_id) AS orders FROM sales WHERE channel = 'truck' AND sold_at::date = '${d}';`,
     orderIds: `SELECT DISTINCT order_id FROM sales WHERE channel = 'truck' AND sold_at::date = '${d}';`,
-    revenue: `SELECT COALESCE(SUM(quantity * unit_price), 0) AS revenue FROM sales WHERE channel = 'truck' AND sold_at::date = '${d}';`,
+    revenue: `SELECT SUM(quantity * unit_price) AS revenue FROM sales WHERE channel = 'truck' AND sold_at::date = '${d}';`,
     bestChannel: `SELECT channel, SUM(quantity * unit_price) AS revenue FROM sales WHERE sold_at >= '2026-10-01' AND sold_at < '2026-11-01' GROUP BY channel ORDER BY revenue DESC LIMIT 1;`,
   };
 }
@@ -83,7 +83,7 @@ export async function buildManagerCase(db: CafeDatabase, date: string): Promise<
   if (bestIndex < 0) throw new Error(`Unexpected channel: ${best}`);
   const starters = [
     `SELECT COUNT(DISTINCT order_id) AS orders\nFROM sales\nWHERE channel = ___\n  AND sold_at::date = '${date}';`,
-    `SELECT COALESCE(SUM(quantity * unit_price), 0) AS revenue\nFROM sales\nWHERE channel = 'truck'\n  AND sold_at::date = ___;`,
+    `SELECT SUM(quantity * unit_price) AS revenue\nFROM sales\nWHERE channel = 'truck'\n  AND sold_at::date = ___;`,
     `SELECT channel, SUM(quantity * unit_price) AS revenue\nFROM sales\nWHERE sold_at >= '2026-10-01' AND sold_at < ___\nGROUP BY channel\nORDER BY revenue DESC;`,
   ];
 
@@ -112,6 +112,7 @@ export async function buildManagerCase(db: CafeDatabase, date: string): Promise<
           goal: "Count today's truck orders. Every item sold is one row in sales, and one order can have several rows, so the query counts the different order_id values, only for the truck's sales today.",
           read: 'The result is one row with one number, orders. That number is your answer.',
           starter: starters[0],
+          solution: q.orders,
           hints: [
             "The blank is which channel to count. The truck's own sales have channel = 'truck'.",
             "Text in SQL goes in single quotes: replace ___ with 'truck' (quotes included), then press Run.",
@@ -128,6 +129,7 @@ export async function buildManagerCase(db: CafeDatabase, date: string): Promise<
           goal: `Revenue is the money that came in: for every row, quantity × unit_price, all added up with SUM. This time the blank is the day: today is ${date}.`,
           read: 'The result is one number, revenue, in dollars. Type it as it is (for example 10.25).',
           starter: starters[1],
+          solution: q.revenue,
           hints: [
             'sold_at::date turns the sale time into just the date, so it can be compared with today.',
             `A date is written like text, in single quotes: replace ___ with '${date}'.`,
@@ -144,6 +146,7 @@ export async function buildManagerCase(db: CafeDatabase, date: string): Promise<
           goal: "Compare the channels (dine-in, takeaway, delivery) over October. GROUP BY channel makes one row per channel, SUM adds up each channel's revenue, and ORDER BY revenue DESC puts the biggest first.",
           read: 'The result has one row per channel. The top row earned the most: pick that channel.',
           starter: starters[2],
+          solution: q.bestChannel.replace(' LIMIT 1', ''),
           hints: [
             'October is every sale from 1 October up to (but not including) 1 November.',
             "Replace ___ with '2026-11-01': sold_at < '2026-11-01' keeps all of 31 October.",

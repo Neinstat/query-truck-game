@@ -10,10 +10,11 @@ import { RISO, type Ink } from '../art/riso';
 import type { PlaceId } from '../../sql-core/truck/places';
 import { block, buildCustomer, mat } from './build';
 import { inkColour } from './colour';
+import { coveredCells, isCovered, tidyTrees } from './tidy';
 import { dirtTexture, dirtyBlock, type DirtKind } from './textures';
 import type { Sky } from './sky';
 import { contactShadows, type Spot } from './contactShadow';
-import { GROUND_Y, PLACE_PROPS, distanceToQueuePath, propRadius, type Prop, type PropKind } from './world';
+import { BACK_PROPS, CAR_BLOCK, GROUND_Y, TRUCK_BLOCK, PLACE_PROPS, distanceToQueuePath, propRadius, type Prop, type PropKind } from './world';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRivalTrailer } from './exterior';
 import { PARK_PADS, PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceToPaths, groundHeight, parkHeight, pathBlend } from './terrain';
@@ -193,6 +194,132 @@ export function tree(g: THREE.Group, size: number, seed = 1, kind?: TreeKind): v
   g.rotation.z = (r() - 0.5) * 0.05;
 }
 
+// ── Birds and butterflies (owner, 9 Dec 2026: they were flat slabs): small models with real shapes ──
+
+/** A flattened, pointed ellipsoid: a feather-like wing piece, a body or a tail. */
+function blob(g: THREE.Object3D, ink: Ink, sx: number, sy: number, sz: number, x: number, y: number, z: number, detail = 1): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, detail), mat(ink));
+  m.scale.set(sx, sy, sz);
+  m.position.set(x, y, z);
+  g.add(m);
+  return m;
+}
+
+/**
+ * A gull in flight, about 1.2 m across: a plump white body, head and orange beak, a fanned tail with a dark band, and two wings of
+ * two parts each (an arm and a grey-tipped hand) that bend at the elbow as they beat. It looks along +x; `flap(t)` beats the wings.
+ */
+function gullModel(): { root: THREE.Group; flap: (phase: number) => void } {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  blob(body, 'white', 0.3, 0.12, 0.1, 0, 0, 0); // the body
+  blob(body, 'white', 0.1, 0.085, 0.085, 0.3, 0.035, 0); // the head
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.14, 5), mat('mustard'));
+  beak.rotation.z = -Math.PI / 2;
+  beak.position.set(0.44, 0.02, 0);
+  body.add(beak);
+  blob(body, 'ink', 0.012, 0.012, 0.012, 0.36, 0.06, 0.04, 0); // the eyes
+  blob(body, 'ink', 0.012, 0.012, 0.012, 0.36, 0.06, -0.04, 0);
+  blob(body, 'white', 0.17, 0.018, 0.08, -0.4, 0, 0, 0); // the tail
+  blob(body, 'inkSoft', 0.05, 0.02, 0.08, -0.54, 0, 0, 0); // its dark tip
+  const wings: { arm: THREE.Group; hand: THREE.Group; side: number }[] = [];
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group();
+    arm.position.set(0.06, 0.04, side * 0.06);
+    body.add(arm);
+    blob(arm, 'white', 0.15, 0.015, 0.2, -0.02, 0, side * 0.2, 1); // the arm: broad and rounded
+    const hand = new THREE.Group();
+    hand.position.set(0, 0, side * 0.4);
+    arm.add(hand);
+    blob(hand, 'white', 0.11, 0.012, 0.2, -0.08, 0, side * 0.18, 1); // the hand: long and narrow, swept back
+    blob(hand, 'inkSoft', 0.07, 0.013, 0.1, -0.14, 0, side * 0.34, 0); // its dark tip
+    wings.push({ arm, hand, side });
+  }
+  return {
+    root,
+    flap: (phase) => {
+      const beat = Math.sin(phase);
+      for (const { arm, hand, side } of wings) {
+        arm.rotation.x = side * (0.25 + beat * 0.5); // up and down about the shoulder
+        hand.rotation.x = side * (0.1 + beat * 0.35); // the hand follows a little further
+        hand.rotation.y = -side * 0.12;
+      }
+      body.position.y = Math.sin(phase + 1.2) * 0.02; // the body rides the beat
+    },
+  };
+}
+
+/** A butterfly, about 18 cm across: veined wings of two lobes (a larger upper and a smaller lower), a dark rim, a bright patch, and a body with feelers. */
+function butterflyModel(ink: Ink, patch: Ink): { root: THREE.Group; left: THREE.Group; right: THREE.Group } {
+  const root = new THREE.Group();
+  const wing = new THREE.Shape();
+  wing.moveTo(0, 0.005);
+  wing.bezierCurveTo(0.02, 0.09, 0.13, 0.14, 0.17, 0.08); // the upper lobe's rounded front
+  wing.bezierCurveTo(0.19, 0.04, 0.13, 0.015, 0.09, 0.0); // back along its trailing edge
+  wing.bezierCurveTo(0.14, -0.02, 0.15, -0.1, 0.09, -0.115); // the lower lobe
+  wing.bezierCurveTo(0.04, -0.12, 0.01, -0.05, 0, -0.005);
+  const patchShape = new THREE.Shape();
+  patchShape.moveTo(0.03, 0.02);
+  patchShape.bezierCurveTo(0.05, 0.08, 0.11, 0.1, 0.13, 0.07);
+  patchShape.bezierCurveTo(0.12, 0.04, 0.08, 0.025, 0.05, 0.015);
+  const make = (flip: number): THREE.Group => {
+    const half = new THREE.Group();
+    const rim = new THREE.Mesh(new THREE.ShapeGeometry(wing), mat('ink'));
+    rim.scale.setScalar(1.08);
+    rim.position.set(-0.004, 0, -0.001);
+    const base = new THREE.Mesh(new THREE.ShapeGeometry(wing), mat(ink));
+    const spot = new THREE.Mesh(new THREE.ShapeGeometry(patchShape), mat(patch));
+    spot.position.z = 0.001;
+    for (const m of [rim, base, spot]) {
+      (m.material as THREE.Material).side = THREE.DoubleSide;
+      half.add(m);
+    }
+    half.scale.x = flip;
+    // The wing lies flat (the shape is in x/y): turn it so it spreads sideways from the body, hinged along the body's line.
+    half.rotation.x = -Math.PI / 2;
+    const hinge = new THREE.Group();
+    hinge.add(half);
+    return hinge;
+  };
+  const left = make(1);
+  const right = make(-1);
+  root.add(left, right);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.007, 0.13, 5), mat('ink'));
+  body.rotation.z = Math.PI / 2;
+  root.add(body);
+  blob(root, 'ink', 0.016, 0.016, 0.016, 0.07, 0, 0, 0); // the head
+  for (const side of [-1, 1]) {
+    const feeler = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.07, 3), mat('ink'));
+    feeler.position.set(0.1, 0.02, side * 0.02);
+    feeler.rotation.set(side * 0.4, 0, -0.9);
+    root.add(feeler);
+  }
+  return { root, left, right };
+}
+
+/** A pigeon standing on the ground, about 30 cm long: a round grey body, a glossy teal-green neck, head and beak, folded wings, a fanned tail and pink feet. It looks along +z. */
+function pigeonModel(light: boolean): THREE.Group {
+  const bird = new THREE.Group();
+  const grey: Ink = light ? 'white' : 'inkSoft';
+  blob(bird, grey, 0.085, 0.085, 0.14, 0, 0.14, 0, 1); // the body
+  blob(bird, 'tealDark', 0.07, 0.065, 0.07, 0, 0.19, 0.1, 1); // the neck and breast, glossy
+  blob(bird, grey, 0.048, 0.048, 0.05, 0, 0.255, 0.15, 1); // the head
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.05, 4), mat('mustard'));
+  beak.rotation.x = Math.PI / 2;
+  beak.position.set(0, 0.25, 0.21);
+  bird.add(beak);
+  for (const side of [-1, 1]) {
+    blob(bird, 'ink', 0.008, 0.008, 0.008, side * 0.03, 0.27, 0.18, 0); // an eye
+    blob(bird, light ? 'paperShade' : 'ink', 0.025, 0.06, 0.12, side * 0.075, 0.16, -0.01, 1); // a folded wing
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.07, 4), mat('pink'));
+    foot.position.set(side * 0.035, 0.035, 0.01);
+    bird.add(foot);
+  }
+  blob(bird, 'ink', 0.07, 0.015, 0.1, 0, 0.12, -0.2, 1); // the tail
+  return bird;
+}
+
 /** A thin rope or wire through points (for string lights and bunting). */
 function rope(g: THREE.Group, points: THREE.Vector3[], ink: Ink = 'ink'): void {
   for (let i = 1; i < points.length; i++) {
@@ -218,6 +345,7 @@ function sag(a: THREE.Vector3, b: THREE.Vector3, depth: number, steps = 14): THR
 
 /** A bush: three or four overlapping clumps of leaves, low and wide, in a mix of greens. */
 function bush(g: THREE.Group, size: number): void {
+  g.userData.decor = 'bush';
   const colours = [0x4f8a49, 0x5f9a46, 0x3d7a4a];
   const byColour = new Map<number, THREE.BufferGeometry[]>();
   const n = 3 + (Math.floor(size * 7) % 2);
@@ -260,6 +388,7 @@ function picnicTable(g: THREE.Group): void {
 }
 
 function lamp(g: THREE.Group): void {
+  g.userData.decor = 'lamp';
   block(g, 'ink', [-0.05, 0, -0.05, 0.05, 3.2, 0.05]);
   shape(g, new THREE.SphereGeometry(0.2, 8, 6), lampMaterials.mustard, 0, 3.3, 0);
 }
@@ -340,7 +469,8 @@ function hoop(g: THREE.Group): void {
   // The net hanging from the rim.
   const net = new THREE.Mesh(
     new THREE.CylinderGeometry(0.23, 0.15, 0.4, 10, 2, true),
-    new THREE.MeshBasicMaterial({ color: 0xfffaf0, wireframe: true }),
+    // Lit like everything else (a basic material was pure white and ignored light and shadow): a worn, creamy cord.
+    new THREE.MeshLambertMaterial({ color: 0xcbc3ae, wireframe: true }),
   );
   net.position.set(0, 2.85, -0.25);
   g.add(net);
@@ -467,14 +597,17 @@ function chalkboard(): THREE.CanvasTexture {
   ctx.fillStyle = '#9ad6c8';
   ctx.textAlign = 'center';
   ctx.fillText('ask at the window →', 128, 360);
-  return new THREE.CanvasTexture(canvas);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
-let chalk: THREE.MeshBasicMaterial | null = null;
+let chalk: THREE.MeshLambertMaterial | null = null;
 
 /** A folding A-frame sign: two wooden-framed chalkboards leaning together. */
 function aFrame(g: THREE.Group): void {
-  chalk ??= new THREE.MeshBasicMaterial({ map: chalkboard() });
+  // Lit like everything else (owner, 8 Dec 2026: the menu board shone by itself, with no shading).
+  chalk ??= new THREE.MeshLambertMaterial({ map: chalkboard() });
   const lean = 0.22;
   for (const side of [-1, 1]) {
     const leaf = new THREE.Group();
@@ -531,6 +664,7 @@ const groundAt = (x: number, z: number): number => GROUND_Y + groundHeight(build
 /** Builds one prop at its place; some props come back with an animation. */
 function buildProp(parent: THREE.Group, p: Prop, rand: () => number): Animate | null {
   const g = new THREE.Group();
+  g.userData.decor = p.kind;
   g.position.set(p.x, groundAt(p.x, p.z), p.z);
   g.rotation.y = p.yaw ?? 0;
   parent.add(g);
@@ -626,8 +760,8 @@ function patch(g: THREE.Group, ink: Ink, x1: number, z1: number, x2: number, z2:
 }
 
 /** A thin slab of a real surface (asphalt, concrete slabs, setts, paint) on the ground, textured in metres (O8: no blank plates). */
-function slab(g: THREE.Group, kind: DirtKind, x1: number, z1: number, x2: number, z2: number, lift: number, tile: number, fallback: number): void {
-  dirtyBlock(g, kind, [x1, GROUND_Y + lift - 0.012, z1, x2, GROUND_Y + lift, z2], tile, fallback);
+function slab(g: THREE.Group, kind: DirtKind, x1: number, z1: number, x2: number, z2: number, lift: number, tile: number, fallback: number): THREE.Mesh {
+  return dirtyBlock(g, kind, [x1, GROUND_Y + lift - 0.012, z1, x2, GROUND_Y + lift, z2], tile, fallback);
 }
 
 /** A far-away city skyline: office and flat blocks with glazed facades, varied heights, flat roofs with plant rooms and masts. */
@@ -668,16 +802,140 @@ const treeKindFor = (place: PlaceId, rand: () => number): TreeKind => TREE_MIX[p
 /** A number from a place's name, so every place has its own random sequence. */
 const hashId = (id: string): number => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
+/** The sea lies 1.6 m below the pier's deck, like a real quay, so real-sized boats and ships sit right beside it. */
+const SEA_Y = GROUND_Y - 1.6;
+/** The pier's half-length: 30 m of deck and a 6 m apron at each end where the container stacks stand. */
+const PIER_X = 36;
+
+/** A small static boat moored at the pier: a hull with a bow, a cabin, and a mast or a funnel. */
+function mooredBoat(g: THREE.Group, x: number, z: number, yaw: number, hull: Ink, kind: 'sail' | 'cabin'): void {
+  const root = new THREE.Group();
+  root.position.set(x, SEA_Y, z);
+  root.rotation.y = yaw;
+  root.scale.setScalar(2.6);
+  block(root, hull, [-2, -0.35, -0.8, 2, 0.55, 0.8]);
+  block(root, 'white', [-2.05, 0.33, -0.82, 2.05, 0.5, 0.82]);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.2, 4), mat(hull));
+  bow.rotation.z = -Math.PI / 2;
+  bow.rotation.x = Math.PI / 4;
+  bow.position.set(2.55, 0.1, 0);
+  root.add(bow);
+  block(root, 'woodDark', [-1.9, 0.55, -0.7, 1.9, 0.6, 0.7]); // the deck
+  if (kind === 'sail') {
+    block(root, 'ink', [-0.05, 0.6, -0.05, 0.05, 4.6, 0.05]);
+    block(root, 'paper', [0.08, 0.9, -0.02, 1.9, 4.2, 0.02]);
+  } else {
+    block(root, 'white', [-1.2, 0.6, -0.55, 0.3, 1.5, 0.55]);
+    block(root, 'inkSoft', [-1.1, 0.95, -0.56, 0.2, 1.3, 0.56]);
+    block(root, 'mustard', [-0.6, 1.5, -0.2, -0.2, 2.1, 0.2]);
+  }
+  g.add(root);
+}
+
+/** A finger jetty out into the water with posts, cleats and a lamp at the end. */
+function jetty(g: THREE.Group, x: number, z1: number, z2: number): void {
+  block(g, 'wood', [x - 1.1, SEA_Y, z1, x + 1.1, GROUND_Y, z2]);
+  slab(g, 'planks', x - 1.1, z1, x + 1.1, z2, 0.012, 1.8, 0xb98456);
+  for (let z = z1 + 1; z <= z2; z += 3) for (const sx of [-1.15, 1.15]) block(g, 'woodDark', [x + sx - 0.12, SEA_Y - 0.8, z - 0.12, x + sx + 0.12, GROUND_Y + 0.7, z + 0.12]);
+  for (let z = z1 + 2; z < z2; z += 3) for (const sx of [-0.9, 0.9]) block(g, 'concrete', [x + sx - 0.12, GROUND_Y, z - 0.05, x + sx + 0.12, GROUND_Y + 0.12, z + 0.05]); // cleats
+  const l = new THREE.Group();
+  l.position.set(x, GROUND_Y, z2 - 0.4);
+  lamp(l);
+  g.add(l);
+}
+
+/** The ends of the pier (where the walkable ground stops): stacks of containers, a crane post and a lamp, instead of a wall. */
+function harbourSides(g: THREE.Group, rand: () => number): void {
+  const boxes: Ink[] = ['red', 'teal', 'mustard', 'tealDark', 'redDark', 'lilac', 'peach'];
+  for (const sx of [-1, 1]) {
+    const x0 = sx > 0 ? 30 : -30; // the stacks stand on the pier's 6 m apron, never over the water
+    for (let row = 0; row < 3; row++) {
+      const z = -12 + row * 6.5;
+      const height = 1 + Math.floor(rand() * 3);
+      for (let k = 0; k < height; k++) {
+        const ink = boxes[Math.floor(rand() * boxes.length)];
+        block(g, ink, [Math.min(x0, x0 + sx * 5.9), GROUND_Y + k * 2.65, z, Math.max(x0, x0 + sx * 5.9), GROUND_Y + 2.6 + k * 2.65, z + 2.5]);
+        for (let r = 0; r < 6; r++) block(g, 'ink', [Math.min(x0, x0 + sx * 6) + r, GROUND_Y + 0.15 + k * 2.65, z - 0.02, Math.min(x0, x0 + sx * 6) + r + 0.06, GROUND_Y + 2.45 + k * 2.65, z + 0.0]); // ribs
+      }
+    }
+    const l = new THREE.Group();
+    l.position.set(x0 - sx * 2, GROUND_Y, 4);
+    lamp(l);
+    g.add(l);
+  }
+}
+
+/** The back of the pier (owner, 8 Dec 2026: odd and undesigned): an edge with posts and ropes, finger jetties with moored boats, buoys, a fish shed and a net frame. */
+function harbourBack(g: THREE.Group, rand: () => number): void {
+  // The pier's back edge: a kerb with a post every three metres and two ropes, open at the jetties.
+  const gaps = [[-13.4, -10.6], [10.1, 12.9]];
+  const inGap = (x: number) => gaps.some(([a, b]) => x > a - 0.2 && x < b + 0.2);
+  block(g, 'concrete', [-PIER_X + 0.1, GROUND_Y + 0.001, 7.7, -13.4, GROUND_Y + 0.22, 7.99]);
+  block(g, 'concrete', [-10.6, GROUND_Y + 0.001, 7.7, 10.1, GROUND_Y + 0.22, 7.99]);
+  block(g, 'concrete', [12.9, GROUND_Y + 0.001, 7.7, PIER_X - 0.1, GROUND_Y + 0.22, 7.99]);
+  for (let x = -PIER_X; x <= PIER_X; x += 3) {
+    if (inGap(x)) continue;
+    block(g, 'inkSoft', [x - 0.05, GROUND_Y + 0.22, 7.8, x + 0.05, GROUND_Y + 1.15, 7.9]);
+  }
+  for (const [x1, x2] of [[-PIER_X, -13.4], [-10.6, 10.1], [12.9, PIER_X]]) for (const y of [0.55, 0.95]) block(g, 'ink', [x1, GROUND_Y + y, 7.83, x2, GROUND_Y + y + 0.03, 7.87]);
+  // Life rings on three posts.
+  for (const x of [-24, -3, 21]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 6, 14), mat('red'));
+    ring.position.set(x, GROUND_Y + 0.8, 7.75);
+    g.add(ring);
+  }
+  // Two finger jetties with boats moored along them.
+  jetty(g, -12, 8, 28);
+  jetty(g, 11.5, 8, 28);
+  // Real-sized boats (11 m) alongside, a jetty's width and 0.3 m of fender away from the planks.
+  mooredBoat(g, -15.4, 17, Math.PI / 2, 'red', 'cabin');
+  mooredBoat(g, -8.6, 19, Math.PI / 2, 'teal', 'sail');
+  mooredBoat(g, 8.2, 16, Math.PI / 2, 'mustard', 'cabin');
+  mooredBoat(g, 14.8, 18, Math.PI / 2, 'tealDark', 'sail');
+  mooredBoat(g, -25, 24, Math.PI / 2 + 0.1, 'redDark', 'cabin');
+  mooredBoat(g, 25, 25, Math.PI / 2 - 0.1, 'lilac', 'sail');
+  // Buoys floating further out, in a loose line.
+  for (let i = 0; i < 12; i++) {
+    const x = -27 + i * 5 + (rand() - 0.5) * 2;
+    const z = 34 + (i % 3) * 1.4 + rand();
+    const buoy = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), mat(i % 2 ? 'red' : 'white'));
+    buoy.position.set(x, SEA_Y + 0.1, z);
+    g.add(buoy);
+    block(g, 'ink', [x - 0.03, SEA_Y + 0.3, z - 0.03, x + 0.03, SEA_Y + 0.8, z + 0.03]);
+  }
+  // Mooring piles standing in the water along the back.
+  for (let x = -33; x <= 33; x += 6) block(g, 'woodDark', [x - 0.2, SEA_Y - 0.5, 31.8, x + 0.2, GROUND_Y + 1.2, 32.2]);
+  // On the pier: a fish shed, a net drying on a frame, and a stack of lobster pots (nothing stands empty).
+  block(g, 'wood', [-25, GROUND_Y, 0.8, -19.5, GROUND_Y + 2.8, 5.8]);
+  block(g, 'woodDark', [-25.3, GROUND_Y + 2.8, 0.5, -19.2, GROUND_Y + 3.05, 6.1]); // the roof, a gentle slope in two parts
+  block(g, 'red', [-25.4, GROUND_Y + 3.05, 0.5, -19.1, GROUND_Y + 3.3, 3.4]);
+  block(g, 'redDark', [-25.4, GROUND_Y + 3.05, 3.4, -19.1, GROUND_Y + 3.3, 6.1]);
+  block(g, 'inkSoft', [-22.9, GROUND_Y, 0.74, -21.6, GROUND_Y + 2.1, 0.8]); // door
+  block(g, 'tealLight', [-24.4, GROUND_Y + 1.2, 0.74, -23.4, GROUND_Y + 2.0, 0.8]); // window
+  block(g, 'paper', [-24.6, GROUND_Y + 2.3, 0.7, -20.2, GROUND_Y + 2.7, 0.76]); // a sign board
+  block(g, 'red', [-24.3, GROUND_Y + 2.38, 0.68, -20.5, GROUND_Y + 2.62, 0.7]);
+  for (const x of [17, 22]) block(g, 'woodDark', [x - 0.1, GROUND_Y, 2.9, x + 0.1, GROUND_Y + 2.6, 3.1]);
+  block(g, 'woodDark', [16.9, GROUND_Y + 2.5, 2.9, 22.1, GROUND_Y + 2.65, 3.1]);
+  for (let i = 0; i < 9; i++) block(g, 'tealLight', [17.3 + i * 0.55, GROUND_Y + 0.7, 2.96, 17.35 + i * 0.55, GROUND_Y + 2.5, 3.02]); // net strands
+  for (let i = 0; i < 4; i++) block(g, 'inkSoft', [17.3, GROUND_Y + 0.7 + i * 0.45, 2.92, 22.2, GROUND_Y + 0.74 + i * 0.45, 2.97]);
+  for (let i = 0; i < 6; i++) {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.6, 8), mat('tealDark'));
+    pot.position.set(25 + (i % 3) * 0.95, GROUND_Y + 0.3 + Math.floor(i / 3) * 0.62, 4.2 + (i % 2) * 0.2);
+    g.add(pot);
+  }
+}
+
 function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
   /** Trees in a band: scattered at random (never in a row), at least a few metres apart, in sizes and kinds that suit the place. */
-  const trees = (z1: number, z2: number, from = -40, to = 40, sizes: [number, number] = [0.9, 1.3]) => {
+  const trees = (z1: number, z2: number, from = -40, to = 40, sizes: [number, number] = [0.9, 1.3], perTree = 28) => {
     const placed: [number, number][] = [];
-    const want = Math.round(((to - from) * (z2 - z1)) / 28);
+    const want = Math.round(((to - from) * (z2 - z1)) / perTree);
     for (let tries = 0; tries < want * 12 && placed.length < want; tries++) {
       const x = from + rand() * (to - from);
       const tz = z1 + rand() * (z2 - z1);
       const size = sizes[0] + rand() * sizes[1];
       if (placed.some(([px, pz]) => Math.hypot(px - x, pz - tz) < 2.6 + size * 1.6)) continue;
+      if (id === 'park' && !clearOfPaths(x, tz, size * 1.4)) continue; // never on a gravel walk
       placed.push([x, tz]);
       const t = new THREE.Group();
       t.position.set(x, groundAt(x, tz), tz);
@@ -701,10 +959,34 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     g.add(far);
   };
 
+  // ── The sides (owner, 8 Dec 2026: nothing may look empty where the player can now look): beyond the sides a hedge and then
+  // belts of trees (or a wall, at the harbour and the skatepark), so the view always ends in something. ──
+  const hedgeAlong = (x: number, z1: number, z2: number) => {
+    for (let z = z1; z <= z2; z += 1.5 + rand() * 1.0) {
+      const b = new THREE.Group();
+      const bx = x + rand() * 0.6;
+      if (id === 'park' && !clearOfPaths(bx, z, 1)) continue;
+      b.position.set(bx, groundAt(bx, z), z);
+      bush(b, 0.7 + rand() * 0.5);
+      g.add(b);
+    }
+  };
+  if (id === 'harbour') {
+    // The pier ends are closed by stacks of containers and a light (redone below, with the rest of the pier's back).
+    harbourSides(g, rand);
+  } else {
+    const hedgeEnd = id === 'square' || id === 'park' ? 5.2 : 12; // the square's street and the park's footpath start at z 6
+    const hedgeX = id === 'skatepark' ? 33.5 : 26; // the skate yard's fence stands at ±30: its hedge grows outside it
+    hedgeAlong(-hedgeX, -40, hedgeEnd);
+    hedgeAlong(hedgeX, -40, hedgeEnd);
+    trees(-60, 40, -56, -30, [1.0, 1.3], 60);
+    trees(-60, 40, 30, 56, [1.0, 1.3], 60);
+  }
+
   if (id === 'park') {
     // A paved footpath behind the truck, lamps along it, hedges and a belt of trees.
     // A real footpath: concrete paving slabs with joints, between two low kerbs (a bare white plate looked like nothing).
-    dirtyBlock(g, 'paving', [-45, GROUND_Y, 6.1, 45, GROUND_Y + 0.025, 8.3], 2.4, 0xa9a69e);
+    dirtyBlock(g, 'paving', [-45, GROUND_Y, 6.1, 45, GROUND_Y + 0.025, 8.3], 2.4, 0xa9a69e).userData.walkway = true; // the park's footpath: nothing stands on it
     block(g, 'concrete', [-45, GROUND_Y, 5.92, 45, GROUND_Y + 0.1, 6.1]);
     block(g, 'concrete', [-45, GROUND_Y, 8.3, 45, GROUND_Y + 0.1, 8.48]);
     for (let x = -24; x <= 24; x += 8) {
@@ -720,8 +1002,23 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
   } else if (id === 'skatepark') {
     // A long board-formed concrete wall with pilasters and murals, the overpass's ramp rising behind it.
     const wall = new Batch();
-    muralWall(wall, 9, -40, 40, 5);
+    // A wall in bays with a wide gate in it (owner, 8 Dec 2026: how does a car get in?): a driveway runs through the gate and
+    // under the overpass out to the service road.
+    muralWall(wall, 9, -40, 5, 5);
+    muralWall(wall, 9, 10, 40, 6, [10.3, 15.3]);
     wall.flush(g);
+    slab(g, 'asphalt', 5.4, 9.2, 9.6, 30, 0.02, 4, 0x45474b);
+    slab(g, 'asphalt', -60, 24, 60, 29.5, 0.02, 4, 0x45474b);
+    for (let z = 10; z < 24; z += 3) block(g, 'mustard', [7.45, GROUND_Y + 0.02, z, 7.55, GROUND_Y + 0.025, z + 1.5]); // dashed centre line
+    for (let x = -58; x < 58; x += 6) block(g, 'white', [x, GROUND_Y + 0.02, 26.7, x + 3, GROUND_Y + 0.025, 26.8]);
+    // The sliding gate, pushed open along the wall: a steel frame with mesh, a rail across the opening, and posts with lamps.
+    block(g, 'inkSoft', [5.1, GROUND_Y, 8.5, 5.5, GROUND_Y + 3.1, 8.9]); // posts
+    block(g, 'inkSoft', [9.7, GROUND_Y, 8.5, 10.1, GROUND_Y + 3.1, 8.9]);
+    for (const px of [5.3, 9.9]) block(g, 'mustard', [px - 0.14, GROUND_Y + 3.1, 8.56, px + 0.14, GROUND_Y + 3.4, 8.84]);
+    block(g, 'inkSoft', [10.3, GROUND_Y + 0.1, 8.3, 15.3, GROUND_Y + 0.25, 8.4]); // the gate leaf's lower rail
+    block(g, 'inkSoft', [10.3, GROUND_Y + 2.1, 8.3, 15.3, GROUND_Y + 2.25, 8.4]);
+    for (let x = 10.3; x <= 15.3; x += 0.5) block(g, 'inkSoft', [x, GROUND_Y + 0.1, 8.3, x + 0.05, GROUND_Y + 2.25, 8.4]);
+    block(g, 'ink', [5.5, GROUND_Y, 8.6, 15.3, GROUND_Y + 0.04, 8.7]); // the gate's track
     block(g, 'concrete', [-60, GROUND_Y + 4.5, 18, 60, GROUND_Y + 5.4, 23]);
     block(g, 'red', [-60, GROUND_Y + 5.4, 18, 60, GROUND_Y + 5.9, 18.3]);
     for (let x = -50; x <= 50; x += 12) block(g, 'inkSoft', [x - 0.6, GROUND_Y, 19.9, x + 0.6, GROUND_Y + 4.5, 21.1]);
@@ -738,17 +1035,23 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     shophouseRow(g, Math.PI, new THREE.Vector3(60, 0, 27), [7, 8, 6, 9, 7, 8, 6, 7, 9, 8, 7, 6, 8, 9, 7, 6], 59, false);
     farSkyline(62);
   } else if (id === 'harbour') {
-    // Across the water: a quay with container stacks, a crane, warehouses, and a ferry moored.
-    block(g, 'concrete', [-70, GROUND_Y - 0.6, 26, 70, GROUND_Y + 0.4, 34]);
+    // Across the water, behind the truck: a quay with 12 m container stacks, a gantry crane over a ferry, and warehouses.
+    const farTop = SEA_Y + 4.2;
+    block(g, 'concrete', [-80, SEA_Y - 0.5, 54, 80, farTop, 64]);
+    slab(g, 'concrete', -79.98, 54.02, 79.98, 63.98, farTop - GROUND_Y + 0.004, 6, 0x8d9094);
     const boxes: Ink[] = ['red', 'teal', 'mustard', 'tealDark', 'redDark', 'lilac'];
-    for (let x = -50; x < 50; x += 3.2) {
-      const stack = 1 + Math.floor(rand() * 3);
-      for (let k = 0; k < stack; k++) block(g, boxes[Math.floor(rand() * boxes.length)], [x, GROUND_Y + 0.4 + k * 1.3, 27 + (k % 2) * 0.05, x + 3, GROUND_Y + 1.7 + k * 1.3, 29.5]);
+    const stacks = new Batch();
+    for (let x = -72; x < 66; x += 6.7) {
+      for (const [z, rowNo] of [[56.5, 0], [60, 1]] as const) {
+        const stack = 1 + Math.floor(rand() * 3 + rowNo);
+        for (let k = 0; k < stack; k++) stacks.box(boxes[Math.floor(rand() * boxes.length)], x, farTop + k * 2.62, z, x + 6.1, farTop + k * 2.62 + 2.6, z + 2.44);
+      }
     }
-    for (const x of [-22, 18]) {
-      block(g, 'red', [x - 0.3, GROUND_Y + 0.4, 30, x + 0.3, GROUND_Y + 12, 30.6]);
-      block(g, 'red', [x - 0.3, GROUND_Y + 0.4, 33, x + 0.3, GROUND_Y + 12, 33.6]);
-      block(g, 'red', [x - 0.35, GROUND_Y + 11, 22, x + 0.35, GROUND_Y + 11.8, 36]);
+    stacks.flush(g);
+    for (const x of [-24, 20]) {
+      for (const lz of [54.8, 63.2]) for (const lx of [x, x + 10]) block(g, 'red', [lx, farTop, lz - 0.4, lx + 0.8, farTop + 30, lz + 0.4]);
+      block(g, 'red', [x - 0.1, farTop + 28, 54.3, x + 10.9, farTop + 30.1, 63.7]);
+      block(g, 'redDark', [x + 4, farTop + 28.4, 42, x + 6.4, farTop + 29.6, 63.6]); // the boom, over the water
     }
     const ferry = new THREE.Group();
     block(ferry, 'white', [-6, 0, -1.5, 6, 1.6, 1.5]);
@@ -756,23 +1059,83 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     block(ferry, 'white', [-3, 1.6, -1.2, 3, 2.8, 1.2]);
     block(ferry, 'tealLight', [-2.8, 2.0, -1.21, 2.8, 2.5, 1.21]);
     block(ferry, 'mustard', [-0.4, 2.8, -0.4, 0.4, 3.8, 0.4]);
-    ferry.position.set(-8, GROUND_Y - 0.6, 22);
+    ferry.scale.setScalar(2.2);
+    ferry.position.set(-8, SEA_Y, 48);
     g.add(ferry);
-    warehouseRow(g, new THREE.Vector3(70, 0, 42), [16, 14, 18, 14, 16, 18, 14, 12], ['concrete', 'tealLight', 'lilac', 'peach'], ['teal', 'red', 'tealDark'], 73);
-    farSkyline(66);
+    warehouseRow(g, new THREE.Vector3(70, 0, 68), [16, 14, 18, 14, 16, 18, 14, 12], ['concrete', 'tealLight', 'lilac', 'peach'], ['teal', 'red', 'tealDark'], 73);
+    harbourBack(g, rand);
+    farSkyline(86);
   } else {
-    // The far side of the square: a pavement with trees and benches, and colourful shophouses.
+    // The far side of the square: a pavement with trees and benches, and colourful shophouses. It is laid out for a street that ends at
+    // z 9 and then moved back by what the wider street takes (STREET_WIDTH).
+    const farStart = g.children.length;
+    const farSpots = spots.length;
     slab(g, 'paving', -44, 9, 44, 14, 0.012, 2.4, 0xa9a69e);
-    trees(8, 9, -40, 40, [0.8, 0.6]);
-    for (let x = -30; x <= 30; x += 10) {
-      const b = new THREE.Group();
-      b.position.set(x + 3, GROUND_Y, 11);
-      b.rotation.y = Math.PI;
-      bench(b);
-      g.add(b);
-    }
+    // The pavement is arranged in groups, not a row (owner, 8 Dec 2026: the back was repetitive): a café corner, a bus stop,
+    // a kiosk, a pocket garden with a hedge, a bike rack and a few trees of different kinds, each its own spot.
+    const at = (px: number, pz: number, yaw: number, make: (t: THREE.Group) => void) => {
+      const t = new THREE.Group();
+      t.position.set(px, GROUND_Y, pz);
+      t.rotation.y = yaw;
+      make(t);
+      g.add(t);
+    };
+    const prop = (kind: PropKind, px: number, pz: number, yaw = 0, size = 1, planted = false) => {
+      const t = new THREE.Group();
+      t.userData.planted = planted;
+      t.position.set(px, GROUND_Y, pz);
+      t.rotation.y = yaw;
+      t.scale.setScalar(size);
+      const animate = buildProp(t, { kind, x: 0, z: 0, yaw: 0 }, rand);
+      void animate;
+      g.add(t);
+    };
+    // Café corner on the left: three bistro sets with a planter and a lamp.
+    prop('bistroSet', -26, 11, 0.2);
+    prop('bistroSet', -23.2, 12.2, -0.4);
+    prop('bistroSet', -20.5, 10.8, 0.6);
+    prop('planter', -28.5, 12.6);
+    prop('lamp', -18.2, 12);
+    // A kiosk with a striped awning.
+    at(-9, 11.4, Math.PI, (t) => {
+      block(t, 'tealDark', [-1.4, 0, -0.9, 1.4, 2.4, 0.9]);
+      block(t, 'paper', [-1.2, 1.1, 0.88, 1.2, 1.9, 0.92]);
+      for (let i = 0; i < 6; i++) block(t, i % 2 ? 'white' : 'red', [-1.6 + i * 0.55, 2.4, 0.9, -1.05 + i * 0.55, 2.55, 1.6]);
+      block(t, 'mustard', [-0.9, 2.65, -0.7, 0.9, 3.05, -0.5]);
+    });
+    prop('bin', -6.6, 10.4);
+    // A bus stop shelter with a bench.
+    at(8, 11.6, Math.PI, (t) => {
+      for (const sx of [-1.6, 1.6]) block(t, 'inkSoft', [sx - 0.06, 0, -0.5, sx + 0.06, 2.4, -0.4]);
+      block(t, 'tealLight', [-1.65, 0.7, -0.52, 1.65, 2.3, -0.5]);
+      block(t, 'inkSoft', [-1.8, 2.4, -0.7, 1.8, 2.55, 0.5]);
+      block(t, 'wood', [-1.4, 0.45, -0.4, 1.4, 0.55, 0.1]);
+      block(t, 'red', [1.9, 1.2, -0.08, 2.0, 2.6, 0.02]);
+      block(t, 'white', [1.78, 2.2, -0.12, 2.12, 2.7, -0.08]); // the stop sign
+    });
+    prop('lamp', 11.5, 12.4);
+    // A pocket garden with a low hedge round it and a tree in it, a bike rack and a bench beyond.
+    for (let i = 0; i < 7; i++) prop('bush', 17 + i * 0.95, 10.2, 0, 0.8);
+    for (let i = 0; i < 3; i++) prop('bush', 17, 10.2 + (i + 1) * 0.95, 0, 0.8);
+    for (let i = 0; i < 3; i++) prop('bush', 23.1, 10.2 + (i + 1) * 0.95, 0, 0.8);
+    block(g, 'grass', [17.4, GROUND_Y, 11.2, 22.7, GROUND_Y + 0.05, 13.1]);
+    prop('tree', 20, 12.2, 0, 0.7, true);
+    prop('bikeRack', 27, 11, 0.1);
+    prop('bench', 30.5, 11.6, Math.PI);
+    prop('planter', 33.5, 12.4);
+    prop('lamp', 36, 11.6);
+    // A few trees of different kinds, in the pavement's own spots.
+    prop('tree', -34, 12.6, 0, 1.0);
+    prop('tree', -14, 13, 0, 0.8);
+    prop('tree', 3, 13.2, 0, 1.1);
+    prop('tree', 14, 13.4, 0, 0.9);
+    prop('tree', 41, 12.8, 0, 1.2);
+    prop('crates', -37, 10.4, 0.5);
+    prop('barrel', -31.6, 10.2);
     // Detailed shophouses (shopfronts, awnings, balconies, roofs) across the road, facing the truck.
     shophouseRow(g, Math.PI, new THREE.Vector3(60, 0, 20), [8, 7, 9, 6, 8, 7, 9, 8, 6, 7, 8, 9, 7, 6, 8, 7], 97);
+    for (let i = farStart; i < g.children.length; i++) g.children[i].position.z += STREET_WIDTH - 2.92;
+    for (let i = farSpots; i < spots.length; i++) spots[i].z += STREET_WIDTH - 2.92;
     farSkyline(64);
   }
 }
@@ -810,9 +1173,6 @@ function park(g: THREE.Group, animations: Animate[]): void {
     g.add(trailer);
     register(pad.x, pad.z, pad.r + 0.3);
   });
-  // String lights between the lamps.
-  const lamps = PLACE_PROPS.park.filter((p) => p.kind === 'lamp').map((l) => new THREE.Vector3(l.x, groundAt(l.x, l.z) + 3.3, l.z));
-  stringLights(g, lamps);
 
   const seat = (x: number, z: number, yaw: number, r: number, make: (t: THREE.Group) => void): boolean => {
     if (!claim(x, z, r)) return false;
@@ -1328,17 +1688,10 @@ function lawn(g: THREE.Group, animations: Animate[]): { x: number; z: number; s:
   g.add(flowers);
 
   // Butterflies drifting in loops over the grass; they stay in when it rains.
-  const wing = new THREE.Shape();
-  wing.moveTo(0, 0);
-  wing.lineTo(0.09, 0.05);
-  wing.lineTo(0.07, -0.05);
+  const butterflyColours: [Ink, Ink][] = [['mustard', 'red'], ['tealLight', 'white'], ['white', 'mustard'], ['pink', 'lilac']];
   for (let k = 0; k < 8; k++) {
-    const body = new THREE.Group();
-    const tone = new THREE.MeshLambertMaterial({ color: inkColour((['mustard', 'pink', 'white', 'red'] as const)[k % 4]), side: THREE.DoubleSide });
-    const left = new THREE.Mesh(new THREE.ShapeGeometry(wing), tone);
-    const right = new THREE.Mesh(new THREE.ShapeGeometry(wing), tone);
-    right.scale.x = -1;
-    body.add(left, right);
+    const [ink, patch] = butterflyColours[k % butterflyColours.length];
+    const { root: body, left, right } = butterflyModel(ink, patch);
     const cx = -12 + rand() * 30;
     const cz = -6 - rand() * 26;
     const radius = 1.6 + rand() * 2.6;
@@ -1352,12 +1705,37 @@ function lawn(g: THREE.Group, animations: Animate[]): { x: number; z: number; s:
       const z = cz + Math.sin(a * 1.3) * radius * 0.7;
       body.position.set(x, GROUND_Y + parkHeight(x, z) + 1.0 + Math.sin(a * 2.1) * 0.35, z);
       body.rotation.y = -a * 1.1 + Math.PI / 2;
-      const flap = Math.sin(time * 13 + phase) * 0.9;
-      left.rotation.z = flap;
-      right.rotation.z = -flap;
+      body.rotation.z = Math.sin(time * 1.7 + phase) * 0.18; // lurching a little as it flutters
+      const flap = Math.sin(time * 13 + phase) * 1.0;
+      left.rotation.x = flap;
+      right.rotation.x = -flap;
     });
   }
   return rocks;
+}
+
+/** Does the straight run between two lamps pass over the truck or its car (with a margin for the sagging wire and the roof's fittings)? */
+export function crossesTruck(a: { x: number; z: number }, b: { x: number; z: number }): boolean {
+  for (let k = 0; k <= 24; k++) {
+    const x = a.x + ((b.x - a.x) * k) / 24;
+    const z = a.z + ((b.z - a.z) * k) / 24;
+    for (const r of [TRUCK_BLOCK, CAR_BLOCK]) if (x > r.minX - 0.8 && x < r.maxX + 0.8 && z > r.minZ - 0.8 && z < r.maxZ + 0.8) return true;
+  }
+  return false;
+}
+
+/** Lamps strung together: each lamp joins the run of its left neighbour when they are at most `reach` apart; a lone lamp has no string. */
+export function lampRuns<T extends { x: number; z: number }>(lamps: readonly T[], reach = 12, blocked: (a: T, b: T) => boolean = () => false): T[][] {
+  const sorted = [...lamps].sort((a, b) => a.x - b.x);
+  const runs: T[][] = [];
+  for (const lamp of sorted) {
+    const run = runs[runs.length - 1];
+    const last = run?.[run.length - 1];
+    // A string never runs through the truck or its car (owner, 8 Dec 2026: the lights went through the roof into the cabin).
+    if (run && last && Math.hypot(lamp.x - last.x, lamp.z - last.z) <= reach && !blocked(last, lamp)) run.push(lamp);
+    else runs.push([lamp]);
+  }
+  return runs.filter((r) => r.length > 1);
 }
 
 function stringLights(g: THREE.Group, points: THREE.Vector3[]): void {
@@ -1375,13 +1753,20 @@ function stringLights(g: THREE.Group, points: THREE.Vector3[]): void {
   }
 }
 
+/** The skaters' lanes: along x at depth z, between `from` and `to`. */
+export const SKATE_LANES = [
+  { z: -18.6, from: -2, to: 10, speed: 0.35, kind: 'runner', seed: 101, deck: 'red' },
+  { z: -23.2, from: -16, to: 6, speed: 0.27, kind: 'student', seed: 202, deck: 'teal' },
+  { z: -17.6, from: 18, to: 27, speed: 0.42, kind: 'painter', seed: 303, deck: 'mustard' },
+] as const;
+
 function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): void {
   ground(g, 'grassDark', -40, 160, 'lawn');
   // The yard: grey concrete near the truck, dark asphalt in the overpass's shadow (no paint
   // on the ground: the owner found the stripes and the ring confusing).
   // Real surfaces (O8): poured concrete slabs with sawn joints and wax streaks, and asphalt under the overpass.
   slab(g, 'concrete', -30, -26, 30, 6, 0.012, 6, 0x9a9a96);
-  slab(g, 'asphalt', -30, -23, 30, -13.5, 0.024, 4, 0x45474b);
+  slab(g, 'asphalt', -30, -23, 30, -13.5, 0.024, 4, 0x45474b).userData.yard = true; // the skaters' asphalt under the overpass, not a street
 
   // Painted ends on the ramps' decks and coping colours come from the props; here, the
   // street details: traffic cones, a crate stage, a vending machine, a boombox, planters,
@@ -1502,31 +1887,36 @@ function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): v
   fenceRun(fences, 30, -26, 30, 6);
   fenceRun(fences, -30, -26, 30, -26);
   fences.flush(g);
-  warehouseRow(g, new THREE.Vector3(-40, 0, 9), [14, 12, 12], ['concrete', 'inkSoft', 'lilac'], ['red', 'teal', 'mustard'], 151, Math.PI / 2);
-  warehouseRow(g, new THREE.Vector3(40, 0, -31), [14, 12, 12], ['inkSoft', 'concrete', 'tealLight'], ['teal', 'mustard', 'red'], 157, -Math.PI / 2);
+  // The overpass (z −22 … −12, 7 m up) runs on past the fence between the two nearer warehouses: no building stands under it.
+  warehouseRow(g, new THREE.Vector3(-40, 0, 9), [14], ['concrete'], ['red', 'teal', 'mustard'], 151, Math.PI / 2);
+  warehouseRow(g, new THREE.Vector3(-40, 0, -26), [12, 12], ['inkSoft', 'lilac'], ['teal', 'mustard', 'red'], 152, Math.PI / 2);
+  warehouseRow(g, new THREE.Vector3(40, 0, -5), [14, 12], ['inkSoft', 'concrete'], ['teal', 'mustard', 'red'], 157, -Math.PI / 2);
   warehouseRow(g, new THREE.Vector3(36, 0, -36), [18, 14, 18, 14, 18], ['concrete', 'inkSoft', 'lilac', 'tealLight'], ['red', 'teal', 'mustard'], 163, 0);
   skyline(g, -60);
-  // Skaters rolling back and forth behind the ramps.
-  const lanes = [
-    { z: -18.6, from: -2, to: 10, speed: 0.35, kind: 'runner', seed: 101, deck: 'red' },
-    { z: -21.4, from: -16, to: 6, speed: 0.27, kind: 'student', seed: 202, deck: 'teal' },
-    { z: -16.8, from: 10, to: 20, speed: 0.42, kind: 'painter', seed: 303, deck: 'mustard' },
-  ] as const;
-  for (const lane of lanes) {
+  // Skaters rolling back and forth, each on a lane that stays clear of every ramp, pillar and walker (skateLanes.test.ts).
+  for (const lane of SKATE_LANES) {
     const skater = buildCustomer(lane.kind, lane.seed);
+    // The rider stands side-on to the way the board runs, as on a real board, with the knees bent a little.
+    const pivot = new THREE.Group();
     const board = new THREE.Group();
-    block(board, lane.deck, [-0.12, 0.08, -0.45, 0.12, 0.11, 0.45]);
-    for (const z of [-0.3, 0.3]) block(board, 'ink', [-0.13, 0, z - 0.05, 0.13, 0.08, z + 0.05]);
-    skater.root.add(board);
-    skater.root.children.forEach((c) => c !== board && (c.position.y += 0.11));
-    g.add(skater.root);
+    block(board, lane.deck, [-0.45, 0.08, -0.12, 0.45, 0.11, 0.12]);
+    for (const x of [-0.3, 0.3]) block(board, 'ink', [x - 0.05, 0, -0.13, x + 0.05, 0.08, 0.13]);
+    skater.root.rotation.y = Math.PI / 2;
+    skater.root.position.y = 0.11;
+    skater.root.scale.multiplyScalar(0.96);
+    pivot.add(board, skater.root);
+    g.add(pivot);
     const phase = lane.seed;
     animations.push((time) => {
-      const t = (Math.sin(time * lane.speed + phase) + 1) / 2;
-      skater.root.position.set(lane.from + t * (lane.to - lane.from), GROUND_Y, lane.z);
-      skater.root.rotation.y = Math.cos(time * lane.speed + phase) > 0 ? -Math.PI / 2 : Math.PI / 2;
-      skater.arms[0].rotation.z = 0.9;
-      skater.arms[1].rotation.z = -0.9;
+      const w = time * lane.speed + phase;
+      const t = (Math.sin(w) + 1) / 2;
+      const forward = Math.cos(w) > 0;
+      pivot.position.set(lane.from + t * (lane.to - lane.from), GROUND_Y, lane.z);
+      pivot.rotation.y = forward ? 0 : Math.PI; // the board's long side runs along x
+      skater.arms[0].rotation.z = 0.35;
+      skater.arms[1].rotation.z = -0.35;
+      skater.root.position.y = 0.11 - 0.03 - Math.sin(time * 2 + phase) * 0.015; // a gentle crouch
+      skater.root.rotation.x = 0.06;
     });
   }
 }
@@ -1534,7 +1924,7 @@ function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): v
 function school(g: THREE.Group, animations: Animate[], rand: () => number): void {
   ground(g, 'grass', -40, 160, 'lawn');
   // The yard: asphalt with a basketball court painted on it.
-  slab(g, 'asphalt', -14, -20, 16, 2, 0.012, 4, 0x45474b);
+  slab(g, 'asphalt', -14, -20, 16, 2, 0.012, 4, 0x45474b).userData.yard = true; // the school yard, not a road
   slab(g, 'court', 0, -16, 8, -6.5, 0.024, 4, 0x2c6678);
   for (const [x1, z1, x2, z2] of [
     [0, -16, 8, -15.9],
@@ -1585,23 +1975,25 @@ function school(g: THREE.Group, animations: Animate[], rand: () => number): void
 
 function harbour(g: THREE.Group, animations: Animate[], rand: () => number): void {
   // The sea all around, the pier's boards where the truck stands, and its edge.
-  const SEA = GROUND_Y - 0.6;
-  ground(g, 'teal', -40, 260).position.y = SEA;
-  block(g, 'wood', [-30, SEA, -14.2, 30, GROUND_Y, 8]);
+  const SEA = SEA_Y;
+  ground(g, 'teal', -40, 400).position.y = SEA;
+  block(g, 'wood', [-PIER_X, SEA, -14.2, PIER_X, GROUND_Y, 8]);
   // Real decking (O12): boards with grain, butt joints, nails and weathering, instead of lines on a plain plate.
-  slab(g, 'planks', -30, -14.2, 30, 8, 0.012, 1.8, 0xb98456);
-  block(g, 'woodDark', [-30, GROUND_Y - 1.2, -14.5, 30, GROUND_Y + 0.12, -14.2]);
-  for (let x = -29; x < 30; x += 3) shape(g, new THREE.CylinderGeometry(0.2, 0.2, 2.5, 6), 'woodDark', x, GROUND_Y - 1.2, -14.5);
+  slab(g, 'planks', -PIER_X, -14.2, PIER_X, 8, 0.012, 1.8, 0xb98456);
+  block(g, 'woodDark', [-PIER_X, SEA - 0.3, -14.5, PIER_X, GROUND_Y + 0.12, -14.2]);
+  for (let x = -PIER_X + 1; x < PIER_X; x += 3) shape(g, new THREE.CylinderGeometry(0.2, 0.2, 3.6, 6), 'woodDark', x, GROUND_Y - 1.4, -14.5);
   // Waves: pale stripes that drift.
   const waves: THREE.Mesh[] = [];
   for (let i = 0; i < 14; i++) {
     const wave = block(g, 'tealLight', [-1.5, GROUND_Y + 0.01, -0.05, 1.5, GROUND_Y + 0.02, 0.05]);
-    wave.position.set(-40 + rand() * 80, SEA + 0.01, -18 - rand() * 30);
+    wave.position.set(-60 + rand() * 120, SEA + 0.01, -18 - rand() * 60);
     waves.push(wave);
   }
-  // Boats bobbing: two fishing boats and a sailboat.
+  // Boats bobbing, at real size (owner, 9 Dec 2026): a fishing boat is about 11 m long and 4.5 m wide, a sailboat's mast stands 13 m high.
+  // Each lies along a jetty or in the open bay, none touching another or the jetty.
+  const BOAT = 2.6;
   const boats: { root: THREE.Group; phase: number }[] = [];
-  const boat = (x: number, z: number, hull: Ink, sail: boolean) => {
+  const boat = (x: number, z: number, hull: Ink, sail: boolean, yaw = Math.PI / 2) => {
     const root = new THREE.Group();
     block(root, hull, [-2, -0.4, -0.8, 2, 0.5, 0.8]);
     // The white band stops just under the deck, so its top never shares the deck's plane.
@@ -1623,89 +2015,106 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
       block(root, 'tealLight', [-1.21, 1.0, -0.5, 0.21, 1.3, 0.5]);
       block(root, 'red', [-1.3, 1.5, -0.7, 0.3, 1.6, 0.7]);
     }
+    root.scale.setScalar(BOAT);
     root.position.set(x, SEA, z);
-    root.rotation.y = rand() * 0.6 - 0.3;
+    root.rotation.y = yaw;
     g.add(root);
     boats.push({ root, phase: rand() * 6 });
   };
-  boat(-7, -19, 'red', false);
-  boat(8, -22, 'teal', true);
-  boat(-18, -30, 'mustard', false);
-  // A lighthouse on its own rocks.
+  // Beside the two jetties (a boat's side 0.3 m off the planks) and in the bay.
+  boat(-28.6, -26, 'tealDark', false);
+  boat(-20.9, -28, 'red', true);
+  boat(20.9, -24, 'mustard', false);
+  boat(28.6, -27, 'teal', true);
+  boat(-8, -31, 'mustard', false, Math.PI / 2 + 0.15);
+  boat(6, -28, 'white', true, Math.PI / 2 - 0.12);
+  boat(-1, -50, 'redDark', false, Math.PI / 2 - 0.2);
+  boat(-14, -46, 'teal', true, Math.PI / 2 + 0.3);
+  // A lighthouse on its own rocks, 24 m tall.
+  const lh = new THREE.Group();
+  lh.scale.setScalar(1.5);
+  lh.position.set(-44, -GROUND_Y * 0.5, -50);
+  g.add(lh);
   for (const [dx, dz, rr] of [
     [0, 0, 3.2],
     [2.2, 1.4, 1.8],
     [-2, 1.8, 1.5],
   ] as const) {
-    shape(g, new THREE.DodecahedronGeometry(rr, 0), 'concrete', -32 + dx, SEA + rr * 0.35, -52 + dz).scale.y = 0.55;
+    shape(lh, new THREE.DodecahedronGeometry(rr, 0), 'concrete', dx, SEA + rr * 0.35, dz).scale.y = 0.55;
   }
-  shape(g, new THREE.CylinderGeometry(1.2, 1.8, 2, 8), 'concrete', -32, GROUND_Y + 1, -52);
-  for (let i = 0; i < 5; i++) shape(g, new THREE.CylinderGeometry(1.2 - i * 0.08, 1.28 - i * 0.08, 2.4, 10), i % 2 ? 'red' : 'white', -32, GROUND_Y + 3.2 + i * 2.4, -52);
-  shape(g, new THREE.CylinderGeometry(0.7, 0.7, 1.2, 8), lampMaterials.mustard, -32, GROUND_Y + 15.6, -52);
-  shape(g, new THREE.ConeGeometry(1, 1, 8), 'red', -32, GROUND_Y + 16.7, -52);
+  shape(lh, new THREE.CylinderGeometry(1.2, 1.8, 2, 8), 'concrete', 0, GROUND_Y + 1, 0);
+  for (let i = 0; i < 5; i++) shape(lh, new THREE.CylinderGeometry(1.2 - i * 0.08, 1.28 - i * 0.08, 2.4, 10), i % 2 ? 'red' : 'white', 0, GROUND_Y + 3.2 + i * 2.4, 0);
+  shape(lh, new THREE.CylinderGeometry(0.7, 0.7, 1.2, 8), lampMaterials.mustard, 0, GROUND_Y + 15.6, 0);
+  shape(lh, new THREE.ConeGeometry(1, 1, 8), 'red', 0, GROUND_Y + 16.7, 0);
 
-  // The container terminal across the water: a concrete quay standing on the sea, a yard of
-  // stacked containers, two gantry cranes on rails, and a container ship moored along it.
-  const quay = { x1: 16, x2: 90, z1: -64, z2: -38 };
-  const QUAY_TOP = GROUND_Y + 0.5;
+  // The container terminal across the water, at real size: a quay 4 m above the sea, a yard of stacked 40-foot containers
+  // (12 m long, 2.4 m wide, 2.6 m high), two gantry cranes 38 m high on rails, and a container ship, 130 m long, moored along it.
+  const quay = { x1: 14, x2: 190, z1: -124, z2: -70 };
+  const QUAY_TOP = SEA + 4.2;
   block(g, 'concrete', [quay.x1, SEA - 0.5, quay.z1, quay.x2, QUAY_TOP, quay.z2]);
   slab(g, 'concrete', quay.x1 + 0.02, quay.z1 + 0.02, quay.x2 - 0.02, quay.z2 - 0.02, QUAY_TOP - GROUND_Y + 0.004, 6, 0x8d9094);
   block(g, 'mustard', [quay.x1, QUAY_TOP, quay.z2 - 0.3, quay.x2, QUAY_TOP + 0.02, quay.z2 - 0.2]);
-  for (let x = quay.x1 + 1; x < quay.x2; x += 4) block(g, 'ink', [x, QUAY_TOP - 0.6, quay.z2, x + 0.5, QUAY_TOP - 0.1, quay.z2 + 0.15]);
+  for (let x = quay.x1 + 1; x < quay.x2; x += 4) block(g, 'ink', [x, QUAY_TOP - 1.4, quay.z2, x + 0.5, QUAY_TOP - 0.1, quay.z2 + 0.15]); // fenders
   const containerInks: Ink[] = ['red', 'teal', 'mustard', 'tealDark', 'redDark', 'lilac', 'white'];
-  const container = (x: number, y: number, z: number, ink: Ink, long = true) => {
-    const len = long ? 6 : 3;
-    block(g, ink, [x, y, z, x + len, y + 1.25, z + 1.25]);
-    for (let k = 0.3; k < len - 0.1; k += 0.4) block(g, 'ink', [x + k, y + 0.1, z - 0.01, x + k + 0.05, y + 1.15, z]);
-  };
-  // The yard: rows of stacks, two to four high.
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 8; col++) {
+  const yard = new Batch();
+  // The yard: rows of stacks, two to four high, with an aisle between every two rows.
+  for (let row = 0; row < 6; row++) {
+    for (let col = 0; col < 26; col++) {
       const height = 2 + Math.floor(rand() * 3);
+      const ink = containerInks[Math.floor(rand() * containerInks.length)];
       for (let level = 0; level < height; level++) {
-        container(quay.x1 + 6 + col * 6.6, QUAY_TOP + level * 1.27, quay.z1 + 3 + row * 3.2, containerInks[Math.floor(rand() * containerInks.length)]);
+        const x = quay.x1 + 4 + col * 6.7;
+        const z = quay.z1 + 4 + row * 2.75 + (row >= 2 ? 3 : 0) + (row >= 4 ? 3 : 0);
+        yard.box(level % 2 ? containerInks[(col + level) % containerInks.length] : ink, x, QUAY_TOP + level * 2.62, z, x + 6.1, QUAY_TOP + level * 2.62 + 2.6, z + 2.44);
       }
     }
   }
-  // Two gantry cranes: legs on the quay, a boom reaching out over the ship.
-  for (const x of [28, 52]) {
-    for (const dz of [0, 9]) {
-      block(g, 'mustard', [x, QUAY_TOP, quay.z2 - 10 + dz, x + 0.6, QUAY_TOP + 18, quay.z2 - 9.4 + dz]);
-      block(g, 'mustard', [x + 6, QUAY_TOP, quay.z2 - 10 + dz, x + 6.6, QUAY_TOP + 18, quay.z2 - 9.4 + dz]);
+  yard.flush(g);
+  // Two gantry cranes: four legs on rails, a girder across the top, a boom reaching out over the ship, a trolley with a
+  // container hanging from it.
+  for (const x of [60, 120]) {
+    for (const lz of [quay.z2 - 28, quay.z2 - 3]) {
+      block(g, 'ink', [x - 1, QUAY_TOP, lz - 0.3, x + 14, QUAY_TOP + 0.15, lz + 0.3]); // rail
+      for (const lx of [x, x + 11.8]) block(g, 'mustard', [lx, QUAY_TOP + 0.15, lz - 0.5, lx + 1, QUAY_TOP + 38, lz + 0.5]);
     }
-    block(g, 'mustard', [x, QUAY_TOP + 18, quay.z2 - 10, x + 6.6, QUAY_TOP + 19, quay.z2 + 9]);
-    block(g, 'mustardDark', [x + 0.05, QUAY_TOP + 8, quay.z2 - 9.95, x + 6.55, QUAY_TOP + 8.6, quay.z2 - 0.45]);
-    block(g, 'white', [x + 1.5, QUAY_TOP + 16.5, quay.z2 - 2, x + 5, QUAY_TOP + 18, quay.z2 + 1]);
-    block(g, 'ink', [x + 3.2, QUAY_TOP + 12, quay.z2 + 5, x + 3.3, QUAY_TOP + 18, quay.z2 + 5.1]);
-    container(x + 0.3, QUAY_TOP + 10.7, quay.z2 + 4.4, 'red');
+    block(g, 'mustard', [x - 0.1, QUAY_TOP + 36, quay.z2 - 28.7, x + 12.9, QUAY_TOP + 38.1, quay.z2 - 2.3]); // portal girder
+    block(g, 'mustardDark', [x + 5, QUAY_TOP + 36.4, quay.z2 - 34, x + 8, QUAY_TOP + 37.6, quay.z2 + 24]); // the boom, over the ship
+    block(g, 'mustardDark', [x + 0.9, QUAY_TOP + 18, quay.z2 - 28.1, x + 11.9, QUAY_TOP + 19, quay.z2 - 26.9]); // cross brace
+    block(g, 'white', [x + 4.6, QUAY_TOP + 33, quay.z2 + 3, x + 8.4, QUAY_TOP + 36.3, quay.z2 + 8]); // the trolley's cab
+    block(g, 'ink', [x + 6.4, QUAY_TOP + 23, quay.z2 + 5, x + 6.6, QUAY_TOP + 33, quay.z2 + 5.2]); // hoist rope
+    block(g, containerInks[(x / 60) % containerInks.length | 0], [x + 5.3, QUAY_TOP + 20.4, quay.z2 + 3.8, x + 11.4, QUAY_TOP + 23, quay.z2 + 6.24]); // the box it carries
   }
-  // The ship: a long dark hull, a white bridge at the back, and containers on deck.
+  // The ship: a dark hull with a red waterline, a bow, a white bridge and funnel at the stern, containers stacked on deck.
   const ship = new THREE.Group();
-  block(ship, 'ink', [0, -1.5, -4.5, 56, 3.2, 4.5]);
-  block(ship, 'red', [-0.02, -1.5, -4.52, 56.02, 0.2, 4.52]);
-  const prow = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 4.7, 3, 1, false, 0, Math.PI), mat('ink'));
+  const SHIP = { len: 130, half: 14, deck: 9 };
+  block(ship, 'ink', [0, -8, -SHIP.half, SHIP.len, SHIP.deck, SHIP.half]);
+  block(ship, 'red', [-0.02, -8, -SHIP.half - 0.02, SHIP.len + 0.02, -1.5, SHIP.half + 0.02]);
+  const prow = new THREE.Mesh(new THREE.CylinderGeometry(SHIP.half, SHIP.half, 17, 3, 1, false, 0, Math.PI), mat('ink'));
   prow.rotation.y = Math.PI / 2;
-  prow.position.set(56, 0.85, 0);
+  prow.position.set(SHIP.len, 0.5, 0);
   prow.scale.set(1, 1, 0.8);
   ship.add(prow);
-  block(ship, 'white', [1, 3.2, -4, 8, 11, 4]);
-  for (let f = 0; f < 4; f++) block(ship, 'tealLight', [0.98, 4.2 + f * 1.7, -3.5, 1.0, 5.2 + f * 1.7, 3.5]);
-  block(ship, 'red', [3, 11, -1, 6, 14, 1]);
-  for (let col = 0; col < 7; col++) {
-    for (let row = 0; row < 6; row++) {
-      const stack = 1 + Math.floor(rand() * 3);
+  block(ship, 'white', [3, SHIP.deck, -12, 21, SHIP.deck + 21, 12]); // the bridge block
+  for (let f = 0; f < 5; f++) block(ship, 'tealLight', [21.02, SHIP.deck + 3 + f * 3.6, -11, 21.05, SHIP.deck + 5.2 + f * 3.6, 11]);
+  block(ship, 'white', [18, SHIP.deck + 21, -13, 22, SHIP.deck + 24, 13]); // the bridge wings
+  block(ship, 'red', [7, SHIP.deck + 21, -3, 13, SHIP.deck + 29, 3]); // funnel
+  block(ship, 'ink', [6.98, SHIP.deck + 27, -3.02, 13.02, SHIP.deck + 29.05, 3.02]);
+  const deckBoxes = new Batch();
+  for (let col = 0; col < 16; col++) {
+    for (let row = 0; row < 10; row++) {
+      const stack = 1 + Math.floor(rand() * 5);
+      const ink = containerInks[Math.floor(rand() * containerInks.length)];
       for (let level = 0; level < stack; level++) {
-        const ink = containerInks[Math.floor(rand() * containerInks.length)];
-        block(ship, ink, [10 + col * 6.3, 3.2 + level * 1.27, -4 + row * 1.33, 16 + col * 6.3, 4.45 + level * 1.27, -2.75 + row * 1.33]);
+        deckBoxes.box(level % 2 ? containerInks[(col + row + level) % containerInks.length] : ink, 26 + col * 6.25, SHIP.deck + level * 2.62, -12.4 + row * 2.5, 26 + col * 6.25 + 6.1, SHIP.deck + level * 2.62 + 2.6, -12.4 + row * 2.5 + 2.44);
       }
     }
   }
-  ship.position.set(quay.x1 + 6, SEA, quay.z2 + 6);
+  deckBoxes.flush(ship);
+  ship.position.set(quay.x1 + 30, SEA, quay.z2 + 14.5);
   g.add(ship);
   animations.push((time) => {
     ship.position.y = SEA + Math.sin(time * 0.5) * 0.06;
   });
-
   // On the pier, left: a harbour warehouse with a big door, a life ring post and a coil of rope.
   block(g, 'tealDark', [-29, GROUND_Y, -8, -17, GROUND_Y + 5, 3]);
   block(g, 'white', [-29.3, GROUND_Y + 5, -8.3, -16.7, GROUND_Y + 5.4, 3.3]);
@@ -1739,18 +2148,18 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
   }
   // Pier edge furniture, richest next to the truck: iron bollards with a rope coil, tyre fenders hung on the edge,
   // a ladder down to the water, lobster pots, a bin and a bench facing the sea.
-  for (let x = -27; x < 30; x += 6) {
+  for (let x = -33; x < 36; x += 6) {
     const bx = x + 1.5;
     shape(g, new THREE.CylinderGeometry(0.17, 0.22, 0.55, 8), 'inkSoft', bx, GROUND_Y + 0.275, -13.7);
     shape(g, new THREE.CylinderGeometry(0.24, 0.24, 0.1, 8), 'inkSoft', bx, GROUND_Y + 0.6, -13.7);
     if (Math.abs(bx) < 14) shape(g, new THREE.TorusGeometry(0.3, 0.06, 5, 12), 'wood', bx, GROUND_Y + 0.07, -13.7).rotation.x = Math.PI / 2;
   }
-  for (let x = -24; x < 30; x += 4.5) {
+  for (let x = -33; x < 36; x += 4.5) {
     const tyre = shape(g, new THREE.TorusGeometry(0.28, 0.1, 6, 12), 'ink', x, GROUND_Y - 0.45, -14.6);
     tyre.rotation.y = 0;
   }
-  for (const dx of [-0.25, 0.25]) block(g, 'inkSoft', [3 + dx - 0.03, GROUND_Y - 1.1, -14.58, 3 + dx + 0.03, GROUND_Y + 0.35, -14.5]);
-  for (let k = 0; k < 7; k++) block(g, 'inkSoft', [2.75, GROUND_Y - 1.0 + k * 0.22, -14.58, 3.25, GROUND_Y - 0.96 + k * 0.22, -14.5]);
+  for (const dx of [-0.25, 0.25]) block(g, 'inkSoft', [3 + dx - 0.03, SEA_Y - 0.2, -14.58, 3 + dx + 0.03, GROUND_Y + 0.35, -14.5]);
+  for (let k = 0; k < 8; k++) block(g, 'inkSoft', [2.75, SEA_Y + 0.1 + k * 0.22, -14.58, 3.25, SEA_Y + 0.14 + k * 0.22, -14.5]);
   for (const [px, pz] of [
     [-6, -11.2],
     [-5.1, -11.6],
@@ -1788,7 +2197,7 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
   const hb = new Batch();
   const deckY = GROUND_Y;
   // A safety line along the pier edge.
-  hb.box('mustard', -30, deckY + 0.014, -13.55, 30, deckY + 0.02, -13.35);
+  hb.box('mustard', -PIER_X, deckY + 0.014, -13.55, PIER_X, deckY + 0.02, -13.35);
   // Two jetties running out into the water, each on piles, with cleats, a lamp at the end and a lifebuoy.
   const jetty = (x1: number, x2: number, zEnd: number) => {
     hb.box('wood', x1, deckY - 0.3, zEnd, x2, deckY - 0.04, -14.0); // runs into the pier's body, so no face shares the fascia's plane
@@ -1850,27 +2259,15 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
   hb.box('inkSoft', jx - 0.05, deckY + 6.9, jz - 6, jx + 0.05, deckY + 7.9, jz - 5.9); // stay
   hb.box('ink', jx - 0.02, deckY + 4.4, jz - 6.1, jx + 0.02, deckY + 6.6, jz - 6.06); // rope
   hb.box('red', jx - 0.2, deckY + 4.2, jz - 6.2, jx + 0.2, deckY + 4.45, jz - 5.95); // hook block
-  // A stack of short containers and a cargo trolley behind the truck (kept modest: the truck is the point).
-  for (const [x, z, k] of [[-9, 6, 0], [-9, 6, 1], [-5.6, 6.2, 0]] as const) {
-    hb.box(k ? 'tealDark' : 'red', x, deckY + k * 1.27, z, x + 3, deckY + 1.25 + k * 1.27, z + 1.25);
-    for (let q = 0.3; q < 2.9; q += 0.4) hb.box('ink', x + q, deckY + 0.1 + k * 1.27, z - 0.01, x + q + 0.05, deckY + 1.15 + k * 1.27, z);
-  }
   hb.flush(g);
   // Tidy rope coils and floating buoys.
   for (const [x, z] of [[-19, -13], [-3, -13.2], [12, -13.1], [24.7, -20]] as const) shape(g, new THREE.TorusGeometry(0.3, 0.07, 5, 12), 'wood', x, (z < -14.5 ? deckY - 0.04 : deckY) + 0.07, z).rotation.x = Math.PI / 2;
   const buoys: THREE.Mesh[] = [];
-  for (const [x, z, ink] of [[-14, -26, 'red'], [4, -30, 'mustard'], [16, -26, 'red'], [-2, -36, 'mustard'], [28, -35, 'red']] as const) {
+  for (const [x, z, ink] of [[-16, -34, 'red'], [0, -38, 'mustard'], [14, -33, 'red'], [-2, -20, 'mustard'], [12, -20, 'red']] as const) {
     const m = shape(g, new THREE.SphereGeometry(0.35, 8, 6), ink, x, SEA + 0.1, z);
     buoys.push(m);
     block(g, 'ink', [x - 0.03, SEA + 0.4, z - 0.03, x + 0.03, SEA + 1.1, z + 0.03]);
   }
-  // More boats on the water: moored beside the jetties and out in the bay.
-  boat(-29, -22, 'tealDark', false);
-  boat(-21, -27, 'red', true);
-  boat(21, -22, 'mustard', false);
-  boat(27, -27, 'teal', true);
-  boat(0, -34, 'white', true);
-  boat(14, -15.5, 'redDark', false);
   // A far-shore fishing village on a low quay, to the left of the lighthouse.
   block(g, 'concrete', [-100, SEA - 0.5, -67, -14, GROUND_Y + 0.4, -57]);
   const village = new Batch();
@@ -1885,23 +2282,18 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
 
   // Green hills on the horizon.
   for (const [x, r, h] of [
-    [-60, 22, 10],
-    [-20, 16, 7],
-    [60, 26, 12],
+    [-70, 26, 14],
+    [-20, 20, 10],
+    [110, 30, 16],
   ] as const) {
-    shape(g, new THREE.ConeGeometry(r, h, 7), 'grassDark', x, GROUND_Y + h / 2, -95);
-    shape(g, new THREE.ConeGeometry(r * 0.7, h * 0.8, 6), 'grass', x + r * 0.6, GROUND_Y + h * 0.4, -88);
+    shape(g, new THREE.ConeGeometry(r, h, 7), 'grassDark', x, GROUND_Y + h / 2, -165);
+    shape(g, new THREE.ConeGeometry(r * 0.7, h * 0.8, 6), 'grass', x + r * 0.6, GROUND_Y + h * 0.4, -157);
   }
   // Gulls circling.
-  const gulls: THREE.Group[] = [];
+  const gulls: ReturnType<typeof gullModel>[] = [];
   for (let i = 0; i < 5; i++) {
-    const gull = new THREE.Group();
-    for (const side of [-1, 1]) {
-      const wing = block(gull, 'white', [0, -0.02, -0.12, 0.45, 0.02, 0.12]);
-      wing.rotation.y = side < 0 ? Math.PI : 0;
-      wing.rotation.z = side * 0.35;
-    }
-    g.add(gull);
+    const gull = gullModel();
+    g.add(gull.root);
     gulls.push(gull);
   }
   animations.push((time) => {
@@ -1914,10 +2306,19 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
       w.position.x += Math.sin(time * 0.4 + i) * 0.004;
     });
     gulls.forEach((gull, i) => {
-      const a = time * (0.25 + i * 0.04) + i * 1.3;
-      gull.position.set(Math.cos(a) * (8 + i * 2) - 2, GROUND_Y + 8 + i * 0.8 + Math.sin(time * 2 + i) * 0.3, -22 + Math.sin(a) * 6);
-      gull.rotation.y = -a;
-      gull.children.forEach((w, k) => (w.rotation.z = (k ? 1 : -1) * (0.2 + Math.sin(time * 6 + i) * 0.35)));
+      // Gulls cross the harbour in straight lines (owner, 9 Dec 2026: they circled and turned), each at its own height, speed and
+      // depth, half going each way, and start over beyond the far edge of the view.
+      const dir = i % 2 ? -1 : 1;
+      const speed = 3.2 + i * 0.5;
+      const span = 140;
+      const travelled = (((time * speed + i * 31) % span) + span) % span;
+      const x = dir * (travelled - span / 2);
+      gull.root.position.set(x, GROUND_Y + 8 + i * 1.1 + Math.sin(time * 1.3 + i) * 0.25, -26 + i * 3.2);
+      gull.root.rotation.y = dir > 0 ? 0 : Math.PI; // the model looks along +x
+      gull.root.rotation.x = 0;
+      // Beat for a while, then glide with the wings level.
+      const gliding = Math.sin(time * 0.4 + i * 2.1) > 0.35;
+      gull.flap(gliding ? 0.6 : time * 7 + i);
     });
   });
 }
@@ -2207,28 +2608,78 @@ function schoolBuilding(b: Batch): void {
 }
 
 /** A skatepark wall: board-formed concrete panels with pilasters, a coping, and murals of stacked blocks, stripes and stars. */
-function muralWall(b: Batch, z: number, from: number, to: number, seed: number): void {
+/**
+ * A long wall in bays (owner, 8 Dec 2026: one repeated wall was boring, and the paintings overlapped each other). Pilasters divide it
+ * into bays of five metres; each bay is one thing of its own: a mural, a plain panel with a stencil, vents and a door, a row of
+ * windows, or a painted band. Nothing overlaps: every piece sits in its own bay, on its own plane in front of the wall.
+ */
+function muralWall(b: Batch, z: number, from: number, to: number, seed: number, calm?: [number, number]): void {
   const r = seeded(seed);
   const y0 = GROUND_Y;
-  b.box('concrete', from, y0, z, to, y0 + 4.6, z + 0.3);
-  for (let x = from; x < to; x += 4) {
-    b.box('inkSoft', x - 0.15, y0, z - 0.14, x + 0.15, y0 + 4.9, z + 0.34); // pilaster
-    b.box('inkSoft', x - 0.2, y0 + 4.6, z - 0.2, x + 0.2, y0 + 4.9, z + 0.4);
-  }
-  b.box('inkSoft', from, y0 + 4.6, z - 0.1, to, y0 + 4.9, z + 0.4); // coping
-  b.box('ink', from, y0, z - 0.14, to, y0 + 0.5, z - 0.1); // dark base
+  const BAY = 5;
+  // The wall's face is the plane z − 0.14; everything is built OUT from it (towards −z), layer on layer, so no piece floats
+  // (owner, 9 Dec 2026: doors and louvres hung in front of the wall with a gap behind them).
+  const face = z - 0.14;
+  b.box('concrete', from, y0, face, to, y0 + 4.6, z + 0.3);
+  for (let y = 0.9; y < 4.4; y += 0.9) b.box('inkSoft', from, y0 + y, face - 0.01, to, y0 + y + 0.03, face); // board-formed panel joints
+  b.box('inkSoft', from, y0 + 4.6, face - 0.1, to, y0 + 4.9, z + 0.4); // coping
+  b.box('ink', from, y0, face - 0.08, to, y0 + 0.5, face); // the dark plinth, proud of the wall
   const paints: Ink[] = ['teal', 'pink', 'mustard', 'red', 'lilac', 'white', 'tealLight'];
-  for (let x = from + 1; x < to - 4; x += 5 + r() * 3) {
-    const base = paints[Math.floor(r() * paints.length)];
-    const w = 2.5 + r() * 3;
-    const y = y0 + 0.8 + r() * 0.8;
-    const h = 1.6 + r() * 1.4;
-    b.box(base, x, y, z - 0.14, x + w, y + h, z - 0.1); // a painted piece
-    b.box('ink', x, y - 0.06, z - 0.15, x + w, y, z - 0.1); // outline
-    b.box('ink', x, y + h, z - 0.15, x + w, y + h + 0.06, z - 0.1);
-    for (let k = 0; k < 4; k++) b.box(paints[(k + 2) % paints.length], x + 0.2 + k * (w / 4.5), y + 0.3, z - 0.18, x + 0.2 + k * (w / 4.5) + w / 7, y + h - 0.3, z - 0.14); // block letters
-    if (r() < 0.5) b.box('white', x + w * 0.5, y + h + 0.3, z - 0.14, x + w * 0.5 + 0.6, y + h + 0.9, z - 0.1); // a star-ish tag
+  const pick = () => paints[Math.floor(r() * paints.length)];
+  let bay = 0;
+  for (let x = from; x + BAY <= to + 0.01; x += BAY, bay++) {
+    b.box('inkSoft', x - 0.15, y0, face - 0.12, x + 0.15, y0 + 4.9, z + 0.34); // pilaster, proud of the wall
+    b.box('inkSoft', x - 0.2, y0 + 4.6, face - 0.18, x + 0.2, y0 + 4.9, z + 0.4);
+    const x1 = x + 0.5;
+    const x2 = x + BAY - 0.5;
+    // Where the sliding gate stands in front of the wall, the bay is a flat mural: no door or shutter behind a gate leaf.
+    const behindGate = !!calm && x < calm[1] && x + BAY > calm[0];
+    const kind = behindGate ? 0 : (bay * 7 + Math.floor(r() * 5)) % 5;
+    // A frame round an opening, then its infill: every layer starts where the last one ends.
+    const framed = (a: number, ya: number, c: number, yb: number, ink: Ink, depth = 0.1) => b.box(ink, a, y0 + ya, face - depth, c, y0 + yb, face);
+    if (kind === 0) {
+      // A mural: a painted panel in a frame, with block letters (each letter its own slot, none overlapping).
+      const y = 0.8 + r() * 0.5;
+      const h = 2.2 + r() * 1.2;
+      framed(x1 - 0.08, y - 0.08, x2 + 0.08, y + h + 0.08, 'ink', 0.04);
+      b.box(pick(), x1, y0 + y, face - 0.08, x2, y0 + y + h, face - 0.04);
+      const letters = 3;
+      for (let k = 0; k < letters; k++) {
+        const lx = x1 + 0.3 + (k * (x2 - x1 - 0.6)) / letters;
+        b.box(paints[(bay + k + 2) % paints.length], lx, y0 + y + 0.4, face - 0.12, lx + (x2 - x1 - 0.6) / letters - 0.25, y0 + y + h - 0.4, face - 0.08);
+      }
+    } else if (kind === 1) {
+      // A notice panel in a frame with a wall lamp above it: what a yard's boundary wall really carries (no doors or shutters in it).
+      framed(x1 + 0.6, 1.3, x2 - 0.6, 2.7, 'ink', 0.04);
+      b.box('paperShade', x1 + 0.7, y0 + 1.38, face - 0.08, x2 - 0.7, y0 + 2.62, face - 0.04);
+      for (let k = 0; k < 3; k++) b.box('inkSoft', x1 + 0.95, y0 + 1.7 + k * 0.3, face - 0.1, x2 - 0.95, y0 + 1.76 + k * 0.3, face - 0.08); // lines of text
+      b.box('red', x1 + 0.95, y0 + 2.3, face - 0.1, x1 + 1.5, y0 + 2.5, face - 0.08); // a heading
+      b.box('inkSoft', (x1 + x2) / 2 - 0.2, y0 + 3.0, face - 0.26, (x1 + x2) / 2 + 0.2, y0 + 3.14, face); // wall lamp bracket and shade
+      b.box('mustard', (x1 + x2) / 2 - 0.15, y0 + 2.95, face - 0.22, (x1 + x2) / 2 + 0.15, y0 + 3.0, face - 0.06);
+    } else if (kind === 2) {
+      // A louvred vent in a frame, high on the wall, with a duct dropping to a small utility box.
+      const lx = x1 + 0.5;
+      framed(lx - 0.08, 2.9, x2 - 0.5 + 0.08, 4.1, 'ink', 0.1);
+      b.box('inkSoft', lx, y0 + 2.98, face - 0.08, x2 - 0.5, y0 + 4.02, face - 0.06);
+      for (let k = 0; k < 5; k++) b.box('ink', lx, y0 + 3.05 + k * 0.19, face - 0.14, x2 - 0.5, y0 + 3.12 + k * 0.19, face - 0.08);
+      b.box('inkSoft', (lx + x2 - 0.5) / 2 - 0.1, y0 + 1.2, face - 0.1, (lx + x2 - 0.5) / 2 + 0.1, y0 + 2.9, face); // the duct
+      b.box('concrete', (lx + x2 - 0.5) / 2 - 0.35, y0 + 0.5, face - 0.22, (lx + x2 - 0.5) / 2 + 0.35, y0 + 1.2, face); // a utility box
+    } else if (kind === 3) {
+      // A second mural in its frame (no windows or doors: nothing opens in this wall).
+      const y = 0.7 + r() * 0.3;
+      framed(x1 - 0.08, y - 0.08, x2 + 0.08, y + 2.9, 'ink', 0.04);
+      b.box(pick(), x1, y0 + y, face - 0.08, x2, y0 + y + 2.82, face - 0.04);
+      b.box('white', x1 + 0.6, y0 + y + 0.6, face - 0.12, x2 - 0.6, y0 + y + 0.9, face - 0.08);
+      b.box(pick(), x1 + 0.6, y0 + y + 1.3, face - 0.12, x2 - 1.2, y0 + y + 2.1, face - 0.08);
+    } else {
+      // A painted band in a frame, with a downpipe at its side and a tag.
+      framed(x1 - 0.48, 1.12, x2 + 0.48, 2.08, 'ink', 0.04);
+      b.box(pick(), x1 - 0.4, y0 + 1.2, face - 0.08, x2 + 0.4, y0 + 2.0, face - 0.04);
+      b.box('white', x1 + 1.0, y0 + 2.3, face - 0.06, x1 + 1.6, y0 + 2.9, face);
+      b.box('inkSoft', x2 + 0.5, y0, face - 0.1, x2 + 0.62, y0 + 4.5, face); // a downpipe
+    }
   }
+  b.box('inkSoft', to - 0.15, y0, face - 0.12, to + 0.15, y0 + 4.9, z + 0.34);
 }
 
 /** The clock tower: stone base with courses and an arched door, a shaft with clock faces on all four sides, a belfry and a spire. */
@@ -2362,11 +2813,7 @@ function squareFurniture(g: THREE.Group, b: Batch, rand: () => number): void {
     const px = 4.5 + Math.cos(a) * rr;
     const pz = -11 + Math.sin(a) * rr;
     if (Math.abs(px - 4.5) < 0.1 && Math.abs(pz + 11) < 0.1) continue;
-    const bird = new THREE.Group();
-    block(bird, i % 3 === 0 ? 'white' : 'inkSoft', [-0.09, 0.08, -0.14, 0.09, 0.22, 0.12]);
-    block(bird, 'inkSoft', [-0.05, 0.2, 0.08, 0.05, 0.3, 0.18]);
-    block(bird, 'mustard', [-0.015, 0.23, 0.18, 0.015, 0.25, 0.23]);
-    block(bird, 'ink', [-0.06, 0.1, -0.24, 0.06, 0.15, -0.12]);
+    const bird = pigeonModel(i % 3 === 0);
     bird.position.set(px, y0, pz);
     bird.rotation.y = rand() * Math.PI * 2;
     g.add(bird);
@@ -2409,18 +2856,27 @@ function shophouseRow(g: THREE.Group, rotation: number, at: THREE.Vector3, width
   g.add(row);
 }
 
+/** The square's street: from z 6.08 to 6.08 + this. */
+const STREET_WIDTH = 7.4;
+
 function square(g: THREE.Group, animations: Animate[], rand: () => number): void {
   void animations;
   // Grass beyond the square; the road the truck parks on (asphalt with a kerb and white edge);
   // the square itself in grey paving stones with lighter bands; and lawns with hedges, trees
   // and flower beds (owner's feedback: the cream tiles were dull, a town square needs green).
   ground(g, 'grass', -40, 160, 'lawn');
-  slab(g, 'asphalt', -45, -2.1, 45, 9, 0.012, 4, 0x45474b);
-  patch(g, 'white', -45, -2.0, 45, -1.92, 0.02);
-  for (let x = -44; x < 44; x += 4) patch(g, 'white', x, 4.1, x + 2, 4.22, 0.02);
+  // The truck parks in a paved lay-by beside the square; the street proper is a one-lane asphalt road behind it, so nothing the
+  // truck's neighbours need (benches, planters, lamps) ever stands in the road (owner, 9 Dec 2026).
+  slab(g, 'paving', -45, -2.1, 45, 6, 0.012, 2.4, 0xa9a69e);
+  block(g, 'concrete', [-44.97, GROUND_Y + 0.001, 5.9, 44.97, GROUND_Y + 0.12, 6.08]); // the kerb between lay-by and street
+  // A proper two-lane street (owner, 9 Dec 2026: it was a lane and a half): 7.4 m of asphalt, edge lines and a dashed centre line.
+  slab(g, 'asphalt', -45, 6.08, 45, 6.08 + STREET_WIDTH, 0.012, 4, 0x45474b);
+  patch(g, 'white', -45, 6.4, 45, 6.48, 0.02);
+  patch(g, 'white', -45, 6.08 + STREET_WIDTH - 0.4, 45, 6.08 + STREET_WIDTH - 0.32, 0.02);
+  for (let x = -44; x < 44; x += 4) patch(g, 'white', x, 6.08 + STREET_WIDTH / 2 - 0.04, x + 2, 6.08 + STREET_WIDTH / 2 + 0.04, 0.02);
   patch(g, 'paperShade', -45, -2.35, 45, -2.1, 0.03);
   // The square itself: granite setts in staggered rows (O8: it was a plain pale plate with a grid of lines).
-  slab(g, 'cobble', -26, -23.9, 26, -2.35, 0.024, 1.6, 0x9c9c9c);
+  slab(g, 'cobble', -26, -23.9, 26, -2.35, 0.024, 3.2, 0x9c9c9c); // setts twice the size: the small pattern was dizzying
   // Lawns, each with a low kerb.
   const lawn = (x1: number, z1: number, x2: number, z2: number) => {
     patch(g, 'paperShade', x1 - 0.15, z1 - 0.15, x2 + 0.15, z2 + 0.15, 0.06);
@@ -2522,6 +2978,77 @@ function square(g: THREE.Group, animations: Animate[], rand: () => number): void
  * The place around the truck. Returns a group with `setSky(sky)` (the sun or moon, and the
  * lamps) and `update(time, rain)` (the place's moving things) in its userData.
  */
+/**
+ * Life on the lawns (owner, 9 Dec 2026: a flat green plate looked empty): tufts of grass in two sizes, wild flowers in drifts and
+ * a few low shrubs, planted wherever the ground is really lawn: never on paving, under a building or a prop, or in the way
+ * of the queue and the truck.
+ */
+function lawnLife(g: THREE.Group, id: PlaceId): void {
+  const rand = seeded(hashId(id) * 31 + 5);
+  const covered = coveredCells(g);
+  const free = (x: number, z: number) => !isCovered(covered, x, z) && distanceToQueuePath(x, z, id) > 1.4 && !(x > -9 && x < 4 && z > -3.2 && z < 3.2);
+  const blade = (tiltX: number, tiltZ: number, h: number) => new THREE.ConeGeometry(0.045, h, 4).translate(0, h / 2, 0).rotateX(tiltX).rotateZ(tiltZ);
+  const tuft = mergeGeometries([blade(0, 0, 0.42), blade(0.35, 0.2, 0.3), blade(-0.3, -0.35, 0.32), blade(0.25, -0.5, 0.26)].map((x) => x.toNonIndexed()));
+  const count = 6500;
+  const tufts = new THREE.InstancedMesh(tuft, new THREE.MeshLambertMaterial(), count);
+  const m = new THREE.Matrix4();
+  const colour = new THREE.Color();
+  let placed = 0;
+  for (let tries = 0; tries < 40000 && placed < count; tries++) {
+    const x = (rand() - 0.5) * 90;
+    const z = (rand() - 0.5) * 90 - 6;
+    if (!free(x, z)) continue;
+    m.compose(new THREE.Vector3(x, groundAt(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * 6.3, 0)), new THREE.Vector3().setScalar(0.7 + rand() * 0.9));
+    tufts.setMatrixAt(placed, m);
+    tufts.setColorAt(placed, colour.set(rand() < 0.5 ? RISO.grassDark : RISO.grass).multiplyScalar(0.9 + rand() * 0.3));
+    placed++;
+  }
+  tufts.count = placed;
+  tufts.frustumCulled = false;
+  tufts.userData.noShadow = true;
+  g.add(tufts);
+  // Wild flowers in drifts of seven or so.
+  const stem = new THREE.ConeGeometry(0.012, 0.3, 4).translate(0, 0.15, 0).toNonIndexed();
+  const head = new THREE.IcosahedronGeometry(0.06, 0).scale(1, 0.7, 1).translate(0, 0.32, 0);
+  const flower = mergeGeometries([stem, head]);
+  const tones = [RISO.mustard, RISO.white, RISO.pink, RISO.lilac].map((hex) => new THREE.Color(hex));
+  const flowerCount = 500;
+  const flowers = new THREE.InstancedMesh(flower, new THREE.MeshLambertMaterial(), flowerCount);
+  let bloom = 0;
+  for (let k = 0; k < 120 && bloom < flowerCount; k++) {
+    const cx = (rand() - 0.5) * 80;
+    const cz = (rand() - 0.5) * 80 - 6;
+    if (!free(cx, cz)) continue;
+    const tone = tones[Math.floor(rand() * tones.length)];
+    for (let j = 0; j < 7 && bloom < flowerCount; j++) {
+      const x = cx + (rand() - 0.5) * 2.2;
+      const z = cz + (rand() - 0.5) * 2.2;
+      if (!free(x, z)) continue;
+      m.compose(new THREE.Vector3(x, groundAt(x, z), z), new THREE.Quaternion(), new THREE.Vector3().setScalar(0.8 + rand() * 0.5));
+      flowers.setMatrixAt(bloom, m);
+      flowers.setColorAt(bloom, tone);
+      bloom++;
+    }
+  }
+  flowers.count = bloom;
+  flowers.frustumCulled = false;
+  flowers.userData.noShadow = true;
+  g.add(flowers);
+  // A few low shrubs and clumps, each its own size, standing apart.
+  const spots: [number, number][] = [];
+  for (let tries = 0; tries < 400 && spots.length < 26; tries++) {
+    const x = (rand() - 0.5) * 80;
+    const z = (rand() - 0.5) * 80 - 6;
+    if (!free(x, z) || !free(x + 1, z) || !free(x - 1, z) || !free(x, z + 1) || !free(x, z - 1) || spots.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 4)) continue;
+    spots.push([x, z]);
+    const b = new THREE.Group();
+    b.position.set(x, groundAt(x, z), z);
+    bush(b, 0.6 + rand() * 0.6);
+    b.userData.noShadow = false;
+    g.add(b);
+  }
+}
+
 export function buildPlace(id: PlaceId): THREE.Group {
   building = id;
   spots = [];
@@ -2534,12 +3061,19 @@ export function buildPlace(id: PlaceId): THREE.Group {
   else if (id === 'harbour') harbour(g, animations, rand);
   else square(g, animations, rand);
   behindTheTruck(g, id, seeded(hashId(id) * 104729 + 17));
-  for (const p of PLACE_PROPS[id]) {
+  for (const p of [...PLACE_PROPS[id], ...BACK_PROPS[id]]) {
     const animate = buildProp(g, p, rand);
     if (animate) animations.push(animate);
     const foot = FOOTPRINT[p.kind];
     if (foot) stand(p.x, p.z, foot[0] * (p.size ?? 1), foot[1] * (p.size ?? 1), p.yaw ?? 0);
   }
+  if (id === 'skatepark' || id === 'school' || id === 'square') lawnLife(g, id);
+  g.userData.tidied = tidyTrees(g); // no tree on a road or growing through a building (tidy.ts)
+  // String lights between neighbouring lamps, everywhere a place has lamps (owner, 8 Dec 2026: one lone run near the truck looked
+  // like a mistake; every group of lamps in a place is strung the same way).
+  const lamps: { x: number; z: number }[] = [...PLACE_PROPS[id], ...BACK_PROPS[id]].filter((p) => p.kind === 'lamp');
+  if (id === 'park') for (let x = -24; x <= 24; x += 8) lamps.push({ x, z: 9 }); // the footpath's lamps (behindTheTruck)
+  for (const run of lampRuns(lamps, 12, crossesTruck)) stringLights(g, run.map((l) => new THREE.Vector3(l.x, groundAt(l.x, l.z) + 3.3, l.z)));
   if (spots.length) g.add(contactShadows(spots));
 
   // The sun, which crosses the sky over the day, and the moon at night.

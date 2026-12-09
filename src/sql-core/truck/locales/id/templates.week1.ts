@@ -30,7 +30,7 @@ const everything = (table: string, title: string, lines: TemplateText['lines'], 
   hints: [
     () => `Kamu ingin seluruh tabel ${table}, tanpa ada yang dilewatkan.`,
     () => 'SELECT, lalu * untuk "semua kolom", lalu FROM dan nama tabelnya.',
-    () => 'SELECT * FROM …, tabel yang mana? Lihat tabel-tabel lewat lensa.',
+    () => 'SELECT * FROM …, tabel yang mana? Lihat tabel-tabel di database (B).',
   ],
   success: () => success,
 });

@@ -49,3 +49,29 @@ describe('trees', () => {
     }
   });
 });
+
+describe('string lights between lamps', () => {
+  it('strings every place with at least one run, and never strings a lone lamp', async () => {
+    const { lampRuns } = await import('./scenery');
+    const { PLACE_PROPS, BACK_PROPS } = await import('./world');
+    expect(lampRuns([{ x: 0, z: 0 }])).toEqual([]);
+    expect(lampRuns([{ x: 0, z: 0 }, { x: 8, z: 0 }, { x: 30, z: 0 }]).map((r) => r.length)).toEqual([2]);
+    for (const id of ['park', 'skatepark', 'school', 'harbour', 'square'] as const) {
+      const lamps = [...PLACE_PROPS[id], ...BACK_PROPS[id]].filter((p) => p.kind === 'lamp');
+      expect(lampRuns(lamps).length, id).toBeGreaterThan(0);
+    }
+  });
+  it('never strings a run of lights through the truck or its car', async () => {
+    const { lampRuns, crossesTruck } = await import('./scenery');
+    const { PLACE_PROPS, BACK_PROPS } = await import('./world');
+    for (const id of ['park', 'skatepark', 'school', 'harbour', 'square'] as const) {
+      const lamps = [...PLACE_PROPS[id], ...BACK_PROPS[id]].filter((p) => p.kind === 'lamp');
+      for (const run of lampRuns(lamps, 12, crossesTruck)) {
+        for (let i = 1; i < run.length; i++) expect(crossesTruck(run[i - 1], run[i]), `${id}: ${run[i - 1].x},${run[i - 1].z} to ${run[i].x},${run[i].z}`).toBe(false);
+      }
+    }
+    // A run that would pass over the truck is cut in two.
+    expect(crossesTruck({ x: 0, z: -4 }, { x: 0, z: 4.8 })).toBe(true);
+    expect(crossesTruck({ x: -10, z: -4 }, { x: 10, z: -4 })).toBe(false);
+  });
+});

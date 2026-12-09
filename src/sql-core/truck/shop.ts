@@ -56,9 +56,9 @@ export function nextGoal(shop: ShopState, balance: number): { item: ShopItem; mi
   return best ? { item: best, missing: Math.max(0, best.price - balance) } : null;
 }
 
-export type ShopSlot = 'bodywork' | 'sink' | 'fryer' | 'cabinets' | 'grinder' | 'floor' | 'walls' | 'lights' | 'counters' | 'storage' | 'rug' | 'till' | 'board' | 'machine' | 'paint' | 'awning' | 'wallPaint' | 'furniture' | 'counterTone';
+export type ShopSlot = 'bodywork' | 'sink' | 'fryer' | 'cabinets' | 'grinder' | 'floor' | 'walls' | 'lights' | 'counters' | 'storage' | 'rug' | 'till' | 'board' | 'machine' | 'paint' | 'awning' | 'wallPaint' | 'furniture' | 'counterTone' | 'yardLights';
 /** The inside first (9.17: it starts grimy), then the till and the menu board (9.7), the machine and the looks. */
-export const SHOP_SLOTS: readonly ShopSlot[] = ['floor', 'walls', 'lights', 'counters', 'rug', 'sink', 'fryer', 'cabinets', 'storage', 'till', 'board', 'machine', 'grinder', 'bodywork', 'paint', 'awning', 'wallPaint', 'furniture', 'counterTone'];
+export const SHOP_SLOTS: readonly ShopSlot[] = ['floor', 'walls', 'lights', 'counters', 'rug', 'sink', 'fryer', 'cabinets', 'storage', 'till', 'board', 'machine', 'grinder', 'bodywork', 'paint', 'awning', 'wallPaint', 'furniture', 'counterTone', 'yardLights'];
 
 /** The shop's three tabs (9.18): the inside first, because that is where the player spends the day. */
 export type ShopGroup = 'inside' | 'kitchen' | 'equipment' | 'outside';
@@ -66,7 +66,7 @@ export const SHOP_GROUPS: Record<ShopGroup, readonly ShopSlot[]> = {
   inside: ['floor', 'walls', 'wallPaint', 'lights', 'counters', 'counterTone', 'furniture', 'rug'],
   kitchen: ['sink', 'fryer', 'cabinets', 'storage'],
   equipment: ['till', 'board', 'machine', 'grinder'],
-  outside: ['bodywork', 'paint', 'awning'],
+  outside: ['bodywork', 'paint', 'awning', 'yardLights'],
 };
 
 export type ShopItem = {
@@ -188,6 +188,15 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
   { id: 'lights-string', slot: 'lights', value: '2', price: 700,
     name: { en: 'String lights', id: 'Lampu hias' },
     text: { en: 'Shades plus a string of glowing bulbs across the ceiling.', id: 'Kap lampu plus untaian bohlam menyala di langit-langit.' } },
+  { id: 'yard-porch', slot: 'yardLights', value: '0', price: 0, start: true,
+    name: { en: 'Porch bulb', id: 'Bohlam teras' },
+    text: { en: 'One small bulb over the back door. It is dark out front.', id: 'Satu bohlam kecil di atas pintu belakang. Bagian depan gelap.' } },
+  { id: 'yard-lanterns', slot: 'yardLights', value: '1', price: 300,
+    name: { en: 'Lanterns', id: 'Lentera' },
+    text: { en: 'Two lanterns by the window light the queue at dawn and dusk.', id: 'Dua lentera di samping jendela menerangi antrean saat fajar dan senja.' } },
+  { id: 'yard-posts', slot: 'yardLights', value: '2', price: 800,
+    name: { en: 'Lamp post and bulbs', id: 'Tiang lampu dan bohlam' },
+    text: { en: 'Lanterns, a string of bulbs along the awning and a lamp post in the yard.', id: 'Lentera, untaian bohlam di tenda, dan tiang lampu di halaman.' } },
   { id: 'till-paper', slot: 'till', value: '0', price: 0, start: true,
     name: { en: 'Paper notes', id: 'Catatan kertas' },
     text: { en: 'Orders are scribbled on a pad. It still works.', id: 'Pesanan dicoret di buku catatan. Masih jalan.' } },
@@ -353,7 +362,7 @@ export function equip(shop: ShopState, id: string): ShopState {
 }
 
 /** What the 3D truck shows (game/truck/look.ts reads this). */
-export type TruckLook = { bodywork: 0 | 1 | 2; sink: 0 | 1 | 2; fryer: 0 | 1 | 2; cabinets: 0 | 1 | 2; grinder: 0 | 1 | 2; counters: 0 | 1 | 2; storage: 0 | 1 | 2; rug: 0 | 1 | 2 | 3; floor: 0 | 1 | 2 | 3; walls: 0 | 1 | 2; lights: 0 | 1 | 2; paint: string; awning: string; machine: 0 | 1 | 2; till: 0 | 1 | 2; board: 0 | 1 | 2 | 3; wallPaint: string; furniture: string; counterTone: string };
+export type TruckLook = { bodywork: 0 | 1 | 2; sink: 0 | 1 | 2; fryer: 0 | 1 | 2; cabinets: 0 | 1 | 2; grinder: 0 | 1 | 2; counters: 0 | 1 | 2; storage: 0 | 1 | 2; rug: 0 | 1 | 2 | 3; floor: 0 | 1 | 2 | 3; walls: 0 | 1 | 2; lights: 0 | 1 | 2; paint: string; awning: string; machine: 0 | 1 | 2; till: 0 | 1 | 2; board: 0 | 1 | 2 | 3; wallPaint: string; furniture: string; counterTone: string; yardLights: 0 | 1 | 2 };
 
 export function truckLook(shop: ShopState): TruckLook {
   const value = (slot: ShopSlot) => shopItem(shop.equipped[slot])!.value;
@@ -363,5 +372,6 @@ export function truckLook(shop: ShopState): TruckLook {
     wallPaint: value('wallPaint'),
     furniture: value('furniture'),
     counterTone: value('counterTone'),
+    yardLights: Number(value('yardLights')) as 0 | 1 | 2,
   };
 }

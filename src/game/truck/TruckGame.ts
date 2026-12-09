@@ -11,35 +11,41 @@ import {
   GAME_MINUTES_PER_SECOND,
   KNOCK_TIME,
   OPENING,
-  PATIENCE_MINUTES,
   QUIET_SPEEDUP,
 } from '../../sql-core/truck/day';
 import type { CustomerLook } from '../../sql-core/truck/orders';
 import { inkColour } from './colour';
-import type { DevCommand, HintGuide, HintTarget, LensCard, TruckBridge } from './bridge';
+import type { DevCommand, HintGuide, HintTarget, TruckBridge } from './bridge';
 import { Outline, meshesInBox, meshesOf } from './outline';
-import { TruckQueue, type QueueCustomer } from './queue';
+import { patienceMinutes, TruckQueue, type QueueCustomer } from './queue';
 import { strollerAt, strollersAt, type Stroller } from './strollers';
-import { alongPath, DineIn, stepAside, type Diner } from './dineIn';
+import { alongPath, ambientSeats, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
 import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerModel } from './build';
 import { buildPlace } from './scenery';
 import { buildExterior } from './exterior';
 import { setTruckLook, type TruckLookInput } from './look';
 import { Rain } from './rain';
+import { PACE_RULES, type Pace } from '../../sql-core/truck/pace';
 import { hashString, planShowers, rainAt, type Shower } from './weather';
 import type { PlaceId } from '../../sql-core/truck/places';
 import { LookPass } from './lookPass';
-import { skyAt } from './sky';
+import { outdoorGlow, skyAt } from './sky';
+import { groundHeight } from './terrain';
+
+/** Where the Manager's walk starts (far along the yard), where he waits at the door, and how fast he walks (m/s). */
+const MANAGER_FROM_X = TRUCK.length / 2 + 12;
+const MANAGER_WAIT_X = TRUCK.length / 2 + 0.85;
+const MANAGER_SPEED = 1.5;
 import {
   aimedInteractable,
   CLOCK3D,
+  pushFromDoor,
+  walkable,
   rayBox,
   EYE_Y,
   FACING_TRUCK,
   GROUND_Y,
-  LENS_SPOTS,
-  lensPoint,
   lookAtAngles,
   lookDirection,
   queuePosition,
@@ -47,6 +53,9 @@ import {
   START,
   TRUCK,
   walkStep,
+  MANAGER_AT,
+  eyeHeight,
+  isOutside,
   type InteractableId,
   INTERACTABLE_BOXES,
 } from './world';
@@ -82,10 +91,6 @@ const FOV = 70;
 const TOUR_FOV = 62;
 const PICTURE_FOV = 42;
 const MAX_PITCH = 1.25;
-/** Seconds for the Data Lens to dissolve in or out. */
-const LENS_SECONDS = 0.45;
-/** Cards further away than this (m) are hidden: the truck is small, the park is not. */
-const LENS_MAX_DISTANCE = 6;
 
 type Pose = { x: number; y: number; z: number; yaw: number; pitch: number };
 
@@ -159,6 +164,9 @@ export class TruckGame {
   private statsClock = 0;
   private frames = 0;
   private lastSkyMinute = -1;
+  /** The outdoor light switch: null = the lights decide by themselves (dark or rain), otherwise the player's choice. */
+  private lampOverride: boolean | null = null;
+  private lampLit = 0;
   /** Where the sun is (a direction from the world's middle), how hard it shines and its colour: for the glare in the picture. */
   private sunDir = new THREE.Vector3(0, 1, -1).normalize();
   private sunPower = 0;
@@ -177,9 +185,22 @@ export class TruckGame {
   private paused = false;
   /** A full-screen window hides the view (see bridge.ts 'cover'): draw rarely. */
   private covered = false;
+  private nextTalkDraw = 0;
+  private showcaseShown = false;
+  /** How busy the days are. */
+  private pace: Pace = 'normal';
   private nextCoveredDraw = 0;
   /** The title film is showing the Manager shot: the back door is open and The Manager stands on the step. */
   private filmManager = false;
+  /** The Manager's visit: he walks up from the yard, waits at the door (knocking), and walks off again. */
+  private managerPhase: 'away' | 'coming' | 'waiting' | 'leaving' = 'away';
+  /** How far along his walk he is (0 = at the far end of the yard, 1 = at the door). */
+  private managerT = 0;
+  /** The talk with him is on: the view turns to him (owner, 8 Dec 2026: show his scene before the SQL). */
+  private focusManager = false;
+  private wasOutside = false;
+  /** How far back from the door he has stepped (he eases back to it when he leaves). */
+  private managerBack = 0;
   private aimed: InteractableId | null = null;
   /** A touch screen: no mouse capture; the on-screen controls drive the view. */
   private touch = false;
@@ -188,6 +209,8 @@ export class TruckGame {
   private customers = new Map<QueueCustomer, CustomerModel>();
   /** Customers eating in (dineIn.ts), with their model and the cup on their table. */
   private dineIn = new DineIn('park');
+  /** People already sitting on the place's benches when the day starts (dineIn.ts ambientSeats). */
+  private sitters: { seat: ReturnType<typeof ambientSeats>[number]; model: CustomerModel }[] = [];
   /** People strolling about the place (strollers.ts), for life in the background. */
   private strollers: { s: Stroller; model: CustomerModel }[] = [];
   private strollTime = 0;
@@ -219,9 +242,20 @@ export class TruckGame {
   private knocking = false;
   private doorTarget = 0;
   private doorAmount = 0;
+  /** The window shutter (owner, 9 Dec 2026): a day starts with it down; rolling it up opens the shop, and the clock only runs then. */
+  private shopOpened = false;
+  private shutterAmount = 1;
+  private shutterTarget = 1;
+  private indoorOn = true;
+  /** The lever was pulled to close up: the shutter comes down, the line walks away, then the summary. */
+  private closingUp = false;
+  private awningAmount = 1;
+  private setAwning: (closed: number) => void = () => {};
+  private closeDelay = 0;
+  private setShutter: (closed: number) => void = () => {};
+  private setSwitches: (indoorOn: boolean, outdoorOn: boolean) => void = () => {};
   private lastAnchor = '';
   private walkClock = 0;
-  private lensOn = false;
   /**
    * The browser cannot capture the mouse at all here (e.g. an embedded preview): then moving the
    * mouse over the view looks around instead. Never used in a normal browser tab.
@@ -233,8 +267,6 @@ export class TruckGame {
    * cursor hidden, so play feels the same.
    */
   private freeLook = false;
-  private lensAmount = 0;
-  private lastCards = '';
   /** The truck tour: where the camera is and where it is flying to (null: the player's own view). */
   private tourView: Pose | null = null;
   private tourTarget: Pose | null = null;
@@ -262,6 +294,8 @@ export class TruckGame {
       forceRain?: boolean;
       /** What the player's upgrades make the truck look like (7.2). */
       look?: TruckLookInput;
+      /** How busy the days are (sql-core/truck/pace.ts); changes arrive on the bridge. */
+      pace?: Pace;
     },
   ) {
     setTruckLook(start.look);
@@ -269,6 +303,10 @@ export class TruckGame {
     this.allOrders = start.orders;
     this.orders = start.orders.filter((o) => !start.handled.includes(o.id));
     this.clock = Math.max(OPENING, start.clock);
+    // A day already under way (a reload) has its window up; a fresh one starts with it down.
+    this.shopOpened = start.clock > OPENING;
+    this.bridge.emit('shopOpen', this.shopOpened);
+    this.shutterTarget = this.shutterAmount = this.awningAmount = this.shopOpened ? 0 : 1;
     // The day's weather comes from its orders, so a reload brings the same showers.
     this.showers = planShowers(hashString(start.orders.map((o) => o.id).join('|')), start.forceRain);
     // Colours are used exactly as written (colour.ts); no conversion on output either.
@@ -315,9 +353,10 @@ export class TruckGame {
     this.scene.add(fill);
     this.inside.position.set(0, TRUCK.height - 0.15, 0);
     this.scene.add(this.inside);
-    // The Manager waits on the step outside the back door, facing in (−x); seen when it opens.
+    // The Manager waits on the ground outside the back door, facing in (−x), out of the door's swing (owner, 8 Dec 2026: he stood
+    // inside it and floated at floor height); he steps up to where he stands as it opens.
     this.manager = buildManager();
-    this.manager.position.set(TRUCK.length / 2 + 0.42, 0, 0.05);
+    this.manager.position.set(MANAGER_AT.x, GROUND_Y, MANAGER_AT.z);
     this.manager.rotation.y = Math.PI / 2;
     this.manager.visible = false;
     this.place = start.place ?? 'park';
@@ -328,6 +367,15 @@ export class TruckGame {
     for (const group of [place, this.manager]) group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) { o.castShadow = true; o.receiveShadow = true; } });
     this.applySky();
     this.spawnStrollers();
+    this.spawnSitters();
+    // Build the Manager's shaders now: the first time he appears would otherwise stall a frame just as the door opens.
+    this.manager.visible = true;
+    try {
+      this.renderer.compile(this.scene, this.camera);
+    } catch {
+      // A renderer that cannot precompile simply compiles later.
+    }
+    this.manager.visible = false;
 
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(parent);
@@ -338,11 +386,7 @@ export class TruckGame {
       bridge.on('serve', () => this.queue.serveFront()),
       bridge.on('pause', (paused) => this.setPaused(paused)),
       bridge.on('cover', (covered) => (this.covered = covered)),
-      bridge.on('lens', (on) => {
-        // The mouse stays captured with the lens on (no cursor): aim at an object and press E to
-        // open its tables, as always.
-        this.lensOn = on;
-      }),
+      bridge.on('pace', (pace) => (this.pace = pace)),
       bridge.on('door', (open) => (this.doorTarget = open ? 1 : 0)),
       bridge.on('look', (look) => this.rebuildTruck(look)),
       bridge.on('place', (id) => this.changePlace(id)),
@@ -376,10 +420,12 @@ export class TruckGame {
         this.managerDone = true;
         this.knocking = false;
       }),
+      bridge.on('managerFocus', (on) => (this.focusManager = on)),
+      bridge.on('closeUp', () => this.startClosingUp()),
     );
     // The app may have stopped time before the game existed (e.g. the title screen is open).
     this.paused = bridge.last('pause') ?? false;
-    this.lensOn = bridge.last('lens') ?? false;
+    this.pace = start.pace ?? bridge.last('pace') ?? 'normal';
     this.touch = bridge.last('touch') ?? false;
     this.loop(performance.now());
   }
@@ -427,20 +473,21 @@ export class TruckGame {
       ArrowRight: 'right',
     };
     const onKey = (down: boolean) => (e: KeyboardEvent) => {
-      if (this.paused || this.panelOpen) return;
+      if (this.paused) return;
+      // With the developer panel open the mouse stays free for the panel, but the player can still walk (owner, 8 Dec 2026).
+      if (this.panelOpen && !keyMap[e.code] && !(this.ghost && (e.code === 'Space' || e.code === 'KeyQ'))) return;
       // Any key but Esc counts as the player's action: capture the mouse again if it is free.
-      if (down && e.code !== 'Escape' && !this.lockUnavailable && document.pointerLockElement !== canvas) this.lockMouse();
+      if (down && !this.panelOpen && e.code !== 'Escape' && !this.lockUnavailable && document.pointerLockElement !== canvas) this.lockMouse();
       const key = keyMap[e.code];
       if (key) {
         this.keys[key] = down;
         e.preventDefault();
-      } else if (this.ghost && (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight')) {
+      } else if (this.ghost && (e.code === 'Space' || e.code === 'KeyQ')) {
+        // Space flies up, Q flies down (owner, 8 Dec 2026: Shift is not used for going down).
         this.flying[e.code === 'Space' ? 'up' : 'down'] = down;
         e.preventDefault();
       } else if (down && e.code === 'KeyE' && !this.ghost) {
         this.use();
-      } else if (down && e.code === 'KeyL' && !e.repeat) {
-        this.bridge.emit('lensKey', true);
       }
     };
     const keydown = onKey(true);
@@ -449,7 +496,7 @@ export class TruckGame {
     window.addEventListener('keyup', keyup);
 
     const onMove = (e: MouseEvent) => {
-      if (this.paused || this.panelOpen) return;
+      if (this.paused || this.closingUp || (this.panelOpen && !this.dragging)) return;
       // Captured mouse, dragging, or — only where the mouse can't be captured at all — simply
       // moving the mouse over the view.
       const free = (this.lockUnavailable && e.target === canvas) || this.freeLook;
@@ -460,7 +507,12 @@ export class TruckGame {
       }
     };
     const onDown = (e: MouseEvent) => {
-      if (this.touch || this.paused || this.panelOpen) return;
+      if (this.touch || this.paused) return;
+      // Developer panel open: drag the view to look round (no mouse capture, no using things).
+      if (this.panelOpen) {
+        this.dragging = true;
+        return;
+      }
       if (document.pointerLockElement === canvas) {
         this.use();
         return;
@@ -556,8 +608,115 @@ export class TruckGame {
     if (paused && document.pointerLockElement) document.exitPointerLock();
   }
 
+  /** Where feet stand at (x, z): the place's ground, which rises and falls in the park (owner, 8 Dec 2026: people floated). */
+  private floor(x: number, z: number): number {
+    return GROUND_Y + groundHeight(this.place, x, z);
+  }
+
+  /** The Manager sets out for the truck: he comes up the yard on foot and knocks when he gets to the door. */
+  private callManager(): void {
+    if (this.managerDone || this.knocking || this.managerPhase !== 'away') return;
+    this.managerPhase = 'coming';
+    this.managerT = 0;
+  }
+
+  /** His walk, the knock on arrival, and his leaving once he has been answered or it is closing time. */
+  private updateManager(seconds: number): void {
+    const walk = MANAGER_FROM_X - MANAGER_WAIT_X;
+    if (this.managerPhase === 'coming') {
+      this.managerT = Math.min(1, this.managerT + (seconds * MANAGER_SPEED) / walk);
+      if (this.clock >= CLOSING) this.managerPhase = 'leaving';
+      else if (this.managerT >= 1) {
+        this.managerPhase = 'waiting';
+        if (!this.managerDone) {
+          this.knocking = true;
+          this.bridge.emit('knock', true);
+        }
+      }
+    } else if (this.managerPhase === 'waiting') {
+      if (!this.knocking) this.managerPhase = 'leaving';
+    } else if (this.managerPhase === 'leaving') {
+      this.managerT = Math.max(0, this.managerT - (seconds * MANAGER_SPEED * 0.9) / walk);
+      if (this.managerT <= 0) this.managerPhase = 'away';
+    }
+    const film = this.filmManager;
+    this.manager.visible = film || this.managerPhase !== 'away';
+    const walking = !film && (this.managerPhase === 'coming' || this.managerPhase === 'leaving');
+    // At the door he stands back as it opens, clear of its swing.
+    if (this.managerPhase === 'waiting' || film) this.managerBack = (MANAGER_AT.x - MANAGER_WAIT_X) * Math.min(1, this.doorAmount * 3);
+    else if (this.managerPhase === 'leaving') this.managerBack = Math.max(0, this.managerBack - seconds * 0.6);
+    else this.managerBack = 0;
+    const x = film ? MANAGER_AT.x : MANAGER_WAIT_X + this.managerBack + walk * (1 - (this.managerPhase === 'waiting' ? 1 : this.managerT));
+    const z = MANAGER_AT.z;
+    this.manager.position.set(x, this.floor(x, z) + (walking ? Math.abs(Math.sin(this.walkClock * 9)) * 0.03 : 0), z);
+    // He faces the truck as he comes and waits, and his back when he goes.
+    // Talking, he turns to the player, wherever they stand; otherwise he faces the truck.
+    const talking = this.focusManager && this.managerPhase === 'waiting';
+    const want = this.managerPhase === 'leaving' ? -Math.PI / 2 : talking ? Math.atan2(-(this.at.x - x), -(this.at.z - z)) : Math.PI / 2;
+    const diff = Math.atan2(Math.sin(want - this.manager.rotation.y), Math.cos(want - this.manager.rotation.y));
+    this.manager.rotation.y += diff * Math.min(1, seconds * 6);
+    const rig = this.manager.userData.rig as { legs: THREE.Object3D[]; arms: THREE.Object3D[] } | undefined;
+    if (rig) {
+      const swing = walking ? Math.sin(this.walkClock * 8) * 0.55 : 0;
+      rig.legs[0].rotation.x = swing;
+      rig.legs[1].rotation.x = -swing;
+      rig.arms[0].rotation.x = 0.12 - swing * 0.8;
+      rig.arms[1].rotation.x = 0.12 + swing * 0.8;
+    }
+  }
+
   private use(): void {
-    if (!this.paused && this.aimed) this.bridge.emit('use', this.aimed);
+    if (this.paused || !this.aimed) return;
+    // The back door is the player's own door too (owner, 8 Dec 2026): E opens it to step out and shuts it again. While the
+    // Manager is knocking it is his door, and the app handles it.
+    if (this.aimed === 'back-door') {
+      const open = this.doorTarget === 0;
+      this.bridge.emit('door', open);
+      return;
+    }
+    if (this.aimed === 'switch-inside') {
+      this.indoorOn = !this.indoorOn;
+      this.applySwitches();
+      this.bridge.emit('lights', this.indoorOn);
+      return;
+    }
+    if (this.aimed === 'switch-outside') {
+      this.lampOverride = this.lampLit < 0.5;
+      this.lastSkyMinute = -1;
+      this.applySwitches();
+      this.bridge.emit('lights', this.lampOverride);
+      return;
+    }
+    if (this.aimed === 'shutter-lever') {
+      if (this.shutterTarget === 1) {
+        // Roll the shutter up: the shop is open and the day starts.
+        this.shutterTarget = 0;
+        this.shopOpened = true;
+        this.bridge.emit('shopOpen', true);
+        this.bridge.emit('lights', true);
+      } else if (this.clock < CLOSING && !this.closed && !this.closingUp) {
+        // Pulling it down closes up for the day, but the app asks first (owner, 9 Dec 2026).
+        this.bridge.emit('closeShopAsk', true);
+      }
+      return;
+    }
+    this.bridge.emit('use', this.aimed);
+  }
+
+  /** The player confirmed closing up: the line walks away, the awning folds down and the shutter rolls. */
+  private startClosingUp(): void {
+    if (this.closingUp || this.closed) return;
+    this.closingUp = true;
+    this.closeDelay = 0;
+    this.shutterTarget = 1;
+    this.bridge.emit('packing', true);
+    // The line simply walks away: this is not a customer's patience running out, so no "tired of waiting" message and nothing
+    // counted twice (closing the day marks what is left as missed anyway).
+    for (const customer of [...this.queue.line]) this.queue.giveUp(customer);
+  }
+
+  private applySwitches(): void {
+    this.setSwitches(this.indoorOn, this.lampOverride ?? this.lampLit > 0.5);
   }
 
   // ── Developer mode ───────────────────────────────────────────────────────────────
@@ -583,21 +742,18 @@ export class TruckGame {
         this.devSpawn = true;
         break;
       case 'knock':
-        if (!this.managerDone && !this.knocking) {
-          this.knocking = true;
-          this.bridge.emit('knock', true);
-        }
+        this.callManager();
         break;
       case 'ghost':
         this.ghost = c.on;
         this.noclip = c.on;
         this.ghostY = EYE_Y;
         this.flying = { up: false, down: false };
-        if (!c.on) this.at = walkStep(this.at, this.yaw, { forward: false, back: false, left: false, right: false }, 0);
+        if (!c.on) this.at = walkStep(this.at, this.yaw, { forward: false, back: false, left: false, right: false }, 0, false, this.place, this.doorAmount > 0.6);
         break;
       case 'noclip':
         this.noclip = c.on || this.ghost;
-        if (!c.on) this.at = walkStep(this.at, this.yaw, { forward: false, back: false, left: false, right: false }, 0);
+        if (!c.on) this.at = walkStep(this.at, this.yaw, { forward: false, back: false, left: false, right: false }, 0, false, this.place, this.doorAmount > 0.6);
         break;
       case 'stats':
         this.statsOn = c.on;
@@ -644,10 +800,11 @@ export class TruckGame {
 
   /** The sky, the sun and the lamps for the clock's time (changes once a game minute). */
   private applySky(): void {
-    const minute = Math.floor(this.clock);
+    // The title film is always shot on a bright afternoon (owner, 9 Dec 2026: it was dark and unseen at night).
+    const minute = this.showcase ? -7 : Math.floor(this.clock);
     if (minute === this.lastSkyMinute) return;
     this.lastSkyMinute = minute;
-    const sky = skyAt(this.clock);
+    const sky = skyAt(this.showcase ? 15 * 60 : this.clock);
     (this.scene.background as THREE.Color).set(sky.sky);
     this.scene.fog?.color.set(sky.sky);
     // Rain greys the sky, dims the light and pulls the haze in closer; lightning flashes.
@@ -671,8 +828,20 @@ export class TruckGame {
     this.sunGlare.set(sky.sunColour);
     // The lamps hang where their bulbs are (build.ts): each one glows warmer as it gets dark or rains.
     const dark = Math.max(sky.lamps, wet * 0.5);
-    this.inside.intensity = dark * 0.5 * Math.PI;
-    for (const lamp of this.lamps) lamp.intensity = ((lamp.userData.base as number) ?? 1) * (1 + 0.5 * dark) * Math.PI;
+    // The ceiling lamps are always on (owner, 8 Dec 2026: the inside must never go dark). The OUTDOOR lights come on by themselves
+    // in the dark and in rain; L is their switch and overrides that.
+    const lit = this.indoorOn ? 1 : 0;
+    this.inside.intensity = dark * 0.5 * Math.PI * lit;
+    const autoOutside = outdoorGlow(sky.lamps, wet);
+    const outside = this.lampOverride === null ? autoOutside : this.lampOverride ? 1 : 0;
+    this.lampLit = outside;
+    for (const lamp of this.lamps) {
+      const base = (lamp.userData.base as number) ?? 1;
+      // The outdoor lights (exterior.ts yardLights) are off by day; the inside lamps are always on and glow warmer in the dark.
+      lamp.intensity = lamp.userData.night ? base * outside * Math.PI * 2 : base * (1 + 0.5 * dark) * Math.PI * lit;
+    }
+    for (const { material, on } of (this.truckGroup?.userData.bulbs as { material: THREE.MeshBasicMaterial; on: number }[] | undefined) ?? []) material.color.setHex(on).multiplyScalar(0.3 + 0.7 * lit);
+    for (const { material } of (this.exteriorGroup?.userData.glow as { material: THREE.MeshBasicMaterial }[] | undefined) ?? []) material.color.setHex(outside > 0.05 ? 0xfff0c0 : 0x4a4638).multiplyScalar(0.35 + 0.65 * outside);
     this.setSky(sky);
   }
 
@@ -788,8 +957,6 @@ export class TruckGame {
     out.height = 200;
     const ctx = out.getContext('2d');
     if (!ctx) return pictures;
-    const lens = this.lensAmount;
-    this.look.setLens(0);
     const knocked = this.manager.visible;
     this.manager.visible = false;
     const fov = this.camera.fov;
@@ -807,7 +974,6 @@ export class TruckGame {
       ctx.drawImage(canvas, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h, 0, 0, out.width, out.height);
       pictures[stop.object] = out.toDataURL('image/jpeg', 0.85);
     }
-    this.look.setLens(lens);
     this.manager.visible = knocked;
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
@@ -821,18 +987,23 @@ export class TruckGame {
     this.frame = requestAnimationFrame(this.loop);
     // Behind a full-screen window nobody sees the world: a few frames a second keep the page responsive for the window on top.
     if (this.covered && now < this.nextCoveredDraw) return;
+    // While the Manager talks the world stands still: draw it at about 20 frames a second, so the talk box stays quick on slower computers.
+    if (this.paused && this.focusManager && now < this.nextTalkDraw) return;
     const seconds = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
     const began = performance.now();
     this.step(seconds);
     // The slower a frame is on this computer, the longer the wait: the world never takes more than about 1/7 of the time.
     if (this.covered) this.nextCoveredDraw = now + Math.max(COVERED_FRAME_MS, (performance.now() - began) * 6);
+    if (this.paused && this.focusManager) this.nextTalkDraw = now + Math.max(50, (performance.now() - began) * 3);
   };
 
   /** One frame (also used by tests in the browser to move time forward). */
   step(seconds: number): void {
-    const dt = this.paused ? 0 : seconds;
-    this.at = walkStep(this.at, this.yaw, this.keys, dt, this.noclip);
+    // Closing up is a scene: the player stands still and the view is held on the window (below).
+    if (this.closingUp) this.keys = { forward: false, back: false, left: false, right: false };
+    const dt = this.paused || this.closingUp ? 0 : seconds;
+    this.at = walkStep(this.at, this.yaw, this.keys, dt, this.noclip, this.place, this.doorAmount > 0.6);
     if (this.ghost) {
       const lift = (this.flying.up ? 1 : 0) - (this.flying.down ? 1 : 0);
       this.ghostY = Math.max(0.3, Math.min(40, this.ghostY + lift * 4 * dt));
@@ -840,7 +1011,7 @@ export class TruckGame {
     this.devStats(seconds);
     // A gentle head bob while walking.
     const moving = Object.values(this.keys).some(Boolean) && dt > 0;
-    this.walkClock += dt;
+    this.walkClock += this.paused ? 0 : seconds; // the line's walk cycle keeps going while closing up
     const bob = moving ? Math.sin(this.walkClock * 9) * 0.025 : 0;
     // A footstep at the bottom of each bob.
     const stepPhase = Math.floor((this.walkClock * 9) / Math.PI);
@@ -878,12 +1049,43 @@ export class TruckGame {
       this.camera.position.set(this.tourView.x, this.tourView.y, this.tourView.z);
       this.camera.rotation.set(this.tourView.pitch, this.tourView.yaw, 0, 'YXZ');
     } else {
-      this.camera.position.set(this.at.x, this.ghost ? this.ghostY : EYE_Y + bob, this.at.z);
+      this.camera.position.set(this.at.x, this.ghost ? this.ghostY : eyeHeight(this.at.x, this.at.z) + bob, this.at.z);
+      // During the talk the view eases round to the Manager (his head), so the player sees him and the door before any SQL.
+      if (this.focusManager && this.manager.visible) {
+        const dx = this.manager.position.x - this.at.x;
+        const dz = this.manager.position.z - this.at.z;
+        const wantYaw = Math.atan2(-dx, -dz);
+        const wantPitch = Math.atan2(this.manager.position.y + 1.55 - this.camera.position.y, Math.hypot(dx, dz));
+        const k = Math.min(1, seconds * 4);
+        this.yaw += Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw)) * k;
+        this.pitch += (Math.max(-MAX_PITCH, Math.min(MAX_PITCH, wantPitch)) - this.pitch) * k;
+      }
+      if (this.closingUp) {
+        // The view eases round to the window and stays there while the awning folds and the shutter rolls.
+        const want = lookAtAngles({ x: this.at.x, y: eyeHeight(this.at.x, this.at.z), z: this.at.z }, { x: 0, y: 1.55, z: -TRUCK.depth / 2 });
+        const k = Math.min(1, seconds * 2.5);
+        this.yaw += Math.atan2(Math.sin(want.yaw - this.yaw), Math.cos(want.yaw - this.yaw)) * k;
+        this.pitch += (Math.max(-MAX_PITCH, Math.min(MAX_PITCH, want.pitch)) - this.pitch) * k;
+      }
       this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     }
 
-    const eye = { x: this.at.x, y: EYE_Y, z: this.at.z };
-    const aimed = this.paused || this.ghost ? null : aimedInteractable(eye, lookDirection(this.yaw, this.pitch));
+    const eye = { x: this.at.x, y: eyeHeight(this.at.x, this.at.z), z: this.at.z };
+    let aimed = this.paused || this.ghost ? null : aimedInteractable(eye, lookDirection(this.yaw, this.pitch), this.doorAmount, this.shutterAmount > 0.5);
+    // Outside, only the back door can be used (the rest is behind walls).
+    if (aimed && aimed !== 'back-door' && isOutside(this.at.x, this.at.z)) aimed = null;
+    // The Manager waiting at the door can be talked to directly, from outside as well (the talk does not need the door).
+    if (!aimed && !this.paused && !this.ghost && this.knocking && this.manager.visible) {
+      const m = this.manager.position;
+      const hit = rayBox(eye, lookDirection(this.yaw, this.pitch), { min: { x: m.x - 0.4, y: m.y, z: m.z - 0.4 }, max: { x: m.x + 0.4, y: m.y + 1.9, z: m.z + 0.4 } });
+      // From inside he can only be spoken to through an open door.
+      if (hit !== null && hit <= 3.4 && (isOutside(this.at.x, this.at.z) || this.doorAmount > 0.5)) aimed = 'manager';
+    }
+    const outside = isOutside(this.at.x, this.at.z);
+    if (outside !== this.wasOutside) {
+      this.wasOutside = outside;
+      this.bridge.emit('outside', outside);
+    }
     if (aimed !== this.aimed) {
       this.aimed = aimed;
       this.bridge.emit('hover', aimed);
@@ -895,17 +1097,56 @@ export class TruckGame {
       this.bridge.emit('lookClock', atClock);
     }
 
-    this.updateCustomers(dt);
-    // The lens dissolves in and out even while time is stopped (it is part of the interface).
-    const lensStep = seconds / LENS_SECONDS;
-    this.lensAmount = Math.min(1, Math.max(0, this.lensAmount + (this.lensOn ? lensStep : -lensStep)));
-    this.look.setLens(this.lensAmount);
+    // While closing up, time stands still (no clock, no new arrivals) but the line still walks away.
+    this.updateCustomers(this.paused ? 0 : seconds);
     // The back door: opens for the Manager (even while time is stopped), rattles while they knock.
     this.doorAmount = Math.min(1, Math.max(0, this.doorAmount + (this.doorTarget || this.filmManager ? 1 : -1) * seconds * 2.2));
     this.setDoor(this.doorAmount, this.knocking && this.doorAmount === 0 ? this.walkClock : undefined);
-    this.manager.visible = (this.knocking || this.filmManager) && this.doorAmount > 0.02;
+    // Shutting the door on someone in the doorway moves them to the nearer side (the leaf itself passes through bodies).
+    if (!this.ghost && !this.noclip && this.doorTarget === 0) {
+      const pushed = pushFromDoor(this.at, this.doorAmount);
+      if (pushed !== this.at && walkable(pushed.x, pushed.z, this.place, this.doorAmount > 0.6)) this.at = pushed;
+    }
+    if (this.showcase) {
+      // The title film shows the truck open for business, standing still: the awning is out and the shutter is up whatever the day was.
+      if (!this.showcaseShown) {
+        this.setShutter(0);
+        this.setAwning(0);
+        this.showcaseShown = true;
+      }
+    } else {
+      if (this.showcaseShown) {
+        this.showcaseShown = false;
+        this.setShutter(this.shutterAmount);
+        this.setAwning(this.awningAmount);
+      }
+      if (this.clock >= CLOSING || this.closed) this.shutterTarget = 1;
+      if (this.closingUp) {
+        // Closing up takes about 8 seconds, so there is time to see the awning fold down and the shutter roll, and the line walk off.
+        this.closeDelay += seconds;
+        this.shutterAmount = Math.min(1, this.closeDelay / 6.5);
+        this.awningAmount = Math.min(1, Math.max(0, (this.closeDelay - 1) / 5));
+        this.setShutter(this.shutterAmount);
+        this.setAwning(this.awningAmount);
+        if (this.closeDelay >= 8.5) {
+          this.closingUp = false;
+          this.bridge.emit('packing', false);
+          this.bridge.emit('closeShopDone', true);
+        }
+      } else if (this.awningAmount !== this.shutterTarget) {
+        this.awningAmount += Math.sign(this.shutterTarget - this.awningAmount) * Math.min(Math.abs(this.shutterTarget - this.awningAmount), seconds * 0.8);
+        this.setAwning(this.awningAmount);
+      }
+      if (this.closingUp) {
+        // (the shutter follows the clock above)
+      } else     if (this.shutterAmount !== this.shutterTarget) {
+        this.shutterAmount += Math.sign(this.shutterTarget - this.shutterAmount) * Math.min(Math.abs(this.shutterTarget - this.shutterAmount), seconds * 1.6);
+        this.setShutter(this.shutterAmount);
+      }
+    }
+    this.updateManager(seconds);
     // The OPEN sign turns to CLOSED at closing time.
-    const open = this.clock < CLOSING;
+    const open = this.showcase || this.clock < CLOSING;
     if (open !== this.signOpen) {
       this.signOpen = open;
       this.setOpenSign(open);
@@ -917,7 +1158,6 @@ export class TruckGame {
     this.look.render(this.renderer, this.scene, this.camera, this.outline.active ? this.outline.group : undefined);
     this.emitAnchor();
     this.emitHints();
-    this.emitLensCards();
   }
 
   /**
@@ -925,7 +1165,7 @@ export class TruckGame {
    * closing time. Customers' patience runs on the same clock.
    */
   private updateClock(seconds: number): number {
-    if (seconds <= 0 || this.clock >= CLOSING) return 0;
+    if (seconds <= 0 || this.clock >= CLOSING || !this.shopOpened) return 0;
     const quiet = this.queue.line.length === 0;
     const minutes = Math.min(CLOSING - this.clock, seconds * GAME_MINUTES_PER_SECOND * (quiet ? QUIET_SPEEDUP : 1) * this.devSpeed);
     this.clock += minutes;
@@ -972,7 +1212,7 @@ export class TruckGame {
         const seat = diner.seat;
         const hip = model.hipY ?? 0.86;
         const seatTop = seat.height + 0.03;
-        model.root.position.set(seat.x, GROUND_Y + seatTop - hip, seat.z);
+        model.root.position.set(seat.x, this.floor(seat.x, seat.z) + seatTop - hip, seat.z);
         const diff = Math.atan2(Math.sin(seat.yaw - model.root.rotation.y), Math.cos(seat.yaw - model.root.rotation.y));
         model.root.rotation.y += diff * Math.min(1, seconds * 10);
         // Thighs forward, feet down towards the ground; one hand lifts the cup now and then.
@@ -984,13 +1224,13 @@ export class TruckGame {
         model.arms[1].rotation.x = 0.4;
         if (!entry.cup && seat.cup) {
           entry.cup = this.takeawayCup();
-          entry.cup.position.set(seat.cup.x, GROUND_Y + seat.cup.y, seat.cup.z);
+          entry.cup.position.set(seat.cup.x, this.floor(seat.cup.x, seat.cup.z) + seat.cup.y, seat.cup.z);
           this.scene.add(entry.cup);
         }
         continue;
       }
       const p = alongPath(diner.path, diner.walked);
-      model.root.position.set(p.x, GROUND_Y, p.z);
+      model.root.position.set(p.x, this.floor(p.x, p.z), p.z);
       const diff = Math.atan2(Math.sin(p.yaw - model.root.rotation.y), Math.cos(p.yaw - model.root.rotation.y));
       model.root.rotation.y += diff * Math.min(1, seconds * 8);
       const swing = Math.sin(this.walkClock * 8 + p.x) * 0.55;
@@ -1009,7 +1249,7 @@ export class TruckGame {
   private idle(model: CustomerModel, x: number, z: number, seed: number): void {
     const t = this.time + (seed % 97);
     const breathe = Math.sin(t * 2.1) * 0.006;
-    model.root.position.y = GROUND_Y + breathe;
+    model.root.position.y = this.floor(x, z) + breathe;
     model.root.rotation.z = Math.sin(t * 0.8) * 0.012;
     if (model.card) {
       model.card.mesh.position.y = 0.855 + breathe * 2.5;
@@ -1041,13 +1281,47 @@ export class TruckGame {
     });
   }
 
+  /** Someone sitting on the seat, thighs forward and feet down, with a hand that lifts now and then. */
+  private sitOn(model: CustomerModel, seat: { x: number; z: number; yaw: number; height: number }, seconds: number): void {
+    const hip = model.hipY ?? 0.86;
+    const seatTop = seat.height + 0.03;
+    model.root.position.set(seat.x, this.floor(seat.x, seat.z) + seatTop - hip, seat.z);
+    const diff = Math.atan2(Math.sin(seat.yaw - model.root.rotation.y), Math.cos(seat.yaw - model.root.rotation.y));
+    model.root.rotation.y += diff * Math.min(1, seconds * 10);
+    const bend = Math.max(1.0, Math.acos(Math.min(1, seatTop / hip)));
+    model.legs[0].rotation.x = bend;
+    model.legs[1].rotation.x = bend;
+    const sip = Math.max(0, Math.sin(this.walkClock * 0.9 + seat.x * 3) - 0.85) / 0.15;
+    model.arms[0].rotation.x = 0.55 + sip * 1.1;
+    model.arms[1].rotation.x = 0.4;
+  }
+
+  private spawnSitters(): void {
+    for (const { model } of this.sitters) this.scene.remove(model.root);
+    this.sitters = ambientSeats(this.place).map((seat, i) => {
+      // Only people with legs sit (a flat cartoon has none).
+      const look = LOOKS_FOR_STROLL[(i + 2) % LOOKS_FOR_STROLL.length];
+      const model = buildCustomer(look, 200 + i * 13);
+      model.root.rotation.y = seat.yaw;
+      this.scene.add(model.root);
+      model.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+      return { seat, model };
+    });
+  }
+
   private updateStrollers(seconds: number): void {
+    for (const { seat, model } of this.sitters) {
+      this.sitOn(model, seat, seconds);
+      if (model.head) model.head.rotation.y = Math.sin(this.time * 0.3 + seat.x) * 0.4;
+    }
     this.strollTime += seconds;
     for (const { s, model } of this.strollers) {
       const p = strollerAt(s, this.strollTime);
-      model.root.position.set(p.x, GROUND_Y, p.z);
+      model.root.position.set(p.x, this.floor(p.x, p.z), p.z);
       const diff = Math.atan2(Math.sin(p.yaw - model.root.rotation.y), Math.cos(p.yaw - model.root.rotation.y));
       model.root.rotation.y += diff * Math.min(1, seconds * 6);
+      // Standing at the end of the walk they idle (breathe, look about) instead of freezing.
+      if (!p.walking) this.idle(model, p.x, p.z, s.seed);
       const swing = p.walking ? Math.sin(this.strollTime * 6 + s.seed) * 0.5 : 0;
       model.legs[0].rotation.x = swing;
       model.legs[1].rotation.x = -swing;
@@ -1055,19 +1329,29 @@ export class TruckGame {
       model.arms[1].rotation.x = swing * 0.8;
       if (model.card) {
         model.card.mesh.rotation.y = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z) - model.root.rotation.y;
-        const frame = p.walking && Math.sin(this.strollTime * 6 + s.seed) > 0 ? 1 : 0;
-        const material = model.card.mesh.material as THREE.MeshBasicMaterial;
-        if (material.map !== model.card.frames[frame]) {
-          material.map = model.card.frames[frame];
-          material.needsUpdate = true;
-        }
+        this.showCard(model, p.x, p.z, p.walking && Math.sin(this.strollTime * 6 + s.seed) > 0 ? 1 : 0);
       }
+    }
+  }
+
+  /** A flat cartoon steps between two frames, and shows its back when it walks away from the player. */
+  private showCard(model: CustomerModel, x: number, z: number, step: 0 | 1): void {
+    const card = model.card;
+    if (!card) return;
+    // Where the cartoon looks (yaw 0 = −z) against where the player is.
+    const yaw = model.root.rotation.y;
+    const away = -Math.sin(yaw) * (this.camera.position.x - x) - Math.cos(yaw) * (this.camera.position.z - z) < 0;
+    const material = card.mesh.material as THREE.MeshLambertMaterial;
+    const map = (away ? card.back : card.frames)[step];
+    if (material.map !== map) {
+      material.map = map;
+      material.needsUpdate = true;
     }
   }
 
   /** Standing again after sitting. */
   private resetPose(model: CustomerModel): void {
-    model.root.position.y = GROUND_Y;
+    model.root.position.y = this.floor(model.root.position.x, model.root.position.z);
     for (const limb of [...model.legs, ...model.arms]) limb.rotation.x = 0;
   }
 
@@ -1086,11 +1370,11 @@ export class TruckGame {
   }
 
   private updateCustomers(seconds: number): void {
-    const gameMinutes = this.updateClock(seconds);
+    const gameMinutes = this.closingUp ? 0 : this.updateClock(seconds);
     // Customers arrive at their time of day, until closing.
     const next = this.orders[this.nextOrder];
-    const due = this.devSpawn || this.clock >= arrivalTime(this.allOrders.indexOf(next));
-    if (next && this.clock < CLOSING && due && this.queue.canJoin() && seconds > 0) {
+    const due = this.devSpawn || this.clock >= arrivalTime(this.allOrders.indexOf(next), PACE_RULES[this.pace].arrival);
+    if (next && this.shopOpened && this.clock < CLOSING && due && this.queue.canJoin() && seconds > 0 && !this.closingUp) {
       this.devSpawn = false;
       const order = this.orders[this.nextOrder++];
       const customer = this.queue.join(order.id);
@@ -1105,7 +1389,7 @@ export class TruckGame {
     }
     // Patience starts when the customer reaches the window (owner, 28 Nov 2026: it was already 3/4 gone on arrival).
     if (!this.ghost) {
-      for (const customer of this.queue.tickPatience(gameMinutes, PATIENCE_MINUTES)) this.bridge.emit('gaveUp', customer.orderId);
+      for (const customer of this.queue.tickPatience(patienceMinutes(gameMinutes, seconds, this.clock, CLOSING, GAME_MINUTES_PER_SECOND * this.devSpeed), PACE_RULES[this.pace].patience)) this.bridge.emit('gaveUp', customer.orderId);
     }
     for (const gone of this.queue.update(seconds)) {
       const model = this.customers.get(gone);
@@ -1117,9 +1401,14 @@ export class TruckGame {
     for (const [customer, model] of this.customers) {
       const p = queuePosition(customer.x, this.place);
       const walking = customer.state !== 'waiting';
-      model.root.position.set(p.x, GROUND_Y, p.z);
+      // Someone who gave up walks the way they came, facing where they go and beside the line, never through it (owner, 8 Dec 2026).
+      const back = customer.state === 'leaving' && customer.walkOff === 'back';
+      const side = back ? 0.85 : 0;
+      const qx = p.x + Math.cos(p.yaw) * side;
+      const qz = p.z - Math.sin(p.yaw) * side;
+      model.root.position.set(qx, this.floor(qx, qz), qz);
       // Turn smoothly towards where they walk, or towards the truck while waiting.
-      const target = walking ? p.yaw : FACING_TRUCK;
+      const target = walking ? (back ? p.yaw + Math.PI : p.yaw) : FACING_TRUCK;
       const diff = Math.atan2(Math.sin(target - model.root.rotation.y), Math.cos(target - model.root.rotation.y));
       model.root.rotation.y += diff * Math.min(1, seconds * 8);
       const swing = walking ? Math.sin(this.walkClock * 8 + p.x) * 0.55 : 0;
@@ -1131,12 +1420,7 @@ export class TruckGame {
       if (model.card) {
         const toCamera = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z);
         model.card.mesh.rotation.y = toCamera - model.root.rotation.y;
-        const frame = walking && Math.sin(this.walkClock * 8 + p.x) > 0 ? 1 : 0;
-        const material = model.card.mesh.material as THREE.MeshBasicMaterial;
-        if (material.map !== model.card.frames[frame]) {
-          material.map = model.card.frames[frame];
-          material.needsUpdate = true;
-        }
+        this.showCard(model, p.x, p.z, walking && Math.sin(this.walkClock * 8 + p.x) > 0 ? 1 : 0);
         model.card.mesh.position.y = 0.855 + (walking ? Math.abs(Math.sin(this.walkClock * 8 + p.x)) * 0.05 : 0);
       }
       // Waiting is not standing like a statue: they breathe, shift, fidget and look at the player.
@@ -1152,7 +1436,7 @@ export class TruckGame {
       this.frontOrderId = frontId;
       this.bridge.emit('front', front ? { orderId: front.orderId } : null);
     }
-    const patience = front ? { orderId: front.orderId, left: Math.max(0, 1 - front.waited / PATIENCE_MINUTES) } : null;
+    const patience = front ? { orderId: front.orderId, left: Math.max(0, 1 - front.waited / PACE_RULES[this.pace].patience) } : null;
     const patienceKey = patience ? `${patience.orderId}:${patience.left.toFixed(2)}` : '';
     if (patienceKey !== this.lastPatience) {
       this.lastPatience = patienceKey;
@@ -1161,10 +1445,7 @@ export class TruckGame {
     // The Manager knocks once a day: at their time, or as soon as every customer has been handled.
     const noneToCome = this.clock >= CLOSING || this.nextOrder >= this.orders.length;
     const quietForGood = noneToCome && this.queue.line.length === 0;
-    if (!this.ghost && !this.managerDone && !this.knocking && this.clock < CLOSING && (this.clock >= KNOCK_TIME || quietForGood)) {
-      this.knocking = true;
-      this.bridge.emit('knock', true);
-    }
+    if (!this.ghost && this.clock < CLOSING && (this.clock >= KNOCK_TIME || quietForGood)) this.callManager();
     // At closing time an unanswered Manager gives up too.
     if (this.clock >= CLOSING && this.knocking && this.doorTarget === 0) this.knocking = false;
     // The day is over once nobody else will come, the line is empty, and the Manager has been seen to.
@@ -1197,7 +1478,7 @@ export class TruckGame {
    * object to use, where to look (owner, 3 Dec 2026). The outline follows the shape of the thing itself.
    */
   private emitHints(): void {
-    const ids: HintTarget[] = this.tourView ? (this.tourObject ? [this.tourObject] : []) : this.hint && !this.paused && !this.panelOpen ? this.hint : [];
+    const ids: HintTarget[] = this.tourView ? (this.tourObject ? [this.tourObject] : []) : this.hint && !this.paused && !this.panelOpen && !this.closingUp ? this.hint : [];
     const front = this.queue.front();
     const key = ids.map((id) => (id === 'customer' ? `customer:${front ? front.orderId : ''}` : id)).join('|') + (this.truckGroup ? this.truckGroup.uuid : '');
     if (key !== this.outlineKey) {
@@ -1218,7 +1499,7 @@ export class TruckGame {
 
     // Where to look: the object to use (not the customer), while playing.
     let guide: HintGuide | null = null;
-    const target = this.tourView || this.paused || this.panelOpen ? null : this.hint?.find((id) => id !== 'customer');
+    const target = this.tourView || this.paused || this.panelOpen || this.closingUp ? null : this.hint?.find((id) => id !== 'customer');
     const box = target ? INTERACTABLE_BOXES.find((x) => x.id === target)?.box : undefined;
     if (target && box) {
       const c = new THREE.Vector3((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2);
@@ -1236,35 +1517,6 @@ export class TruckGame {
     if (gkey !== this.lastHint) {
       this.lastHint = gkey;
       this.bridge.emit('hintGuide', guide);
-    }
-  }
-
-  /** Where each table's card is on screen while the Data Lens is (mostly) on. */
-  private emitLensCards(): void {
-    const cards: LensCard[] = [];
-    if (this.lensAmount > 0.5) {
-      const place = (id: string, tables: string[], object: InteractableId, point: THREE.Vector3) => {
-        const distance = point.distanceTo(this.camera.position);
-        const p = point.clone().project(this.camera);
-        if (distance <= LENS_MAX_DISTANCE && p.z < 1 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1) {
-          cards.push({ id, tables, object, x: (p.x + 1) / 2, y: (1 - p.y) / 2, distance });
-        }
-      };
-      for (const spot of LENS_SPOTS) {
-        const at = lensPoint(spot.box);
-        place(spot.id, spot.tables, spot.object, new THREE.Vector3(at.x, at.y, at.z));
-      }
-      const front = this.queue.front();
-      if (front) {
-        const p = queuePosition(front.x, this.place);
-        // Customers live in the till's data: the tablet opens their table.
-        place('customer', ['customers'], 'tablet', new THREE.Vector3(p.x - 0.55, GROUND_Y + 1.6, p.z));
-      }
-    }
-    const key = cards.map((c) => `${c.id}:${c.x.toFixed(3)},${c.y.toFixed(3)}`).join('|');
-    if (key !== this.lastCards) {
-      this.lastCards = key;
-      this.bridge.emit('lensCards', cards);
     }
   }
 
@@ -1298,6 +1550,7 @@ export class TruckGame {
     this.lastSkyMinute = -1;
     this.applySky();
     this.spawnStrollers();
+    this.spawnSitters();
   }
 
   /** The truck's inside and outside, built from the current look (also called again when an upgrade is bought). */
@@ -1306,11 +1559,17 @@ export class TruckGame {
     this.setWallClock = truck.userData.setClock as (minutes: number) => void;
     this.setWallClock(this.clock);
     this.setDoor = truck.userData.setDoor as (open: number, knockTime?: number) => void;
+    this.setShutter = truck.userData.setShutter as (closed: number) => void;
+    this.setSwitches = truck.userData.setSwitches as (indoorOn: boolean, outdoorOn: boolean) => void;
+    this.setShutter(this.shutterAmount);
+    this.applySwitches();
     const exterior = buildExterior();
     this.steam = (exterior.userData.steam as THREE.Object3D[]) ?? [];
     this.setOpenSign = (exterior.userData.setOpen as (open: boolean) => void) ?? (() => {});
     this.truckGroup = truck;
     this.exteriorGroup = exterior;
+    this.setAwning = (exterior.userData.setAwning as (closed: number) => void) ?? (() => {});
+    this.setAwning(this.awningAmount);
     this.scene.add(truck, exterior);
     this.lamps = [];
     lightFromLamps(truck, this.indoor);

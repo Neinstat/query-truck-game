@@ -26,6 +26,7 @@ const GLYPHS: Record<ShopSlot, readonly string[]> = {
   grinder: ['...kkkkkk...', '..kLLLLLLk..', '..kLYYYYLk..', '...kLYYLk...', '....kkkk....', '...kMMMMk...', '...kMLLMk...', '...kMMMMk...', '..kMMAAMMk..', '..kMMMMMMk..', '.kkkkkkkkkk.', '............'],
   bodywork: ['............', '.kkkkkkkkkk.', '.kMMMMMMMMk.', '.kMkkkkkkMk.', '.kMkLLLLkMk.', '.kMkkkkkkMk.', '.kMMMMMMMDk.', '.kDDDDDDDDk.', '.kkkkkkkkkk.', '..kXk..kXk..', '..kkk..kkk..', '............'],
   paint: ['............', '..kkkkkkkk..', '.kLLLLLLLLk.', '.kMMMMMMMMk.', '..kMMMMMMk..', '..kMMLLMMk..', '..kMMMMMMk..', '..kMMMMMMk..', '..kkkkkkkk..', '............', '............', '............'],
+  yardLights: ['.....kkkk...', '....kLLLLk..', '....kLYYLk..', '....kLYYLk..', '....kkkkkk..', '.....kDk....', '.....kDk....', '.....kDk....', '.....kDk....', '....kDDDk...', '...kkkkkkk..', '............'],
   awning: ['............', '.kkkkkkkkkk.', '.kMwMwMwMwk.', '.kMwMwMwMwk.', '.kMwMwMwMwk.', '.kkkkkkkkkk.', '.kMMkwwkMMk.', '..kk.kk.kk..', '............', '............', '............', '............'],
 };
 

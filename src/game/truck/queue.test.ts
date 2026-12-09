@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dayOrders } from '../../sql-core/truck/orders';
 import { addDays, planDay } from '../../sql-core/truck/repetition';
-import { QUEUE, spotX, TruckQueue } from './queue';
+import { QUEUE, spotX, TruckQueue, patienceMinutes } from './queue';
 
 const settle = (q: TruckQueue, seconds = 20) => {
   for (let i = 0; i < seconds * 10; i++) q.update(0.1);
@@ -127,5 +127,23 @@ describe('a planned day', () => {
     const gone = q.tickPatience(30, 60);
     expect(gone.map((c) => c.orderId)).toEqual(['a']);
     expect(q.line.map((c) => c.orderId)).toEqual(['b']);
+  });
+});
+
+describe('patience after closing', () => {
+  it('runs on the clock while it runs, and on real time once it has stopped at closing', () => {
+    expect(patienceMinutes(0.5, 0.1, 600, 1020, 1.2)).toBe(0.5);
+    expect(patienceMinutes(0, 0.5, 1020, 1020, 1.2)).toBeCloseTo(0.6);
+    expect(patienceMinutes(0, 0.5, 900, 1020, 1.2)).toBe(0); // before closing a stopped clock means a paused game
+    expect(patienceMinutes(0, 0, 1020, 1020, 1.2)).toBe(0);
+  });
+  it('lets the front customer give up after closing, so the day can end', () => {
+    const queue = new TruckQueue();
+    const c = queue.join('a')!;
+    for (let i = 0; i < 400; i++) queue.update(0.1);
+    expect(queue.front()).toBe(c);
+    let gone: unknown[] = [];
+    for (let i = 0; i < 700 && gone.length === 0; i++) gone = queue.tickPatience(patienceMinutes(0, 0.1, 1020, 1020, 1.2), 60);
+    expect(gone).toEqual([c]);
   });
 });

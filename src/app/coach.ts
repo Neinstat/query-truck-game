@@ -1,13 +1,13 @@
 /**
  * The first-day coach (9.3): short, non-blocking hints for a new player after the truck tour —
- * the main objective, the first customer, "aim at the fridge", the Data Lens — and, after the
+ * the main objective, the first customer, "aim at the fridge", the database — and, after the
  * first served customer, what XP, coins, levels, the shop and the days are for. English here;
  * Indonesian in locales/id/coach.ts (same shape, tested).
  */
 import type { Lang } from '../sql-core/feedback';
 import { COACH_ID } from './locales/id/coach';
 
-export type CoachStepId = 'goal' | 'aim' | 'lens' | 'rewards';
+export type CoachStepId = 'goal' | 'aim' | 'database' | 'rewards';
 
 export type CoachText = { icon: string; title: string; text: string; points?: string[] };
 
@@ -22,10 +22,10 @@ export const COACH: Record<CoachStepId, CoachText> = {
     title: 'Your first customer',
     text: 'Read the order in the speech bubble. The white outline shows the customer, and a marker on the screen shows where to look. Point the dot at the marked object and press E. The lightbulb button (G) hides these hints.',
   },
-  lens: {
-    icon: '🔍',
+  database: {
+    icon: '🗄️',
     title: 'Not sure which table?',
-    text: 'Press L to turn on the Data Lens: every object shows its tables and a few rows, and the tables this order needs are starred ★. Press B to open the whole database: every table, its columns, and its rows. Press L again to go back.',
+    text: 'Press B (or use the computer on the front counter) to open the database: every table, its columns and its rows. The tables this order needs are starred ★.',
   },
   rewards: {
     icon: '⭐',
@@ -42,14 +42,14 @@ export const COACH: Record<CoachStepId, CoachText> = {
 export const coachFor = (lang: Lang): Record<CoachStepId, CoachText> => (lang === 'id' ? COACH_ID : COACH);
 
 /** What the game is doing right now, as far as the coach cares. */
-export type CoachState = { front: boolean; consoleOpen: boolean; lens: boolean; served: number };
+export type CoachState = { front: boolean; consoleOpen: boolean; served: number };
 
 /** The hint to show now, given the steps already seen (null: nothing to say). */
 export function coachStep(state: CoachState, seen: readonly CoachStepId[]): CoachStepId | null {
   const has = (id: CoachStepId) => seen.includes(id);
   if (!has('goal') && !state.front && state.served === 0) return 'goal';
   if (!has('aim') && state.front && !state.consoleOpen) return 'aim';
-  if (!has('lens') && state.consoleOpen && !state.lens) return 'lens';
+  if (!has('database') && state.consoleOpen) return 'database';
   if (!has('rewards') && state.served > 0 && !state.consoleOpen) return 'rewards';
   return null;
 }
@@ -59,7 +59,7 @@ export function stepsDone(state: CoachState): CoachStepId[] {
   const done: CoachStepId[] = [];
   if (state.front || state.served > 0) done.push('goal');
   if (state.consoleOpen || state.served > 0) done.push('aim');
-  if (state.lens || state.served > 0) done.push('lens');
+  if (state.served > 0) done.push('database');
   return done;
 }
 

@@ -17,8 +17,8 @@ const COLOURS = ['red', 'teal', 'mustard', 'blue', 'green', 'purple', 'orange', 
 /**
  * The workshop (`?workshop`): a developer-only page, a second "world" next to the game. It loads no game,
  * no database and no SQL engine, so it is light. One flat floor holds the truck, customers, characters and
- * places in rows; the SQL curriculum is a page of its own. Drag to look round, right-drag or Shift-drag to
- * slide, wheel to zoom, WASD to move, Q/E up and down.
+ * places in rows; the SQL curriculum is a page of its own. Flying works like the in-game ghost cheat: drag to look,
+ * WASD to fly, Space up, Q down, the wheel sets the speed.
  */
 /** The truck the player has in this browser (the shop's saved upgrades and colours), so the workshop can show exactly what the game shows. */
 function savedGameLook(): TruckLookInput {
@@ -163,7 +163,7 @@ export function Workshop() {
         <a href="./?dev=game">🎮 Test the game</a>
         <a href="./?dev">← Developer menu</a>
         <p className="wk-keys">
-          Drag: look · right-drag / Shift-drag: slide · wheel: zoom · WASD: move · Q/E: down/up · Shift: faster
+          Drag: look · WASD: fly · Space: up · Q: down · wheel: fly speed
         </p>
       </nav>
 
