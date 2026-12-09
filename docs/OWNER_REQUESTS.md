@@ -15,6 +15,7 @@ browser and listed in the pull request.** Open items come first and are worked b
 | R6.4 | Garage: the green door looks odd, make a normal door; the Manager-enters animation must not have a white background, build a normal world there | garage | PR #21, 9 Dec |
 | R6.5 | When the Manager or Grandpa moves, the camera follows at once instead of waiting for Next | cinematic | PR #21, 9 Dec |
 | R6.6 | Truck: a way to close the window and side hatch (closed in the garage, nothing visible inside), operated from inside the truck | truck design | PR #21, 9 Dec |
+| R6.8 | At night the grass tufts have thin white outlines: remove them | outline / grass | PR #21, 9 Dec |
 | R6.7 | The window starts closed at the start of the game and of each day; the player opens it to begin the day, and can pull a lever to close it and end the day early (the lessons skipped stay reachable from the calendar) | day flow | PR #21, 9 Dec |
 
 ## Done

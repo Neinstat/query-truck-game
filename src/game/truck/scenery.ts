@@ -676,13 +676,17 @@ const treeKindFor = (place: PlaceId, rand: () => number): TreeKind => TREE_MIX[p
 /** A number from a place's name, so every place has its own random sequence. */
 const hashId = (id: string): number => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-const SEA_Y = GROUND_Y - 0.6;
+/** The sea lies 1.6 m below the pier's deck, like a real quay, so real-sized boats and ships sit right beside it. */
+const SEA_Y = GROUND_Y - 1.6;
+/** The pier's half-length: 30 m of deck and a 6 m apron at each end where the container stacks stand. */
+const PIER_X = 36;
 
 /** A small static boat moored at the pier: a hull with a bow, a cabin, and a mast or a funnel. */
 function mooredBoat(g: THREE.Group, x: number, z: number, yaw: number, hull: Ink, kind: 'sail' | 'cabin'): void {
   const root = new THREE.Group();
   root.position.set(x, SEA_Y, z);
   root.rotation.y = yaw;
+  root.scale.setScalar(2.6);
   block(root, hull, [-2, -0.35, -0.8, 2, 0.55, 0.8]);
   block(root, 'white', [-2.05, 0.33, -0.82, 2.05, 0.5, 0.82]);
   const bow = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.2, 4), mat(hull));
@@ -718,13 +722,13 @@ function jetty(g: THREE.Group, x: number, z1: number, z2: number): void {
 function harbourSides(g: THREE.Group, rand: () => number): void {
   const boxes: Ink[] = ['red', 'teal', 'mustard', 'tealDark', 'redDark', 'lilac', 'peach'];
   for (const sx of [-1, 1]) {
-    const x0 = sx > 0 ? 29 : -29;
+    const x0 = sx > 0 ? 30 : -30; // the stacks stand on the pier's 6 m apron, never over the water
     for (let row = 0; row < 3; row++) {
       const z = -12 + row * 6.5;
       const height = 1 + Math.floor(rand() * 3);
       for (let k = 0; k < height; k++) {
         const ink = boxes[Math.floor(rand() * boxes.length)];
-        block(g, ink, [Math.min(x0, x0 + sx * 6), GROUND_Y + k * 2.65, z, Math.max(x0, x0 + sx * 6), GROUND_Y + 2.6 + k * 2.65, z + 2.5]);
+        block(g, ink, [Math.min(x0, x0 + sx * 5.9), GROUND_Y + k * 2.65, z, Math.max(x0, x0 + sx * 5.9), GROUND_Y + 2.6 + k * 2.65, z + 2.5]);
         for (let r = 0; r < 6; r++) block(g, 'ink', [Math.min(x0, x0 + sx * 6) + r, GROUND_Y + 0.15 + k * 2.65, z - 0.02, Math.min(x0, x0 + sx * 6) + r + 0.06, GROUND_Y + 2.45 + k * 2.65, z + 0.0]); // ribs
       }
     }
@@ -740,14 +744,14 @@ function harbourBack(g: THREE.Group, rand: () => number): void {
   // The pier's back edge: a kerb with a post every three metres and two ropes, open at the jetties.
   const gaps = [[-13.4, -10.6], [10.1, 12.9]];
   const inGap = (x: number) => gaps.some(([a, b]) => x > a - 0.2 && x < b + 0.2);
-  block(g, 'concrete', [-29.9, GROUND_Y + 0.001, 7.7, -13.4, GROUND_Y + 0.22, 7.99]);
+  block(g, 'concrete', [-PIER_X + 0.1, GROUND_Y + 0.001, 7.7, -13.4, GROUND_Y + 0.22, 7.99]);
   block(g, 'concrete', [-10.6, GROUND_Y + 0.001, 7.7, 10.1, GROUND_Y + 0.22, 7.99]);
-  block(g, 'concrete', [12.9, GROUND_Y + 0.001, 7.7, 29.9, GROUND_Y + 0.22, 7.99]);
-  for (let x = -30; x <= 30; x += 3) {
+  block(g, 'concrete', [12.9, GROUND_Y + 0.001, 7.7, PIER_X - 0.1, GROUND_Y + 0.22, 7.99]);
+  for (let x = -PIER_X; x <= PIER_X; x += 3) {
     if (inGap(x)) continue;
     block(g, 'inkSoft', [x - 0.05, GROUND_Y + 0.22, 7.8, x + 0.05, GROUND_Y + 1.15, 7.9]);
   }
-  for (const [x1, x2] of [[-30, -13.4], [-10.6, 10.1], [12.9, 30]]) for (const y of [0.55, 0.95]) block(g, 'ink', [x1, GROUND_Y + y, 7.83, x2, GROUND_Y + y + 0.03, 7.87]);
+  for (const [x1, x2] of [[-PIER_X, -13.4], [-10.6, 10.1], [12.9, PIER_X]]) for (const y of [0.55, 0.95]) block(g, 'ink', [x1, GROUND_Y + y, 7.83, x2, GROUND_Y + y + 0.03, 7.87]);
   // Life rings on three posts.
   for (const x of [-24, -3, 21]) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 6, 14), mat('red'));
@@ -755,25 +759,26 @@ function harbourBack(g: THREE.Group, rand: () => number): void {
     g.add(ring);
   }
   // Two finger jetties with boats moored along them.
-  jetty(g, -12, 8, 19);
-  jetty(g, 11.5, 8, 17);
-  mooredBoat(g, -15.2, 13.5, Math.PI / 2, 'red', 'cabin');
-  mooredBoat(g, -8.7, 15.5, Math.PI / 2, 'teal', 'sail');
-  mooredBoat(g, 8.3, 12.5, Math.PI / 2, 'mustard', 'cabin');
-  mooredBoat(g, 14.9, 14.5, Math.PI / 2, 'tealDark', 'sail');
-  mooredBoat(g, 22, 12, 0.5, 'redDark', 'cabin');
-  mooredBoat(g, -23, 14, -0.4, 'lilac', 'sail');
+  jetty(g, -12, 8, 28);
+  jetty(g, 11.5, 8, 28);
+  // Real-sized boats (11 m) alongside, a jetty's width and 0.3 m of fender away from the planks.
+  mooredBoat(g, -15.4, 17, Math.PI / 2, 'red', 'cabin');
+  mooredBoat(g, -8.6, 19, Math.PI / 2, 'teal', 'sail');
+  mooredBoat(g, 8.2, 16, Math.PI / 2, 'mustard', 'cabin');
+  mooredBoat(g, 14.8, 18, Math.PI / 2, 'tealDark', 'sail');
+  mooredBoat(g, -25, 24, Math.PI / 2 + 0.1, 'redDark', 'cabin');
+  mooredBoat(g, 25, 25, Math.PI / 2 - 0.1, 'lilac', 'sail');
   // Buoys floating further out, in a loose line.
   for (let i = 0; i < 12; i++) {
     const x = -27 + i * 5 + (rand() - 0.5) * 2;
-    const z = 22 + (i % 3) * 1.4 + rand();
+    const z = 34 + (i % 3) * 1.4 + rand();
     const buoy = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), mat(i % 2 ? 'red' : 'white'));
     buoy.position.set(x, SEA_Y + 0.1, z);
     g.add(buoy);
     block(g, 'ink', [x - 0.03, SEA_Y + 0.3, z - 0.03, x + 0.03, SEA_Y + 0.8, z + 0.03]);
   }
   // Mooring piles standing in the water along the back.
-  for (let x = -27; x <= 27; x += 6) block(g, 'woodDark', [x - 0.2, SEA_Y - 0.5, 20 - 0.2, x + 0.2, GROUND_Y + 1.2, 20 + 0.2]);
+  for (let x = -33; x <= 33; x += 6) block(g, 'woodDark', [x - 0.2, SEA_Y - 0.5, 31.8, x + 0.2, GROUND_Y + 1.2, 32.2]);
   // On the pier: a fish shed, a net drying on a frame, and a stack of lobster pots (nothing stands empty).
   block(g, 'wood', [-25, GROUND_Y, 0.8, -19.5, GROUND_Y + 2.8, 5.8]);
   block(g, 'woodDark', [-25.3, GROUND_Y + 2.8, 0.5, -19.2, GROUND_Y + 3.05, 6.1]); // the roof, a gentle slope in two parts
@@ -904,17 +909,23 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     shophouseRow(g, Math.PI, new THREE.Vector3(60, 0, 27), [7, 8, 6, 9, 7, 8, 6, 7, 9, 8, 7, 6, 8, 9, 7, 6], 59, false);
     farSkyline(62);
   } else if (id === 'harbour') {
-    // Across the water: a quay with container stacks, a crane, warehouses, and a ferry moored.
-    block(g, 'concrete', [-70, GROUND_Y - 0.6, 26, 70, GROUND_Y + 0.4, 34]);
+    // Across the water, behind the truck: a quay with 12 m container stacks, a gantry crane over a ferry, and warehouses.
+    const farTop = SEA_Y + 4.2;
+    block(g, 'concrete', [-80, SEA_Y - 0.5, 54, 80, farTop, 64]);
+    slab(g, 'concrete', -79.98, 54.02, 79.98, 63.98, farTop - GROUND_Y + 0.004, 6, 0x8d9094);
     const boxes: Ink[] = ['red', 'teal', 'mustard', 'tealDark', 'redDark', 'lilac'];
-    for (let x = -50; x < 50; x += 3.2) {
-      const stack = 1 + Math.floor(rand() * 3);
-      for (let k = 0; k < stack; k++) block(g, boxes[Math.floor(rand() * boxes.length)], [x, GROUND_Y + 0.4 + k * 1.3, 27 + (k % 2) * 0.05, x + 3, GROUND_Y + 1.7 + k * 1.3, 29.5]);
+    const stacks = new Batch();
+    for (let x = -72; x < 66; x += 6.7) {
+      for (const [z, rowNo] of [[56.5, 0], [60, 1]] as const) {
+        const stack = 1 + Math.floor(rand() * 3 + rowNo);
+        for (let k = 0; k < stack; k++) stacks.box(boxes[Math.floor(rand() * boxes.length)], x, farTop + k * 2.62, z, x + 6.1, farTop + k * 2.62 + 2.6, z + 2.44);
+      }
     }
-    for (const x of [-22, 18]) {
-      block(g, 'red', [x - 0.3, GROUND_Y + 0.4, 30, x + 0.3, GROUND_Y + 12, 30.6]);
-      block(g, 'red', [x - 0.3, GROUND_Y + 0.4, 33, x + 0.3, GROUND_Y + 12, 33.6]);
-      block(g, 'red', [x - 0.35, GROUND_Y + 11, 22, x + 0.35, GROUND_Y + 11.8, 36]);
+    stacks.flush(g);
+    for (const x of [-24, 20]) {
+      for (const lz of [54.8, 63.2]) for (const lx of [x, x + 10]) block(g, 'red', [lx, farTop, lz - 0.4, lx + 0.8, farTop + 30, lz + 0.4]);
+      block(g, 'red', [x - 0.1, farTop + 28, 54.3, x + 10.9, farTop + 30.1, 63.7]);
+      block(g, 'redDark', [x + 4, farTop + 28.4, 42, x + 6.4, farTop + 29.6, 63.6]); // the boom, over the water
     }
     const ferry = new THREE.Group();
     block(ferry, 'white', [-6, 0, -1.5, 6, 1.6, 1.5]);
@@ -922,11 +933,12 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     block(ferry, 'white', [-3, 1.6, -1.2, 3, 2.8, 1.2]);
     block(ferry, 'tealLight', [-2.8, 2.0, -1.21, 2.8, 2.5, 1.21]);
     block(ferry, 'mustard', [-0.4, 2.8, -0.4, 0.4, 3.8, 0.4]);
-    ferry.position.set(-8, GROUND_Y - 0.6, 22);
+    ferry.scale.setScalar(2.2);
+    ferry.position.set(-8, SEA_Y, 48);
     g.add(ferry);
-    warehouseRow(g, new THREE.Vector3(70, 0, 42), [16, 14, 18, 14, 16, 18, 14, 12], ['concrete', 'tealLight', 'lilac', 'peach'], ['teal', 'red', 'tealDark'], 73);
+    warehouseRow(g, new THREE.Vector3(70, 0, 68), [16, 14, 18, 14, 16, 18, 14, 12], ['concrete', 'tealLight', 'lilac', 'peach'], ['teal', 'red', 'tealDark'], 73);
     harbourBack(g, rand);
-    farSkyline(66);
+    farSkyline(86);
   } else {
     // The far side of the square: a pavement with trees and benches, and colourful shophouses.
     slab(g, 'paving', -44, 9, 44, 14, 0.012, 2.4, 0xa9a69e);
@@ -1828,23 +1840,25 @@ function school(g: THREE.Group, animations: Animate[], rand: () => number): void
 
 function harbour(g: THREE.Group, animations: Animate[], rand: () => number): void {
   // The sea all around, the pier's boards where the truck stands, and its edge.
-  const SEA = GROUND_Y - 0.6;
-  ground(g, 'teal', -40, 260).position.y = SEA;
-  block(g, 'wood', [-30, SEA, -14.2, 30, GROUND_Y, 8]);
+  const SEA = SEA_Y;
+  ground(g, 'teal', -40, 400).position.y = SEA;
+  block(g, 'wood', [-PIER_X, SEA, -14.2, PIER_X, GROUND_Y, 8]);
   // Real decking (O12): boards with grain, butt joints, nails and weathering, instead of lines on a plain plate.
-  slab(g, 'planks', -30, -14.2, 30, 8, 0.012, 1.8, 0xb98456);
-  block(g, 'woodDark', [-30, GROUND_Y - 1.2, -14.5, 30, GROUND_Y + 0.12, -14.2]);
-  for (let x = -29; x < 30; x += 3) shape(g, new THREE.CylinderGeometry(0.2, 0.2, 2.5, 6), 'woodDark', x, GROUND_Y - 1.2, -14.5);
+  slab(g, 'planks', -PIER_X, -14.2, PIER_X, 8, 0.012, 1.8, 0xb98456);
+  block(g, 'woodDark', [-PIER_X, SEA - 0.3, -14.5, PIER_X, GROUND_Y + 0.12, -14.2]);
+  for (let x = -PIER_X + 1; x < PIER_X; x += 3) shape(g, new THREE.CylinderGeometry(0.2, 0.2, 3.6, 6), 'woodDark', x, GROUND_Y - 1.4, -14.5);
   // Waves: pale stripes that drift.
   const waves: THREE.Mesh[] = [];
   for (let i = 0; i < 14; i++) {
     const wave = block(g, 'tealLight', [-1.5, GROUND_Y + 0.01, -0.05, 1.5, GROUND_Y + 0.02, 0.05]);
-    wave.position.set(-40 + rand() * 80, SEA + 0.01, -18 - rand() * 30);
+    wave.position.set(-60 + rand() * 120, SEA + 0.01, -18 - rand() * 60);
     waves.push(wave);
   }
-  // Boats bobbing: two fishing boats and a sailboat.
+  // Boats bobbing, at real size (owner, 9 Dec 2026): a fishing boat is about 11 m long and 4.5 m wide, a sailboat's mast stands 13 m high.
+  // Each lies along a jetty or in the open bay, none touching another or the jetty.
+  const BOAT = 2.6;
   const boats: { root: THREE.Group; phase: number }[] = [];
-  const boat = (x: number, z: number, hull: Ink, sail: boolean) => {
+  const boat = (x: number, z: number, hull: Ink, sail: boolean, yaw = Math.PI / 2) => {
     const root = new THREE.Group();
     block(root, hull, [-2, -0.4, -0.8, 2, 0.5, 0.8]);
     // The white band stops just under the deck, so its top never shares the deck's plane.
@@ -1866,89 +1880,106 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
       block(root, 'tealLight', [-1.21, 1.0, -0.5, 0.21, 1.3, 0.5]);
       block(root, 'red', [-1.3, 1.5, -0.7, 0.3, 1.6, 0.7]);
     }
+    root.scale.setScalar(BOAT);
     root.position.set(x, SEA, z);
-    root.rotation.y = rand() * 0.6 - 0.3;
+    root.rotation.y = yaw;
     g.add(root);
     boats.push({ root, phase: rand() * 6 });
   };
-  boat(-7, -19, 'red', false);
-  boat(8, -22, 'teal', true);
-  boat(-18, -30, 'mustard', false);
-  // A lighthouse on its own rocks.
+  // Beside the two jetties (a boat's side 0.3 m off the planks) and in the bay.
+  boat(-28.6, -26, 'tealDark', false);
+  boat(-20.9, -28, 'red', true);
+  boat(20.9, -24, 'mustard', false);
+  boat(28.6, -27, 'teal', true);
+  boat(-8, -31, 'mustard', false, Math.PI / 2 + 0.15);
+  boat(6, -28, 'white', true, Math.PI / 2 - 0.12);
+  boat(-1, -50, 'redDark', false, Math.PI / 2 - 0.2);
+  boat(-14, -46, 'teal', true, Math.PI / 2 + 0.3);
+  // A lighthouse on its own rocks, 24 m tall.
+  const lh = new THREE.Group();
+  lh.scale.setScalar(1.5);
+  lh.position.set(-44, -GROUND_Y * 0.5, -50);
+  g.add(lh);
   for (const [dx, dz, rr] of [
     [0, 0, 3.2],
     [2.2, 1.4, 1.8],
     [-2, 1.8, 1.5],
   ] as const) {
-    shape(g, new THREE.DodecahedronGeometry(rr, 0), 'concrete', -32 + dx, SEA + rr * 0.35, -52 + dz).scale.y = 0.55;
+    shape(lh, new THREE.DodecahedronGeometry(rr, 0), 'concrete', dx, SEA + rr * 0.35, dz).scale.y = 0.55;
   }
-  shape(g, new THREE.CylinderGeometry(1.2, 1.8, 2, 8), 'concrete', -32, GROUND_Y + 1, -52);
-  for (let i = 0; i < 5; i++) shape(g, new THREE.CylinderGeometry(1.2 - i * 0.08, 1.28 - i * 0.08, 2.4, 10), i % 2 ? 'red' : 'white', -32, GROUND_Y + 3.2 + i * 2.4, -52);
-  shape(g, new THREE.CylinderGeometry(0.7, 0.7, 1.2, 8), lampMaterials.mustard, -32, GROUND_Y + 15.6, -52);
-  shape(g, new THREE.ConeGeometry(1, 1, 8), 'red', -32, GROUND_Y + 16.7, -52);
+  shape(lh, new THREE.CylinderGeometry(1.2, 1.8, 2, 8), 'concrete', 0, GROUND_Y + 1, 0);
+  for (let i = 0; i < 5; i++) shape(lh, new THREE.CylinderGeometry(1.2 - i * 0.08, 1.28 - i * 0.08, 2.4, 10), i % 2 ? 'red' : 'white', 0, GROUND_Y + 3.2 + i * 2.4, 0);
+  shape(lh, new THREE.CylinderGeometry(0.7, 0.7, 1.2, 8), lampMaterials.mustard, 0, GROUND_Y + 15.6, 0);
+  shape(lh, new THREE.ConeGeometry(1, 1, 8), 'red', 0, GROUND_Y + 16.7, 0);
 
-  // The container terminal across the water: a concrete quay standing on the sea, a yard of
-  // stacked containers, two gantry cranes on rails, and a container ship moored along it.
-  const quay = { x1: 16, x2: 90, z1: -64, z2: -38 };
-  const QUAY_TOP = GROUND_Y + 0.5;
+  // The container terminal across the water, at real size: a quay 4 m above the sea, a yard of stacked 40-foot containers
+  // (12 m long, 2.4 m wide, 2.6 m high), two gantry cranes 38 m high on rails, and a container ship, 130 m long, moored along it.
+  const quay = { x1: 14, x2: 190, z1: -124, z2: -70 };
+  const QUAY_TOP = SEA + 4.2;
   block(g, 'concrete', [quay.x1, SEA - 0.5, quay.z1, quay.x2, QUAY_TOP, quay.z2]);
   slab(g, 'concrete', quay.x1 + 0.02, quay.z1 + 0.02, quay.x2 - 0.02, quay.z2 - 0.02, QUAY_TOP - GROUND_Y + 0.004, 6, 0x8d9094);
   block(g, 'mustard', [quay.x1, QUAY_TOP, quay.z2 - 0.3, quay.x2, QUAY_TOP + 0.02, quay.z2 - 0.2]);
-  for (let x = quay.x1 + 1; x < quay.x2; x += 4) block(g, 'ink', [x, QUAY_TOP - 0.6, quay.z2, x + 0.5, QUAY_TOP - 0.1, quay.z2 + 0.15]);
+  for (let x = quay.x1 + 1; x < quay.x2; x += 4) block(g, 'ink', [x, QUAY_TOP - 1.4, quay.z2, x + 0.5, QUAY_TOP - 0.1, quay.z2 + 0.15]); // fenders
   const containerInks: Ink[] = ['red', 'teal', 'mustard', 'tealDark', 'redDark', 'lilac', 'white'];
-  const container = (x: number, y: number, z: number, ink: Ink, long = true) => {
-    const len = long ? 6 : 3;
-    block(g, ink, [x, y, z, x + len, y + 1.25, z + 1.25]);
-    for (let k = 0.3; k < len - 0.1; k += 0.4) block(g, 'ink', [x + k, y + 0.1, z - 0.01, x + k + 0.05, y + 1.15, z]);
-  };
-  // The yard: rows of stacks, two to four high.
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 8; col++) {
+  const yard = new Batch();
+  // The yard: rows of stacks, two to four high, with an aisle between every two rows.
+  for (let row = 0; row < 6; row++) {
+    for (let col = 0; col < 26; col++) {
       const height = 2 + Math.floor(rand() * 3);
+      const ink = containerInks[Math.floor(rand() * containerInks.length)];
       for (let level = 0; level < height; level++) {
-        container(quay.x1 + 6 + col * 6.6, QUAY_TOP + level * 1.27, quay.z1 + 3 + row * 3.2, containerInks[Math.floor(rand() * containerInks.length)]);
+        const x = quay.x1 + 4 + col * 6.7;
+        const z = quay.z1 + 4 + row * 2.75 + (row >= 2 ? 3 : 0) + (row >= 4 ? 3 : 0);
+        yard.box(level % 2 ? containerInks[(col + level) % containerInks.length] : ink, x, QUAY_TOP + level * 2.62, z, x + 6.1, QUAY_TOP + level * 2.62 + 2.6, z + 2.44);
       }
     }
   }
-  // Two gantry cranes: legs on the quay, a boom reaching out over the ship.
-  for (const x of [28, 52]) {
-    for (const dz of [0, 9]) {
-      block(g, 'mustard', [x, QUAY_TOP, quay.z2 - 10 + dz, x + 0.6, QUAY_TOP + 18, quay.z2 - 9.4 + dz]);
-      block(g, 'mustard', [x + 6, QUAY_TOP, quay.z2 - 10 + dz, x + 6.6, QUAY_TOP + 18, quay.z2 - 9.4 + dz]);
+  yard.flush(g);
+  // Two gantry cranes: four legs on rails, a girder across the top, a boom reaching out over the ship, a trolley with a
+  // container hanging from it.
+  for (const x of [60, 120]) {
+    for (const lz of [quay.z2 - 28, quay.z2 - 3]) {
+      block(g, 'ink', [x - 1, QUAY_TOP, lz - 0.3, x + 14, QUAY_TOP + 0.15, lz + 0.3]); // rail
+      for (const lx of [x, x + 11.8]) block(g, 'mustard', [lx, QUAY_TOP + 0.15, lz - 0.5, lx + 1, QUAY_TOP + 38, lz + 0.5]);
     }
-    block(g, 'mustard', [x, QUAY_TOP + 18, quay.z2 - 10, x + 6.6, QUAY_TOP + 19, quay.z2 + 9]);
-    block(g, 'mustardDark', [x + 0.05, QUAY_TOP + 8, quay.z2 - 9.95, x + 6.55, QUAY_TOP + 8.6, quay.z2 - 0.45]);
-    block(g, 'white', [x + 1.5, QUAY_TOP + 16.5, quay.z2 - 2, x + 5, QUAY_TOP + 18, quay.z2 + 1]);
-    block(g, 'ink', [x + 3.2, QUAY_TOP + 12, quay.z2 + 5, x + 3.3, QUAY_TOP + 18, quay.z2 + 5.1]);
-    container(x + 0.3, QUAY_TOP + 10.7, quay.z2 + 4.4, 'red');
+    block(g, 'mustard', [x - 0.1, QUAY_TOP + 36, quay.z2 - 28.7, x + 12.9, QUAY_TOP + 38.1, quay.z2 - 2.3]); // portal girder
+    block(g, 'mustardDark', [x + 5, QUAY_TOP + 36.4, quay.z2 - 34, x + 8, QUAY_TOP + 37.6, quay.z2 + 24]); // the boom, over the ship
+    block(g, 'mustardDark', [x + 0.9, QUAY_TOP + 18, quay.z2 - 28.1, x + 11.9, QUAY_TOP + 19, quay.z2 - 26.9]); // cross brace
+    block(g, 'white', [x + 4.6, QUAY_TOP + 33, quay.z2 + 3, x + 8.4, QUAY_TOP + 36.3, quay.z2 + 8]); // the trolley's cab
+    block(g, 'ink', [x + 6.4, QUAY_TOP + 23, quay.z2 + 5, x + 6.6, QUAY_TOP + 33, quay.z2 + 5.2]); // hoist rope
+    block(g, containerInks[(x / 60) % containerInks.length | 0], [x + 5.3, QUAY_TOP + 20.4, quay.z2 + 3.8, x + 11.4, QUAY_TOP + 23, quay.z2 + 6.24]); // the box it carries
   }
-  // The ship: a long dark hull, a white bridge at the back, and containers on deck.
+  // The ship: a dark hull with a red waterline, a bow, a white bridge and funnel at the stern, containers stacked on deck.
   const ship = new THREE.Group();
-  block(ship, 'ink', [0, -1.5, -4.5, 56, 3.2, 4.5]);
-  block(ship, 'red', [-0.02, -1.5, -4.52, 56.02, 0.2, 4.52]);
-  const prow = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 4.7, 3, 1, false, 0, Math.PI), mat('ink'));
+  const SHIP = { len: 130, half: 14, deck: 9 };
+  block(ship, 'ink', [0, -8, -SHIP.half, SHIP.len, SHIP.deck, SHIP.half]);
+  block(ship, 'red', [-0.02, -8, -SHIP.half - 0.02, SHIP.len + 0.02, -1.5, SHIP.half + 0.02]);
+  const prow = new THREE.Mesh(new THREE.CylinderGeometry(SHIP.half, SHIP.half, 17, 3, 1, false, 0, Math.PI), mat('ink'));
   prow.rotation.y = Math.PI / 2;
-  prow.position.set(56, 0.85, 0);
+  prow.position.set(SHIP.len, 0.5, 0);
   prow.scale.set(1, 1, 0.8);
   ship.add(prow);
-  block(ship, 'white', [1, 3.2, -4, 8, 11, 4]);
-  for (let f = 0; f < 4; f++) block(ship, 'tealLight', [0.98, 4.2 + f * 1.7, -3.5, 1.0, 5.2 + f * 1.7, 3.5]);
-  block(ship, 'red', [3, 11, -1, 6, 14, 1]);
-  for (let col = 0; col < 7; col++) {
-    for (let row = 0; row < 6; row++) {
-      const stack = 1 + Math.floor(rand() * 3);
+  block(ship, 'white', [3, SHIP.deck, -12, 21, SHIP.deck + 21, 12]); // the bridge block
+  for (let f = 0; f < 5; f++) block(ship, 'tealLight', [21.02, SHIP.deck + 3 + f * 3.6, -11, 21.05, SHIP.deck + 5.2 + f * 3.6, 11]);
+  block(ship, 'white', [18, SHIP.deck + 21, -13, 22, SHIP.deck + 24, 13]); // the bridge wings
+  block(ship, 'red', [7, SHIP.deck + 21, -3, 13, SHIP.deck + 29, 3]); // funnel
+  block(ship, 'ink', [6.98, SHIP.deck + 27, -3.02, 13.02, SHIP.deck + 29.05, 3.02]);
+  const deckBoxes = new Batch();
+  for (let col = 0; col < 16; col++) {
+    for (let row = 0; row < 10; row++) {
+      const stack = 1 + Math.floor(rand() * 5);
+      const ink = containerInks[Math.floor(rand() * containerInks.length)];
       for (let level = 0; level < stack; level++) {
-        const ink = containerInks[Math.floor(rand() * containerInks.length)];
-        block(ship, ink, [10 + col * 6.3, 3.2 + level * 1.27, -4 + row * 1.33, 16 + col * 6.3, 4.45 + level * 1.27, -2.75 + row * 1.33]);
+        deckBoxes.box(level % 2 ? containerInks[(col + row + level) % containerInks.length] : ink, 26 + col * 6.25, SHIP.deck + level * 2.62, -12.4 + row * 2.5, 26 + col * 6.25 + 6.1, SHIP.deck + level * 2.62 + 2.6, -12.4 + row * 2.5 + 2.44);
       }
     }
   }
-  ship.position.set(quay.x1 + 6, SEA, quay.z2 + 6);
+  deckBoxes.flush(ship);
+  ship.position.set(quay.x1 + 30, SEA, quay.z2 + 14.5);
   g.add(ship);
   animations.push((time) => {
     ship.position.y = SEA + Math.sin(time * 0.5) * 0.06;
   });
-
   // On the pier, left: a harbour warehouse with a big door, a life ring post and a coil of rope.
   block(g, 'tealDark', [-29, GROUND_Y, -8, -17, GROUND_Y + 5, 3]);
   block(g, 'white', [-29.3, GROUND_Y + 5, -8.3, -16.7, GROUND_Y + 5.4, 3.3]);
@@ -1982,18 +2013,18 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
   }
   // Pier edge furniture, richest next to the truck: iron bollards with a rope coil, tyre fenders hung on the edge,
   // a ladder down to the water, lobster pots, a bin and a bench facing the sea.
-  for (let x = -27; x < 30; x += 6) {
+  for (let x = -33; x < 36; x += 6) {
     const bx = x + 1.5;
     shape(g, new THREE.CylinderGeometry(0.17, 0.22, 0.55, 8), 'inkSoft', bx, GROUND_Y + 0.275, -13.7);
     shape(g, new THREE.CylinderGeometry(0.24, 0.24, 0.1, 8), 'inkSoft', bx, GROUND_Y + 0.6, -13.7);
     if (Math.abs(bx) < 14) shape(g, new THREE.TorusGeometry(0.3, 0.06, 5, 12), 'wood', bx, GROUND_Y + 0.07, -13.7).rotation.x = Math.PI / 2;
   }
-  for (let x = -24; x < 30; x += 4.5) {
+  for (let x = -33; x < 36; x += 4.5) {
     const tyre = shape(g, new THREE.TorusGeometry(0.28, 0.1, 6, 12), 'ink', x, GROUND_Y - 0.45, -14.6);
     tyre.rotation.y = 0;
   }
-  for (const dx of [-0.25, 0.25]) block(g, 'inkSoft', [3 + dx - 0.03, GROUND_Y - 1.1, -14.58, 3 + dx + 0.03, GROUND_Y + 0.35, -14.5]);
-  for (let k = 0; k < 7; k++) block(g, 'inkSoft', [2.75, GROUND_Y - 1.0 + k * 0.22, -14.58, 3.25, GROUND_Y - 0.96 + k * 0.22, -14.5]);
+  for (const dx of [-0.25, 0.25]) block(g, 'inkSoft', [3 + dx - 0.03, SEA_Y - 0.2, -14.58, 3 + dx + 0.03, GROUND_Y + 0.35, -14.5]);
+  for (let k = 0; k < 8; k++) block(g, 'inkSoft', [2.75, SEA_Y + 0.1 + k * 0.22, -14.58, 3.25, SEA_Y + 0.14 + k * 0.22, -14.5]);
   for (const [px, pz] of [
     [-6, -11.2],
     [-5.1, -11.6],
@@ -2031,7 +2062,7 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
   const hb = new Batch();
   const deckY = GROUND_Y;
   // A safety line along the pier edge.
-  hb.box('mustard', -30, deckY + 0.014, -13.55, 30, deckY + 0.02, -13.35);
+  hb.box('mustard', -PIER_X, deckY + 0.014, -13.55, PIER_X, deckY + 0.02, -13.35);
   // Two jetties running out into the water, each on piles, with cleats, a lamp at the end and a lifebuoy.
   const jetty = (x1: number, x2: number, zEnd: number) => {
     hb.box('wood', x1, deckY - 0.3, zEnd, x2, deckY - 0.04, -14.0); // runs into the pier's body, so no face shares the fascia's plane
@@ -2093,27 +2124,15 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
   hb.box('inkSoft', jx - 0.05, deckY + 6.9, jz - 6, jx + 0.05, deckY + 7.9, jz - 5.9); // stay
   hb.box('ink', jx - 0.02, deckY + 4.4, jz - 6.1, jx + 0.02, deckY + 6.6, jz - 6.06); // rope
   hb.box('red', jx - 0.2, deckY + 4.2, jz - 6.2, jx + 0.2, deckY + 4.45, jz - 5.95); // hook block
-  // A stack of short containers and a cargo trolley behind the truck (kept modest: the truck is the point).
-  for (const [x, z, k] of [[-9, 6, 0], [-9, 6, 1], [-5.6, 6.2, 0]] as const) {
-    hb.box(k ? 'tealDark' : 'red', x, deckY + k * 1.27, z, x + 3, deckY + 1.25 + k * 1.27, z + 1.25);
-    for (let q = 0.3; q < 2.9; q += 0.4) hb.box('ink', x + q, deckY + 0.1 + k * 1.27, z - 0.01, x + q + 0.05, deckY + 1.15 + k * 1.27, z);
-  }
   hb.flush(g);
   // Tidy rope coils and floating buoys.
   for (const [x, z] of [[-19, -13], [-3, -13.2], [12, -13.1], [24.7, -20]] as const) shape(g, new THREE.TorusGeometry(0.3, 0.07, 5, 12), 'wood', x, (z < -14.5 ? deckY - 0.04 : deckY) + 0.07, z).rotation.x = Math.PI / 2;
   const buoys: THREE.Mesh[] = [];
-  for (const [x, z, ink] of [[-14, -26, 'red'], [4, -30, 'mustard'], [16, -26, 'red'], [-2, -36, 'mustard'], [28, -35, 'red']] as const) {
+  for (const [x, z, ink] of [[-16, -34, 'red'], [0, -38, 'mustard'], [14, -33, 'red'], [-2, -20, 'mustard'], [12, -20, 'red']] as const) {
     const m = shape(g, new THREE.SphereGeometry(0.35, 8, 6), ink, x, SEA + 0.1, z);
     buoys.push(m);
     block(g, 'ink', [x - 0.03, SEA + 0.4, z - 0.03, x + 0.03, SEA + 1.1, z + 0.03]);
   }
-  // More boats on the water: moored beside the jetties and out in the bay.
-  boat(-29, -22, 'tealDark', false);
-  boat(-21, -27, 'red', true);
-  boat(21, -22, 'mustard', false);
-  boat(27, -27, 'teal', true);
-  boat(0, -34, 'white', true);
-  boat(14, -15.5, 'redDark', false);
   // A far-shore fishing village on a low quay, to the left of the lighthouse.
   block(g, 'concrete', [-100, SEA - 0.5, -67, -14, GROUND_Y + 0.4, -57]);
   const village = new Batch();
@@ -2128,12 +2147,12 @@ function harbour(g: THREE.Group, animations: Animate[], rand: () => number): voi
 
   // Green hills on the horizon.
   for (const [x, r, h] of [
-    [-60, 22, 10],
-    [-20, 16, 7],
-    [60, 26, 12],
+    [-70, 26, 14],
+    [-20, 20, 10],
+    [110, 30, 16],
   ] as const) {
-    shape(g, new THREE.ConeGeometry(r, h, 7), 'grassDark', x, GROUND_Y + h / 2, -95);
-    shape(g, new THREE.ConeGeometry(r * 0.7, h * 0.8, 6), 'grass', x + r * 0.6, GROUND_Y + h * 0.4, -88);
+    shape(g, new THREE.ConeGeometry(r, h, 7), 'grassDark', x, GROUND_Y + h / 2, -165);
+    shape(g, new THREE.ConeGeometry(r * 0.7, h * 0.8, 6), 'grass', x + r * 0.6, GROUND_Y + h * 0.4, -157);
   }
   // Gulls circling.
   const gulls: THREE.Group[] = [];
