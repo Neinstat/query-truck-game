@@ -40,6 +40,7 @@ const MANAGER_SPEED = 1.5;
 import {
   aimedInteractable,
   CLOCK3D,
+  DOORWAY,
   rayBox,
   EYE_Y,
   FACING_TRUCK,
@@ -163,7 +164,7 @@ export class TruckGame {
   private statsClock = 0;
   private frames = 0;
   private lastSkyMinute = -1;
-  /** The outdoor light switch (L): null = the lights decide by themselves (dark or rain), otherwise the player's choice. */
+  /** The outdoor light switch: null = the lights decide by themselves (dark or rain), otherwise the player's choice. */
   private lampOverride: boolean | null = null;
   private lampLit = 0;
   /** Where the sun is (a direction from the world's middle), how hard it shines and its colour: for the glare in the picture. */
@@ -239,6 +240,13 @@ export class TruckGame {
   private knocking = false;
   private doorTarget = 0;
   private doorAmount = 0;
+  /** The window shutter (owner, 9 Dec 2026): a day starts with it down; rolling it up opens the shop, and the clock only runs then. */
+  private shopOpened = false;
+  private shutterAmount = 1;
+  private shutterTarget = 1;
+  private indoorOn = true;
+  private setShutter: (closed: number) => void = () => {};
+  private setSwitches: (indoorOn: boolean, outdoorOn: boolean) => void = () => {};
   private lastAnchor = '';
   private walkClock = 0;
   /**
@@ -288,6 +296,10 @@ export class TruckGame {
     this.allOrders = start.orders;
     this.orders = start.orders.filter((o) => !start.handled.includes(o.id));
     this.clock = Math.max(OPENING, start.clock);
+    // A day already under way (a reload) has its window up; a fresh one starts with it down.
+    this.shopOpened = start.clock > OPENING;
+    this.bridge.emit('shopOpen', this.shopOpened);
+    this.shutterTarget = this.shutterAmount = this.shopOpened ? 0 : 1;
     // The day's weather comes from its orders, so a reload brings the same showers.
     this.showers = planShowers(hashString(start.orders.map((o) => o.id).join('|')), start.forceRain);
     // Colours are used exactly as written (colour.ts); no conversion on output either.
@@ -466,11 +478,6 @@ export class TruckGame {
         // Space flies up, Q flies down (owner, 8 Dec 2026: Shift is not used for going down).
         this.flying[e.code === 'Space' ? 'up' : 'down'] = down;
         e.preventDefault();
-      } else if (down && e.code === 'KeyL' && !e.repeat && !this.panelOpen) {
-        // Flip the outdoor lights from whatever they are doing now.
-        this.lampOverride = this.lampLit < 0.5;
-        this.lastSkyMinute = -1;
-        this.bridge.emit('lights', this.lampOverride);
       } else if (down && e.code === 'KeyE' && !this.ghost) {
         this.use();
       }
@@ -655,11 +662,41 @@ export class TruckGame {
     if (this.aimed === 'back-door' && !this.knocking) {
       const open = this.doorTarget === 0;
       // Never shut it on someone standing in the doorway.
-      if (!open && this.at.x > WALK.maxX - 0.05) return;
+      if (!open && Math.abs(this.at.z) < DOORWAY.maxZ && this.at.x > WALK.maxX - 0.05 && this.at.x < DOORWAY.maxX) return;
       this.bridge.emit('door', open);
       return;
     }
+    if (this.aimed === 'switch-inside') {
+      this.indoorOn = !this.indoorOn;
+      this.applySwitches();
+      this.bridge.emit('lights', this.indoorOn);
+      return;
+    }
+    if (this.aimed === 'switch-outside') {
+      this.lampOverride = this.lampLit < 0.5;
+      this.lastSkyMinute = -1;
+      this.applySwitches();
+      this.bridge.emit('lights', this.lampOverride);
+      return;
+    }
+    if (this.aimed === 'shutter-lever') {
+      if (this.shutterTarget === 1) {
+        // Roll the shutter up: the shop is open and the day starts.
+        this.shutterTarget = 0;
+        this.shopOpened = true;
+        this.bridge.emit('shopOpen', true);
+        this.bridge.emit('lights', true);
+      } else if (this.clock < CLOSING && !this.closed) {
+        // Pulling it down ends the day early: the app asks first.
+        this.bridge.emit('closeShopAsk', true);
+      }
+      return;
+    }
     this.bridge.emit('use', this.aimed);
+  }
+
+  private applySwitches(): void {
+    this.setSwitches(this.indoorOn, this.lampOverride ?? this.lampLit > 0.5);
   }
 
   // ── Developer mode ───────────────────────────────────────────────────────────────
@@ -772,8 +809,8 @@ export class TruckGame {
     const dark = Math.max(sky.lamps, wet * 0.5);
     // The ceiling lamps are always on (owner, 8 Dec 2026: the inside must never go dark). The OUTDOOR lights come on by themselves
     // in the dark and in rain; L is their switch and overrides that.
-    const lit = 1;
-    this.inside.intensity = dark * 0.5 * Math.PI;
+    const lit = this.indoorOn ? 1 : 0;
+    this.inside.intensity = dark * 0.5 * Math.PI * lit;
     const autoOutside = outdoorGlow(sky.lamps, wet);
     const outside = this.lampOverride === null ? autoOutside : this.lampOverride ? 1 : 0;
     this.lampLit = outside;
@@ -1001,7 +1038,7 @@ export class TruckGame {
     }
 
     const eye = { x: this.at.x, y: eyeHeight(this.at.x, this.at.z), z: this.at.z };
-    let aimed = this.paused || this.ghost ? null : aimedInteractable(eye, lookDirection(this.yaw, this.pitch), this.doorAmount);
+    let aimed = this.paused || this.ghost ? null : aimedInteractable(eye, lookDirection(this.yaw, this.pitch), this.doorAmount, this.shutterAmount > 0.5);
     // Outside, only the back door can be used (the rest is behind walls).
     if (aimed && aimed !== 'back-door' && isOutside(this.at.x, this.at.z)) aimed = null;
     // The Manager waiting at the door can be talked to directly, from outside as well (the talk does not need the door).
@@ -1030,6 +1067,11 @@ export class TruckGame {
     // The back door: opens for the Manager (even while time is stopped), rattles while they knock.
     this.doorAmount = Math.min(1, Math.max(0, this.doorAmount + (this.doorTarget || this.filmManager ? 1 : -1) * seconds * 2.2));
     this.setDoor(this.doorAmount, this.knocking && this.doorAmount === 0 ? this.walkClock : undefined);
+    if (this.clock >= CLOSING || this.closed) this.shutterTarget = 1;
+    if (this.shutterAmount !== this.shutterTarget) {
+      this.shutterAmount += Math.sign(this.shutterTarget - this.shutterAmount) * Math.min(Math.abs(this.shutterTarget - this.shutterAmount), seconds * 1.6);
+      this.setShutter(this.shutterAmount);
+    }
     this.updateManager(seconds);
     // The OPEN sign turns to CLOSED at closing time.
     const open = this.clock < CLOSING;
@@ -1051,7 +1093,7 @@ export class TruckGame {
    * closing time. Customers' patience runs on the same clock.
    */
   private updateClock(seconds: number): number {
-    if (seconds <= 0 || this.clock >= CLOSING) return 0;
+    if (seconds <= 0 || this.clock >= CLOSING || !this.shopOpened) return 0;
     const quiet = this.queue.line.length === 0;
     const minutes = Math.min(CLOSING - this.clock, seconds * GAME_MINUTES_PER_SECOND * (quiet ? QUIET_SPEEDUP : 1) * this.devSpeed);
     this.clock += minutes;
@@ -1260,7 +1302,7 @@ export class TruckGame {
     // Customers arrive at their time of day, until closing.
     const next = this.orders[this.nextOrder];
     const due = this.devSpawn || this.clock >= arrivalTime(this.allOrders.indexOf(next), PACE_RULES[this.pace].arrival);
-    if (next && this.clock < CLOSING && due && this.queue.canJoin() && seconds > 0) {
+    if (next && this.shopOpened && this.clock < CLOSING && due && this.queue.canJoin() && seconds > 0) {
       this.devSpawn = false;
       const order = this.orders[this.nextOrder++];
       const customer = this.queue.join(order.id);
@@ -1445,6 +1487,10 @@ export class TruckGame {
     this.setWallClock = truck.userData.setClock as (minutes: number) => void;
     this.setWallClock(this.clock);
     this.setDoor = truck.userData.setDoor as (open: number, knockTime?: number) => void;
+    this.setShutter = truck.userData.setShutter as (closed: number) => void;
+    this.setSwitches = truck.userData.setSwitches as (indoorOn: boolean, outdoorOn: boolean) => void;
+    this.setShutter(this.shutterAmount);
+    this.applySwitches();
     const exterior = buildExterior();
     this.steam = (exterior.userData.steam as THREE.Object3D[]) ?? [];
     this.setOpenSign = (exterior.userData.setOpen as (open: boolean) => void) ?? (() => {});

@@ -47,7 +47,6 @@ export const GUIDE: readonly GuidePage[] = [
           { keys: ['Mouse'], text: 'Look around (click the picture first if the mouse is free)' },
           { keys: ['E'], text: 'Use what the dot points at (or click). On the back door: open it to step out and look at the truck' },
           { keys: ['B'], text: 'The database: every table in one place' },
-          { keys: ['L'], text: 'The outdoor light switch: the lights outside come on by themselves in the dark and in rain; this flips them' },
           { keys: ['G'], text: 'Hints on or off: white outline, arrow and label' },
           { keys: ['H'], text: 'Help for the window you have open (tablet, look-around, Manager, shop, database, days, badges, map). Each has a ? button too. Not in the plain truck' },
           { keys: ['Esc'], text: 'Menu. Also closes a window and frees the mouse' },
@@ -79,6 +78,13 @@ export const GUIDE: readonly GuidePage[] = [
     ],
     items: [
       {
+        icon: '🪟',
+        object: 'shutter-lever',
+        name: 'Window shutter',
+        where: 'Front wall, left of the window',
+        text: 'A day starts with the window shut. Pull the lever to open the shop; pull it again to close up early.',
+      },
+      {
         icon: '📱',
         object: 'tablet',
         name: 'Order station',
@@ -108,6 +114,20 @@ export const GUIDE: readonly GuidePage[] = [
         where: 'Right end of the truck',
         text: 'Around 13:30 The Manager knocks and wants numbers. Investigate with queries, pin 📌 the results that prove each answer, then reply.',
         example: '"How much revenue did we make today?"',
+      },
+      {
+        icon: '💡',
+        object: 'switch-inside',
+        name: 'Lamp switch',
+        where: 'End wall, left rocker beside the back door',
+        text: 'The ceiling lamps, on or off.',
+      },
+      {
+        icon: '🔆',
+        object: 'switch-outside',
+        name: 'Outdoor light switch',
+        where: 'End wall, right rocker (and one outside the door)',
+        text: 'The lights outside. They also come on by themselves in the dark and in rain.',
       },
       {
         icon: '📅',

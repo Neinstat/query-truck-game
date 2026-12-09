@@ -24,7 +24,6 @@ export const GUIDE_ID: readonly GuidePage[] = [
           { keys: ['W', 'A', 'S', 'D'], text: 'Berjalan (tombol panah juga bisa)' },
           { keys: ['Mouse'], text: 'Melihat sekeliling (klik gambar dulu kalau mouse bebas)' },
           { keys: ['E'], text: 'Memakai yang ditunjuk titik (atau klik). Pada pintu belakang: buka untuk keluar dan melihat truk' },
-          { keys: ['L'], text: 'Saklar lampu luar: lampu di luar menyala sendiri saat gelap dan hujan; tombol ini membaliknya' },
           { keys: ['B'], text: 'Database: semua tabel di satu tempat' },
           { keys: ['G'], text: 'Petunjuk nyala atau mati: garis putih, panah, dan label' },
           { keys: ['H'], text: 'Bantuan untuk jendela yang sedang dibuka (tablet, melihat-lihat, Manajer, toko, database, hari, lencana, peta). Masing-masing punya tombol ? juga. Tidak ada di truk biasa' },
@@ -57,6 +56,13 @@ export const GUIDE_ID: readonly GuidePage[] = [
     ],
     items: [
       {
+        icon: '🪟',
+        object: 'shutter-lever',
+        name: 'Penutup jendela',
+        where: 'Dinding depan, kiri jendela',
+        text: 'Hari dimulai dengan jendela tertutup. Tarik tuas untuk membuka toko; tarik lagi untuk tutup lebih awal.',
+      },
+      {
         icon: '📱',
         object: 'tablet',
         name: 'Stasiun pesanan',
@@ -86,6 +92,20 @@ export const GUIDE_ID: readonly GuidePage[] = [
         where: 'Ujung kanan truck',
         text: 'Sekitar jam 13.30 The Manager mengetuk dan minta angka. Selidiki dengan query, sematkan 📌 hasil yang membuktikan tiap jawaban, lalu jawab.',
         example: '"Berapa pendapatan kita hari ini?"',
+      },
+      {
+        icon: '💡',
+        object: 'switch-inside',
+        name: 'Saklar lampu',
+        where: 'Dinding ujung, tombol kiri di samping pintu belakang',
+        text: 'Lampu atap, nyala atau mati.',
+      },
+      {
+        icon: '🔆',
+        object: 'switch-outside',
+        name: 'Saklar lampu luar',
+        where: 'Dinding ujung, tombol kanan (dan satu di luar pintu)',
+        text: 'Lampu di luar. Menyala sendiri saat gelap dan hujan.',
       },
       {
         icon: '📅',

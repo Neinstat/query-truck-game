@@ -59,6 +59,15 @@ export const LAYOUT = {
   database: box(1.2, 1.0, -HZ + 0.1, 1.6, 1.3, -HZ + 0.34),
   /** The pinboard on the front wall, right of the window: opens badges and secrets. */
   badgeBoard: box(1.74, 1.21, -HZ, 2.86, 2.09, -HZ + 0.05),
+  /** The shutter's lever on the front wall, left of the window: pull it to close the window, push it to open it. */
+  shutterLever: box(-1.95, 1.2, -HZ, -1.65, 1.65, -HZ + 0.14),
+  /** Two rockers on a plate on the end wall beside the back door: the ceiling lamps, and the outdoor lights. */
+  switchIndoor: box(HX - 0.06, 1.22, 0.62, HX, 1.46, 0.8),
+  switchOutdoorIn: box(HX - 0.06, 1.22, 0.82, HX, 1.46, 1.0),
+  /** The outdoor lights' switch on the outside wall beside the door. */
+  switchOutdoorOut: box(HX + 0.08, 1.22, -0.8, HX + 0.14, 1.46, -0.62),
+  /** The window itself: aimed at while the shutter is down, to roll it up. */
+  windowShutter: box(-1.5, 1.05, -HZ - 0.06, 1.5, 2.05, -HZ + 0.12),
 } as const;
 
 /** Clock on the back wall, above the coffee machine. */
@@ -82,6 +91,10 @@ export const INTERACTABLE_BOXES: readonly { id: InteractableId; box: Box3 }[] = 
   { id: 'calendar', box: LAYOUT.calendar },
   { id: 'badge-board', box: LAYOUT.badgeBoard },
   { id: 'database', box: LAYOUT.database },
+  { id: 'shutter-lever', box: LAYOUT.shutterLever },
+  { id: 'switch-inside', box: LAYOUT.switchIndoor },
+  { id: 'switch-outside', box: LAYOUT.switchOutdoorIn },
+  { id: 'switch-outside', box: LAYOUT.switchOutdoorOut },
 ];
 
 /**
@@ -212,8 +225,12 @@ export function rayDoorLeaf(eye: Vec3, dir: Vec3, open: number): number | null {
 }
 
 /** The thing under the crosshair, within reach. */
-export function aimedInteractable(eye: Vec3, dir: Vec3, doorOpen = 0): InteractableId | null {
+export function aimedInteractable(eye: Vec3, dir: Vec3, doorOpen = 0, shutterDown = false): InteractableId | null {
   let best: { id: InteractableId; t: number } | null = null;
+  if (shutterDown) {
+    const t = rayBox(eye, dir, LAYOUT.windowShutter);
+    if (t !== null && t <= REACH) best = { id: 'shutter-lever', t };
+  }
   for (const { id, box: b } of INTERACTABLE_BOXES) {
     // The door is its leaf, wherever it hangs now (owner, 9 Dec 2026: not the empty place where it used to be).
     const t = id === 'back-door' ? rayDoorLeaf(eye, dir, doorOpen) : rayBox(eye, dir, b);
@@ -241,10 +258,13 @@ export const TOUR_STOPS: readonly { object: InteractableId; eye: Vec3; target: V
   // pinboard), the back door at the right end, the back wall right to left (calendar, phone, recipes, menu board, guide
   // book, radio), then the left end (stock shelves, fridge). Each stop stands across the aisle, a step back, so the
   // object sits in the middle with its neighbours around it and the player can see what to aim at.
+  { object: 'shutter-lever', eye: { x: -1.4, y: EYE_Y, z: 0.1 }, target: centre(LAYOUT.shutterLever) },
   { object: 'tablet', eye: { x: 0.9, y: EYE_Y, z: 0.45 }, target: centre(LAYOUT.tablet) },
   { object: 'database', eye: { x: 1.5, y: EYE_Y, z: 0.5 }, target: centre(LAYOUT.database) },
   { object: 'badge-board', eye: { x: 2.0, y: EYE_Y, z: 0.5 }, target: centre(LAYOUT.badgeBoard) },
   { object: 'back-door', eye: { x: 0.6, y: EYE_Y, z: 0 }, target: centre(LAYOUT.door) },
+  { object: 'switch-inside', eye: { x: 1.7, y: EYE_Y, z: 0.1 }, target: centre(LAYOUT.switchIndoor) },
+  { object: 'switch-outside', eye: { x: 1.7, y: EYE_Y, z: -0.1 }, target: centre(LAYOUT.switchOutdoorIn) },
   { object: 'calendar', eye: { x: 1.9, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.calendar) },
   { object: 'phone', eye: { x: 1.3, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.phone) },
   { object: 'recipe-shelf', eye: { x: 1.3, y: EYE_Y, z: -0.5 }, target: centre(LAYOUT.recipeShelf) },

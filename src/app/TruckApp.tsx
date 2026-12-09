@@ -311,6 +311,20 @@ export function TruckApp() {
     document.documentElement.lang = lang;
   }, [lang]);
   useEffect(() => bridge.on('locked', setLocked), [bridge]);
+  // The window shutter: down at the start of a day (owner, 9 Dec 2026), and the lever asks before it closes the shop early.
+  const [windowUp, setWindowUp] = useState(true);
+  useEffect(() => {
+    setWindowUp(bridge.last('shopOpen') ?? true);
+    return bridge.on('shopOpen', setWindowUp);
+  }, [bridge]);
+  useEffect(
+    () =>
+      bridge.on('closeShopAsk', () => {
+        if (document.pointerLockElement) document.exitPointerLock();
+        setHomeAsk(true);
+      }),
+    [bridge],
+  );
   useEffect(() => bridge.on('hover', setAimed), [bridge]);
   useEffect(() => bridge.on('anchor', setAnchor), [bridge]);
   // A console, the shop, the database, the days or the badges cover the whole view (the world behind is hardly seen).
@@ -616,6 +630,7 @@ export function TruckApp() {
           <>
             <div className={aimed ? 'crosshair crosshair-on' : 'crosshair'} aria-hidden="true" />
             {aimed && <p className="aim-label">E · {t.truckThings[aimed]}</p>}
+            {!windowUp && !aimed && <p className="shutter-note">{t.shutterNote}</p>}
             {lookClock && !aimed && (
               <p className="clock-popup" role="status">
                 🕐 {t.clockNow(formatClock(day.clock))}

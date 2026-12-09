@@ -4818,3 +4818,18 @@ body { line-height: 1.45; }
 .guided-stages li.on::before { content: '✓ '; }
 .guided-stages li:not(.on).next { outline: 3px solid #f6b93b; }
 .guided-result { scroll-margin-top: 1rem; }
+
+/* The window is shut at the start of a day: one line low on the screen, until the lever is pulled. */
+.shutter-note {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.5rem;
+  background: rgba(40, 24, 12, 0.82);
+  color: #fff4dc;
+  font-size: 0.95rem;
+  pointer-events: none;
+}

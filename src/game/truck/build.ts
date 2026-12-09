@@ -895,6 +895,56 @@ export function buildTruck(): THREE.Group {
   };
   g.userData.setClock(10 * 60);
 
+  // The serving window's roll-down shutter (owner, 9 Dec 2026): slats that unroll from the top of the opening, a red pull bar at the
+  // bottom, side guides, and a lever on the wall beside it. `setShutter(0…1)`: 0 open (rolled up out of sight), 1 closed.
+  const win = LAYOUT.window;
+  const shutter = new THREE.Group();
+  shutter.position.set(0, win.max.y, -HZ + 0.03);
+  for (let k = 0; k < 10; k++) block(shutter, k % 2 ? 'inkSoft' : 'concrete', [-1.48, -(k + 1) * 0.1, 0, 1.48, -k * 0.1 - 0.012, 0.04]);
+  block(shutter, 'red', [-1.46, -1.04, -0.02, 1.46, -0.98, 0.06]); // the pull bar
+  block(shutter, 'ink', [-0.1, -1.03, -0.04, 0.1, -0.99, -0.02]); // its handle
+  g.add(shutter);
+  block(g, 'inkSoft', [-1.5, win.max.y + 0.004, -HZ + 0.008, 1.5, win.max.y + 0.11, -HZ + 0.1]); // the roller box above the opening
+  const sl = LAYOUT.shutterLever;
+  const lx = (sl.min.x + sl.max.x) / 2;
+  block(g, 'inkSoft', [sl.min.x, sl.min.y, -HZ + 0.006, sl.max.x, sl.max.y, -HZ + 0.03]); // a steel plate
+  block(g, 'concrete', [sl.min.x + 0.03, sl.min.y + 0.04, -HZ + 0.03, sl.max.x - 0.03, sl.min.y + 0.1, -HZ + 0.05]); // the slot's guide
+  block(g, 'concrete', [sl.min.x + 0.12, sl.min.y + 0.1, -HZ + 0.03, sl.min.x + 0.18, sl.max.y - 0.06, -HZ + 0.045]); // the slot
+  const lever = new THREE.Group();
+  lever.position.set(lx, (sl.min.y + sl.max.y) / 2, -HZ + 0.045);
+  block(lever, 'ink', [-0.012, -0.02, 0, 0.012, 0.2, 0.06]); // the arm, hinged at its foot
+  block(lever, 'red', [-0.03, 0.18, 0.04, 0.03, 0.26, 0.1]); // the grip
+  g.add(lever);
+  // The light switches: a white plate with a rocker for each circuit, inside beside the back door, and one outside.
+  const rockers: THREE.Group[] = [];
+  const plate = (x: number, z1: number, z2: number, face: 1 | -1, count: number) => {
+    const y1 = 1.2;
+    const px = x + face * 0.004; // a hair off the wall, so the plate's back never shares its plane
+    block(g, 'white', [Math.min(px, px + face * 0.03), y1, z1 - 0.02, Math.max(px, px + face * 0.03), y1 + 0.28, z2 + 0.02]);
+    for (let k = 0; k < count; k++) {
+      const a = z1 + k * ((z2 - z1) / count) + 0.02;
+      const b = z1 + (k + 1) * ((z2 - z1) / count) - 0.02;
+      const rocker = new THREE.Group();
+      rocker.position.set(px + face * 0.03, y1 + 0.14, (a + b) / 2);
+      block(rocker, 'paperShade', [0, -0.07, -(b - a) / 2, face * 0.025, 0.07, (b - a) / 2]);
+      g.add(rocker);
+      rockers.push(rocker);
+    }
+  };
+  plate(HX, 0.62, 1.0, -1, 2); // inside: ceiling lamps, then the outdoor lights
+  plate(HX + T, -0.8, -0.62, 1, 1); // outside: the outdoor lights
+  g.userData.setSwitches = (indoorOn: boolean, outdoorOn: boolean) => {
+    const states = [indoorOn, outdoorOn, outdoorOn];
+    rockers.forEach((r, i) => (r.rotation.z = (states[i] ? 1 : -1) * 0.35));
+  };
+  g.userData.setSwitches(true, false);
+  g.userData.setShutter = (closed: number) => {
+    shutter.scale.y = Math.max(0.001, closed);
+    shutter.visible = closed > 0.01;
+    lever.rotation.z = (closed > 0.5 ? 1 : -1) * 0.7;
+  };
+  g.userData.setShutter(1);
+
   // Back door with a little window and a handle. It hangs on a hinge at its −z edge and swings
   // outwards; `setDoor(0…1)` opens it, `setDoor(0, t)` with a time gives the knocking rattle.
   const d = LAYOUT.door;
@@ -905,7 +955,7 @@ export function buildTruck(): THREE.Group {
   hinge.position.set(pinX, 0, d.min.z);
   const local = (b: [number, number, number, number, number, number]) =>
     [b[0] - pinX, b[1], b[2] - d.min.z, b[3] - pinX, b[4], b[5] - d.min.z] as [number, number, number, number, number, number];
-  block(hinge, 'woodDark', local([d.min.x - 0.02, d.min.y, d.min.z, d.max.x, d.max.y, d.max.z]));
+  block(hinge, truckLook().paint, local([d.min.x - 0.02, d.min.y, d.min.z, d.max.x, d.max.y, d.max.z])); // painted like the body, so the open leaf never looks black
   block(hinge, 'peach', local([d.min.x - 0.03, 1.3, -0.25, d.min.x - 0.02, 1.8, 0.25]));
   block(hinge, 'mustard', local([d.min.x - 0.03, 1.05, -0.3, d.min.x - 0.02, 1.15, 0.3]));
   block(hinge, 'mustard', local([d.min.x - 0.08, 0.95, 0.32, d.min.x - 0.02, 1.0, 0.42]));

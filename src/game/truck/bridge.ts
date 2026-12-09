@@ -31,7 +31,7 @@
  *   game → app   'thunder' lightning flashed over the city (heavy rain only)
  *   app → game   'managerFocus' the talk with the Manager is on: turn the view to him
  *   game → app   'outside' the player is outside the truck (true) or inside (false)
- *   game → app   'lights'  the light switch (L) was flicked: the lamps are on (true) or off (false)
+ *   game → app   'lights'  a light switch was flicked: the lamps are on (true) or off (false)
  *   game → app   'lookClock' the player is (true) or is no longer (false) looking at the wall clock
  *   app → game   'hint'    what to point at with a white outline (the customer at the window and/or the object to use), or null
  *   game → app   'hintGuide' where the object to use is: on screen (0–1 from the top left) or which way to turn to find it
@@ -108,6 +108,10 @@ type TruckEvents = {
   closed: true;
   knock: true;
   door: boolean;
+  /** The player pulled the shutter lever while the window is open: ask whether to close up for the day. */
+  closeShopAsk: true;
+  /** The window shutter is up (true: the shop is open and the clock runs) or down (false), sent when it changes and at the start. */
+  shopOpen: boolean;
   managerDone: true;
   lock: true;
   /** Touch screens (8.1b): the game stops using the mouse and listens to the on-screen controls. */

@@ -21,6 +21,11 @@ browser and listed in the pull request.** Open items come first and are worked b
 | R6.11 | (Reverted, 9 Dec: hiding the arrow over the 3D view made Esc misbehave. Instead: the day summary now pauses the game, so the mouse is free there and keys cannot grab it back.) | `useTruckShift.tsx` | PR #21, 9 Dec |
 | R6.12 | Back door: tidy design (no parts cutting through the wall), and E works on the door leaf itself, shut or open | `build.ts`, `world.ts` `rayDoorLeaf`, `doorAim.test.ts` | PR #21, 9 Dec |
 | R6.13 | Skatepark wall: tidy, realistic design (no odd doors); lawns not flat: grass, flowers and shrubs | `muralWall`, `lawnLife` | PR #21, 9 Dec |
+| R7.1 | Settings (and other long windows): the scroll bar must sit inside the wooden panel, styled to match, not outside the box | styles | PR #21, 9 Dec |
+| R7.2 | The truck window / hatch shutter really built: a lever inside to close and open it, also shown in the truck tour; (R6.6, R6.7 above are the same job) | truck, tour | PR #21, 9 Dec |
+| R7.3 | No `L` shortcut for the lights; outdoor and indoor lights are light switches you interact with (inside and outside) | lights | PR #21, 9 Dec |
+| R7.4 | Back door: can be closed from outside too; its inside face looks black from outside, make it a normal colour | build.ts, TruckGame | PR #21, 9 Dec |
+| R7.5 | A bright seam of light shows under the truck body (light leaking through); the underside must be dark | exterior/build | PR #21, 9 Dec |
 | R6.7 | The window starts closed at the start of the game and of each day; the player opens it to begin the day, and can pull a lever to close it and end the day early (the lessons skipped stay reachable from the calendar) | day flow | PR #21, 9 Dec |
 
 ## Done
