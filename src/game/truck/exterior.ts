@@ -39,22 +39,8 @@ const P = 0.03;
 /** The tread-plate skirt: from just above the chassis to the trim strip; the painted body starts above it. */
 const SKIRT = { bottom: GROUND_Y + 0.32, top: 0.58 };
 const TRIM = { bottom: 0.58, top: 0.66 };
-
-/** A canvas texture, for the name board, the flowers and the painted side. */
-function textTexture(
-  width: number,
-  height: number,
-  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
-): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d')!;
-  draw(ctx, width, height);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.anisotropy = 4;
-  return texture;
-}
+/** How far the awning reaches out (m): long enough that, folded down against the wall, it covers the whole window and a little below it. */
+const AWNING_DEPTH = 1.35;
 
 /**
  * The official logo as a texture (cropped to the artwork). It loads after the truck is built,
@@ -248,29 +234,8 @@ export function buildExterior(rival = false): THREE.Group {
     g.add(car);
   }
 
-  // An OPEN / CLOSED sign hanging beside the window; the game turns it at closing time.
-  const openSign = (text: string, colour: string) =>
-    textTexture(256, 112, (ctx, cw, ch) => {
-      ctx.fillStyle = colour;
-      ctx.beginPath();
-      ctx.roundRect(4, 4, cw - 8, ch - 8, 20);
-      ctx.fill();
-      ctx.fillStyle = '#fffaf0';
-      ctx.font = 'bold 60px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, cw / 2, ch / 2 + 2);
-    });
-  const open = openSign('OPEN', '#2b9c8e');
-  const closed = openSign('CLOSED', '#e4573d');
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.22), new THREE.MeshBasicMaterial({ map: open, transparent: true }));
-  sign.position.set(w.max.x + 0.5, w.max.y - 0.3, front - P - 0.012);
-  sign.rotation.y = Math.PI;
-  g.add(sign);
-  for (const dx of [-0.18, 0.18]) block(g, 'ink', [w.max.x + 0.5 + dx - 0.005, w.max.y - 0.19, front - P - 0.015, w.max.x + 0.5 + dx + 0.005, w.max.y + 0.0, front - P - 0.01]);
-  g.userData.setOpen = (isOpen: boolean) => {
-    (sign.material as THREE.MeshBasicMaterial).map = isOpen ? open : closed;
-  };
+  // (The hanging OPEN / CLOSED sign was taken away on 9 Dec 2026, owner's request; the game still calls setOpen.)
+  g.userData.setOpen = () => {};
 
   // The logo: a small plaque on each long side (left of the window, and on the back wall).
   if (!rival) {
@@ -355,8 +320,8 @@ function yardLights(g: THREE.Group, tier: 0 | 1 | 2, at: { front: number; end: n
   }
   if (tier >= 2) {
     // A string of bulbs along the awning's front edge (the awning: y above the window, 0.95 deep, tilted 0.32).
-    const y = at.w.max.y + 0.22 - Math.sin(0.32) * 0.95 - 0.1;
-    const z = at.front - Math.cos(0.32) * 0.95 - 0.02;
+    const y = at.w.max.y + 0.22 - Math.sin(0.32) * AWNING_DEPTH - 0.1;
+    const z = at.front - Math.cos(0.32) * AWNING_DEPTH - 0.02;
     const x1 = at.w.min.x - 0.25;
     const x2 = at.w.max.x + 0.25;
     block(g, 'ink', [x1, y + 0.07, z - 0.006, x2, y + 0.08, z + 0.006]);
@@ -395,7 +360,7 @@ function logoPlaque(g: THREE.Group, x: number, wallZ: number, side: -1 | 1): voi
   block(g, 'inkSoft', [x - hw, y - hh, f1, x + hw, y - hh + f, f2]);
   block(g, 'inkSoft', [x - hw, y - hh, f1, x - hw + f, y + hh, f2]);
   block(g, 'inkSoft', [x + hw - f, y - hh, f1, x + hw, y + hh, f2]);
-  const art = new THREE.Mesh(new THREE.PlaneGeometry(logoW, logoH), new THREE.MeshBasicMaterial({ map: logoTexture(), transparent: true, alphaTest: 0.5 }));
+  const art = new THREE.Mesh(new THREE.PlaneGeometry(logoW, logoH), new THREE.MeshLambertMaterial({ map: logoTexture(), transparent: true, alphaTest: 0.5 }));
   art.position.set(x, y, (side < 0 ? z1 : z2) + side * 0.012);
   art.rotation.y = side < 0 ? Math.PI : 0;
   g.add(art);
@@ -407,7 +372,7 @@ function logoPlaque(g: THREE.Group, x: number, wallZ: number, side: -1 | 1): voi
 function awning(g: THREE.Group, x1: number, x2: number, y: number, z: number): void {
   const stripes = 9;
   const width = (x2 - x1) / stripes;
-  const depth = 0.95;
+  const depth = AWNING_DEPTH;
   const tilt = 0.32;
   const frontY = y - Math.sin(tilt) * depth;
   const frontZ = z - Math.cos(tilt) * depth;

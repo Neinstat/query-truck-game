@@ -4885,8 +4885,8 @@ body { line-height: 1.45; }
   pointer-events: none;
 }
 
-/* Closing up is a short film seen through the player's eyes (owner, 9 Dec 2026): every bar, counter, hint and label goes, black
-   bands frame the view and only the caption stays. */
+/* Closing up is a short film seen through the player's eyes (owner, 9 Dec 2026): every bar, counter, hint and label goes and
+   only the caption stays. */
 .truck-app.is-packing .hud-clock,
 .truck-app.is-packing .hud-xp,
 .truck-app.is-packing .hud-corner,
@@ -4898,16 +4898,4 @@ body { line-height: 1.45; }
 .truck-app.is-packing .truck-flash,
 .truck-app.is-packing .coach {
   display: none !important;
-}
-.packing-bars {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  background: linear-gradient(#000 0 9%, transparent 9% 91%, #000 91% 100%);
-  animation: packing-bars-in 0.8s ease-out;
-}
-@keyframes packing-bars-in {
-  from { background: linear-gradient(#000 0 0%, transparent 0% 100%, #000 100% 100%); }
-  to { background: linear-gradient(#000 0 9%, transparent 9% 91%, #000 91% 100%); }
 }
