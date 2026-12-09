@@ -9,7 +9,13 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | # | Request (owner) | Where | Notes |
 |---|---|---|---|
-| _none_ | | | |
+| R6.1 | Every map: no road ever covered or crossed by a tree, lamp or bush; trees never run into buildings; re-check the layout | `tidy.ts`, `tidy.test.ts` | PR #21, 9 Dec |
+| R6.2 | Harbour Pier: surroundings at real scale (containers like real ones, big ships); free to redesign, tidy and well ordered | `scenery.ts` harbour | PR #21, 9 Dec |
+| R6.3 | Before handing over and committing: check every map for objects colliding with each other | `tidy.test.ts`, renders | PR #21, 9 Dec |
+| R6.4 | Garage: the green door looks odd, make a normal door; the Manager-enters animation must not have a white background, build a normal world there | garage | PR #21, 9 Dec |
+| R6.5 | When the Manager or Grandpa moves, the camera follows at once instead of waiting for Next | cinematic | PR #21, 9 Dec |
+| R6.6 | Truck: a way to close the window and side hatch (closed in the garage, nothing visible inside), operated from inside the truck | truck design | PR #21, 9 Dec |
+| R6.7 | The window starts closed at the start of the game and of each day; the player opens it to begin the day, and can pull a lever to close it and end the day early (the lessons skipped stay reachable from the calendar) | day flow | PR #21, 9 Dec |
 
 ## Done
 

@@ -10,6 +10,7 @@ import { RISO, type Ink } from '../art/riso';
 import type { PlaceId } from '../../sql-core/truck/places';
 import { block, buildCustomer, mat } from './build';
 import { inkColour } from './colour';
+import { tidyTrees } from './tidy';
 import { dirtTexture, dirtyBlock, type DirtKind } from './textures';
 import type { Sky } from './sky';
 import { contactShadows, type Spot } from './contactShadow';
@@ -218,6 +219,7 @@ function sag(a: THREE.Vector3, b: THREE.Vector3, depth: number, steps = 14): THR
 
 /** A bush: three or four overlapping clumps of leaves, low and wide, in a mix of greens. */
 function bush(g: THREE.Group, size: number): void {
+  g.userData.decor = 'bush';
   const colours = [0x4f8a49, 0x5f9a46, 0x3d7a4a];
   const byColour = new Map<number, THREE.BufferGeometry[]>();
   const n = 3 + (Math.floor(size * 7) % 2);
@@ -260,6 +262,7 @@ function picnicTable(g: THREE.Group): void {
 }
 
 function lamp(g: THREE.Group): void {
+  g.userData.decor = 'lamp';
   block(g, 'ink', [-0.05, 0, -0.05, 0.05, 3.2, 0.05]);
   shape(g, new THREE.SphereGeometry(0.2, 8, 6), lampMaterials.mustard, 0, 3.3, 0);
 }
@@ -535,6 +538,7 @@ const groundAt = (x: number, z: number): number => GROUND_Y + groundHeight(build
 /** Builds one prop at its place; some props come back with an animation. */
 function buildProp(parent: THREE.Group, p: Prop, rand: () => number): Animate | null {
   const g = new THREE.Group();
+  g.userData.decor = p.kind;
   g.position.set(p.x, groundAt(p.x, p.z), p.z);
   g.rotation.y = p.yaw ?? 0;
   parent.add(g);
@@ -630,8 +634,8 @@ function patch(g: THREE.Group, ink: Ink, x1: number, z1: number, x2: number, z2:
 }
 
 /** A thin slab of a real surface (asphalt, concrete slabs, setts, paint) on the ground, textured in metres (O8: no blank plates). */
-function slab(g: THREE.Group, kind: DirtKind, x1: number, z1: number, x2: number, z2: number, lift: number, tile: number, fallback: number): void {
-  dirtyBlock(g, kind, [x1, GROUND_Y + lift - 0.012, z1, x2, GROUND_Y + lift, z2], tile, fallback);
+function slab(g: THREE.Group, kind: DirtKind, x1: number, z1: number, x2: number, z2: number, lift: number, tile: number, fallback: number): THREE.Mesh {
+  return dirtyBlock(g, kind, [x1, GROUND_Y + lift - 0.012, z1, x2, GROUND_Y + lift, z2], tile, fallback);
 }
 
 /** A far-away city skyline: office and flat blocks with glazed facades, varied heights, flat roofs with plant rooms and masts. */
@@ -840,8 +844,10 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     // The pier ends are closed by stacks of containers and a light (redone below, with the rest of the pier's back).
     harbourSides(g, rand);
   } else {
-    hedgeAlong(-26, -40, 12);
-    hedgeAlong(26, -40, 12);
+    const hedgeEnd = id === 'square' ? 5.2 : 12; // the square's street starts at z 6
+    const hedgeX = id === 'skatepark' ? 33.5 : 26; // the skate yard's fence stands at ±30: its hedge grows outside it
+    hedgeAlong(-hedgeX, -40, hedgeEnd);
+    hedgeAlong(hedgeX, -40, hedgeEnd);
     trees(-60, 40, -56, -30, [1.0, 1.3], 60);
     trees(-60, 40, 30, 56, [1.0, 1.3], 60);
   }
@@ -933,8 +939,9 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
       make(t);
       g.add(t);
     };
-    const prop = (kind: PropKind, px: number, pz: number, yaw = 0, size = 1) => {
+    const prop = (kind: PropKind, px: number, pz: number, yaw = 0, size = 1, planted = false) => {
       const t = new THREE.Group();
+      t.userData.planted = planted;
       t.position.set(px, GROUND_Y, pz);
       t.rotation.y = yaw;
       t.scale.setScalar(size);
@@ -971,7 +978,7 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     for (let i = 0; i < 3; i++) prop('bush', 17, 10.2 + (i + 1) * 0.95, 0, 0.8);
     for (let i = 0; i < 3; i++) prop('bush', 23.1, 10.2 + (i + 1) * 0.95, 0, 0.8);
     block(g, 'grass', [17.4, GROUND_Y, 11.2, 22.7, GROUND_Y + 0.05, 13.1]);
-    prop('tree', 20, 12.2, 0, 0.7);
+    prop('tree', 20, 12.2, 0, 0.7, true);
     prop('bikeRack', 27, 11, 0.1);
     prop('bench', 30.5, 11.6, Math.PI);
     prop('planter', 33.5, 12.4);
@@ -1615,7 +1622,7 @@ function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): v
   // on the ground: the owner found the stripes and the ring confusing).
   // Real surfaces (O8): poured concrete slabs with sawn joints and wax streaks, and asphalt under the overpass.
   slab(g, 'concrete', -30, -26, 30, 6, 0.012, 6, 0x9a9a96);
-  slab(g, 'asphalt', -30, -23, 30, -13.5, 0.024, 4, 0x45474b);
+  slab(g, 'asphalt', -30, -23, 30, -13.5, 0.024, 4, 0x45474b).userData.yard = true; // the skaters' asphalt under the overpass, not a street
 
   // Painted ends on the ramps' decks and coping colours come from the props; here, the
   // street details: traffic cones, a crate stage, a vending machine, a boombox, planters,
@@ -1736,8 +1743,10 @@ function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): v
   fenceRun(fences, 30, -26, 30, 6);
   fenceRun(fences, -30, -26, 30, -26);
   fences.flush(g);
-  warehouseRow(g, new THREE.Vector3(-40, 0, 9), [14, 12, 12], ['concrete', 'inkSoft', 'lilac'], ['red', 'teal', 'mustard'], 151, Math.PI / 2);
-  warehouseRow(g, new THREE.Vector3(40, 0, -31), [14, 12, 12], ['inkSoft', 'concrete', 'tealLight'], ['teal', 'mustard', 'red'], 157, -Math.PI / 2);
+  // The overpass (z −22 … −12, 7 m up) runs on past the fence between the two nearer warehouses: no building stands under it.
+  warehouseRow(g, new THREE.Vector3(-40, 0, 9), [14], ['concrete'], ['red', 'teal', 'mustard'], 151, Math.PI / 2);
+  warehouseRow(g, new THREE.Vector3(-40, 0, -26), [12, 12], ['inkSoft', 'lilac'], ['teal', 'mustard', 'red'], 152, Math.PI / 2);
+  warehouseRow(g, new THREE.Vector3(40, 0, -5), [14, 12], ['inkSoft', 'concrete'], ['teal', 'mustard', 'red'], 157, -Math.PI / 2);
   warehouseRow(g, new THREE.Vector3(36, 0, -36), [18, 14, 18, 14, 18], ['concrete', 'inkSoft', 'lilac', 'tealLight'], ['red', 'teal', 'mustard'], 163, 0);
   skyline(g, -60);
   // Skaters rolling back and forth behind the ramps.
@@ -1768,7 +1777,7 @@ function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): v
 function school(g: THREE.Group, animations: Animate[], rand: () => number): void {
   ground(g, 'grass', -40, 160, 'lawn');
   // The yard: asphalt with a basketball court painted on it.
-  slab(g, 'asphalt', -14, -20, 16, 2, 0.012, 4, 0x45474b);
+  slab(g, 'asphalt', -14, -20, 16, 2, 0.012, 4, 0x45474b).userData.yard = true; // the school yard, not a road
   slab(g, 'court', 0, -16, 8, -6.5, 0.024, 4, 0x2c6678);
   for (const [x1, z1, x2, z2] of [
     [0, -16, 8, -15.9],
@@ -2684,9 +2693,13 @@ function square(g: THREE.Group, animations: Animate[], rand: () => number): void
   // the square itself in grey paving stones with lighter bands; and lawns with hedges, trees
   // and flower beds (owner's feedback: the cream tiles were dull, a town square needs green).
   ground(g, 'grass', -40, 160, 'lawn');
-  slab(g, 'asphalt', -45, -2.1, 45, 9, 0.012, 4, 0x45474b);
-  patch(g, 'white', -45, -2.0, 45, -1.92, 0.02);
-  for (let x = -44; x < 44; x += 4) patch(g, 'white', x, 4.1, x + 2, 4.22, 0.02);
+  // The truck parks in a paved lay-by beside the square; the street proper is a one-lane asphalt road behind it, so nothing the
+  // truck's neighbours need (benches, planters, lamps) ever stands in the road (owner, 9 Dec 2026).
+  slab(g, 'paving', -45, -2.1, 45, 6, 0.012, 2.4, 0xa9a69e);
+  block(g, 'concrete', [-45, GROUND_Y + 0.001, 5.9, 45, GROUND_Y + 0.12, 6.08]); // the kerb between lay-by and street
+  slab(g, 'asphalt', -45, 6.08, 45, 9, 0.012, 4, 0x45474b);
+  patch(g, 'white', -45, 8.6, 45, 8.68, 0.02);
+  for (let x = -44; x < 44; x += 4) patch(g, 'white', x, 7.5, x + 2, 7.58, 0.02);
   patch(g, 'paperShade', -45, -2.35, 45, -2.1, 0.03);
   // The square itself: granite setts in staggered rows (O8: it was a plain pale plate with a grid of lines).
   slab(g, 'cobble', -26, -23.9, 26, -2.35, 0.024, 1.6, 0x9c9c9c);
@@ -2809,6 +2822,7 @@ export function buildPlace(id: PlaceId): THREE.Group {
     const foot = FOOTPRINT[p.kind];
     if (foot) stand(p.x, p.z, foot[0] * (p.size ?? 1), foot[1] * (p.size ?? 1), p.yaw ?? 0);
   }
+  g.userData.tidied = tidyTrees(g); // no tree on a road or growing through a building (tidy.ts)
   // String lights between neighbouring lamps, everywhere a place has lamps (owner, 8 Dec 2026: one lone run near the truck looked
   // like a mistake; every group of lamps in a place is strung the same way).
   const lamps: { x: number; z: number }[] = [...PLACE_PROPS[id], ...BACK_PROPS[id]].filter((p) => p.kind === 'lamp');
