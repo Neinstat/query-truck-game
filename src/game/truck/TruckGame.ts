@@ -25,6 +25,7 @@ import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerM
 import { articulate } from './character';
 import { gaitFor } from './gait';
 import { Clouds } from './clouds';
+import { getGraphics, limitsFor, onGraphics } from './graphicsSettings';
 import { mergeStatic } from './mergeStatic';
 import { buildPlace } from './scenery';
 import { buildExterior } from './exterior';
@@ -81,7 +82,6 @@ const lookingAt = (eye: { x: number; y: number; z: number }, dir: { x: number; y
 const RAIN_SKY = new THREE.Color(0.5, 0.55, 0.62);
 
 /** Sharp on high-density screens, but never more than 2× (light on the GPU). */
-const MAX_PIXEL_RATIO = 2;
 /** Behind a full-screen window the world is drawn about 4 times a second. */
 const COVERED_FRAME_MS = 250;
 /** Light shares (owner, 7 Dec 2026: shading looked flat). Less even ambient, more sky-over-ground light with a dark ground bounce, so faces
@@ -187,8 +187,11 @@ export class TruckGame {
   private frame = 0;
   private last = 0;
   /** The drawing resolution (device pixels per CSS pixel): it steps down by itself when the computer cannot keep 60 frames a second, and back up when there is room (see `adaptResolution`). */
-  private ratio = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, MAX_PIXEL_RATIO);
-  private readonly maxRatio = this.ratio;
+  private ratio = limitsFor(getGraphics(), typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, typeof window !== 'undefined' && 'ontouchstart' in window).maxRatio;
+  /** The most the graphics choice allows (graphicsSettings.ts): the resolution never goes above it, and the frames drawn a second never above `fpsCap`. */
+  private maxRatio = this.ratio;
+  private fpsCap = 60;
+  private lastDrawn = 0;
   private frameMs = 16.7;
   private lastAdapt = 0;
   private noRaiseUntil = 0;
@@ -466,6 +469,8 @@ export class TruckGame {
     this.paused = bridge.last('pause') ?? false;
     this.pace = start.pace ?? bridge.last('pace') ?? 'normal';
     this.touch = bridge.last('touch') ?? false;
+    this.offs.push(onGraphics(() => this.applyGraphics()));
+    this.applyGraphics();
     this.loop(performance.now());
   }
 
@@ -1103,6 +1108,9 @@ export class TruckGame {
     this.frame = requestAnimationFrame(this.loop);
     // Behind a full-screen window nobody sees the world: a few frames a second keep the page responsive for the window on top.
     if (this.covered && now < this.nextCoveredDraw) return;
+    // Battery saver: only every other frame is drawn (30 a second), so the processor and the graphics card rest in between.
+    if (this.fpsCap < 60 && now - this.lastDrawn < 1000 / this.fpsCap - 4) return;
+    this.lastDrawn = now;
     // While the Manager talks the world is drawn at a lower resolution and leaves the page a share of every frame, so the talk box stays quick.
     const seconds = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
@@ -1171,6 +1179,20 @@ export class TruckGame {
       this.resize();
       this.shadowDirty = true;
     }
+  }
+
+  /** Take the graphics choice (graphicsSettings.ts): how sharp the world may be, and how many frames a second. */
+  private applyGraphics(): void {
+    const limits = limitsFor(getGraphics(), window.devicePixelRatio || 1, this.touch || 'ontouchstart' in window);
+    this.maxRatio = limits.maxRatio;
+    this.fpsCap = limits.fps;
+    if (this.ratio > this.maxRatio) {
+      this.ratio = this.maxRatio;
+      this.renderer.setPixelRatio(this.ratio);
+      this.resize();
+      this.shadowDirty = true;
+    }
+    this.noRaiseUntil = 0;
   }
 
   /** One frame (also used by tests in the browser to move time forward). */

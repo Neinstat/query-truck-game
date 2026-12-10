@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { UiText } from '../i18n';
 import type { Lang } from '../sql-core/feedback';
 import { getLook, LOOK_MAX, LOOK_MIN, setLook } from '../game/truck/lookSettings';
+import { getGraphics, GRAPHICS, setGraphics } from '../game/truck/graphicsSettings';
 import { findEgg } from './eggs';
 import { LangSwitch, SoundControl } from './Menus';
 import { resetAllProgress } from './progress';
@@ -21,6 +22,35 @@ function useEscape(onClose: () => void) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+}
+
+/** How much the game draws (owner, 11 Dec 2026): a battery-saving choice, a balanced one and a sharp one; the hint under it says what the chosen one does. */
+function GraphicsControl({ t }: { t: UiText }) {
+  const [mode, setMode] = useState(getGraphics);
+  return (
+    <div className="settings-graphics">
+      <div className="settings-graphics-row">
+        <span>{t.graphicsLabel}</span>
+        <div className="lang-switch menu-lang" role="group" aria-label={t.graphicsLabel}>
+          {GRAPHICS.map((g) => (
+            <button
+              key={g}
+              type="button"
+              className={g === mode ? 'lang-button active' : 'lang-button'}
+              aria-pressed={g === mode}
+              onClick={() => {
+                setGraphics(g);
+                setMode(g);
+              }}
+            >
+              {t.graphicsNames[g]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <small>{t.graphicsHints[mode]}</small>
+    </div>
+  );
 }
 
 /** Settings (8.1): sound, language, mouse speed and resetting all progress (asks first). */
@@ -69,6 +99,7 @@ export function SettingsScreen({ lang, setLang, t, onClose, onDifficulty, onPace
           />
           <span>×{look.toFixed(1)}</span>
         </label>
+        <GraphicsControl t={t} />
         {onTouchLayout && (
           <button className="menu-button" onClick={onTouchLayout}>
             {t.touchLayoutButton}
