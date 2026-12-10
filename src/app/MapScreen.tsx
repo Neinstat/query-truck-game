@@ -71,11 +71,12 @@ export function MapScreen({
   // The side pictures are photos of the real places (game/truck/placePhotos.ts). They are all taken before the map shows (and ahead of
   // time, while the day summary is on screen), so choosing a place never waits and never shows the old picture (owner, 10 Dec 2026).
   const [photosReady, setPhotosReady] = useState(false);
+  const [taken, setTaken] = useState(0);
   useEffect(() => {
     let alive = true;
     import('../game/truck/placePhotos').then(({ preparePlacePhotos, placePhotosReady }) => {
       if (placePhotosReady()) return alive && setPhotosReady(true);
-      preparePlacePhotos().then(() => alive && setPhotosReady(true));
+      preparePlacePhotos(() => alive && setTaken((n) => n + 1)).then(() => alive && setPhotosReady(true));
     });
     return () => {
       alive = false;
@@ -92,8 +93,10 @@ export function MapScreen({
       <div className="map-screen" role="dialog" aria-label={t.mapTitle}>
         <PixelStreet tone="morning" windowLit={false} truck="parked" />
         <div className="map-loading wood-panel" role="status">
-          <p>{t.mapLoading}</p>
-          <div className="loading-bar" aria-hidden="true" />
+          <h2>{t.mapLoading}</h2>
+          <div className="map-progress" aria-hidden="true">
+            <i style={{ width: `${Math.min(100, Math.round(((taken + (shot ? 1 : 0)) / (PLACES.length + 1)) * 100))}%` }} />
+          </div>
         </div>
       </div>
     );

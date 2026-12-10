@@ -32,14 +32,19 @@ const QUEUE_SPOTS = [
   { x: 0.7, z: -3.9 },
 ];
 
-/** The shot of each place: where the camera stands (m), what it looks at, and its lens. Low and close, with something in front. */
+/**
+ * The shot of each place: where the camera stands (m), what it looks at, and its lens. The map's side picture shows the whole place
+ * from above (owner, 10 Dec 2026: not a close-up of the truck): the truck in the middle of its surroundings, from the side that shows
+ * them best (the skatepark from the side, past the overpass; the park from behind, clear of the trees).
+ */
 export type Shot = { at: [number, number, number]; look: [number, number, number]; fov: number };
+const FROM_ABOVE: Shot = { at: [-16, 17, -26], look: [0, 0, 2], fov: 52 };
 export const PHOTO_CAMERA: Record<PlaceId, Shot> = {
-  park: { at: [-4, 1.7, -9.5], look: [0.8, 1.5, 0], fov: 44 }, // (a tree trunk stands further left: keep clear of it)
-  school: { at: [-7, 1.7, -9], look: [0.5, 1.4, 0], fov: 44 },
-  skatepark: { at: [-7, 1.7, -9], look: [0.5, 1.4, 0], fov: 44 },
-  harbour: { at: [-7, 1.7, -9], look: [0.5, 1.4, 0], fov: 44 },
-  square: { at: [-4.5, 1.6, -9.5], look: [1, 1.4, 0], fov: 46 },
+  park: { at: [-24, 22, 12], look: [0, 0, -3], fov: 52 },
+  school: FROM_ABOVE,
+  skatepark: { at: [-30, 13, 6], look: [0, 0, -1], fov: 55 },
+  harbour: FROM_ABOVE,
+  square: FROM_ABOVE,
 };
 
 /** The hour of the photos: late morning: a clear blue sky, a high bright sun and soft shadows. */
@@ -72,7 +77,7 @@ export function placePhoto(id: PlaceId, width = 960, height = 600, minutes = PHO
   const sky: Sky = skyAt(minutes);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(sky.sky);
-  scene.fog = new THREE.Fog(new THREE.Color(sky.sky), 18, 80);
+  scene.fog = new THREE.Fog(new THREE.Color(sky.sky), 45, 170);
   const place = buildPlace(id);
   (place.userData.setSky as ((s: Sky) => void) | undefined)?.(sky);
   scene.add(place, buildExterior());
