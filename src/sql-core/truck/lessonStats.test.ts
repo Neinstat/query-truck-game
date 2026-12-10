@@ -13,7 +13,7 @@ describe('what the journal knows about each lesson', () => {
     const stats = conceptStats([day, other]);
     const concepts = Object.keys(stats);
     expect(concepts.length).toBe(1);
-    expect(stats[concepts[0] as keyof typeof stats]).toEqual({ seen: 2, perfect: 1 });
+    expect(stats[concepts[0] as keyof typeof stats]).toEqual({ seen: 2, served: 2, missed: 0, perfect: 1 });
   });
   it('a customer who gave up counts as received too, and nothing is counted before it is met', () => {
     const day = missOrder(newDay('2026-11-02', [A]), A);

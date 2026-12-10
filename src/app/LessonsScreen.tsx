@@ -3,7 +3,7 @@ import type { CafeDatabase } from '../sql-core/db';
 import { CONCEPTS, CONCEPT_WEEK, conceptLesson, conceptName, type ConceptId } from '../sql-core/truck/concepts';
 import { LAST_WEEK, weekInfo } from '../sql-core/truck/weeks';
 import type { DayLog } from '../sql-core/truck/day';
-import { conceptStats, SEEN_FULL } from '../sql-core/truck/lessonStats';
+import { conceptStats } from '../sql-core/truck/lessonStats';
 import { Lesson } from './LevelParts';
 import type { UiText } from '../i18n';
 
@@ -77,16 +77,12 @@ export function LessonsScreen({ lang, t, days, free, focus, recommended = [], db
             {recommended.includes(chosen) && <p className="lessons-rec-banner">★ {t.lessonsHelps}</p>}
             {lesson ? (
               <>
-                <div className="lessons-stats">
-                  <div className="lessons-stats-row">
-                    <span>{t.lessonsSeenLabel}</span>
-                    <b>{t.lessonsSeen(seenOf(chosen))}</b>
-                    <small>{t.lessonsPerfect(stats[chosen]?.perfect ?? 0)}</small>
-                  </div>
-                  <div className="lessons-bar" role="progressbar" aria-valuenow={Math.min(seenOf(chosen), SEEN_FULL)} aria-valuemin={0} aria-valuemax={SEEN_FULL}>
-                    <i style={{ width: `${Math.min(100, (seenOf(chosen) / SEEN_FULL) * 100)}%` }} />
-                  </div>
-                </div>
+                <ul className="lessons-stats" aria-label={t.lessonsSeenLabel}>
+                  <li><b>{seenOf(chosen)}</b><small>{t.lessonsAsked}</small></li>
+                  <li><b>{stats[chosen]?.served ?? 0}</b><small>{t.lessonsServed}</small></li>
+                  <li><b>{stats[chosen]?.missed ?? 0}</b><small>{t.lessonsMissed}</small></li>
+                  <li><b>{stats[chosen]?.perfect ?? 0}</b><small>{t.lessonsPerfectLabel}</small></li>
+                </ul>
                 <Lesson lesson={lesson} db={db} t={t} />
               </>
             ) : (
