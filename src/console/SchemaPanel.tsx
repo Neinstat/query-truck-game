@@ -16,6 +16,8 @@ type Props = {
   t?: Pick<UiText, 'schemaMore' | 'schemaLess' | 'schemaExample'> & Partial<Pick<UiText, 'schemaUsed' | 'schemaColumns'>>;
   /** The tables this question uses: they come first, starred and open; the others are folded away (one line each). Unset: every table open. */
   needed?: string[];
+  /** Star the needed tables with "used here" (only where many tables are shown, like the Manager's case; owner, 10 Dec 2026: not on the order tablet). */
+  showUsed?: boolean;
 };
 
 const EXAMPLE_ROWS = 2;
@@ -24,16 +26,15 @@ const EXAMPLE_ROWS = 2;
  * Each table as a small grid (column | type) and nothing more (owner, 4 Dec 2026: type explanations next to every table were too
  * much information). One button per table opens the details: what each type means and two example rows.
  */
-export function SchemaPanel({ tables, title, lang = 'en', columnLabel = 'Column', typeLabel = 'Type', db, t, needed }: Props) {
+export function SchemaPanel({ tables, title, lang = 'en', columnLabel = 'Column', typeLabel = 'Type', db, t, needed, showUsed = false }: Props) {
   // The tables the question needs first (owner, 10 Dec 2026: a long list of every table pushed the work out of view).
-  // "Used here" only tells something when there is more than one table to tell apart (owner, 10 Dec 2026).
-  const many = tables.length > 1;
+  const many = showUsed && tables.length > 1;
   const ordered = needed ? [...tables].sort((a, b) => Number(needed.includes(b.table)) - Number(needed.includes(a.table))) : tables;
   return (
     <aside className="schema">
       <h2 className="schema-title">{title}</h2>
       {ordered.map((tbl) => (
-        <SchemaTable key={tbl.table} tbl={tbl} lang={lang} columnLabel={columnLabel} typeLabel={typeLabel} db={db} t={t} used={many && (needed?.includes(tbl.table) ?? false)} startOpen={!needed || !many || needed.includes(tbl.table)} />
+        <SchemaTable key={tbl.table} tbl={tbl} lang={lang} columnLabel={columnLabel} typeLabel={typeLabel} db={db} t={t} used={many && (needed?.includes(tbl.table) ?? false)} startOpen={!needed || needed.includes(tbl.table)} />
       ))}
     </aside>
   );

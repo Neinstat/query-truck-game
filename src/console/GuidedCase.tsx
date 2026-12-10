@@ -206,7 +206,7 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
       </ol>
 
       <div className="console guided-console">
-        <SchemaPanel key={step} tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} db={db} t={t} needed={neededTables} />
+        <SchemaPanel key={step} tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} db={db} t={t} needed={neededTables} showUsed />
         <section className="workspace">
           <div className="guided-question">
             <p className="guided-prompt">{question.prompt}</p>

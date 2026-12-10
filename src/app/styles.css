@@ -5262,3 +5262,10 @@ body { line-height: 1.45; }
 .pj-medal-disc { font-size: 1.1rem; }
 .difficulty-tag { justify-self: start; padding: 0.1rem 0.6rem; border: 2px solid #2b7a3a; border-radius: 999px; background: #d9f2d0; color: #1f5a2a; font: 700 0.9rem 'Fredoka', system-ui, sans-serif; }
 .difficulty-grow .difficulty-tag { border-color: #b8730f; background: #ffe7a0; color: #7a4a10; }
+
+/* Every table is one even card (owner, 10 Dec 2026: the list ended untidily): same border and room on all sides, the open one keeps its
+   toggle row clear of the edge. */
+.schema .schema-table { margin: 0 0 10px; padding: 0.15rem 0.7rem 0.7rem; border: 2px solid #eadbbc; border-radius: 12px; background: #fffdf7; }
+.schema .schema-table:last-child { margin-bottom: 0; }
+.schema .schema-used { border-color: #f2b234; background: rgba(246, 185, 59, 0.14); box-shadow: none; }
+.schema .schema-table-head { padding: 0.55rem 0 0.35rem; }
