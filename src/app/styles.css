@@ -5372,3 +5372,13 @@ body { line-height: 1.45; }
 .pm-quiet:hover { background: rgba(47, 21, 10, 0.3); color: #fff3dc; }
 @media (max-width: 26rem) { .pm-tile { min-height: 5.4rem; } }
 @media (pointer: coarse) { .pm-resume kbd { display: none; } }
+
+/* The journal's counts (owner, 11 Dec 2026): a count beside each lesson, and in the lesson a strip with how many questions came and a bar. */
+.lessons-count { margin-left: auto; padding: 0 0.45rem; border-radius: 999px; background: rgba(255, 243, 220, 0.85); color: #4a2412; font: 700 0.8rem 'Fredoka', system-ui, sans-serif; }
+.lessons-item { display: flex; align-items: center; gap: 6px; }
+.lessons-stats { display: grid; gap: 6px; margin-bottom: 12px; padding: 0.6rem 0.8rem; border: 2px solid #4a2412; border-radius: 12px; background: #fff3dc; color: #4a2412; }
+.lessons-stats-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font: 600 0.95rem 'Fredoka', system-ui, sans-serif; }
+.lessons-stats-row b { font-size: 1.15rem; }
+.lessons-stats-row small { margin-left: auto; color: #7a4a2a; font-size: 0.9rem; }
+.lessons-bar { height: 0.8rem; border: 2px solid #4a2412; border-radius: 999px; background: #efd59c; overflow: hidden; }
+.lessons-bar i { display: block; height: 100%; background: #2b9c8e; }

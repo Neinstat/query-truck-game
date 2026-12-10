@@ -834,7 +834,7 @@ export function TruckApp() {
           <LessonsScreen
             lang={lang}
             t={t}
-            week={week}
+            days={[...past, day]}
             free={free}
             focus={lessonsFor.focus as ConceptId | undefined}
             recommended={lessonsFor.recommended as ConceptId[] | undefined}

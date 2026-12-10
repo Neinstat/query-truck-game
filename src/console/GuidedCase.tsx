@@ -243,15 +243,18 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
             <button className="run-button" onClick={run} disabled={running}>
               {running ? t.running : t.run}
             </button>
-            <button
-              className="secondary-button"
-              onClick={() => {
-                setSql(startFor(step));
-                setEditorKey((k) => k + 1);
-              }}
-            >
-              ↺ {t.guidedReset}
-            </button>
+            {/* Word cards have their own Clear: starting over is only offered where there is none (owner, 11 Dec 2026: two buttons did the same). */}
+            {!(entry === 'cards' && guide?.solution) && (
+              <button
+                className="secondary-button"
+                onClick={() => {
+                  setSql(startFor(step));
+                  setEditorKey((k) => k + 1);
+                }}
+              >
+                ↺ {t.guidedReset}
+              </button>
+            )}
           </div>
           {blankLeft && (
             <p className="feedback feedback-wrong" role="status">
