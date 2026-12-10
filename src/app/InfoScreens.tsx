@@ -5,6 +5,8 @@ import { getLook, LOOK_MAX, LOOK_MIN, setLook } from '../game/truck/lookSettings
 import { findEgg } from './eggs';
 import { LangSwitch, SoundControl } from './Menus';
 import { resetAllProgress } from './progress';
+import { clearHelpSeen } from './help';
+import { saveCoach } from './coach';
 
 const REPO = 'https://github.com/Neinstat/query-truck-game';
 
@@ -115,6 +117,7 @@ export function SettingsScreen({ lang, setLang, t, onClose, onDifficulty, onPace
 /** Help with problems: each known glitch with what to do about it, and a button where a reload fixes it (owner, 10 Dec 2026). */
 export function TroubleScreen({ t, onClose }: { t: UiText; onClose: () => void }) {
   useEscape(onClose);
+  const [again, setAgain] = useState(false);
   return (
     <div className="menu-screen" role="dialog" aria-label={t.troubleTitle}>
       <div className="title-card settings-card trouble-card">
@@ -133,6 +136,18 @@ export function TroubleScreen({ t, onClose }: { t: UiText; onClose: () => void }
             </details>
           ))}
         </div>
+        <button
+          type="button"
+          className="menu-button"
+          disabled={again}
+          onClick={() => {
+            clearHelpSeen();
+            saveCoach([]);
+            setAgain(true);
+          }}
+        >
+          {again ? `✓ ${t.troubleTutorialsDone}` : t.troubleTutorials}
+        </button>
         <button className="menu-button menu-button-main" onClick={onClose} autoFocus>
           {t.shopClose}
         </button>

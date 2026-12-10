@@ -184,6 +184,8 @@ const en = {
   troubleTitle: 'Help with problems',
   troubleReload: 'Reload the page',
   troubleSaved: 'Your progress is saved.',
+  troubleTutorials: 'Show the tutorials again',
+  troubleTutorialsDone: 'They will show as you open each feature',
   troubleItems: [
     { title: 'The cursor is stuck at the edge of the screen', fix: 'A browser glitch with mouse look. Reload the page, then click the game.', reload: true },
     { title: 'The game is slow or choppy', fix: 'Close other tabs and apps. Turn off Low Power Mode (it holds the browser at 30 fps). The game lowers its own sharpness when it cannot keep up. Press T in a test build to see the frame rate.', reload: true },
@@ -697,6 +699,8 @@ const id: UiText = {
   troubleTitle: 'Bantuan masalah',
   troubleReload: 'Muat ulang halaman',
   troubleSaved: 'Progres kamu tersimpan.',
+  troubleTutorials: 'Tampilkan tutorial lagi',
+  troubleTutorialsDone: 'Muncul saat kamu membuka tiap fitur',
   troubleItems: [
     { title: 'Kursor macet di tepi layar', fix: 'Gangguan browser pada kontrol mouse. Muat ulang halaman, lalu klik game.', reload: true },
     { title: 'Game lambat atau patah-patah', fix: 'Tutup tab dan aplikasi lain. Matikan Low Power Mode (browser ditahan di 30 fps). Game menurunkan ketajamannya sendiri kalau tidak kuat. Tekan T di versi uji untuk melihat frame rate.', reload: true },

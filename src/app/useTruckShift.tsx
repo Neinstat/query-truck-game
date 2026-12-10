@@ -22,6 +22,8 @@ import { ConsoleOverlay } from './ConsoleOverlay';
 import { TalkBox } from './TalkBox';
 import { loadPace, ordersPerDay } from './usePace';
 import { HelpButton, LessonsButton } from './HelpContext';
+import { saveCoach } from './coach';
+import { clearHelpSeen } from './help';
 import { getDayDatabase } from './database';
 
 /**
@@ -161,7 +163,12 @@ export function chooseParking(day: DayLog, place: PlaceId): void {
 }
 
 /** Throw away today's progress and play the same day again (the page reloads to rebuild the data). */
-export function restartDay(day: DayLog): void {
+export function restartDay(day: DayLog, firstDay = false): void {
+  // The very first day started over teaches everything again (owner, 10 Dec 2026: no tutorial on the first console after a reset).
+  if (firstDay) {
+    clearHelpSeen();
+    saveCoach([]);
+  }
   saveDay(newDay(day.date, day.orders));
   markLoading({ kind: 'again' });
   skipTitleNextLoad();

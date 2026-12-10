@@ -135,5 +135,14 @@ export function markHelpSeen(topic: HelpTopic): void {
   }
 }
 
+/** Forget which topics were shown, so every feature explains itself again (a first day started over, or all progress reset). */
+export function clearHelpSeen(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Nothing to forget.
+  }
+}
+
 /** Which topics open by themselves the first time: every feature. */
 export const AUTO_HELP: readonly HelpTopic[] = ['order', 'explore', 'manager', 'shop', 'database', 'days', 'badges', 'map'];

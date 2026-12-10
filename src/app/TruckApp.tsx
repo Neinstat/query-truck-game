@@ -633,7 +633,7 @@ export function TruckApp() {
             goalText={goalText}
             badges={practice || !shut ? [] : newBadges(past, day, shop, eggs)}
             onCredits={!practice && dayNumber === ANALYSIS_DAY && day.manager && day.manager.stars > 0 ? () => setAboutOpen(true) : undefined}
-            onReplay={() => (practice ? startPractice(past, today, practice.from, practice.mode) : restartDay(day))}
+            onReplay={() => (practice ? startPractice(past, today, practice.from, practice.mode) : restartDay(day, past.length === 0))}
           />
         )}
         {loadingKind && screen === 'playing' && (!ready || !dataReady) && <TravelLoading kind={loadingKind} lang={lang} t={t} />}
@@ -693,7 +693,7 @@ export function TruckApp() {
             place={place}
             hasOrder={Boolean(order)}
             onServe={devServe}
-            onRestart={() => restartDay(day)}
+            onRestart={() => restartDay(day, past.length === 0)}
             onNextDay={() => startNextDay(past, day)}
             onNextWeek={() => startNextWeek(past, day)}
             onSkipTo={(n) => skipToDay(past, day, n)}
@@ -819,7 +819,7 @@ export function TruckApp() {
             practice={practice}
             lang={lang}
             t={t}
-            onRestartToday={() => restartDay(day)}
+            onRestartToday={() => restartDay(day, past.length === 0)}
             onPractise={(from, mode) => startPractice(past, today, from, mode)}
             onEndPractice={endPractice}
             onClose={() => closeToTruck(() => setDaysOpen(false))}
