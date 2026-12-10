@@ -5,6 +5,7 @@
  */
 import type { PlaceId } from '../../sql-core/truck/places';
 import { PARK_PADS, PARK_PATHS, PARK_PLAZA } from './terrain';
+import { BACK_PROPS, distanceToQueuePath, PLACE_PROPS, propRadius } from './world';
 
 const P = (x: number, z: number): Point => ({ x, z });
 /** A ring of points round a centre (a stroll round a fountain), half way round and back. */
@@ -49,7 +50,16 @@ export type Stroller = {
   offset: number;
   /** A number for choosing how they look. */
   seed: number;
+  /** A jogger keeps moving (turns and goes on) and is always the runner look; everyone else strolls and stops. */
+  jogger?: boolean;
+  /** The itinerary (see `roam`): where they walk one trip after another round the place, then back to where they began. */
+  trips?: Trip[];
+  /** How long the whole itinerary takes (s); then a new person starts it over. */
+  total?: number;
 };
+
+/** One trip: a path to walk from one place to another, at a speed, then a stand-still. */
+export type Trip = { path: Point[]; len: number; speed: number; ramp: number; move: number; pause: number; start: number };
 
 /** How far to the right of the route's line each walker keeps (m). */
 export const LANE = 0.45;
@@ -66,15 +76,176 @@ function thin(line: readonly [number, number][], step: number): Point[] {
 }
 
 /**
- * People are not all walkers (owner, 10 Dec 2026: some walk, some jog, some run, some hurry): by seed, a share of the people on each
- * route stroll as drawn, some walk briskly, some jog, a few run (and stand a short while at the end, getting their breath back).
+ * People are not all walkers (owner, 10 Dec 2026: some walk, some jog; but "mostly running" looked wrong, and so did running then
+ * standing): most people stroll at their own easy pace and stop for a while, a few walk briskly, and about one in five is a runner
+ * (always the runner look) who keeps going and only slows to turn. Nobody runs a few steps and stops.
  */
-const PACES: { speed?: number; pause?: number }[] = [{}, {}, { speed: 1.7 }, { speed: 2.6, pause: 3 }, {}, { speed: 3.9, pause: 2 }, { speed: 1.9 }];
 export function strollersAt(place: PlaceId): Stroller[] {
   return baseStrollers(place).map((s) => {
-    const kind = PACES[s.seed % PACES.length];
-    return { ...s, speed: kind.speed ?? s.speed, pause: kind.pause ?? s.pause };
+    const jogger = s.seed % 5 === 1;
+    const brisk = !jogger && s.seed % 4 === 0;
+    const speed = jogger ? 2.3 : brisk ? 1.5 : 0.85 + ((s.seed * 37) % 40) / 100;
+    const pause = jogger ? 0.4 : 4 + ((s.seed * 53) % 11);
+    return roam(place, { ...s, jogger, speed, pause });
   });
+}
+
+// ── Roaming: each person walks from place to place over the whole open ground, not up and down one line ──
+
+const mulberry = (seed: number) => {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+type Graph = { nodes: Point[]; edges: number[][] };
+const graphs = new Map<PlaceId, Graph>();
+
+/** Is the straight way between two spots free of props, the queue line and the truck (with room for a lane's width)? */
+function clear(place: PlaceId, a: Point, b: Point): boolean {
+  const n = Math.max(1, Math.ceil(dist(a, b) / 0.4));
+  for (let i = 0; i <= n; i++) {
+    const x = a.x + ((b.x - a.x) * i) / n;
+    const z = a.z + ((b.z - a.z) * i) / n;
+    if (Math.abs(x) < 8 && z > -9) return false;
+    if (distanceToQueuePath(x, z, place) <= 2.2) return false;
+    for (const p of PLACE_PROPS[place].concat(BACK_PROPS[place])) if (Math.hypot(x - p.x, z - p.z) < propRadius(p) + 1.0) return false;
+  }
+  return true;
+}
+
+/** The spots people walk between (the ends and corners of the walks), and which of them can be walked between. */
+function graphFor(place: PlaceId): Graph {
+  const hit = graphs.get(place);
+  if (hit) return hit;
+  const nodes: Point[] = [];
+  const edges: number[][] = [];
+  const nodeAt = (p: Point): number => {
+    let i = nodes.findIndex((q) => dist(p, q) < 0.8);
+    if (i < 0) {
+      i = nodes.length;
+      nodes.push(p);
+      edges.push([]);
+    }
+    return i;
+  };
+  const link = (i: number, j: number) => {
+    if (i !== j && !edges[i].includes(j)) {
+      edges[i].push(j);
+      edges[j].push(i);
+    }
+  };
+  for (const s of baseStrollers(place)) for (let k = 1; k < s.route.length; k++) link(nodeAt(s.route[k - 1]), nodeAt(s.route[k]));
+  // Away from the park's flower beds and gravel walks, the open ground between the props can be crossed: join the spots that see each other.
+  if (place !== 'park') {
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) if (dist(nodes[i], nodes[j]) <= 16 && clear(place, nodes[i], nodes[j])) link(i, j);
+  }
+  const g = { nodes, edges };
+  graphs.set(place, g);
+  return g;
+}
+
+/** The shortest way between two spots (Dijkstra), as the list of spots. */
+function shortest(g: Graph, from: number, to: number): number[] | null {
+  const best = g.nodes.map(() => Infinity);
+  const prev = g.nodes.map(() => -1);
+  const todo = new Set<number>([from]);
+  best[from] = 0;
+  while (todo.size) {
+    let u = -1;
+    for (const v of todo) if (u < 0 || best[v] < best[u]) u = v;
+    todo.delete(u);
+    if (u === to) break;
+    for (const v of g.edges[u]) {
+      const d = best[u] + dist(g.nodes[u], g.nodes[v]);
+      if (d < best[v]) {
+        best[v] = d;
+        prev[v] = u;
+        todo.add(v);
+      }
+    }
+  }
+  if (best[to] === Infinity) return null;
+  const path = [to];
+  while (path[0] !== from) path.unshift(prev[path[0]]);
+  return path;
+}
+
+/** Round the corners of a path (a quadratic curve through each, at most 2.4 m before it): people turn, they do not pivot on a point. */
+function rounded(path: Point[]): Point[] {
+  if (path.length < 3) return path;
+  const out: Point[] = [path[0]];
+  for (let i = 1; i < path.length - 1; i++) {
+    const a = path[i - 1];
+    const c = path[i];
+    const b = path[i + 1];
+    const la = dist(a, c);
+    const lb = dist(c, b);
+    const ca = Math.min(2.4, la / 2.2) / la;
+    const cb = Math.min(2.4, lb / 2.2) / lb;
+    const from = { x: c.x + (a.x - c.x) * ca, z: c.z + (a.z - c.z) * ca };
+    const to = { x: c.x + (b.x - c.x) * cb, z: c.z + (b.z - c.z) * cb };
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6;
+      out.push({
+        x: (1 - t) * (1 - t) * from.x + 2 * (1 - t) * t * c.x + t * t * to.x,
+        z: (1 - t) * (1 - t) * from.z + 2 * (1 - t) * t * c.z + t * t * to.z,
+      });
+    }
+  }
+  out.push(path[path.length - 1]);
+  return out;
+}
+
+/** Give a person their itinerary: from the far end of their part of the place, trip after trip to places picked by chance, and back. */
+function roam(place: PlaceId, s: Stroller): Stroller {
+  const g = graphFor(place);
+  let first = 0;
+  g.nodes.forEach((n, i) => {
+    if (dist(n, s.route[0]) < dist(g.nodes[first], s.route[0])) first = i;
+  });
+  // Everything this person can reach, and the farthest of it from the truck: where they come from and where they leave at the end.
+  const reach = new Set<number>([first]);
+  for (const i of reach) for (const j of g.edges[i]) reach.add(j);
+  const list = [...reach];
+  const far = list.reduce((a, b) => (Math.hypot(g.nodes[b].x, g.nodes[b].z) > Math.hypot(g.nodes[a].x, g.nodes[a].z) ? b : a), first);
+  const rand = mulberry(s.seed * 7919 + 13);
+  const ramp = 0.7 + 0.25 * s.speed;
+  const trips: Trip[] = [];
+  let at = 0;
+  let here = far;
+  const add = (to: number, pause: number, speed = s.speed) => {
+    const ids = shortest(g, here, to);
+    if (!ids || ids.length < 2) return false;
+    const path = rounded(ids.map((i) => g.nodes[i]));
+    const len = routeLength(path);
+    const r = Math.min(ramp, len / speed);
+    const move = len / speed + r;
+    trips.push({ path, len, speed, ramp: r, move, pause, start: at });
+    at += move + pause;
+    here = to;
+    return true;
+  };
+  const horizon = s.jogger ? 150 : 200;
+  let guard = 0;
+  while (at < horizon && list.length > 1 && guard++ < 60) {
+    const to = list[Math.floor(rand() * list.length)];
+    if (to === here || dist(g.nodes[to], g.nodes[here]) < 4) continue;
+    add(to, s.jogger ? s.pause + rand() * 0.6 : s.pause * (0.5 + rand()));
+  }
+  if (here !== far) add(far, 5 + rand() * 4);
+  if (trips.length === 0) return s;
+  return { ...s, trips, total: at };
+}
+
+/** Which person is out at `time`: the same slot gets a new person each time the itinerary starts over (they leave from the far end). */
+export function personAt(s: Stroller, time: number): number {
+  return s.total ? Math.floor((time + s.offset) / s.total) : 0;
 }
 
 function baseStrollers(place: PlaceId): Stroller[] {
@@ -103,6 +274,7 @@ export function routeLength(route: readonly Point[]): number {
 
 /** Where a stroller is at `time` seconds, which way it faces (yaw, 0 = towards −z) and whether it is walking. */
 export function strollerAt(s: Stroller, time: number): Point & { yaw: number; walking: boolean } {
+  if (s.trips && s.total) return tripAt(s, time);
   const len = routeLength(s.route);
   const walkTime = len / s.speed;
   const cycle = 2 * (walkTime + s.pause);
@@ -129,4 +301,70 @@ export function strollerAt(s: Stroller, time: number): Point & { yaw: number; wa
     left -= seg;
   }
   return { ...route[0], yaw: 0, walking: false };
+}
+
+/** Along a trip, easing in and out: nobody goes from standing to full speed in a frame (the distance covered follows a trapezoid of speed). */
+function tripAt(s: Stroller, time: number): Point & { yaw: number; walking: boolean } {
+  const trips = s.trips!;
+  const u = (time + s.offset) % s.total!;
+  let trip = trips[0];
+  for (const t of trips) if (u >= t.start) trip = t;
+  const tau = u - trip.start;
+  const { len, speed: v, ramp: A, move } = trip;
+  const walking = tau < move;
+  let along: number;
+  if (!walking) along = len;
+  else if (tau < A) along = (v * tau * tau) / (2 * A);
+  else if (tau > move - A) along = len - (v * (move - tau) * (move - tau)) / (2 * A);
+  else along = (v * A) / 2 + v * (tau - A);
+  along = Math.min(len, Math.max(0, along));
+  let left = along;
+  const path = trip.path;
+  const dirOf = (path: Point[], i: number) => {
+    const a = path[i - 1];
+    const b = path[i];
+    const d = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    return { x: (b.x - a.x) / d, z: (b.z - a.z) / d };
+  };
+  // The lane is to the right of the way. At a corner (and when a new trip starts) it slides from one side to the other over a metre
+  // instead of jumping (a sharp turn used to move the person a whole lane in one frame).
+  const lane = (d: { x: number; z: number }) => {
+    const yaw = Math.atan2(-d.x, -d.z);
+    return { x: Math.cos(yaw) * LANE, z: -Math.sin(yaw) * LANE };
+  };
+  const W = 2.2;
+  for (let i = 1; i < path.length; i++) {
+    const seg = dist(path[i - 1], path[i]);
+    if (left <= seg || i === path.length - 1) {
+      const k = seg === 0 ? 0 : Math.min(1, left / seg);
+      const a = path[i - 1];
+      const b = path[i];
+      // The way faces is smoothed between the corner directions at each end of the segment, so the lane (and the yaw) turns gradually.
+      const vdir = (v: number) => {
+        const p = v > 0 ? dirOf(path, v) : null;
+        const n = v < path.length - 1 ? dirOf(path, v + 1) : null;
+        const x = (p?.x ?? 0) + (n?.x ?? 0);
+        const z = (p?.z ?? 0) + (n?.z ?? 0);
+        const m = Math.hypot(x, z) || 1;
+        return { x: x / m, z: z / m };
+      };
+      const d0 = vdir(i - 1);
+      const d1 = vdir(i);
+      const mx = d0.x + (d1.x - d0.x) * k;
+      const mz = d0.z + (d1.z - d0.z) * k;
+      const mm = Math.hypot(mx, mz) || 1;
+      const cur = { x: mx / mm, z: mz / mm };
+      const yaw = Math.atan2(-cur.x, -cur.z);
+      let l = lane(cur);
+      const mix = (from: { x: number; z: number }, t: number) => ({ x: from.x + (l.x - from.x) * t, z: from.z + (l.z - from.z) * t });
+      // Corners are already rounded (`rounded`), so the lane turns gently on its own; only a new trip, which may start facing the other way, slides in.
+      if (along < W) {
+        const before = trips.indexOf(trip) > 0 ? trips[trips.indexOf(trip) - 1] : trips[trips.length - 1];
+        l = mix(lane(dirOf(before.path, before.path.length - 1)), along / W);
+      }
+      return { x: a.x + (b.x - a.x) * k + l.x, z: a.z + (b.z - a.z) * k + l.z, yaw, walking };
+    }
+    left -= seg;
+  }
+  return { ...path[0], yaw: 0, walking: false };
 }

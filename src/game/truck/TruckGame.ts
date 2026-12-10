@@ -18,7 +18,7 @@ import { inkColour } from './colour';
 import type { DevCommand, HintGuide, HintTarget, TruckBridge } from './bridge';
 import { Outline, meshesInBox, meshesOf } from './outline';
 import { GIVE_UP_HOLD, patienceMinutes, TruckQueue, type QueueCustomer } from './queue';
-import { strollerAt, strollersAt, type Stroller } from './strollers';
+import { personAt, strollerAt, strollersAt, type Stroller } from './strollers';
 import { alongPath, ambientSeats, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
 import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerModel } from './build';
@@ -230,7 +230,7 @@ export class TruckGame {
   /** People already sitting on the place's benches when the day starts (dineIn.ts ambientSeats). */
   private sitters: { seat: ReturnType<typeof ambientSeats>[number]; model: CustomerModel }[] = [];
   /** People strolling about the place (strollers.ts), for life in the background. */
-  private strollers: { s: Stroller; model: CustomerModel }[] = [];
+  private strollers: { s: Stroller; model: CustomerModel; person: number; born: number }[] = [];
   private strollTime = 0;
   private diners = new Map<Diner, { model: CustomerModel; cup: THREE.Object3D | null }>();
   /** Served customers who have already decided whether to sit down. */
@@ -1486,11 +1486,19 @@ export class TruckGame {
   private spawnStrollers(): void {
     for (const { model } of this.strollers) this.scene.remove(model.root);
     this.strollers = strollersAt(this.place).map((s) => {
-      const model = buildCustomer(LOOKS_FOR_STROLL[s.seed % LOOKS_FOR_STROLL.length], s.seed);
-      this.scene.add(model.root);
-      model.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
-      return { s, model };
+      const person = personAt(s, this.strollTime);
+      return { s, model: this.strollerModel(s, person), person, born: -10 };
     });
+  }
+
+  /** The person `person` of a stroller's slot: a runner slot is always a runner; the others are anyone else, a different one each time round. */
+  private strollerModel(s: Stroller, person: number): CustomerModel {
+    const others = LOOKS_FOR_STROLL.filter((l) => l !== 'runner');
+    const look = s.jogger ? 'runner' : others[(s.seed + person) % others.length];
+    const model = buildCustomer(look, s.seed + person * 31);
+    this.scene.add(model.root);
+    model.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+    return model;
   }
 
   /** Someone sitting on the seat, thighs forward and feet down, with a hand that lifts now and then. */
@@ -1527,8 +1535,21 @@ export class TruckGame {
       if (model.head) model.head.rotation.y = Math.sin(this.time * 0.3 + seat.x) * 0.4;
     }
     this.strollTime += seconds;
-    for (const { s, model } of this.strollers) {
+    for (const entry of this.strollers) {
+      const { s } = entry;
       const p = strollerAt(s, this.strollTime);
+      // A new person takes the slot each round (the last one has left from the far end of the place); they come in growing from nothing.
+      const person = personAt(s, this.strollTime);
+      if (person !== entry.person) {
+        this.scene.remove(entry.model.root);
+        entry.model = this.strollerModel(s, person);
+        entry.person = person;
+        entry.born = this.strollTime;
+        this.shadowDirty = true;
+      }
+      const { model } = entry;
+      const grow = Math.min(1, (this.strollTime - entry.born) / 0.9);
+      model.root.scale.setScalar(grow * grow * (3 - 2 * grow));
       model.root.position.set(p.x, this.floor(p.x, p.z), p.z);
       const diff = Math.atan2(Math.sin(p.yaw - model.root.rotation.y), Math.cos(p.yaw - model.root.rotation.y));
       model.root.rotation.y += diff * Math.min(1, seconds * 6);
