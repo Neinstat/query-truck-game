@@ -944,7 +944,7 @@ export function buildTruck(): THREE.Group {
   g.userData.setShutter(0);
 
   // Back door with a little window and a handle. It hangs on a hinge at its −z edge and swings
-  // outwards; `setDoor(0…1)` opens it, `setDoor(0, t)` with a time gives the knocking rattle.
+  // outwards; `setDoor(0…1)` opens it (it does not rattle when the Manager knocks: the knock is a sound only).
   const d = LAYOUT.door;
   // The pin sits on the OUTER face of the wall (owner, 9 Dec 2026: the open leaf cut through the wall and the frame), so the whole
   // leaf swings out clear of it and lies free beside the doorway.
@@ -993,11 +993,9 @@ export function buildTruck(): THREE.Group {
     for (const y of [0.4, 1.0, 1.7]) block(hinge, 'ink', local([x0 + 0.03, y, z1 - 0.02, x0 + 0.08, y + 0.14, z1 + 0.04])); // hinges
   }
   g.add(hinge);
-  g.userData.setDoor = (open: number, knockTime?: number) => {
-    // Knocking: a short rattle when the knock sounds (the knock repeats every 16 seconds, see useSound.ts), then stillness.
-    const rattle = knockTime === undefined ? 0 : Math.sin(knockTime * 40) * 0.025 * (knockTime % 16 < 0.9 ? 1 : 0);
+  g.userData.setDoor = (open: number) => {
     // +y rotation swings the free (+z) edge towards +x: outwards, away from the player.
-    hinge.rotation.y = open * 2.0 + rattle;
+    hinge.rotation.y = open * 2.0;
   };
 
   // The how-to-play book, open on a reading stand on the back counter.
