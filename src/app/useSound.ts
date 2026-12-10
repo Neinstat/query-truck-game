@@ -99,11 +99,11 @@ export function useSound(
     return () => offs.forEach((off) => off());
   }, [bridge]);
 
-  // The Manager knocks again every few seconds until the door is opened.
+  // The Manager knocks again now and then (every 16 s; owner, 11 Dec 2026: it was too often) until the door is opened.
   useEffect(() => {
     if (!knocking || consoleOpen || dayDone || paused) return;
     sound.play('knock');
-    const timer = window.setInterval(() => sound.play('knock'), 6500);
+    const timer = window.setInterval(() => sound.play('knock'), 16000);
     return () => window.clearInterval(timer);
   }, [knocking, consoleOpen, dayDone, paused]);
 

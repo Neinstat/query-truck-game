@@ -285,7 +285,8 @@ export function TruckApp() {
   const hintTargets = useMemo(() => {
     if (!hintsOn || menuOpen || consoleOpen || dayDone || screen !== 'playing') return null;
     // The Manager can wait: with a customer at the window both are shown, the customer's answer first.
-    if (knocking) return front ? (answerObject ? (['customer', answerObject, 'back-door'] as const).slice() : (['customer', 'back-door'] as const).slice()) : ['back-door' as const];
+    // The Manager at the door: the guide points at the door and nothing else (owner, 11 Dec 2026: it pointed at the stock shelves of the customer's order).
+    if (knocking) return ['back-door' as const];
     if (front) return answerObject ? (['customer', answerObject] as const).slice() : ['customer' as const];
     return null;
   }, [hintsOn, menuOpen, consoleOpen, dayDone, screen, knocking, front, answerObject]);

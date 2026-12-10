@@ -263,6 +263,8 @@ export class TruckGame {
   private exteriorGroup!: THREE.Group;
   private managerDone = false;
   private knocking = false;
+  /** When the Manager began to knock (walk clock), so the door's rattle follows the sound of the knock. */
+  private knockSince = 0;
   private doorTarget = 0;
   private doorAmount = 0;
   /** The window shutter (owner, 9 Dec 2026): a day starts with it down; rolling it up opens the shop, and the clock only runs then. */
@@ -702,6 +704,7 @@ export class TruckGame {
         this.managerPhase = 'waiting';
         if (!this.managerDone) {
           this.knocking = true;
+          this.knockSince = this.walkClock;
           this.bridge.emit('knock', true);
         }
       }
@@ -1297,7 +1300,7 @@ export class TruckGame {
     this.updateCustomers(this.paused ? 0 : seconds);
     // The back door: opens for the Manager (even while time is stopped), rattles while they knock.
     this.doorAmount = Math.min(1, Math.max(0, this.doorAmount + (this.doorTarget || this.filmManager ? 1 : -1) * seconds * 2.2));
-    this.setDoor(this.doorAmount, this.knocking && this.doorAmount === 0 ? this.walkClock : undefined);
+    this.setDoor(this.doorAmount, this.knocking && this.doorAmount === 0 ? this.walkClock - this.knockSince : undefined);
     // Shutting the door on someone in the doorway moves them to the nearer side (the leaf itself passes through bodies).
     if (!this.ghost && !this.noclip && this.doorTarget === 0) {
       const pushed = pushFromDoor(this.at, this.doorAmount);

@@ -994,9 +994,8 @@ export function buildTruck(): THREE.Group {
   }
   g.add(hinge);
   g.userData.setDoor = (open: number, knockTime?: number) => {
-    // Knocking: two quick rattles, then a pause.
-    const rattle =
-      knockTime === undefined ? 0 : (Math.sin(knockTime * 40) * 0.025 * (knockTime % 1.6 < 0.45 ? 1 : 0));
+    // Knocking: a short rattle when the knock sounds (the knock repeats every 16 seconds, see useSound.ts), then stillness.
+    const rattle = knockTime === undefined ? 0 : Math.sin(knockTime * 40) * 0.025 * (knockTime % 16 < 0.9 ? 1 : 0);
     // +y rotation swings the free (+z) edge towards +x: outwards, away from the player.
     hinge.rotation.y = open * 2.0 + rattle;
   };
