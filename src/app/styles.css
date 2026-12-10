@@ -5228,3 +5228,16 @@ body { line-height: 1.45; }
 .schema .schema-details { box-sizing: border-box; margin-top: 8px; padding: 0.6rem 0.75rem; border: 2px dashed #d8bf8e; border-radius: 10px; background: #fffaf0; }
 .schema .schema-legend { margin: 0; padding: 0; list-style: none; }
 .schema .schema-legend li { padding: 0.2rem 0; }
+
+/* Help with problems (owner, 10 Dec 2026): each glitch is a folded row; opened, it says what to do, with a reload button where that helps. */
+.trouble-card { width: min(34rem, calc(100% - 24px)); }
+.trouble-list { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 12px; }
+.trouble-item { border: 2px solid #4a2412; border-radius: 12px; background: #f6e7c8; color: #4a2412; overflow: hidden; }
+.trouble-item summary { cursor: pointer; padding: 0.6rem 0.8rem; font: 700 1rem 'Fredoka', system-ui, sans-serif; list-style: none; }
+.trouble-item summary::-webkit-details-marker { display: none; }
+.trouble-item summary::before { content: '▸ '; }
+.trouble-item[open] summary::before { content: '▾ '; }
+.trouble-item[open] summary { background: #ecc995; }
+.trouble-item p { margin: 0; padding: 0.6rem 0.8rem; font-size: 0.95rem; line-height: 1.5; }
+.trouble-item .trouble-reload { display: flex; flex-direction: column; align-items: center; width: calc(100% - 1.6rem); margin: 0 0.8rem 0.8rem; }
+.trouble-item .trouble-reload small { font-weight: 500; opacity: 0.85; }

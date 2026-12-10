@@ -46,7 +46,7 @@ import { isFreeMode, isWeekStart, weekOfDay } from '../sql-core/truck/weeks';
 import {  } from './useTruckShift';
 import { saveName } from './playerName';
 import { TouchControls, TouchLayoutEditor } from './TouchControls';
-import { AboutScreen, isTouchOnly, PhoneNotice, SettingsScreen } from './InfoScreens';
+import { AboutScreen, isTouchOnly, PhoneNotice, SettingsScreen, TroubleScreen } from './InfoScreens';
 import { BadgesScreen } from './BadgesScreen';
 import { HelpTour } from './HelpTour';
 import { HelpContext } from './HelpContext';
@@ -145,6 +145,7 @@ export function TruckApp() {
   const [dbStart, setDbStart] = useState<string | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [troubleOpen, setTroubleOpen] = useState(false);
   const touchMode = useMemo(isTouchOnly, []);
   const [phoneNotice, setPhoneNotice] = useState(touchMode);
   const [layoutEditor, setLayoutEditor] = useState(false);
@@ -155,7 +156,7 @@ export function TruckApp() {
   useEffect(() => bridge.emit('touch', touchMode), [bridge, touchMode, ready]);
   const eggs = useEggs();
   const [eggToast, closeEggToast] = useEggToast();
-  const menuOpen = introOpen || progressOpen || difficultyOpen || paceOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk || helpTopic !== null || lessonsFor !== null;
+  const menuOpen = introOpen || progressOpen || difficultyOpen || paceOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || troubleOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk || helpTopic !== null || lessonsFor !== null;
   const { setParking, front, order, answerWhere, answerObject, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, consoleKind, overlays, devServe } =
     useTruckShift(bridge, lang, t, menuOpen, difficulty ?? 'grow');
   /** The day number shown: today's, or the day a practice run comes from. */
@@ -776,8 +777,9 @@ export function TruckApp() {
         {touchMode && screen === 'playing' && !menuOpen && !consoleOpen && !devOpen && (
           <TouchControls bridge={bridge} t={t} canvasParent={parentRef.current} />
         )}
-        {settingsOpen && <SettingsScreen lang={lang} setLang={setLang} t={t} onClose={() => setSettingsOpen(false)} onDifficulty={difficulty === null ? undefined : () => setDifficultyOpen(true)} onPace={() => setPaceOpen(true)} onAbout={() => setAboutOpen(true)} onTouchLayout={touchMode ? () => setLayoutEditor(true) : undefined} />}
+        {settingsOpen && <SettingsScreen lang={lang} setLang={setLang} t={t} onClose={() => setSettingsOpen(false)} onDifficulty={difficulty === null ? undefined : () => setDifficultyOpen(true)} onPace={() => setPaceOpen(true)} onAbout={() => setAboutOpen(true)} onTrouble={() => setTroubleOpen(true)} onTouchLayout={touchMode ? () => setLayoutEditor(true) : undefined} />}
         {layoutEditor && <TouchLayoutEditor t={t} onClose={() => setLayoutEditor(false)} />}
+        {troubleOpen && <TroubleScreen t={t} onClose={() => setTroubleOpen(false)} />}
         {aboutOpen && <AboutScreen lang={lang} t={t} onClose={() => setAboutOpen(false)} />}
         {phoneNotice && <PhoneNotice t={t} onDismiss={() => setPhoneNotice(false)} />}
         {eggToast && (
