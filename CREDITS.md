@@ -20,7 +20,7 @@ The Query Truck logo (`src/assets/query-truck-logo.webp`) is the project owner's
 
 ## Fonts
 
-[Fredoka](https://fonts.google.com/specimen/Fredoka) by Milena Brandão and Hafontia, under the [SIL Open Font Licence 1.1](https://openfontlicense.org), loaded from Google Fonts for the menus' lettering (title, pause and loading screens). [Caveat](https://fonts.google.com/specimen/Caveat) by Impallari Type, under the same licence, for the handwriting in the staff handbook (Mira's notes). [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) by Stefie Justprince, under the same licence, for the pixel lettering of the opening story. Without them the menus fall back to the system fonts.
+[Fredoka](https://fonts.google.com/specimen/Fredoka) by Milena Brandão and Hafontia, under the [SIL Open Font Licence 1.1](https://openfontlicense.org), loaded from Google Fonts for the menus' lettering (title, pause and loading screens). [Caveat](https://fonts.google.com/specimen/Caveat) by Impallari Type, under the same licence, for the handwriting in the staff handbook (Mira's notes). [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) by Stefie Justprince, under the same licence, for the pixel lettering of the opening story. The Latin file of Fredoka is also kept in the repository (`src/app/fonts/fredoka-latin.woff2`, the same file Google serves, SIL OFL 1.1) and used for the digits and number signs inside pixel lettering. Without them the menus fall back to the system fonts.
 
 ## Sound
 
