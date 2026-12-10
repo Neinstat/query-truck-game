@@ -1040,12 +1040,15 @@ export class TruckGame {
     this.camera.updateProjectionMatrix();
     // The guide's pictures are always lit like a bright, normal day with the lamps on (owner, 10 Dec 2026: they were dark),
     // whatever the time, weather or lamp switch of the game: lights are lifted while drawing, then put back.
-    const saved = { indoor: this.indoor.value, ambient: this.ambient.intensity, inside: this.inside.intensity, lamps: this.lamps.map((l) => l.intensity) };
+    const saved = { indoor: this.indoor.value, ambient: this.ambient.intensity, hemi: this.hemi.intensity, inside: this.inside.intensity, lamps: this.lamps.map((l) => l.intensity) };
     this.indoor.value = 1;
-    this.ambient.intensity = 1.4 * Math.PI;
+    // Lifted only as far as a bright day (owner, 10 Dec 2026: first too dark, then washed out white), and without the sun's glare.
+    this.ambient.intensity = 0.45 * Math.PI;
+    this.hemi.intensity = Math.max(saved.hemi, 0.4 * Math.PI);
     this.inside.intensity = 0.5 * Math.PI;
+    this.look.setSun(0.5, 0.5, 0);
     this.lamps.forEach((l, i) => {
-      if (!l.userData.night) l.intensity = (l.userData.base as number) * 1.5 * Math.PI;
+      if (!l.userData.night) l.intensity = (l.userData.base as number) * 1.0 * Math.PI;
       else l.intensity = saved.lamps[i];
     });
     for (const stop of TOUR_STOPS) {
@@ -1063,6 +1066,7 @@ export class TruckGame {
     this.manager.visible = knocked;
     this.indoor.value = saved.indoor;
     this.ambient.intensity = saved.ambient;
+    this.hemi.intensity = saved.hemi;
     this.inside.intensity = saved.inside;
     this.lamps.forEach((l, i) => (l.intensity = saved.lamps[i]));
     this.camera.fov = fov;
