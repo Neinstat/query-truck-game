@@ -23,6 +23,9 @@ export type CustomerModel = {
   root: THREE.Group;
   legs: [THREE.Object3D, THREE.Object3D];
   arms: [THREE.Object3D, THREE.Object3D];
+  /** The knees and elbows (low-poly people only): bent by `articulate` from what the hips and shoulders do. */
+  knees?: [THREE.Object3D, THREE.Object3D];
+  elbows?: [THREE.Object3D, THREE.Object3D];
   /** The head, turning on the neck (low-poly people only), so a waiting customer can look at the player. */
   head?: THREE.Object3D;
   /** A flat cartoon: the card that turns to face the player, and its two walking frames. */
@@ -268,19 +271,36 @@ function limb(top: number, bottom: number, length: number): THREE.BufferGeometry
 function body(root: THREE.Group, look: Look) {
   const w = look.width;
   const hipY = 0.88;
+  // Real joints (owner, 10 Dec 2026: the legs and arms were stiff, with no knees or elbows): every leg is a thigh that hangs from the
+  // hip and a shin that hangs from the knee; every arm an upper arm from the shoulder and a forearm from the elbow. A ball in
+  // the colour of the limb fills each joint, so it never opens a gap when it bends. `articulate` bends them as the hips and shoulders move.
+  const KNEE = 0.43;
+  const knees: THREE.Object3D[] = [];
   const legs = pair(
     [-0.1, 0.1].map((x) => {
       const hip = new THREE.Group();
       hip.position.set(x, hipY, 0);
       root.add(hip);
+      const knee = new THREE.Group();
+      knee.position.y = -KNEE;
+      hip.add(knee);
+      knees.push(knee);
       if (look.lower === 'shorts') {
         part(hip, limb(0.09, 0.085, 0.34), look.legs, 0, 0, 0);
-        part(hip, limb(0.058, 0.05, 0.46), look.skin, 0, -0.33, 0);
+        part(hip, limb(0.062, 0.056, 0.1), look.skin, 0, -0.33, 0);
+        part(knee, new THREE.SphereGeometry(0.056, 10, 8), look.skin, 0, 0, 0);
+        part(knee, limb(0.056, 0.05, 0.37), look.skin, 0, 0, 0);
       } else if (look.lower === 'skirt') {
-        part(hip, limb(0.058, 0.05, 0.8), look.skin, 0, 0, 0); // up into the hem, so nothing hangs under the skirt
-      } else part(hip, limb(0.086, 0.068, 0.78), look.legs, 0, 0, 0);
+        part(hip, limb(0.062, 0.057, KNEE), look.skin, 0, 0, 0); // up into the hem, so nothing hangs under the skirt
+        part(knee, new THREE.SphereGeometry(0.057, 10, 8), look.skin, 0, 0, 0);
+        part(knee, limb(0.057, 0.05, 0.37), look.skin, 0, 0, 0);
+      } else {
+        part(hip, limb(0.086, 0.074, KNEE), look.legs, 0, 0, 0);
+        part(knee, new THREE.SphereGeometry(0.074, 10, 8), look.legs, 0, 0, 0);
+        part(knee, limb(0.074, 0.066, 0.36), look.legs, 0, 0, 0);
+      }
       // A rounded shoe: a short capsule lying along the foot, toe forward (−z), sitting on the ground.
-      const shoe = part(hip, new THREE.CapsuleGeometry(0.058, 0.12, 3, 8), look.shoes, 0, -hipY + 0.062, -0.05);
+      const shoe = part(knee, new THREE.CapsuleGeometry(0.058, 0.12, 3, 8), look.shoes, 0, -hipY + 0.062 + KNEE, -0.05);
       shoe.rotation.x = Math.PI / 2;
       shoe.scale.set(1, 1, 0.85);
       return hip;
@@ -323,27 +343,37 @@ function body(root: THREE.Group, look: Look) {
   }
 
   const short = look.top === 'tee';
+  const ELBOW = 0.28;
+  const elbows: THREE.Object3D[] = [];
   const arms = pair(
     [-1, 1].map((side) => {
       const shoulder = new THREE.Group();
       shoulder.position.set(side * (0.2 * w + 0.07), 1.31, 0);
       root.add(shoulder);
+      const elbow = new THREE.Group();
+      elbow.position.y = -ELBOW;
+      shoulder.add(elbow);
+      elbows.push(elbow);
       // A round shoulder, a sleeve, then (for a tee) bare forearm, and a rounded hand.
       part(shoulder, new THREE.SphereGeometry(0.083, 12, 10), look.outer, 0, 0, 0);
       if (short) {
         part(shoulder, limb(0.082, 0.078, 0.22), look.outer, 0, 0, 0);
-        part(shoulder, limb(0.056, 0.048, 0.34), look.skin, 0, -0.21, 0);
+        part(shoulder, limb(0.058, 0.054, 0.08), look.skin, 0, -0.21, 0);
+        part(elbow, new THREE.SphereGeometry(0.054, 10, 8), look.skin, 0, 0, 0);
+        part(elbow, limb(0.054, 0.048, 0.3), look.skin, 0, 0, 0);
       } else {
-        part(shoulder, limb(0.082, 0.062, 0.52), look.outer, 0, 0, 0);
+        part(shoulder, limb(0.082, 0.07, ELBOW), look.outer, 0, 0, 0);
+        part(elbow, new THREE.SphereGeometry(0.07, 10, 8), look.outer, 0, 0, 0);
+        part(elbow, limb(0.07, 0.062, 0.24), look.outer, 0, 0, 0);
         // A cuff in the second colour where the sleeve ends.
-        part(shoulder, limb(0.064, 0.064, 0.03), look.inner, 0, -0.5, 0);
+        part(elbow, limb(0.064, 0.064, 0.03), look.inner, 0, -0.22, 0);
       }
-      part(shoulder, new THREE.SphereGeometry(0.056, 10, 8), look.skin, 0, -0.57, 0).scale.set(0.95, 1.15, 0.9);
+      part(elbow, new THREE.SphereGeometry(0.056, 10, 8), look.skin, 0, -0.29, 0).scale.set(0.95, 1.15, 0.9);
       shoulder.rotation.z = side * 0.05; // a little away from the body, like a relaxed arm
       return shoulder;
     }),
   );
-  return { legs, arms };
+  return { legs, arms, knees: pair(knees), elbows: pair(elbows) };
 }
 
 function extras(root: THREE.Group, look: Look, arms: [THREE.Object3D, THREE.Object3D]): void {
@@ -381,7 +411,7 @@ function extras(root: THREE.Group, look: Look, arms: [THREE.Object3D, THREE.Obje
 
 function buildPerson(look: Look): CustomerModel {
   const root = new THREE.Group();
-  const { legs, arms } = body(root, look);
+  const { legs, arms, knees, elbows } = body(root, look);
   // The head's parts go into one group that pivots at the neck (it turns to look at the player; at rest it changes nothing).
   const before = root.children.length;
   head(root, look);
@@ -395,7 +425,7 @@ function buildPerson(look: Look): CustomerModel {
   extras(root, look, arms);
   root.scale.setScalar(look.height);
   root.position.y = GROUND_Y;
-  return { root, legs, arms, head: headGroup };
+  return { root, legs, arms, knees, elbows, head: headGroup };
 }
 
 // ── 2D cartoons ─────────────────────────────────────────────────────────────────────
@@ -659,9 +689,9 @@ export function buildGrandpa(): THREE.Group {
     shoes: 'ink',
     extras: ['moustache', 'brows'],
   };
-  const { root, legs, arms } = buildPerson(look);
+  const { root, legs, arms, knees, elbows } = buildPerson(look);
   root.position.y = 0;
-  root.userData.rig = { legs, arms };
+  root.userData.rig = { legs, arms, knees, elbows };
   return root;
 }
 
@@ -686,7 +716,7 @@ export function buildManager(): THREE.Group {
     shoes: 'inkSoft',
     extras: ['brows'],
   };
-  const { root, legs, arms, head } = buildPerson(look);
+  const { root, legs, arms, knees, elbows, head } = buildPerson(look);
   root.position.y = 0;
   // The tie: a pointed blade and a knot lying on the chest (the blade is cut into small cells that follow the chest's
   // curve, so it can never float; owner, 2 Dec 2026).
@@ -698,6 +728,38 @@ export function buildManager(): THREE.Group {
   root.add(knot);
   // Both arms hang relaxed, slightly forward, and carry nothing (the report tablet was removed).
   for (const arm of arms) arm.rotation.x = 0.12;
-  root.userData.rig = { legs, arms, head };
+  root.userData.rig = { legs, arms, knees, elbows, head };
   return root;
+}
+
+type Rig = { legs: THREE.Object3D[]; arms: THREE.Object3D[]; knees?: THREE.Object3D[]; elbows?: THREE.Object3D[] };
+const lastHip = new WeakMap<THREE.Object3D, number>();
+
+/**
+ * Bend the knees and elbows from what the hips and shoulders do (owner, 10 Dec 2026: people walked on stiff legs). Called once a
+ * frame, after the pose is set. Walking: a knee bends while its leg swings forward (the foot lifts and clears the ground) and
+ * is nearly straight while it carries the weight; sitting (the thigh forward) the shin hangs down; arms keep a soft bend that
+ * grows as the arm lifts. Smoothed, so a pose that changes at once never makes a knee snap.
+ */
+export function articulate(rig: Rig, seconds: number): void {
+  if (seconds <= 0) return;
+  const k = Math.min(1, seconds * 18);
+  rig.legs.forEach((leg, i) => {
+    const knee = rig.knees?.[i];
+    if (!knee) return;
+    const angle = leg.rotation.x;
+    const before = lastHip.get(leg) ?? angle;
+    lastHip.set(leg, angle);
+    const speed = (angle - before) / seconds; // positive: the leg swings forward
+    let flex: number;
+    if (angle > 0.75) flex = angle * 0.95; // sitting: the shin hangs straight down
+    else flex = 0.08 + Math.min(1.05, Math.max(0, speed) * 0.2) + Math.max(0, -angle) * 0.25;
+    knee.rotation.x += (-flex - knee.rotation.x) * k;
+  });
+  rig.arms.forEach((arm, i) => {
+    const elbow = rig.elbows?.[i];
+    if (!elbow) return;
+    const flex = 0.14 + Math.max(0, arm.rotation.x) * 0.6 + Math.abs(arm.rotation.x) * 0.1;
+    elbow.rotation.x += (flex - elbow.rotation.x) * k;
+  });
 }

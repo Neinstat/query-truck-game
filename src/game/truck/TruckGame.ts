@@ -22,6 +22,7 @@ import { strollerAt, strollersAt, type Stroller } from './strollers';
 import { alongPath, ambientSeats, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
 import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerModel } from './build';
+import { articulate } from './character';
 import { buildPlace } from './scenery';
 import { buildExterior } from './exterior';
 import { setTruckLook, type TruckLookInput } from './look';
@@ -1182,6 +1183,12 @@ export class TruckGame {
       }
     }
     this.updateManager(seconds);
+    // Knees and elbows follow the hips and shoulders for everyone in the scene.
+    for (const model of this.customers.values()) articulate(model, seconds);
+    for (const { model } of this.strollers) articulate(model, seconds);
+    for (const { model } of this.sitters) articulate(model, seconds);
+    for (const { model } of this.diners.values()) articulate(model, seconds);
+    articulate(this.manager.userData.rig as Parameters<typeof articulate>[0], seconds);
     // The OPEN sign turns to CLOSED at closing time.
     const open = this.showcase || this.clock < CLOSING;
     if (open !== this.signOpen) {
