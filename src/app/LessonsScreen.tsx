@@ -20,7 +20,7 @@ export function firstLesson(week: number, free: boolean, focus?: ConceptId): Con
  * reachable): the weeks in a list at the left, what has been taught open and the rest locked with the week it opens in, and the
  * chosen lesson (explanation, example and its result) at the right.
  */
-export function LessonsScreen({ lang, t, week, free, focus, db, onClose }: { lang: 'en' | 'id'; t: UiText; week: number; free: boolean; focus?: ConceptId; db: CafeDatabase | null; onClose: () => void }) {
+export function LessonsScreen({ lang, t, week, free, focus, recommended = [], db, onClose }: { lang: 'en' | 'id'; t: UiText; week: number; free: boolean; focus?: ConceptId; /** The lessons the question the player is stuck on needs: marked with a star. */ recommended?: ConceptId[]; db: CafeDatabase | null; onClose: () => void }) {
   const [chosen, setChosen] = useState<ConceptId>(() => firstLesson(week, free, focus));
   // Esc closes this window only (the one underneath keeps its own Esc).
   useEffect(() => {
@@ -55,8 +55,9 @@ export function LessonsScreen({ lang, t, week, free, focus, db, onClose }: { lan
                 {CONCEPTS.filter((c) => CONCEPT_WEEK[c] === w).map((c) => {
                   const open = lessonUnlocked(c, week, free);
                   return (
-                    <button key={c} className={c === chosen ? 'lessons-item on' : open ? 'lessons-item' : 'lessons-item locked'} onClick={() => setChosen(c)} aria-current={c === chosen}>
-                      <span aria-hidden="true">{open ? '📘' : '🔒'}</span> {conceptName(c, lang)}
+                    <button key={c} className={`${c === chosen ? 'lessons-item on' : open ? 'lessons-item' : 'lessons-item locked'}${recommended.includes(c) ? ' rec' : ''}`} onClick={() => setChosen(c)} aria-current={c === chosen}>
+                      <span aria-hidden="true">{recommended.includes(c) ? '★' : open ? '📘' : '🔒'}</span> {conceptName(c, lang)}
+                      {recommended.includes(c) && <em className="lessons-rec-tag">{t.lessonsFor}</em>}
                     </button>
                   );
                 })}
@@ -64,6 +65,7 @@ export function LessonsScreen({ lang, t, week, free, focus, db, onClose }: { lan
             ))}
           </nav>
           <section className="lessons-detail">
+            {recommended.includes(chosen) && <p className="lessons-rec-banner">★ {t.lessonsHelps}</p>}
             {lesson ? (
               <Lesson lesson={lesson} db={db} t={t} />
             ) : (

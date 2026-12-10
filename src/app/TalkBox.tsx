@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { UiText } from '../i18n';
+import { SkipCaseDialog } from './SkipCaseDialog';
 
 type Props = {
   speaker: string;
@@ -71,19 +72,11 @@ export function TalkBox({ speaker, lines, replies, openLabel, onDone, onClose, o
         <button type="button" className="talk-skip" onClick={onClose}>
           {t.talkLater}
         </button>
-        {onSkipCase &&
-          (skipAsk ? (
-            <>
-              <span className="talk-skip-ask">{t.managerSkipSure}</span>
-              <button type="button" className="talk-skip talk-skip-danger" onClick={onSkipCase}>
-                {t.managerSkipYes}
-              </button>
-            </>
-          ) : (
-            <button type="button" className="talk-skip talk-skip-danger" onClick={() => setSkipAsk(true)}>
-              {t.managerSkipBtn}
-            </button>
-          ))}
+        {onSkipCase && (
+          <button type="button" className="talk-skip talk-skip-danger" onClick={() => setSkipAsk(true)}>
+            {t.managerSkipBtn}
+          </button>
+        )}
         {!answered && (
           <button type="button" className="talk-skip" onClick={onDone}>
             {t.talkSkip} ▸▸
@@ -107,6 +100,7 @@ export function TalkBox({ speaker, lines, replies, openLabel, onDone, onClose, o
           {t.talkNext} ▸
         </button>
       )}
+      {skipAsk && onSkipCase && <SkipCaseDialog t={t} onKeep={() => setSkipAsk(false)} onSkip={onSkipCase} />}
     </div>
   );
 }

@@ -15,6 +15,9 @@ import { blocksFor } from '../sql-core/truck/templates.week1';
 import { caseHints } from '../sql-core/truck/caseHints';
 import { WRITE_STARTER, type Difficulty } from '../sql-core/truck/difficulty';
 import { sound } from '../audio/sound';
+import { LessonChips } from '../app/HelpContext';
+import { conceptsInSql } from '../sql-core/truck/sqlConcepts';
+import type { ConceptId } from '../sql-core/truck/concepts';
 
 type Props = {
   db: CafeDatabase;
@@ -33,6 +36,8 @@ type Props = {
   asker?: string;
   /** How the player writes SQL (their choice at the start): cards, gaps, or all of it. */
   difficulty?: Difficulty | null;
+  /** The lessons the current question needs (so the window's journal button can point at them). */
+  onConcepts?: (concepts: ConceptId[]) => void;
 };
 
 /** How a step's query is entered: word cards, gaps in a started query, or writing it. */
@@ -44,7 +49,7 @@ type Entry = 'cards' | 'fill' | 'write';
  * "run it → read it → answer it", and has its own hints. The last result the player ran is the
  * proof of the answer, so there is nothing to pin.
  */
-export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint, onSolved, solvedPanel, difficulty }: Props) {
+export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint, onSolved, solvedPanel, difficulty, onConcepts }: Props) {
   /** The case follows the player's own choice of how to write SQL (owner, 8 Dec 2026), as the orders do. */
   const entryFor = (i: number): Entry => {
     const guide = level.questions[i]?.guide;
@@ -115,6 +120,9 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
       watch.disconnect();
     };
   }, [result]);
+
+  const stuckConcepts = useMemo(() => conceptsInSql(level.questions[step]?.guide?.solution ?? level.questions[step]?.guide?.starter ?? '', 3), [level, step]);
+  useEffect(() => onConcepts?.(stuckConcepts), [onConcepts, stuckConcepts]);
 
   function openStep(i: number) {
     setStep(i);
@@ -271,6 +279,8 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
               </button>
             )}
           </div>
+
+          {!stepDone && <LessonChips concepts={stuckConcepts} label={t.guidedStuck} />}
 
           <div className={stepDone ? 'guided-answer done' : 'guided-answer'}>
             <span className="case-label guided-answer-label">{t.guidedYourAnswer}</span>

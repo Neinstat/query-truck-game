@@ -5107,3 +5107,25 @@ body { line-height: 1.45; }
 .pj-medal b { font-size: 0.95rem; }
 .pj-medal small { font-size: 0.8rem; }
 @media (max-width: 40rem) { .pj-hero { flex-direction: column; text-align: center; } .pj-week { grid-template-columns: 1fr auto; } .pj-squares { grid-column: 1 / -1; } .pj-tiles, .pj-trophies { grid-template-columns: repeat(2, 1fr); } .pj-medal-rows { grid-template-columns: 1fr; } }
+
+/* Skipping the Manager's case: a proper dialog and a quiet footer instead of buttons squeezed into the header (owner, 10 Dec 2026). */
+.manager-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1.2rem; padding-top: 0.9rem; border-top: 2px dashed #c9b996; }
+.manager-foot-link { background: none; border: none; padding: 0.3rem 0.2rem; color: #7a4a2a; font: 700 1rem 'Fredoka', system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
+.manager-foot-skip { color: #a83b2a; }
+.skip-dialog-screen { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 1rem; background: rgba(20, 10, 4, 0.6); }
+.skip-dialog { width: min(30rem, 100%); padding: 1.5rem 1.6rem; text-align: center; }
+.skip-dialog h3 { margin: 0 0 0.6rem; font: 800 1.7rem 'Pixelify Sans', monospace; color: #ffe7a0; text-shadow: 0 3px 0 #4a2412; }
+.skip-dialog p { margin: 0 0 1.2rem; font-size: 1.15rem; line-height: 1.45; color: #fff3dc; }
+.skip-dialog-buttons { display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap; }
+.skip-dialog-buttons .wood-button { font-size: 1.1rem; padding: 0.6rem 1.4rem; }
+.skip-dialog-yes { padding: 0.6rem 1.2rem; border: 3px solid #7a1f12; border-radius: 12px; background: linear-gradient(180deg, #ff9a86, #d63a22); color: #fff; font: 800 1.05rem 'Fredoka', system-ui, sans-serif; cursor: pointer; box-shadow: 0 3px 0 #4a120a; }
+
+/* The journal knows what the player is stuck on (owner, 10 Dec 2026). */
+.lesson-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; }
+.lesson-chips > span { font-weight: 700; color: #7a4a2a; font-size: 1rem; }
+.lesson-chip { padding: 0.35rem 0.8rem; border: 2px solid #1c6b63; border-radius: 999px; background: #e1f0dc; color: #1c4a3a; font: 700 1rem 'Fredoka', system-ui, sans-serif; cursor: pointer; }
+.lesson-chip:hover { background: #cfe8c7; }
+.lessons-button-rec { margin-left: 0.3rem; font-style: normal; color: #e4573d; }
+.lessons-item.rec { background: #fff3d6; box-shadow: inset 0 0 0 2px #f6b93b; font-weight: 800; }
+.lessons-rec-tag { margin-left: 0.4rem; font-style: normal; font-size: 0.8rem; color: #a83b2a; font-weight: 800; }
+.lessons-rec-banner { margin: 0 0 0.8rem; padding: 0.6rem 0.9rem; border-radius: 10px; background: #fff3d6; border: 2px dashed #d98a1c; color: #3b2a22; font-weight: 700; font-size: 1.05rem; }

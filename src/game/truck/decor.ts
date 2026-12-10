@@ -14,7 +14,7 @@ const HZ = TRUCK.depth / 2;
 type Ctx = CanvasRenderingContext2D;
 
 /** A lit plane with something drawn on it. Faces +z (rotate the group for the other walls). */
-function plate(w: number, h: number, px: number, draw: (ctx: Ctx, cw: number, ch: number) => void): THREE.Mesh {
+function plate(w: number, h: number, px: number, draw: (ctx: Ctx, cw: number, ch: number) => void, glow = 0): THREE.Mesh {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(w * px);
   canvas.height = Math.round(h * px);
@@ -23,7 +23,8 @@ function plate(w: number, h: number, px: number, draw: (ctx: Ctx, cw: number, ch
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: texture }));
+  // `glow`: how much of the picture shows by itself, so a board's writing stays readable in a dim corner of the truck.
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial(glow > 0 ? { map: texture, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: glow } : { map: texture }));
 }
 
 const cyl = (parent: THREE.Object3D, ink: Ink, r: number, h: number, x: number, y: number, z: number, axis: 'x' | 'y' | 'z' = 'y', seg = 12): THREE.Mesh => {
@@ -151,15 +152,15 @@ export function menuBoardFace(g: THREE.Group, tier: number): void {
     [w / 2, -h / 2, w / 2 + 0.045, h / 2],
   ] as const) block(board, tier === 3 ? 'paperShade' : 'wood', [x1, y1, 0.025, x2, y2, 0.05]);
   const face = plate(w, h, 900, (ctx, cw, ch) => {
-    ctx.fillStyle = tier === 0 ? '#3a4058' : tier === 3 ? '#1c2a3a' : '#24304a';
+    ctx.fillStyle = tier === 0 ? '#343b55' : tier === 3 ? '#1c2a3a' : '#24304a';
     ctx.fillRect(0, 0, cw, ch);
-    const chalk = tier === 3 ? '#9ad6c8' : tier === 0 ? '#7e8498' : '#f4ead5';
+    const chalk = tier === 3 ? '#9ad6c8' : tier === 0 ? '#e2dccb' : '#f4ead5';
     const rows: [string, string][] = [['Espresso', '2.50'], ['Latte', '3.50'], ['Mocha', '4.00'], ['Croissant', '3.00']];
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = tier === 0 ? '#7e8498' : tier === 3 ? '#f2b234' : '#f2b234';
+    ctx.fillStyle = '#f2b234';
     ctx.font = `bold ${ch * 0.15}px "Segoe Print", "Comic Sans MS", cursive`;
     ctx.textAlign = 'center';
-    ctx.fillText(tier === 0 ? 'M NU' : 'MENU', cw / 2, ch * 0.15);
+    ctx.fillText('MENU', cw / 2, ch * 0.15);
     ctx.fillRect(cw * 0.3, ch * 0.25, cw * 0.4, ch * 0.012);
     ctx.textAlign = 'left';
     rows.forEach(([name, price], i) => {
@@ -167,7 +168,7 @@ export function menuBoardFace(g: THREE.Group, tier: number): void {
       ctx.fillStyle = chalk;
       ctx.font = `${ch * 0.1}px "Segoe Print", "Comic Sans MS", cursive`;
       ctx.fillText(name, cw * 0.12, y);
-      ctx.fillStyle = tier === 0 ? '#7e8498' : tier === 3 ? '#f2b234' : '#f3a59a';
+      ctx.fillStyle = tier === 3 ? '#f2b234' : '#f3a59a';
       ctx.textAlign = 'right';
       ctx.fillText('$' + price, cw * 0.88, y);
       ctx.textAlign = 'left';
@@ -176,15 +177,15 @@ export function menuBoardFace(g: THREE.Group, tier: number): void {
     });
     if (tier === 0) {
       // Smudges where the board was wiped, and a crack.
-      ctx.strokeStyle = '#4e556c';
-      ctx.lineWidth = ch * 0.012;
+      ctx.strokeStyle = '#5a6180';
+      ctx.lineWidth = ch * 0.008;
       ctx.beginPath();
       ctx.moveTo(cw * 0.62, 0);
       ctx.lineTo(cw * 0.58, ch * 0.3);
       ctx.lineTo(cw * 0.64, ch * 0.5);
       ctx.stroke();
     }
-  });
+  }, 0.5);
   face.position.set(0, 0, 0.0405);
   board.add(face);
   if (tier === 3) {

@@ -137,7 +137,7 @@ export function TruckApp() {
   /** The help card on screen (help.ts): opens by itself the first time a feature is used, and on H. */
   const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
   /** The lessons window (LessonsScreen): open from the pause menu or a console, on a lesson or on the newest one. */
-  const [lessonsFor, setLessonsFor] = useState<{ focus?: string } | null>(null);
+  const [lessonsFor, setLessonsFor] = useState<{ focus?: string; recommended?: string[] } | null>(null);
   const [badgesOpen, setBadgesOpen] = useState(false);
   /** The database screen (B, or the computer on the front counter). */
   const [dbMenuOpen, setDbMenuOpen] = useState(false);
@@ -526,7 +526,7 @@ export function TruckApp() {
   }, [bridge]);
 
   return (
-    <HelpContext.Provider value={{ open: openHelp, lang, touch: touchMode, lessons: (concept) => setLessonsFor({ focus: concept }) }}>
+    <HelpContext.Provider value={{ open: openHelp, lang, touch: touchMode, lessons: (concept, recommended) => setLessonsFor({ focus: concept ?? recommended?.[0], recommended }) }}>
     <div className={packing ? 'truck-app is-packing' : 'truck-app'}>
       <div className="truck-view" ref={parentRef}>
         {ready && screen !== 'title' && tourStep === null && (
@@ -848,6 +848,7 @@ export function TruckApp() {
             week={week}
             free={free}
             focus={lessonsFor.focus as ConceptId | undefined}
+            recommended={lessonsFor.recommended as ConceptId[] | undefined}
             db={db}
             onClose={() => setLessonsFor(null)}
           />
