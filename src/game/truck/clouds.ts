@@ -1,57 +1,79 @@
 import * as THREE from 'three';
 
 /**
- * Clouds (owner, 10 Dec 2026: the sky was empty). Low-poly puffs, flat-shaded in the game's style, in a ring around the camera so
- * they hang beyond the haze and are never passed. They drift slowly, take the sky's colour at dusk and night, and grey over in rain.
+ * Clouds (owner, 10 Dec 2026: the sky was empty; then: not in a ring, natural and random, drifting in one direction like wind).
+ * Low-poly puffs, flat-shaded in the game's style, scattered over the sky above the camera. They all drift the same way, slowly;
+ * a cloud that leaves the area on one side shrinks away and comes back on the other. They take the sky's own colour, a little lighter.
  */
-const COUNT = 12;
-const SIZE = 7;
-/** Every cloud is the same shape (five puffs on a flat base, the middle one biggest), placed at even steps round the ring. */
-const PUFFS = [0.7, 1, 1.25, 1, 0.7];
+const COUNT = 18;
+const HALF = 88;
+const FADE = 22;
+const WIND = new THREE.Vector2(0.9, 0.35);
+
+/** A tiny seeded generator, so the sky is the same every time. */
+function seeded(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/** `v` wrapped into −HALF…HALF. */
+const wrap = (v: number): number => ((((v + HALF) % (2 * HALF)) + 2 * HALF) % (2 * HALF)) - HALF;
 
 export class Clouds {
   readonly group = new THREE.Group();
   private readonly material = new THREE.MeshLambertMaterial({ color: 0xffffff, fog: false, flatShading: true });
   private readonly geometry = new THREE.IcosahedronGeometry(1, 1);
-  private readonly puffs: { cloud: THREE.Group; angle: number; radius: number; speed: number }[] = [];
+  private readonly clouds: { cloud: THREE.Group; x: number; z: number }[] = [];
   private readonly white = new THREE.Color(0xffffff);
   private readonly tint = new THREE.Color();
   private readonly grey = new THREE.Color(0.5, 0.53, 0.58);
+  private drift = 0;
 
   constructor() {
+    const rand = seeded(2026);
     for (let i = 0; i < COUNT; i++) {
       const cloud = new THREE.Group();
-      PUFFS.forEach((k, n) => {
+      const puffs = 3 + Math.floor(rand() * 4);
+      const size = 3.5 + rand() * 4.5;
+      for (let n = 0; n < puffs; n++) {
         const m = new THREE.Mesh(this.geometry, this.material);
-        const r = SIZE * k * 0.55;
-        m.scale.set(r * 1.2, r * 0.95, r);
-        m.position.set((n - 2) * SIZE * 0.62, r * 0.4, 0);
+        // A heap: a bigger puff in the middle, smaller ones along its sides, each a little off in size and height.
+        const mid = 1 - Math.abs(n - (puffs - 1) / 2) / puffs;
+        const r = size * (0.45 + mid * 0.45) * (0.85 + rand() * 0.3);
+        m.scale.set(r * (1.1 + rand() * 0.25), r * (0.8 + rand() * 0.2), r * (0.9 + rand() * 0.2));
+        m.position.set((n - (puffs - 1) / 2) * size * 0.6 + (rand() - 0.5) * size * 0.3, r * 0.35 + rand() * size * 0.12, (rand() - 0.5) * size * 0.5);
+        m.rotation.y = rand() * Math.PI;
         cloud.add(m);
-      });
-      const angle = (i / COUNT) * Math.PI * 2;
-      const radius = i % 2 === 0 ? 74 : 88;
-      cloud.position.y = i % 2 === 0 ? 34 : 40;
-      // Long side along the ring.
-      cloud.rotation.y = -angle + Math.PI / 2;
+      }
+      cloud.position.y = 30 + rand() * 18;
+      cloud.rotation.y = (rand() - 0.5) * 0.5;
       this.group.add(cloud);
-      this.puffs.push({ cloud, angle, radius, speed: 0.004 });
+      this.clouds.push({ cloud, x: (rand() * 2 - 1) * HALF, z: (rand() * 2 - 1) * HALF });
     }
     this.group.name = 'clouds';
   }
 
-  /** Drift, follow the camera, and take the sky's own colour, a little lighter (so they melt into it); `wet` (0–1) greys them for rain. */
+  /** Drift with the wind; `camera` keeps the sky overhead; `sky` is the sky's colour; `wet` (0–1) greys them for rain. */
   update(seconds: number, camera: THREE.Vector3, sky: THREE.Color, daylight: number, wet: number): void {
+    this.drift += seconds;
     this.group.position.set(camera.x, 0, camera.z);
-    for (const p of this.puffs) {
-      p.angle += p.speed * seconds;
-      p.cloud.position.x = Math.cos(p.angle) * p.radius;
-      p.cloud.position.z = Math.sin(p.angle) * p.radius;
-      p.cloud.rotation.y = -p.angle + Math.PI / 2;
+    for (const c of this.clouds) {
+      // Their place in the world: they stay put when the player walks, and wrap round the edge of the area.
+      const x = wrap(c.x + WIND.x * this.drift - camera.x);
+      const z = wrap(c.z + WIND.y * this.drift - camera.z);
+      c.cloud.position.x = x;
+      c.cloud.position.z = z;
+      const edge = Math.max(Math.abs(x), Math.abs(z));
+      const k = Math.min(1, Math.max(0, (HALF - edge) / FADE));
+      c.cloud.scale.setScalar(Math.max(0.0001, k * k * (3 - 2 * k)));
+      c.cloud.visible = k > 0.01;
     }
     // The sky's colour lifted toward white: pale blue by day, pink-orange at sunset, dark blue at night.
     this.tint.copy(sky).lerp(this.white, 0.2 + daylight * 0.3);
     this.tint.lerp(this.grey, wet * 0.5);
-    // Mostly self-lit, with a touch of the sun's light for the facets.
     this.material.color.copy(this.tint).multiplyScalar(0.25);
     this.material.emissive.copy(this.tint).multiplyScalar(0.82);
   }
