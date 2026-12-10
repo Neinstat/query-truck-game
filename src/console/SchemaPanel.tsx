@@ -26,12 +26,14 @@ const EXAMPLE_ROWS = 2;
  */
 export function SchemaPanel({ tables, title, lang = 'en', columnLabel = 'Column', typeLabel = 'Type', db, t, needed }: Props) {
   // The tables the question needs first (owner, 10 Dec 2026: a long list of every table pushed the work out of view).
+  // "Used here" only tells something when there is more than one table to tell apart (owner, 10 Dec 2026).
+  const many = tables.length > 1;
   const ordered = needed ? [...tables].sort((a, b) => Number(needed.includes(b.table)) - Number(needed.includes(a.table))) : tables;
   return (
     <aside className="schema">
       <h2 className="schema-title">{title}</h2>
       {ordered.map((tbl) => (
-        <SchemaTable key={tbl.table} tbl={tbl} lang={lang} columnLabel={columnLabel} typeLabel={typeLabel} db={db} t={t} used={needed?.includes(tbl.table) ?? false} startOpen={!needed || needed.includes(tbl.table)} />
+        <SchemaTable key={tbl.table} tbl={tbl} lang={lang} columnLabel={columnLabel} typeLabel={typeLabel} db={db} t={t} used={many && (needed?.includes(tbl.table) ?? false)} startOpen={!needed || !many || needed.includes(tbl.table)} />
       ))}
     </aside>
   );

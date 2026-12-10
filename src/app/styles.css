@@ -5148,3 +5148,83 @@ body { line-height: 1.45; }
 .schema .schema-badge { grid-area: badge; justify-self: start; }
 .schema .schema-count { grid-area: count; margin: 0; }
 .schema .schema-table-head:hover { background: rgba(110, 68, 48, 0.06); }
+
+/* Hints (owner, 10 Dec 2026: they blended into the window): each one is a yellow note with its own edge and label, and the button
+   that asks for the next one is a gold button. */
+.hints { margin: 0 0 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.hints .hint,
+.guided-hints .hint {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 10px 14px 10px 16px;
+  border: 2px solid #e0a52e;
+  border-left-width: 8px;
+  border-radius: 10px;
+  background: #fff1b8;
+  color: #4a2412;
+  font-size: 1rem;
+  line-height: 1.5;
+  box-shadow: 0 2px 0 rgba(122, 74, 16, 0.25);
+}
+.hints .hint .hint-label {
+  position: static;
+  display: block;
+  margin: 0 0 2px;
+  padding: 0;
+  transform: none;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  white-space: normal;
+  color: #a05a00;
+  font: 800 0.8rem 'Fredoka', system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.hints .link-button {
+  margin-top: 0;
+  padding: 0.4rem 0.95rem;
+  border: 2px solid #b8730f;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffe7a0, #f6b93b);
+  color: #4a2412;
+  font: 700 0.95rem 'Fredoka', system-ui, sans-serif;
+  text-decoration: none;
+  box-shadow: 0 2px 0 #a8650f;
+}
+.hints .link-button:hover:not(:disabled) { filter: brightness(1.06); }
+
+/* Clear removes the whole answer, so it is red (owner, 10 Dec 2026). */
+.block-footer .link-button {
+  padding: 0.4rem 0.95rem;
+  border: 2px solid #7a1f14;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ee7766, #cc4130);
+  color: #fff;
+  font: 700 0.95rem 'Fredoka', system-ui, sans-serif;
+  text-decoration: none;
+  box-shadow: 0 2px 0 #7a1f14;
+}
+.block-footer .link-button:hover:not(:disabled) { filter: brightness(1.08); }
+
+/* The table's "full description & example" toggle: a full-width row inside the table's box, and the details as a quiet panel below. */
+.schema .schema-more {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 10px;
+  padding: 0.5rem 0.7rem;
+  border: 2px solid #c9a56b;
+  border-radius: 10px;
+  background: #fbf0d6;
+  color: #5a3318;
+  font: 700 0.9rem 'Fredoka', system-ui, sans-serif;
+  text-align: left;
+  white-space: normal;
+}
+.schema .schema-more:hover { background: #f4e0b4; }
+.schema .schema-details { box-sizing: border-box; margin-top: 8px; padding: 0.6rem 0.75rem; border: 2px dashed #d8bf8e; border-radius: 10px; background: #fffaf0; }
+.schema .schema-legend { margin: 0; padding: 0; list-style: none; }
+.schema .schema-legend li { padding: 0.2rem 0; }
