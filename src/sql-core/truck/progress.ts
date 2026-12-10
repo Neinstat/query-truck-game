@@ -13,19 +13,29 @@ import { DAYS_PER_WEEK, LAST_WEEK } from './weeks';
 
 /** The six weeks of five days: the game is "finished" after this many days. */
 export const GAME_DAYS = LAST_WEEK * DAYS_PER_WEEK;
-/** A way of playing counts as mastered after this many days at it, with at least this many stars an order on average. */
-export const MASTER_DAYS = 3;
+/** A way of playing counts as mastered once the whole game has been played that way (every day answered), with at least this many stars an order on average. */
 export const MASTER_STARS = 2;
 
+/** How hard a day was: what the player writes times how busy it is (owner, 10 Dec 2026: show how good they are, not only how far). */
+export const ENTRY_WEIGHT: Record<Difficulty, number> = { cards: 1, fill: 2, write: 3, grow: 2 };
+export const PACE_WEIGHT: Record<Pace, number> = { easy: 1, normal: 1.5, hard: 2 };
+/** The challenge tiers (0 cosy … 4 master): the average day weight each starts at. */
+export const CHALLENGE_FROM = [0, 1.6, 2.8, 4.0, 5.2] as const;
+
 export type SkillState = { concept: ConceptId; week: number; /** 0: not met yet; 1–5: how well it sticks. */ level: number };
-export type ModeStat = { days: number; orders: number; stars: number; mastered: boolean };
+/** `days`: days played (at least one order answered) in this mode; `percent`: how much of the whole game that is. */
+export type ModeStat = { days: number; orders: number; stars: number; percent: number; mastered: boolean };
 
 export type Progress = {
   xp: number;
   level: LevelInfo;
-  /** Finished days, and how much of the game that is (0–100). */
+  /** Finished days (skipped ones too: the calendar moves on), and the days where at least one order was answered. */
   days: number;
+  playedDays: number;
+  /** How much of the game is learnt (0–100): the SQL skills met out of all of them. Skipped days and unanswered cases add nothing. */
   percent: number;
+  /** How hard the days were played (the average weight of the difficulty and the pace), and its tier 0–4; null before any day. */
+  challenge: { score: number; tier: number } | null;
   orders: number;
   perfect: number;
   /** Average stars an order (0 when none). */
@@ -40,7 +50,7 @@ export type Progress = {
   paces: Record<Pace, ModeStat>;
 };
 
-const emptyMode = (): ModeStat => ({ days: 0, orders: 0, stars: 0, mastered: false });
+const emptyMode = (): ModeStat => ({ days: 0, orders: 0, stars: 0, percent: 0, mastered: false });
 
 export function progressOf(past: readonly DayLog[]): Progress {
   const xp = totalXp(past);
@@ -52,7 +62,13 @@ export function progressOf(past: readonly DayLog[]): Progress {
   for (const s of skills) if (mastery[s.concept]) s.level = Math.max(1, s.level);
   const entries = Object.fromEntries(DIFFICULTIES.map((d) => [d, emptyMode()])) as Record<Difficulty, ModeStat>;
   const paces = Object.fromEntries(PACES.map((p) => [p, emptyMode()])) as Record<Pace, ModeStat>;
+  let weight = 0;
+  let played = 0;
   for (const day of past) {
+    // A day with nothing answered (skipped, or went home at once) counts for nothing.
+    if (day.served.length === 0) continue;
+    played++;
+    weight += (day.entry ? ENTRY_WEIGHT[day.entry] : 1) * (day.pace ? PACE_WEIGHT[day.pace] : 1);
     const dayStars = day.served.reduce((n, s) => n + s.stars, 0);
     for (const stat of [day.entry ? entries[day.entry] : null, day.pace ? paces[day.pace] : null]) {
       if (!stat) continue;
@@ -61,13 +77,19 @@ export function progressOf(past: readonly DayLog[]): Progress {
       stat.stars += dayStars;
     }
   }
-  for (const stat of [...Object.values(entries), ...Object.values(paces)]) stat.mastered = stat.days >= MASTER_DAYS && stat.orders > 0 && stat.stars / stat.orders >= MASTER_STARS;
+  for (const stat of [...Object.values(entries), ...Object.values(paces)]) {
+    stat.percent = Math.min(100, Math.round((stat.days / GAME_DAYS) * 100));
+    stat.mastered = stat.days >= GAME_DAYS && stat.orders > 0 && stat.stars / stat.orders >= MASTER_STARS;
+  }
+  const score = played ? weight / played : 0;
   const secs = served.map((s) => s.secs).filter((n): n is number => typeof n === 'number' && n > 0);
   return {
     xp,
     level: levelFor(xp),
     days: past.length,
-    percent: Math.min(100, Math.round((past.length / GAME_DAYS) * 100)),
+    playedDays: played,
+    percent: Math.round((skills.filter((x) => x.level > 0).length / skills.length) * 100),
+    challenge: played ? { score, tier: CHALLENGE_FROM.reduce<number>((t, from, i) => (score >= from ? i : t), 0) } : null,
     orders: served.length,
     perfect: served.filter((s) => s.stars === 3).length,
     avgStars: served.length ? stars / served.length : 0,

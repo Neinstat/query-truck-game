@@ -6,7 +6,7 @@ import { conceptName } from '../sql-core/truck/concepts';
 import { DIFFICULTIES } from '../sql-core/truck/difficulty';
 import { PACES } from '../sql-core/truck/pace';
 import { MAX_LEVEL } from '../sql-core/truck/repetition';
-import { GAME_DAYS, MASTER_DAYS, MASTER_STARS, progressOf, type ModeStat } from '../sql-core/truck/progress';
+import { GAME_DAYS, MASTER_STARS, progressOf, type ModeStat } from '../sql-core/truck/progress';
 import { clockText, loadRecords } from '../sql-core/truck/records';
 import { weekInfo, weekOfDay } from '../sql-core/truck/weeks';
 
@@ -31,7 +31,7 @@ function LevelRing({ level, fraction, label }: { level: number; fraction: number
       <circle cx="65" cy="65" r={r} fill="none" stroke="#2b9c8e" strokeWidth="12" strokeDasharray={`${c * fraction} ${c}`} transform="rotate(-90 65 65)" />
       <circle cx="65" cy="65" r="38" fill="#ffe7a0" stroke="#4a2412" strokeWidth="4" />
       <text x="65" y="60" textAnchor="middle" fontSize="13" fontWeight="800" fill="#8a5134">LV</text>
-      <text x="65" y="88" textAnchor="middle" fontSize="34" fontWeight="800" fill="#3b2a22" fontFamily="'Pixelify Sans', monospace">{level}</text>
+      <text x="65" y="88" textAnchor="middle" fontSize="34" fontWeight="800" fill="#3b2a22" fontFamily="'Fredoka', system-ui, sans-serif">{level}</text>
     </svg>
   );
 }
@@ -56,7 +56,8 @@ function PixelTruck() {
   );
 }
 
-function Journey({ days, week, t, lang }: { days: number; week: number; t: UiText; lang: Lang }) {
+/** The road. The truck drives from Home to where the player is, once (the first time the page is opened), inside the picture. */
+function Journey({ days, week, t, lang, driven, onDriven }: { days: number; week: number; t: UiText; lang: Lang; driven: boolean; onDriven: () => void }) {
   const path = useRef<SVGPathElement>(null);
   const [pts, setPts] = useState<{ x: number; y: number }[] | null>(null);
   const [truck, setTruck] = useState<{ x: number; y: number } | null>(null);
@@ -69,7 +70,23 @@ function Journey({ days, week, t, lang }: { days: number; week: number; t: UiTex
       return { x: p.x, y: p.y };
     };
     setPts([0, 1, 2, 3, 4, 5, 6].map((i) => at(i / 6)));
-    setTruck(at(Math.min(1, days / GAME_DAYS)));
+    const target = Math.min(1, days / GAME_DAYS);
+    if (driven || target === 0) {
+      setTruck(at(target));
+      return undefined;
+    }
+    setTruck(at(0));
+    let frame = 0;
+    const began = performance.now();
+    const step = (now: number) => {
+      const k = Math.min(1, (now - began) / 1800);
+      setTruck(at(target * (1 - (1 - k) * (1 - k))));
+      if (k < 1) frame = requestAnimationFrame(step);
+      else onDriven();
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [days]);
   return (
     <svg className="pj-road" viewBox="0 0 900 290" role="img" aria-label={t.progGame(days, GAME_DAYS)}>
@@ -96,7 +113,7 @@ function Journey({ days, week, t, lang }: { days: number; week: number; t: UiTex
             <g key={i} transform={`translate(${p.x} ${p.y})`}>
               {here && <circle r="27" fill="none" stroke="#fff" strokeWidth="3" strokeDasharray="6 5" className="pj-pulse" />}
               <circle r="19" fill={done ? '#f6b93b' : '#e9d7ae'} stroke="#4a2412" strokeWidth="4" />
-              <text y="7" textAnchor="middle" fontSize="19" fontWeight="800" fill="#3b2a22" fontFamily="'Pixelify Sans', monospace">
+              <text y="7" textAnchor="middle" fontSize="19" fontWeight="800" fill="#3b2a22" fontFamily="'Fredoka', system-ui, sans-serif">
                 {i === 0 ? '⌂' : done ? '★' : WEEK_ICONS[i - 1] === '?' ? i : i}
               </text>
               <text y={above ? -30 : 42} textAnchor="middle" fontSize="15" fontWeight="800" fill="#fff" stroke="#25304f" strokeWidth="3.5" paintOrder="stroke">
@@ -106,7 +123,7 @@ function Journey({ days, week, t, lang }: { days: number; week: number; t: UiTex
           );
         })}
       {truck && (
-        <g transform={`translate(${truck.x} ${truck.y - 6})`} className="pj-truck">
+        <g transform={`translate(${truck.x} ${truck.y - 6})`}>
           <PixelTruck />
         </g>
       )}
@@ -130,14 +147,18 @@ export function ProgressScreen({ past, lang, t, onClose }: { past: readonly DayL
   const [tab, setTab] = useState<Tab>('journey');
   const week = weekOfDay(p.days + 1).week;
   const [picked, setPicked] = useState(week);
+  /** The truck drives once while this page is open; going to another tab and back leaves it where it is. */
+  const [driven, setDriven] = useState(false);
+  /** How they played lately: the newest day that has both settings written down. */
+  const recent = [...past].reverse().find((d) => d.served.length > 0 && d.entry && d.pace) as (DayLog & { entry: NonNullable<DayLog['entry']>; pace: NonNullable<DayLog['pace']> }) | undefined;
   const lv = p.level;
   const title = lang === 'id' ? lv.title.id : lv.title.en;
 
   const medal = (name: string, stat: ModeStat) => (
     <li key={name} className={stat.mastered ? 'pj-medal on' : 'pj-medal'}>
-      <span className="pj-medal-disc">{stat.mastered ? '★' : stat.days}</span>
+      <span className="pj-medal-disc">{stat.mastered ? '★' : `${stat.percent}%`}</span>
       <b>{name}</b>
-      <small>{stat.mastered ? t.progMastered : stat.days > 0 ? t.progDaysAt(stat.days) : '–'}</small>
+      <small>{stat.mastered ? t.progMastered : stat.days > 0 ? `${stat.days}/${GAME_DAYS}` : '–'}</small>
     </li>
   );
   const trophy = (label: string, value: string, note: string, gold = false) => (
@@ -163,9 +184,14 @@ export function ProgressScreen({ past, lang, t, onClose }: { past: readonly DayL
             <div className="pj-hero-text">
               <b className="pj-title">{title}</b>
               <span>{lv.next ? t.progToNext(lv.span - lv.into, lang === 'id' ? lv.next.id : lv.next.en) : t.progTop}</span>
-              <span className="pj-days">
-                <b>{p.percent}%</b> {t.progGame(p.days, GAME_DAYS)}
-              </span>
+              <div className="pj-game">
+                <span className="pj-game-label">{t.progLearnt}</span>
+                <div className="pj-bar" role="progressbar" aria-valuenow={p.percent} aria-valuemin={0} aria-valuemax={100}>
+                  <i style={{ width: `${p.percent}%` }} />
+                </div>
+                <b>{p.percent}%</b>
+              </div>
+              <small className="pj-passed">{t.progGame(p.days, GAME_DAYS)}</small>
             </div>
           </section>
 
@@ -179,7 +205,7 @@ export function ProgressScreen({ past, lang, t, onClose }: { past: readonly DayL
 
           {tab === 'journey' && (
             <>
-              <Journey days={p.days} week={week} t={t} lang={lang} />
+              <Journey days={p.days} week={week} t={t} lang={lang} driven={driven} onDriven={() => setDriven(true)} />
               <ul className="pj-tiles">
                 <li><b>{p.orders}</b><small>{t.progOrders}</small></li>
                 <li><b>{p.orders ? `${Math.round((p.perfect / p.orders) * 100)}%` : '–'}</b><small>{t.progPerfect}</small></li>
@@ -227,12 +253,31 @@ export function ProgressScreen({ past, lang, t, onClose }: { past: readonly DayL
 
           {tab === 'records' && (
             <div className="pj-records">
+              <section className="pj-challenge" aria-label={t.progChallenge}>
+                <span className="pj-label">{t.progChallenge}</span>
+                {p.challenge ? (
+                  <>
+                    <div className="pj-tier">
+                      <b>{t.progChallengeTiers[p.challenge.tier]}</b>
+                      <span className="pj-pips" aria-hidden="true">
+                        {t.progChallengeTiers.map((name, i) => (
+                          <i key={name} className={i <= p.challenge!.tier ? 'on' : ''} />
+                        ))}
+                      </span>
+                    </div>
+                    {recent && <small>{t.progPlaysAs(t.progEntryNames[recent.entry], t.progPaceNames[recent.pace])}</small>}
+                    <small>{t.progChallengeNote}</small>
+                  </>
+                ) : (
+                  <small>{t.progNoChallenge}</small>
+                )}
+              </section>
               <ul className="pj-trophies">
                 {trophy(t.progAvgTime, p.avgSecs !== null ? clockText(p.avgSecs) : '–', records.bestAverage !== null ? t.speedRecord(clockText(records.bestAverage)) : '')}
                 {trophy(t.progFastest, records.fastestOrder !== null ? clockText(records.fastestOrder) : '–', t.progRecordTag, true)}
                 {trophy(t.speedCase, records.fastestCase !== null ? clockText(records.fastestCase) : '–', t.progCasesVal(p.casesSolved, p.casesSkipped), true)}
               </ul>
-              <p className="pj-hint">{t.progModesNote(MASTER_DAYS, MASTER_STARS)}</p>
+              <p className="pj-hint">{t.progModesNote(GAME_DAYS, MASTER_STARS)}</p>
               <div className="pj-medal-rows">
                 <div>
                   <span className="pj-label">{t.progHow}</span>
