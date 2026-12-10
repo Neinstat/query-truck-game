@@ -189,7 +189,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
       'Setiap ide baru datang dengan kartu pelajaran. Buka lagi dari pesanan mana pun.',
       'Selalu akhiri query dengan titik koma ;',
       'Setiap pesanan punya tiga petunjuk. Bintang: ⭐⭐⭐ tanpa petunjuk dan tanpa salah jalan, ⭐⭐ tanpa petunjuk, ⭐ benar.',
-      'Kamu memilih seberapa banyak yang ditulis: Mudah (blok kata), Sedang (isi bagian kosong), Sulit (tulis sendiri), atau Otomatis (tumbuh bersamamu). Bisa diubah kapan saja di menu jeda.',
+      'Kamu memilih seberapa banyak yang ditulis: Mudah (kartu kata), Sedang (isi bagian kosong), Sulit (tulis sendiri), atau Adaptif (tumbuh bersamamu). Bisa diubah kapan saja di Pengaturan.',
     ],
   },
   {

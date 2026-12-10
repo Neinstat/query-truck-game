@@ -211,7 +211,7 @@ export const GUIDE: readonly GuidePage[] = [
       'A new idea comes with a lesson card. Open it again from any order.',
       'Always end your query with a semicolon ;',
       'Each order has three hints. Stars: ⭐⭐⭐ no hints and no wrong runs, ⭐⭐ no hints, ⭐ correct.',
-      'You choose how much to write: Easy (word blocks), Medium (fill in the gaps), Hard (write it yourself) or Auto (it grows with you). Change it any time in the pause menu.',
+      'You choose how much to write: Easy (word cards), Medium (fill in the gaps), Hard (write it yourself) or Adaptive (it grows with you). Change it any time in Settings.',
     ],
   },
   {

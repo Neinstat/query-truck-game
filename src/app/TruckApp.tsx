@@ -685,7 +685,7 @@ export function TruckApp() {
         {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
         {ready && hintTargets && <HintGuide bridge={bridge} t={t} touch={touchMode} />}
         {overlays}
-        {helpTopic && <HelpTour topic={helpTopic} lang={lang} onClose={closeHelp} />}
+        {helpTopic && <HelpTour topic={helpTopic} lang={lang} difficulty={difficulty ?? undefined} onClose={closeHelp} />}
         {devOpen && (
           <DevPanel
             bridge={bridge}

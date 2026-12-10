@@ -58,3 +58,19 @@ describe('explanations come back after a reset (owner, 10 Dec 2026: no tutorial 
     expect(helpSeen()).toEqual([]);
   });
 });
+
+describe('the help follows how the player writes queries (owner, 11 Dec 2026)', () => {
+  const query = (lang: 'en' | 'id', way: 'cards' | 'fill' | 'write' | 'grow') => helpFor(lang, way).manager.items.find((i) => /query/i.test(i.head))!;
+  it('a player on cards is never told to fill in a blank, and one on fill-in is', () => {
+    for (const lang of ['en', 'id'] as const) {
+      expect(query(lang, 'cards').text).not.toContain('___');
+      expect(query(lang, 'write').text).not.toContain('___');
+      expect(query(lang, 'fill').text).toContain('___');
+    }
+    expect(helpFor('en', 'cards').order.items.find((i) => i.head === 'Your answer')!.text).not.toMatch(/blank/i);
+  });
+  it('each way points at its own part of the screen', () => {
+    expect(query('en', 'cards').selector).toContain('block');
+    expect(query('en', 'write').selector).toBe('.console-panel .editor');
+  });
+});
