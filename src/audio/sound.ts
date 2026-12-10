@@ -108,6 +108,9 @@ class SoundEngine {
   /** True while the game is paused (menus, consoles): the street is heard quieter, as if muffled. */
   private muffled = false;
   private muffle!: BiquadFilterNode;
+  /** The player is inside the truck (the street is heard through its walls) and whether its back door stands open. */
+  private inside = true;
+  private doorOpen = false;
   private timers: number[] = [];
   private place: PlaceId = 'park';
   /** A steady bed of sound for the place (waves, a crowd, traffic), faded by setPlace. */
@@ -164,6 +167,7 @@ class SoundEngine {
     this.noise = this.makeNoise(2, false);
     this.brown = this.makeNoise(4, true);
     this.startAmbience();
+    this.applyRoom();
     // The radio plays inside the truck: never muffled by menus.
     this.musicBus = ctx.createGain();
     this.musicBus.gain.value = this.settings.music;
@@ -197,7 +201,7 @@ class SoundEngine {
       const t = this.ctx.currentTime;
       if (channel === 'music') this.musicBus.gain.setTargetAtTime(this.settings.music, t, 0.05);
       if (channel === 'effects') this.sfx.gain.setTargetAtTime(0.9 * this.settings.effects, t, 0.05);
-      if (channel === 'ambience') this.ambience.gain.setTargetAtTime((this.muffled ? 0.5 : 0.8) * this.settings.ambience, t, 0.05);
+      if (channel === 'ambience') this.applyRoom();
     }
     this.saveAndApply();
   }
@@ -222,12 +226,14 @@ class SoundEngine {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     // Waves at the harbour, a crowd on the square, traffic under the overpass.
+    // No constant noise (owner, 10 Dec 2026: it made the head ache): only a very soft bed, and what a place is known for comes as
+    // separate, pleasant sounds (placeSound). The harbour's waves swell slowly.
     const beds: Record<PlaceId, { gain: number; freq: number; q: number; water: number }> = {
-      park: { gain: 0.06, freq: 650, q: 0.5, water: 0.01 }, // wind in the leaves, a pond far off
-      skatepark: { gain: 0.34, freq: 150, q: 0.7, water: 0 }, // the big road overhead
-      school: { gain: 0.05, freq: 520, q: 0.6, water: 0 },
-      harbour: { gain: 0.3, freq: 500, q: 0.4, water: 0.02 },
-      square: { gain: 0.16, freq: 800, q: 1.0, water: 0.035 }, // a crowd breathing, and the fountain
+      park: { gain: 0.015, freq: 650, q: 0.5, water: 0 },
+      skatepark: { gain: 0.05, freq: 160, q: 0.7, water: 0 },
+      school: { gain: 0.012, freq: 520, q: 0.6, water: 0 },
+      harbour: { gain: 0.1, freq: 420, q: 0.4, water: 0 },
+      square: { gain: 0.012, freq: 800, q: 1.0, water: 0 },
     };
     const b = beds[this.place];
     this.bed.gain.setTargetAtTime(b.gain, t, 0.5);
@@ -243,16 +249,35 @@ class SoundEngine {
     const t = this.ctx.currentTime;
     this.rainLow.gain.setTargetAtTime(this.rain * 0.16, t, 1.2);
     // Rain covers part of the city's rumble.
-    this.cityHum.gain.setTargetAtTime(0.1 * (1 - this.rain * 0.5), t, 1);
+    this.cityHum.gain.setTargetAtTime(0.04 * (1 - this.rain * 0.5), t, 1);
   }
 
   /** Menus and consoles muffle the street (and stop footsteps). */
   setMuffled(muffled: boolean): void {
     this.muffled = muffled;
+    this.applyRoom();
+  }
+
+  /** Inside the truck the street is heard through its walls: duller and quieter; outside, or with the back door open, it is clear. */
+  setOutside(outside: boolean): void {
+    this.inside = !outside;
+    this.applyRoom();
+  }
+
+  setDoorOpen(open: boolean): void {
+    this.doorOpen = open;
+    this.applyRoom();
+  }
+
+  private applyRoom(): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.muffle.frequency.setTargetAtTime(muffled ? 700 : 18000, t, 0.15);
-    this.ambience.gain.setTargetAtTime((muffled ? 0.5 : 0.8) * this.settings.ambience, t, 0.2);
+    const walls = this.inside && !this.doorOpen; // shut in
+    const ajar = this.inside && this.doorOpen; // door open: half way
+    const freq = this.muffled ? 700 : walls ? 750 : ajar ? 3200 : 18000;
+    const level = this.muffled ? 0.5 : walls ? 0.5 : ajar ? 0.7 : 0.8;
+    this.muffle.frequency.setTargetAtTime(freq, t, 0.25);
+    this.ambience.gain.setTargetAtTime(level * this.settings.ambience, t, 0.3);
   }
 
   play(effect: SoundEffect): void {
@@ -514,7 +539,7 @@ class SoundEngine {
     const ctx = this.ctx!;
     // The city: a very low, quiet rumble far away.
     this.cityHum = ctx.createGain();
-    this.cityHum.gain.value = 0.1;
+    this.cityHum.gain.value = 0.04;
     this.cityHum.connect(this.ambience);
     const city = this.loop(this.brown);
     const cityFilter = ctx.createBiquadFilter();
@@ -592,7 +617,7 @@ class SoundEngine {
       ],
       school: [
         ['kids', 3, (x) => this.kids(x)],
-        ['babble', 3, (x) => this.crowd(x, 5, 0.04, 330)],
+        ['babble', 1.2, (x) => this.crowd(x, 3, 0.03, 330)],
         ['ball', 2, (x) => this.ballBounces(x)],
         ['whistle', 1, (x) => this.whistle(x)],
         ['bell', 0.5, (x) => this.schoolBell(x)],
@@ -605,7 +630,7 @@ class SoundEngine {
         ['lorry', 2, () => this.flyBy(true)],
         ['car', 2, () => this.flyBy()],
         ['honk', 1, (x) => this.honk(x)],
-        ['cheer', 1, (x) => this.crowd(x, 3, 0.05, 250)],
+        ['cheer', 0.5, (x) => this.crowd(x, 2, 0.03, 250)],
         ['clack', 2, (x) => this.clack(x)],
       ],
       harbour: [
@@ -614,14 +639,15 @@ class SoundEngine {
         ['clink', 2, (x) => this.clink(x)],
         ['horn', 0.7, (x) => this.shipHorn(x)],
         ['crane', 0.8, (x) => this.craneClang(x)],
-        ['voices', 1.2, (x) => this.crowd(x, 2, 0.035, 150)],
+        ['voices', 0.6, (x) => this.crowd(x, 2, 0.025, 150)],
         ['engine', 0.8, () => this.flyBy(true)],
       ],
       square: [
-        ['talk', 4, (x) => this.crowd(x, 4, 0.05, 220)],
-        ['laugh', 1.5, (x) => this.laugh(x, 330)],
+        ['talk', 1.2, (x) => this.crowd(x, 2, 0.03, 220)],
+        ['laugh', 1, (x) => this.laugh(x, 330)],
+        ['fountain', 2.5, (x) => this.trickle(x)],
         ['pigeon', 1.5 * dry, (x) => this.coo(x)],
-        ['guitar', 1.3, (x) => this.busker(x)],
+        ['guitar', 2.2, (x) => this.busker(x)],
         ['bell', 0.6, (x) => this.towerBell(x)],
         ['scooter', 1.5, () => this.flyBy()],
         ['dog', 0.7 * dry, (x) => this.dog(x)],
@@ -755,16 +781,21 @@ class SoundEngine {
     vibrato.connect(vibratoGain).connect(osc.frequency);
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(volume * 3, t + Math.min(0.06, length * 0.3)); // the formant filters take most of the buzz away
+    // The formant filters take most of the buzz away; far-off voices in the places are kept soft and rounded.
+    const far = out === this.ambience;
+    gain.gain.exponentialRampToValueAtTime(volume * (far ? 0.9 : 3), t + Math.min(0.08, length * 0.35));
     gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
     const panner = ctx.createStereoPanner();
     panner.pan.value = pan;
-    gain.connect(panner).connect(out);
+    const soften = ctx.createBiquadFilter();
+    soften.type = 'lowpass';
+    soften.frequency.value = far ? 1800 : 5000;
+    gain.connect(soften).connect(panner).connect(out);
     for (const [f, q] of formants) {
       const band = ctx.createBiquadFilter();
       band.type = 'bandpass';
       band.frequency.value = f;
-      band.Q.value = q;
+      band.Q.value = Math.min(q, far ? 3 : q);
       osc.connect(band).connect(gain);
     }
     osc.start(t);
@@ -922,6 +953,15 @@ class SoundEngine {
   private craneClang(t: number): void {
     this.slide(190, 180, t, 1.2, 0.05, 'triangle', 900, 0.5, this.ambience);
     this.noiseBurst(t, 0.1, 0.12, 'bandpass', 700, 2, false, this.ambience);
+  }
+
+  /** A fountain: a soft, irregular shower of tiny water drops (never a steady hiss). */
+  private trickle(t: number): void {
+    const pan = Math.random() * 0.8 - 0.4;
+    for (let i = 0; i < 14 + Math.floor(Math.random() * 10); i++) {
+      const f = 1400 + Math.random() * 2200;
+      this.slide(f, f * 0.6, t + i * (0.05 + Math.random() * 0.12), 0.06, 0.007 + Math.random() * 0.007, 'sine', undefined, pan, this.ambience);
+    }
   }
 
   /** A street musician picking a guitar: a short run of plucked notes. */

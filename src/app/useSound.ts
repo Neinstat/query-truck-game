@@ -50,7 +50,12 @@ export function useSound(
         sound.play('sigh');
         sound.play('gaveUp');
       }),
-      bridge.on('door', (open) => sound.play(open ? 'doorOpen' : 'doorClose')),
+      bridge.on('door', (open) => {
+        sound.play(open ? 'doorOpen' : 'doorClose');
+        sound.setDoorOpen(open);
+      }),
+      // Outside the truck the street is clear; inside it is heard through the walls.
+      bridge.on('outside', (o) => sound.setOutside(o)),
       // The window shutter going up opens the day (the dawn chorus the first time); closing up runs the shutter and the awning.
       bridge.on('shopOpen', (open) => {
         if (open && openBefore.current === false) {
@@ -89,6 +94,8 @@ export function useSound(
     // The weather may have been sent before this hook listened.
     const rain = bridge.last('weather');
     if (rain !== undefined) sound.setRain(rain);
+    const outside = bridge.last('outside');
+    if (outside !== undefined) sound.setOutside(outside);
     return () => offs.forEach((off) => off());
   }, [bridge]);
 
