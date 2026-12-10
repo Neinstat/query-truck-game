@@ -101,7 +101,7 @@ export function placePhoto(id: PlaceId, width = 960, height = 600, minutes = PHO
   const up = (Math.max(sky.elevation, 5) * Math.PI) / 180;
   sun.position.set(sky.across * 45, Math.sin(up) * 45, -Math.cos(up) * 45);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -44, right: 44, top: 44, bottom: -44, near: 1, far: 120 });
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.03;
@@ -124,16 +124,33 @@ export function placePhoto(id: PlaceId, width = 960, height = 600, minutes = PHO
   return url;
 }
 
+/** Give the graphics memory back once the photos are taken (a phone has little, and the game needs it all). */
+function release(): void {
+  look?.dispose();
+  look = null;
+  if (renderer) {
+    renderer.dispose();
+    renderer.forceContextLoss();
+    renderer = null;
+  }
+}
+
 /** Take every photo ahead of time, one per tick so the page stays alive; `done` once they are all there (or WebGL is missing). */
 export function preparePlacePhotos(onEach?: (id: PlaceId, url: string | null) => void): Promise<void> {
   return new Promise((resolve) => {
     const queue = PLACES.map((p) => p.id);
     const next = () => {
       const id = queue.shift();
-      if (!id) return resolve();
+      if (!id) {
+        release();
+        return resolve();
+      }
       const url = placePhoto(id);
       onEach?.(id, url);
-      if (!url) return resolve();
+      if (!url) {
+        release();
+        return resolve();
+      }
       window.setTimeout(next, 30);
     };
     window.setTimeout(next, 30);

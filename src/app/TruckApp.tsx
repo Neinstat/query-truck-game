@@ -225,15 +225,6 @@ export function TruckApp() {
   // The orders served before this page load: the game skips those customers.
   /** Closing time, or the day ended early because nobody else is coming. */
   const shut = day.clock >= CLOSING || dayDone;
-  // While the day summary is on screen, take the map's pictures ahead of time (the city and every place), so the map opens at once.
-  useEffect(() => {
-    if (!dayDone) return;
-    const timer = window.setTimeout(() => {
-      import('../game/truck/cityMap').then(({ renderCityMap }) => renderCityMap());
-      import('../game/truck/placePhotos').then(({ preparePlacePhotos }) => preparePlacePhotos());
-    }, 600);
-    return () => window.clearTimeout(timer);
-  }, [dayDone]);
   const startOnLoad = useRef({
     orders: orders.map((o) => ({ id: o.id, look: o.look })),
     handled: [...day.served.map((s) => s.orderId), ...day.missed],
@@ -339,9 +330,9 @@ export function TruckApp() {
   );
   useEffect(() => bridge.on('hover', setAimed), [bridge]);
   useEffect(() => bridge.on('anchor', setAnchor), [bridge]);
-  // A console, the shop, the database, the days or the badges cover the whole view (the world behind is hardly seen). The Manager's
+  // A console, the shop, the database, the days, the badges, the day summary, the map and the trip home cover the whole view (the world behind is hardly seen). The Manager's
   // talk does not: the world is the picture there, so it must keep drawing at full speed (owner, 10 Dec 2026: 10 fps at the first chat).
-  const covered = (consoleOpen && consoleKind !== 'talk') || shopOpen || dbMenuOpen || daysOpen || badgesOpen;
+  const covered = (consoleOpen && consoleKind !== 'talk') || shopOpen || dbMenuOpen || daysOpen || badgesOpen || dayDone || mapOpen || tripOpen;
   useEffect(() => bridge.emit('cover', covered), [bridge, covered]);
   useEffect(() => bridge.emit('pace', pace ?? 'normal'), [bridge, pace]);
 
