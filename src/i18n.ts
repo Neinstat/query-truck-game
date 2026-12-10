@@ -281,7 +281,6 @@ const en = {
   paceSpeeds: { easy: 'Come slowly', normal: 'Come steadily', hard: 'Come fast' } as Record<Pace, string>,
   pacePatience: { easy: 'Wait a long time', normal: 'Wait a while', hard: 'Want it fast' } as Record<Pace, string>,
   difficultyLevels: { cards: 'EASY', fill: 'MEDIUM', write: 'HARD', grow: 'ADAPTIVE' } as Record<Difficulty, string>,
-  difficultyTags: { cards: '👍 Good for beginners', fill: '', write: '', grow: '⭐ Recommended' } as Record<Difficulty, string>,
   difficulties: {
     cards: {
       name: 'Cards',
@@ -795,7 +794,6 @@ const id: UiText = {
   paceSpeeds: { easy: 'Datang pelan', normal: 'Datang stabil', hard: 'Datang cepat' } as Record<Pace, string>,
   pacePatience: { easy: 'Menunggu lama', normal: 'Menunggu sebentar', hard: 'Ingin cepat' } as Record<Pace, string>,
   difficultyLevels: { cards: 'MUDAH', fill: 'SEDANG', write: 'SULIT', grow: 'ADAPTIF' } as Record<Difficulty, string>,
-  difficultyTags: { cards: '👍 Cocok untuk pemula', fill: '', write: '', grow: '⭐ Disarankan' } as Record<Difficulty, string>,
   difficulties: {
     cards: {
       name: 'Kartu',

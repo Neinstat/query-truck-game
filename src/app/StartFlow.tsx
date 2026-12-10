@@ -92,7 +92,6 @@ export function DifficultyPicker({
             >
               <span className="difficulty-level">{t.difficultyLevels[d]}</span>
               <span className="difficulty-name">{t.difficulties[d].name}</span>
-              {t.difficultyTags[d] && <span className="difficulty-tag">{t.difficultyTags[d]}</span>}
               <span className="difficulty-meter" aria-label={`${t.difficultyMeter}: ${METER[d].label}`}>
                 {[1, 2, 3].map((n) => (
                   <i key={n} className={n <= METER[d].dots ? 'on' : ''} />
