@@ -5275,3 +5275,13 @@ body { line-height: 1.45; }
 @media (max-width: 34rem) { .settings-card .settings-top { flex-wrap: wrap; } .settings-card .settings-top .sound-control { flex: 1 1 100%; } }
 .settings-card .settings-top .lang-switch { flex: none; align-self: flex-start; }
 .lang-button { white-space: nowrap; }
+
+/* The settings' top row, one height (owner, 10 Dec 2026: the language switch was not level with the sound buttons and a different size). */
+.settings-card .sound-main { min-height: 3.1rem; }
+.settings-card .sound-toggle,
+.settings-card .sound-more,
+.settings-card .lang-switch { box-sizing: border-box; height: 3.1rem; }
+.settings-card .sound-toggle,
+.settings-card .sound-more { display: flex; align-items: center; font-size: 1.05rem; }
+.settings-card .lang-switch { align-items: stretch; align-self: flex-start; margin: 0; }
+.settings-card .lang-button { display: flex; align-items: center; font-size: 1.05rem; padding: 0 1.1rem; }
