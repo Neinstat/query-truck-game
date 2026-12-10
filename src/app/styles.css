@@ -5381,3 +5381,16 @@ body { line-height: 1.45; }
 .lessons-stats b { font: 700 1.5rem 'Fredoka', system-ui, sans-serif; line-height: 1; }
 .lessons-stats small { font: 600 0.8rem 'Fredoka', system-ui, sans-serif; color: #7a4a2a; }
 @media (max-width: 520px) { .lessons-stats { grid-template-columns: repeat(2, 1fr); } }
+
+/* Day summary, clearer (owner, 11 Dec 2026): each number says what it is, units are spoken, levels read as pips with a word. */
+.speed-label small { display: block; margin-top: 2px; font-size: 0.85rem; font-weight: 600; color: #7a4a2a; }
+.practised-help { margin: 0 0 0.6rem; font-size: 0.95rem; color: #fff3dc; }
+.practised-list li { display: grid !important; grid-template-columns: 1fr auto 5.5rem; align-items: center; }
+.concept-name small, .concept-level small { display: block; font-size: 0.85rem; font-weight: 600; opacity: 0.75; }
+.concept-level { display: grid; justify-items: end; gap: 3px; letter-spacing: 0; }
+.concept-pips { display: inline-flex; gap: 4px; }
+.concept-pips i { width: 14px; height: 14px; border: 2px solid #4a2412; border-radius: 3px; background: transparent; }
+.concept-pips i.on { background: #2b9c8e; }
+.concept-change { justify-self: end; font-weight: 800; font-size: 0.95rem; }
+.change-up { color: #1f7a3a; } .change-down { color: #a83b2a; } .change-new { color: #8a5a00; } .change-same { opacity: 0.6; }
+.practised-next { margin: 0.7rem 0 0; padding: 0.7rem 1rem; border: 3px solid #4a2412; border-radius: 12px; background: #ffe7a0; color: #4a2412; font-weight: 700; font-size: 1.05rem; }

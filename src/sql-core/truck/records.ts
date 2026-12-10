@@ -19,11 +19,14 @@ export type DayPerformance = {
   caseSecs: number | null;
 };
 
+/** Nobody reads, writes and checks a query in under 3 seconds: a shorter time is a shortcut (or a clock that did not run), so it is not a record. */
+export const MIN_REAL_SECS = 3;
+
 export function performanceOf(log: DayLog): DayPerformance {
-  const secs = log.served.map((s) => s.secs).filter((n): n is number => typeof n === 'number' && n > 0);
+  const secs = log.served.map((s) => s.secs).filter((n): n is number => typeof n === 'number' && n >= MIN_REAL_SECS);
   const lefts = log.served.map((s) => s.left).filter((n): n is number => typeof n === 'number');
   const avg = (list: number[]) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
-  const caseSecs = log.manager && log.manager.stars > 0 && typeof log.manager.secs === 'number' && log.manager.secs > 0 ? log.manager.secs : null;
+  const caseSecs = log.manager && log.manager.stars > 0 && typeof log.manager.secs === 'number' && log.manager.secs >= MIN_REAL_SECS ? log.manager.secs : null;
   return {
     timed: secs.length,
     avgSecs: avg(secs),
@@ -95,6 +98,12 @@ export function saveRecords(records: Records): void {
     /* private mode: records last for this visit only */
   }
 }
+
+/** 75 → "1 min 15 s", 11 → "11 s" (the summary says the unit out loud). */
+export const durationText = (secs: number): string => {
+  const total = Math.round(secs);
+  return total < 60 ? `${total} s` : `${Math.floor(total / 60)} min ${total % 60} s`;
+};
 
 /** 75 → "1:15". */
 export const clockText = (secs: number): string => {
