@@ -64,18 +64,24 @@ export function SoundControl({ t }: { t: UiText }) {
  */
 
 export function LangSwitch({ lang, setLang, t }: { lang: Lang; setLang: (l: Lang) => void; t: UiText }) {
+  const names: Record<Lang, string> = { en: 'English', id: 'Bahasa Indonesia' };
   return (
-    <div className="lang-switch menu-lang" role="group" aria-label={t.language}>
-      {LANGS.map((code) => (
-        <button
-          key={code}
-          className={code === lang ? 'lang-button active' : 'lang-button'}
-          aria-pressed={code === lang}
-          onClick={() => setLang(code)}
-        >
-          {code.toUpperCase()}
-        </button>
-      ))}
+    <div className="lang-picker">
+      <span className="lang-label">🌐 {t.language}</span>
+      <div className="lang-switch menu-lang" role="group" aria-label={t.language}>
+        {LANGS.map((code) => (
+          <button
+            key={code}
+            className={code === lang ? 'lang-button active' : 'lang-button'}
+            aria-pressed={code === lang}
+            title={names[code]}
+            onClick={() => setLang(code)}
+          >
+            {code.toUpperCase()}
+          </button>
+        ))}
+      </div>
+      <span className="lang-name">{names[lang]}</span>
     </div>
   );
 }
