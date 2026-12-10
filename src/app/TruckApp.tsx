@@ -341,8 +341,9 @@ export function TruckApp() {
   );
   useEffect(() => bridge.on('hover', setAimed), [bridge]);
   useEffect(() => bridge.on('anchor', setAnchor), [bridge]);
-  // A console, the shop, the database, the days or the badges cover the whole view (the world behind is hardly seen).
-  const covered = consoleOpen || shopOpen || dbMenuOpen || daysOpen || badgesOpen;
+  // A console, the shop, the database, the days or the badges cover the whole view (the world behind is hardly seen). The Manager's
+  // talk does not: the world is the picture there, so it must keep drawing at full speed (owner, 10 Dec 2026: 10 fps at the first chat).
+  const covered = (consoleOpen && consoleKind !== 'talk') || shopOpen || dbMenuOpen || daysOpen || badgesOpen;
   useEffect(() => bridge.emit('cover', covered), [bridge, covered]);
   useEffect(() => bridge.emit('pace', pace ?? 'normal'), [bridge, pace]);
 
