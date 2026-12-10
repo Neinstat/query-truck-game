@@ -17,6 +17,7 @@ import { contactShadows, type Spot } from './contactShadow';
 import { BACK_PROPS, CAR_BLOCK, GROUND_Y, TRUCK_BLOCK, PLACE_PROPS, distanceToQueuePath, propRadius, type Prop, type PropKind } from './world';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRivalTrailer } from './exterior';
+import { driveAlong } from './traffic';
 import { PARK_PADS, PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceToPaths, groundHeight, parkHeight, pathBlend } from './terrain';
 
 type Animate = (time: number, rain: number) => void;
@@ -1008,9 +1009,9 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     muralWall(wall, 9, 10, 40, 6, [10.3, 15.3]);
     wall.flush(g);
     slab(g, 'asphalt', 5.4, 9.2, 9.6, 30, 0.02, 4, 0x45474b);
-    slab(g, 'asphalt', -60, 24, 60, 29.5, 0.02, 4, 0x45474b);
+    slab(g, 'asphalt', -ROAD_REACH, 24, ROAD_REACH, 29.5, 0.02, 4, 0x45474b);
     for (let z = 10; z < 24; z += 3) block(g, 'mustard', [7.45, GROUND_Y + 0.02, z, 7.55, GROUND_Y + 0.025, z + 1.5]); // dashed centre line
-    for (let x = -58; x < 58; x += 6) block(g, 'white', [x, GROUND_Y + 0.02, 26.7, x + 3, GROUND_Y + 0.025, 26.8]);
+    for (let x = -ROAD_REACH + 2; x < ROAD_REACH - 2; x += 6) block(g, 'white', [x, GROUND_Y + 0.02, 26.7, x + 3, GROUND_Y + 0.025, 26.8]);
     // The sliding gate, pushed open along the wall: a steel frame with mesh, a rail across the opening, and posts with lamps.
     block(g, 'inkSoft', [5.1, GROUND_Y, 8.5, 5.5, GROUND_Y + 3.1, 8.9]); // posts
     block(g, 'inkSoft', [9.7, GROUND_Y, 8.5, 10.1, GROUND_Y + 3.1, 8.9]);
@@ -1030,7 +1031,8 @@ function behindTheTruck(g: THREE.Group, id: PlaceId, rand: () => number): void {
     block(g, 'ink', [-40, GROUND_Y + 1.05, 7.92, 40, GROUND_Y + 1.12, 7.98]);
     block(g, 'ink', [-40, GROUND_Y + 0.4, 7.92, 40, GROUND_Y + 0.47, 7.98]);
     trees(10, 13, -40, 40, [0.9, 1.0]);
-    slab(g, 'asphalt', -60, 14.5, 60, 20.5, 0.012, 4, 0x45474b);
+    slab(g, 'asphalt', -ROAD_REACH, 14.5, ROAD_REACH, 20.5, 0.012, 4, 0x45474b);
+    for (let x = -ROAD_REACH + 2; x < ROAD_REACH - 2; x += 6) block(g, 'white', [x, GROUND_Y + 0.02, 17.46, x + 3, GROUND_Y + 0.025, 17.54]); // a dashed centre line
     // Houses across the street (front steps, porches, framed windows, ridge or flat roofs, low front walls).
     shophouseRow(g, Math.PI, new THREE.Vector3(60, 0, 27), [7, 8, 6, 9, 7, 8, 6, 7, 9, 8, 7, 6, 8, 9, 7, 6], 59, false);
     farSkyline(62);
@@ -1851,26 +1853,9 @@ function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): v
     pillar(p, rand);
     g.add(p);
   }
-  const cars: { root: THREE.Group; speed: number; lane: number; offset: number }[] = [];
-  const carInks: Ink[] = ['red', 'mustard', 'teal', 'white', 'lilac'];
-  for (let i = 0; i < 6; i++) {
-    const root = new THREE.Group();
-    const ink = carInks[i % carInks.length];
-    block(root, ink, [-1.1, 0, -0.5, 1.1, 0.6, 0.5]);
-    block(root, 'tealLight', [-0.6, 0.6, -0.45, 0.5, 1.0, 0.45]);
-    block(root, ink, [-0.55, 0.98, -0.47, 0.45, 1.05, 0.47]);
-    root.position.y = deckY + 0.9;
-    g.add(root);
-    const lane = i % 2;
-    cars.push({ root, speed: (lane ? -1 : 1) * (11 + rand() * 6), lane, offset: rand() * 180 });
-  }
-  animations.push((time) => {
-    for (const c of cars) {
-      const x = ((((c.offset + time * c.speed) % 180) + 180) % 180) - 90;
-      c.root.position.set(x, deckY + 0.9, c.lane ? -15 : -18.5);
-      c.root.rotation.y = c.speed > 0 ? 0 : Math.PI;
-    }
-  });
+  // Traffic on the overpass and on the service road: a few cars of four shapes, one pass about every 40 seconds a lane (traffic.ts).
+  animations.push(driveAlong(g, [{ z: -15, dir: -1 }, { z: -18.5, dir: 1 }], seeded(5301), deckY + 0.9 - GROUND_Y, 88));
+  animations.push(driveAlong(g, [{ z: 25.3, dir: 1 }, { z: 28.1, dir: -1 }], seeded(5302)));
   // A chain-link fence at the back and a graffiti wall.
   for (let x = -24; x <= 24; x += 2.5) block(g, 'inkSoft', [x - 0.04, GROUND_Y, -25.6, x + 0.04, GROUND_Y + 2.2, -25.5]);
   for (const y of [0.1, 1.1, 2.15]) block(g, 'inkSoft', [-24, GROUND_Y + y, -25.6, 24, GROUND_Y + y + 0.05, -25.55]);
@@ -1922,6 +1907,7 @@ function skatepark(g: THREE.Group, animations: Animate[], rand: () => number): v
 }
 
 function school(g: THREE.Group, animations: Animate[], rand: () => number): void {
+  animations.push(driveAlong(g, [{ z: 16.1, dir: 1 }, { z: 18.9, dir: -1 }], seeded(5303))); // the street behind the school yard
   ground(g, 'grass', -40, 160, 'lawn');
   // The yard: asphalt with a basketball court painted on it.
   slab(g, 'asphalt', -14, -20, 16, 2, 0.012, 4, 0x45474b).userData.yard = true; // the school yard, not a road
@@ -2858,8 +2844,11 @@ function shophouseRow(g: THREE.Group, rotation: number, at: THREE.Vector3, width
 
 /** The square's street: from z 6.08 to 6.08 + this. */
 const STREET_WIDTH = 7.4;
+/** How far a street runs each way (m): past the far plane (120 m), so a road never seems to stop (owner, 11 Dec 2026). */
+const ROAD_REACH = 135;
 
 function square(g: THREE.Group, animations: Animate[], rand: () => number): void {
+  animations.push(driveAlong(g, [{ z: 8.0, dir: 1 }, { z: 11.6, dir: -1 }], seeded(5304))); // the street behind the square
   void animations;
   // Grass beyond the square; the road the truck parks on (asphalt with a kerb and white edge);
   // the square itself in grey paving stones with lighter bands; and lawns with hedges, trees
@@ -2870,10 +2859,10 @@ function square(g: THREE.Group, animations: Animate[], rand: () => number): void
   slab(g, 'paving', -45, -2.1, 45, 6, 0.012, 2.4, 0xa9a69e);
   block(g, 'concrete', [-44.97, GROUND_Y + 0.001, 5.9, 44.97, GROUND_Y + 0.12, 6.08]); // the kerb between lay-by and street
   // A proper two-lane street (owner, 9 Dec 2026: it was a lane and a half): 7.4 m of asphalt, edge lines and a dashed centre line.
-  slab(g, 'asphalt', -45, 6.08, 45, 6.08 + STREET_WIDTH, 0.012, 4, 0x45474b);
-  patch(g, 'white', -45, 6.4, 45, 6.48, 0.02);
-  patch(g, 'white', -45, 6.08 + STREET_WIDTH - 0.4, 45, 6.08 + STREET_WIDTH - 0.32, 0.02);
-  for (let x = -44; x < 44; x += 4) patch(g, 'white', x, 6.08 + STREET_WIDTH / 2 - 0.04, x + 2, 6.08 + STREET_WIDTH / 2 + 0.04, 0.02);
+  slab(g, 'asphalt', -ROAD_REACH, 6.08, ROAD_REACH, 6.08 + STREET_WIDTH, 0.012, 4, 0x45474b);
+  patch(g, 'white', -ROAD_REACH, 6.4, ROAD_REACH, 6.48, 0.02);
+  patch(g, 'white', -ROAD_REACH, 6.08 + STREET_WIDTH - 0.4, ROAD_REACH, 6.08 + STREET_WIDTH - 0.32, 0.02);
+  for (let x = -ROAD_REACH + 2; x < ROAD_REACH - 2; x += 4) patch(g, 'white', x, 6.08 + STREET_WIDTH / 2 - 0.04, x + 2, 6.08 + STREET_WIDTH / 2 + 0.04, 0.02);
   patch(g, 'paperShade', -45, -2.35, 45, -2.1, 0.03);
   // The square itself: granite setts in staggered rows (O8: it was a plain pale plate with a grid of lines).
   slab(g, 'cobble', -26, -23.9, 26, -2.35, 0.024, 3.2, 0x9c9c9c); // setts twice the size: the small pattern was dizzying

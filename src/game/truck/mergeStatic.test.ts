@@ -30,10 +30,11 @@ describe('mergeStatic: fewer drawing jobs, the same picture', () => {
       const { buildPlace } = await import('./scenery');
       const g = buildPlace(place.id);
       const update = g.userData.update as (t: number, r: number) => void;
+      update(0, 0); // cars start where the first frame puts them
       const box = new THREE.Box3().setFromObject(g);
       const beforeTris = triangles(g);
       const result = mergeStatic(g, update);
-      expect(result.after).toBeLessThan(result.before * 0.5);
+      expect(result.after).toBeLessThan(result.before * 0.55);
       expect(drawn(g)).toBe(result.after);
       expect(triangles(g)).toBeCloseTo(beforeTris, -1);
       const after = new THREE.Box3().setFromObject(g);

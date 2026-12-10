@@ -68,3 +68,5 @@ adds a line to the log at the bottom** (what was built, what real thing it copie
 - 10 Dec: string-light bulbs hang from the awning's front rail and fold with it (they floated when the awning was shut); clouds fade into the sky colour at the edge.
 - 10 Dec: strollers roam between the places people can reach (no more up-and-down lines), ease in and out, and are replaced by a new person each round.
 - 11 Dec: the inside light switches glow softly when the lamps are off (a pale strip on each off rocker, a faint halo), so they can be found in the dark.
+- 11 Dec: four car shapes (sedan, hatch, pickup, van) drive the streets and the overpass, one pass per lane about every minute; streets run on to 135 m, past the view; people keep 0.85 m apart and out of props and the truck, and two walk round and behind the truck.
+- 11 Dec: the switch glow is now only a small pale mark; the halo is gone.

@@ -18,7 +18,7 @@ import { inkColour } from './colour';
 import type { DevCommand, HintGuide, HintTarget, TruckBridge } from './bridge';
 import { Outline, meshesInBox, meshesOf } from './outline';
 import { GIVE_UP_HOLD, patienceMinutes, TruckQueue, type QueueCustomer } from './queue';
-import { personAt, strollerAt, strollersAt, type Stroller } from './strollers';
+import { inTruckZone, personAt, strollerAt, strollersAt, type Stroller } from './strollers';
 import { alongPath, ambientSeats, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
 import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerModel } from './build';
@@ -65,6 +65,9 @@ import {
   isOutside,
   type InteractableId,
   INTERACTABLE_BOXES,
+  PLACE_PROPS,
+  BACK_PROPS,
+  propRadius,
 } from './world';
 import { TourMarker } from './tourMarker';
 
@@ -235,7 +238,7 @@ export class TruckGame {
   /** People already sitting on the place's benches when the day starts (dineIn.ts ambientSeats). */
   private sitters: { seat: ReturnType<typeof ambientSeats>[number]; model: CustomerModel }[] = [];
   /** People strolling about the place (strollers.ts), for life in the background. */
-  private strollers: { s: Stroller; model: CustomerModel; person: number; born: number }[] = [];
+  private strollers: { s: Stroller; model: CustomerModel; person: number; born: number; sep: { x: number; z: number } }[] = [];
   private strollTime = 0;
   private diners = new Map<Diner, { model: CustomerModel; cup: THREE.Object3D | null }>();
   /** Served customers who have already decided whether to sit down. */
@@ -1543,7 +1546,7 @@ export class TruckGame {
     for (const { model } of this.strollers) this.scene.remove(model.root);
     this.strollers = strollersAt(this.place).map((s) => {
       const person = personAt(s, this.strollTime);
-      return { s, model: this.strollerModel(s, person), person, born: -10 };
+      return { s, model: this.strollerModel(s, person), person, born: -10, sep: { x: 0, z: 0 } };
     });
   }
 
@@ -1591,9 +1594,12 @@ export class TruckGame {
       if (model.head) model.head.rotation.y = Math.sin(this.time * 0.3 + seat.x) * 0.4;
     }
     this.strollTime += seconds;
+    this.separateStrollers(seconds);
     for (const entry of this.strollers) {
       const { s } = entry;
-      const p = strollerAt(s, this.strollTime);
+      const base = strollerAt(s, this.strollTime);
+      // Where they really stand: their route, nudged aside so nobody stands in anyone else (`separateStrollers`).
+      const p = { ...base, x: base.x + entry.sep.x, z: base.z + entry.sep.z };
       // A new person takes the slot each round (the last one has left from the far end of the place); they come in growing from nothing.
       const person = personAt(s, this.strollTime);
       if (person !== entry.person) {
@@ -1617,6 +1623,72 @@ export class TruckGame {
         this.showCard(model, p.x, p.z, p.walking && Math.sin(this.strollTime * 6 + s.seed) > 0 ? 1 : 0);
       }
     }
+  }
+
+  /**
+   * Nobody walks into anybody (owner, 11 Dec 2026: people overlapped, two on the same spot). Each person keeps an offset from their
+   * route: other strollers, the line at the window and the Manager push it, so people pass and stand beside one another; the offset
+   * fades away when they are apart. It never takes anyone into a prop or the truck.
+   */
+  private separateStrollers(seconds: number): void {
+    const R = 0.85;
+    const k = Math.min(1, seconds * 8);
+    const others: { x: number; z: number; r: number }[] = [];
+    for (const customer of this.queue.line) {
+      const q = queuePosition(customer.x, this.place);
+      others.push({ x: q.x, z: q.z, r: 1.0 });
+    }
+    if (this.manager.visible) others.push({ x: this.manager.position.x, z: this.manager.position.z, r: 1.1 });
+    for (const { seat } of this.sitters) others.push({ x: seat.x, z: seat.z, r: 0.8 });
+    const spots = this.strollers.map((e) => {
+      const b = strollerAt(e.s, this.strollTime);
+      return { x: b.x + e.sep.x, z: b.z + e.sep.z, base: b };
+    });
+    this.strollers.forEach((entry, i) => {
+      let px = 0;
+      let pz = 0;
+      const push = (ox: number, oz: number, r: number) => {
+        let dx = spots[i].x - ox;
+        let dz = spots[i].z - oz;
+        let d = Math.hypot(dx, dz);
+        if (d >= r) return;
+        if (d < 0.01) {
+          const a = entry.s.seed * 2.399; // exactly on top of each other: each goes its own way
+          dx = Math.cos(a);
+          dz = Math.sin(a);
+          d = 1;
+        }
+        px += (dx / d) * (r - d) * 0.5;
+        pz += (dz / d) * (r - d) * 0.5;
+      };
+      spots.forEach((o, j) => j !== i && push(o.x, o.z, R));
+      for (const o of others) push(o.x, o.z, o.r);
+      // Take the push, and let the old offset fade when nothing pushes.
+      let sx = entry.sep.x * (1 - Math.min(1, seconds * 0.6)) + px * k * 2;
+      let sz = entry.sep.z * (1 - Math.min(1, seconds * 0.6)) + pz * k * 2;
+      const len = Math.hypot(sx, sz);
+      if (len > 1.6) {
+        sx *= 1.6 / len;
+        sz *= 1.6 / len;
+      }
+      // Never into a prop or the truck: a push that would end there is halved, then dropped.
+      for (let tries = 0; tries < 3 && this.blockedSpot(spots[i].base.x + sx, spots[i].base.z + sz); tries++) {
+        sx *= 0.5;
+        sz *= 0.5;
+      }
+      if (this.blockedSpot(spots[i].base.x + sx, spots[i].base.z + sz)) {
+        sx = 0;
+        sz = 0;
+      }
+      entry.sep.x = sx;
+      entry.sep.z = sz;
+    });
+  }
+
+  /** Is this spot inside a prop of the place, or in the truck's way? (People may not stand there.) */
+  private blockedSpot(x: number, z: number): boolean {
+    if (inTruckZone(x, z)) return true;
+    return PLACE_PROPS[this.place].concat(BACK_PROPS[this.place]).some((p) => Math.hypot(x - p.x, z - p.z) < propRadius(p) + 0.3);
   }
 
   /** A flat cartoon steps between two frames, and shows its back when it walks away from the player. */

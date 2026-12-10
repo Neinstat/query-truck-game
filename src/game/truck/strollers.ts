@@ -5,7 +5,7 @@
  */
 import type { PlaceId } from '../../sql-core/truck/places';
 import { PARK_PADS, PARK_PATHS, PARK_PLAZA } from './terrain';
-import { BACK_PROPS, distanceToQueuePath, PLACE_PROPS, propRadius } from './world';
+import { BACK_PROPS, distanceToQueuePath, HX, HZ, PLACE_PROPS, propRadius } from './world';
 
 const P = (x: number, z: number): Point => ({ x, z });
 /** A ring of points round a centre (a stroll round a fountain), half way round and back. */
@@ -106,13 +106,28 @@ const mulberry = (seed: number) => {
 type Graph = { nodes: Point[]; edges: number[][] };
 const graphs = new Map<PlaceId, Graph>();
 
+/**
+ * The truck, the tow car beside it, and the way the Manager comes to the back door: nobody walks there (the people may pass behind the
+ * truck and round its sides, owner, 11 Dec 2026: they should not all stay in front of the window).
+ */
+export function inTruckZone(x: number, z: number): boolean {
+  if (Math.abs(x) < HX + 1.0 && Math.abs(z) < HZ + 1.0) return true; // the truck
+  if (x > -HX - 7.2 && x < -HX + 0.1 && Math.abs(z) < 1.9) return true; // the tow car
+  if (x > HX - 0.5 && x < HX + 13 && Math.abs(z) < 2.6) return true; // the door and the Manager's way to it
+  return false;
+}
+
+/** Round the truck: along the back, and down both sides, in the places with open ground behind it. */
+const RING: Point[] = [P(-14, -4.5), P(-14.5, 0.5), P(-14, 4.4), P(-9, 4.4), P(-4.5, 4.6), P(0, 4.7), P(4.5, 4.6), P(9, 4.4), P(13, 4.4)];
+const RING_PLACES: readonly PlaceId[] = ['park', 'skatepark', 'school', 'square'];
+
 /** Is the straight way between two spots free of props, the queue line and the truck (with room for a lane's width)? */
 function clear(place: PlaceId, a: Point, b: Point): boolean {
   const n = Math.max(1, Math.ceil(dist(a, b) / 0.4));
   for (let i = 0; i <= n; i++) {
     const x = a.x + ((b.x - a.x) * i) / n;
     const z = a.z + ((b.z - a.z) * i) / n;
-    if (Math.abs(x) < 8 && z > -9) return false;
+    if (inTruckZone(x, z)) return false;
     if (distanceToQueuePath(x, z, place) <= 2.2) return false;
     for (const p of PLACE_PROPS[place].concat(BACK_PROPS[place])) if (Math.hypot(x - p.x, z - p.z) < propRadius(p) + 1.0) return false;
   }
@@ -249,7 +264,8 @@ export function personAt(s: Stroller, time: number): number {
 }
 
 function baseStrollers(place: PlaceId): Stroller[] {
-  if (place !== 'park') return OTHER[place] ?? [];
+  const ring: Stroller[] = RING_PLACES.includes(place) ? [{ route: RING, speed: 1, pause: 8, offset: 11, seed: 91 }, { route: [...RING].reverse(), speed: 1, pause: 8, offset: 83, seed: 98 }] : [];
+  if (place !== 'park') return [...(OTHER[place] ?? []), ...ring];
   const list: Stroller[] = [];
   // From each other trailer's serving window to the plaza and back: someone queues there, then sits down.
   PARK_PADS.forEach((pad, i) => {
@@ -263,7 +279,7 @@ function baseStrollers(place: PlaceId): Stroller[] {
   });
   // A second walker on the main walk, going the other way round.
   list.push({ route: thin(PARK_PATHS[0], 3).reverse(), speed: 1.15, pause: 4, offset: 40, seed: 77 });
-  return list;
+  return [...list, ...ring];
 }
 
 export function routeLength(route: readonly Point[]): number {
