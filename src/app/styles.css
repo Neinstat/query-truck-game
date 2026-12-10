@@ -5351,3 +5351,24 @@ body { line-height: 1.45; }
 .srow-sub .srow { min-height: 3rem; padding-left: 2rem; border-top: 1px solid rgba(74, 36, 18, 0.1); }
 .srow-sub .srow:first-child { border-top: 0; }
 @media (max-width: 34rem) { .srow { flex-wrap: wrap; } .srow-control { flex: 1 1 100%; } .srow-text small { max-width: 100%; } }
+
+/* The pause menu (owner, 11 Dec 2026: fresh, like a top studio's game): the title and where you are, one big way back in, four icon
+   tiles, quiet leaving options at the foot. */
+.title-card.pm-card { width: min(27rem, calc(100% - 24px)); padding: 1.4rem 1.4rem 1rem; display: flex; flex-direction: column; gap: 14px; }
+.pm-head { text-align: center; }
+.pm-head .pause-title { margin: 0; }
+.pm-context { margin: 4px 0 0; color: #f5d9b0; font: 600 0.95rem 'Fredoka', system-ui, sans-serif; }
+.pm-resume { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0.85rem 1rem; border: 3px solid #4a2412; border-radius: 16px; background: linear-gradient(180deg, #ffe7a0 0%, #f6b93b 55%, #e09a1c 100%); color: #4a2412; font: 700 1.35rem 'Fredoka', system-ui, sans-serif; cursor: pointer; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 4px 0 #2f150a; }
+.pm-resume kbd { padding: 0.1rem 0.5rem; border: 2px solid #4a2412; border-radius: 8px; background: #fff3dc; font: 700 0.85rem 'Fredoka', system-ui, sans-serif; }
+.pm-resume:hover { filter: brightness(1.06); }
+.pm-resume:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 1px 0 #2f150a; }
+.pm-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pm-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 6.2rem; padding: 0.8rem 0.5rem; border: 3px solid #4a2412; border-radius: 16px; background: linear-gradient(180deg, #d58c50, #a85d30); color: #fff3dc; font: 700 1.05rem 'Fredoka', system-ui, sans-serif; text-shadow: 0 1px 0 rgba(40, 15, 5, 0.55); cursor: pointer; box-shadow: inset 0 2px 0 rgba(255, 220, 170, 0.45), 0 4px 0 #2f150a; transition: transform 0.08s ease, filter 0.08s ease; }
+.pm-tile svg { filter: drop-shadow(0 1px 0 rgba(40, 15, 5, 0.55)); }
+.pm-tile:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.pm-tile:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255, 220, 170, 0.45), 0 1px 0 #2f150a; }
+.pm-foot { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 18px; padding-top: 10px; border-top: 2px solid rgba(47, 21, 10, 0.4); }
+.pm-quiet { display: inline-flex; align-items: center; gap: 8px; padding: 0.4rem 0.6rem; border: 0; border-radius: 10px; background: none; color: #f5d9b0; font: 600 0.95rem 'Fredoka', system-ui, sans-serif; cursor: pointer; text-decoration: none; }
+.pm-quiet:hover { background: rgba(47, 21, 10, 0.3); color: #fff3dc; }
+@media (max-width: 26rem) { .pm-tile { min-height: 5.4rem; } }
+@media (pointer: coarse) { .pm-resume kbd { display: none; } }

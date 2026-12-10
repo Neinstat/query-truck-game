@@ -737,6 +737,7 @@ export function TruckApp() {
             onProgress={() => setProgressOpen(true)}
             onSettings={() => setSettingsOpen(true)}
             onTitle={() => setScreen('title')}
+            context={`${free ? t.freeLabel(freeDay) : t.weekLabel(week, dayInWeek)} · ${place.name[lang]}`}
             onHome={!dayDone && day.served.length + day.missed.length > 0 ? () => { setScreen('playing'); setHomeAsk(true); } : undefined}
             lang={lang}
             setLang={setLang}
