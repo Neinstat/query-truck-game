@@ -162,6 +162,8 @@ export class TruckGame {
   private lookingAtClock = false;
   /** The title screen: the camera circles the truck outside. */
   private showcase = false;
+  /** The hour of the title film's sky (see `rollFilmHour`). */
+  private filmHour = OPENING;
   /** The film held on one shot (the backstory): where it starts, how long it is, and since when. */
   private filmPin: { start: number; seconds: number; since: number } | null = null;
   /** Where the truck parks today (its customers' route comes with it). */
@@ -436,8 +438,12 @@ export class TruckGame {
       bridge.on('touchUse', () => this.use()),
       bridge.on('dev', (c) => this.devCommand(c)),
       bridge.on('hint', (h) => (this.hint = h && h.length ? h : null)),
-      bridge.on('showcase', (on) => (this.showcase = on)),
+      bridge.on('showcase', (on) => {
+        this.showcase = on;
+        if (on) this.rollFilmHour();
+      }),
       bridge.on('filmShot', (name) => {
+        if (name && this.showcase) this.rollFilmHour();
         const span = name ? shotSpan(name) : null;
         this.filmPin = span ? { ...span, since: this.time } : null;
       }),
@@ -872,13 +878,29 @@ export class TruckGame {
     this.statsFrom = 0;
   }
 
+  /**
+   * The title film's hour (owner, 10 Dec 2026: mostly the morning, when the low sun rakes across everything and it looks cinematic;
+   * only now and then noon or afternoon). Picked again with every shot.
+   */
+  private rollFilmHour(): void {
+    const hours: [number, number][] = [[OPENING, 0.27], [OPENING + 25, 0.27], [OPENING + 50, 0.2], [OPENING + 80, 0.07], [13 * 60 + 30, 0.07], [15 * 60 + 30, 0.07], [16 * 60 + 30, 0.05]];
+    let r = Math.random();
+    this.filmHour = hours[0][0];
+    for (const [hour, share] of hours) {
+      this.filmHour = hour;
+      r -= share;
+      if (r <= 0) break;
+    }
+    this.lastSkyMinute = -1;
+  }
+
   /** The sky, the sun and the lamps for the clock's time (changes once a game minute). */
   private applySky(): void {
-    // The title film is always shot on a bright afternoon (owner, 9 Dec 2026: it was dark and unseen at night).
-    const minute = this.showcase ? -7 : Math.floor(this.clock);
+    // The title film is never shot at night (owner, 9 Dec 2026: it was dark and unseen), and mostly in the morning (10 Dec 2026).
+    const minute = this.showcase ? -7 - this.filmHour : Math.floor(this.clock);
     if (minute === this.lastSkyMinute) return;
     this.lastSkyMinute = minute;
-    const sky = skyAt(this.showcase ? 15 * 60 : this.clock);
+    const sky = skyAt(this.showcase ? this.filmHour : this.clock);
     (this.scene.background as THREE.Color).set(sky.sky);
     this.scene.fog?.color.set(sky.sky);
     // Rain greys the sky, dims the light and pulls the haze in closer; lightning flashes.
