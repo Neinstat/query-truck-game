@@ -17,6 +17,7 @@ import { WRITE_STARTER, type Difficulty } from '../sql-core/truck/difficulty';
 import { sound } from '../audio/sound';
 import { LessonChips } from '../app/HelpContext';
 import { conceptsInSql } from '../sql-core/truck/sqlConcepts';
+import { tablesInQuery } from '../sql-core/stations';
 import type { ConceptId } from '../sql-core/truck/concepts';
 
 type Props = {
@@ -121,6 +122,7 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
     };
   }, [result]);
 
+  const neededTables = useMemo(() => tablesInQuery(level.questions[step]?.guide?.solution ?? level.questions[step]?.guide?.starter ?? ''), [level, step]);
   const stuckConcepts = useMemo(() => conceptsInSql(level.questions[step]?.guide?.solution ?? level.questions[step]?.guide?.starter ?? '', 3), [level, step]);
   useEffect(() => onConcepts?.(stuckConcepts), [onConcepts, stuckConcepts]);
 
@@ -204,7 +206,7 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
       </ol>
 
       <div className="console guided-console">
-        <SchemaPanel tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} db={db} t={t} />
+        <SchemaPanel key={step} tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} db={db} t={t} needed={neededTables} />
         <section className="workspace">
           <div className="guided-question">
             <p className="guided-prompt">{question.prompt}</p>

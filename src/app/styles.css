@@ -5134,3 +5134,16 @@ body { line-height: 1.45; }
 /* The map waits for its pictures (owner, 10 Dec 2026), so choosing a place never shows an old picture. */
 .map-loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: min(24rem, calc(100% - 2rem)); padding: 1.4rem 1.6rem; text-align: center; color: #fff3dc; font-size: 1.2rem; }
 .map-loading p { margin: 0 0 0.9rem; }
+
+/* The Manager's window: Not now and Skip the case sit right under the title, always in view (owner, 10 Dec 2026: they were lost at the bottom). */
+.manager-bar2 { display: flex; justify-content: flex-end; gap: 0.7rem; margin: 0 0 0.9rem; }
+.manager-bar2-button { padding: 0.45rem 1.1rem; border: 3px solid #4a2412; border-radius: 12px; background: linear-gradient(180deg, #ffe7a0, #f6b93b 60%, #d98a1c); color: #3b2a22; font: 800 1rem 'Fredoka', system-ui, sans-serif; box-shadow: 0 3px 0 #2f150a; cursor: pointer; }
+.manager-bar2-skip { background: linear-gradient(180deg, #fff3ee, #ffd5cc 60%, #f3a59a); border-color: #7a1f12; color: #a83b2a; }
+/* The tables: one folded line each; the ones the question uses are starred and open (owner, 10 Dec 2026). */
+.schema-table-head { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.35rem 0.2rem; border: none; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.schema-table-head:hover .schema-table-name { text-decoration: underline; }
+.schema-fold { color: #8a5134; width: 1rem; }
+.schema-table-head .schema-table-name { margin: 0; font-weight: 800; }
+.schema-badge { padding: 0.1rem 0.5rem; border-radius: 999px; background: #ffe7a0; border: 2px solid #d98a1c; color: #7a4a10; font: 800 0.8rem 'Fredoka', system-ui, sans-serif; white-space: nowrap; }
+.schema-count { margin-left: auto; font-size: 0.8rem; color: #8a7a60; white-space: nowrap; }
+.schema-used { background: rgba(246, 185, 59, 0.12); border-radius: 10px; padding: 0.2rem 0.4rem; }

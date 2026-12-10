@@ -115,6 +115,17 @@ export function ConsoleOverlay(props: Props) {
           </button>
         </header>
 
+        {speech && props.onSkipCase && !solved && (
+          <div className="manager-bar2">
+            <button type="button" className="manager-bar2-button" onClick={onClose}>
+              {t.managerLaterBtn}
+            </button>
+            <button type="button" className="manager-bar2-button manager-bar2-skip" onClick={() => setSkipAsk(true)}>
+              {t.managerSkipBtn}
+            </button>
+          </div>
+        )}
+
         {speech && !props.onSkipCase && (
           <blockquote className="console-speech">
             <p className="console-speech-who">{speech.speaker}</p>
@@ -197,16 +208,6 @@ export function ConsoleOverlay(props: Props) {
             <div className="loading-bar" aria-hidden="true" />
             <p className="loading">{t.loading}</p>
           </div>
-        )}
-        {speech && props.onSkipCase && !solved && (
-          <footer className="manager-foot">
-            <button type="button" className="manager-foot-link" onClick={onClose}>
-              {t.managerLaterBtn}
-            </button>
-            <button type="button" className="manager-foot-link manager-foot-skip" onClick={() => setSkipAsk(true)}>
-              {t.managerSkipBtn}
-            </button>
-          </footer>
         )}
         {skipAsk && props.onSkipCase && (
           <SkipCaseDialog

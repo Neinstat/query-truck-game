@@ -1,3 +1,4 @@
+import { tablesInQuery } from '../sql-core/stations';
 import { eggForQuery } from '../sql-core/truck/eggs';
 import { findEgg } from '../app/eggs';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -75,7 +76,7 @@ export function Console({ db, schema, level, lang, t, onCorrect, solvedPanel }: 
 
   return (
     <div className="console">
-      <SchemaPanel tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} db={db} t={t} />
+      <SchemaPanel key={level.id} tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} db={db} t={t} needed={tablesInQuery(level.solution)} />
       <section className="workspace">
         {level.input.kind === 'blocks' ? (
           <BlockInput blocks={level.input.blocks} onChange={setSql} t={t} />
