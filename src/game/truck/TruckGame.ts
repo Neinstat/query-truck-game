@@ -360,7 +360,7 @@ export class TruckGame {
     // The shadows cover a wide patch round the truck (1 Dec 2026: trees further than 11 m out had none), so the map is bigger.
     const touch = typeof window !== 'undefined' && 'ontouchstart' in window;
     const reach = touch ? 30 : 44; // wide enough that the edge of the shadow window is never seen
-    this.sun.shadow.mapSize.set(touch ? 2048 : 4096, touch ? 2048 : 4096);
+    this.sun.shadow.mapSize.set(2048, 2048);
     const cam = this.sun.shadow.camera;
     cam.left = -reach;
     cam.right = reach;
@@ -1189,6 +1189,14 @@ export class TruckGame {
     const limits = limitsFor(getGraphics(), window.devicePixelRatio || 1, this.touch || 'ontouchstart' in window);
     this.maxRatio = limits.maxRatio;
     this.fpsCap = limits.fps;
+    this.rain.setShare(limits.rain);
+    if (this.sun.shadow.mapSize.x !== limits.shadow) {
+      // A new size needs a new shadow map: let go of the old one, the next shadow pass makes it.
+      this.sun.shadow.mapSize.set(limits.shadow, limits.shadow);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+      this.shadowDirty = true;
+    }
     if (this.ratio > this.maxRatio) {
       this.ratio = this.maxRatio;
       this.renderer.setPixelRatio(this.ratio);

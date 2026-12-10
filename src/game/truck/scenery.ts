@@ -1641,7 +1641,7 @@ function lawn(g: THREE.Group, animations: Animate[]): { x: number; z: number; s:
     return cone;
   };
   const tuft = mergeGeometries([blade(0, 0, 0.5), blade(0.35, 0.2), blade(-0.3, -0.35), blade(0.25, -0.5, 0.36), blade(-0.4, 0.3, 0.38)]);
-  const tuftCount = 2600;
+  const tuftCount = 1700;
   const tufts = new THREE.InstancedMesh(tuft, new THREE.MeshLambertMaterial(), tuftCount);
   let placed = 0;
   for (let tries = 0; tries < 9000 && placed < tuftCount; tries++) {

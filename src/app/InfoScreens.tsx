@@ -29,7 +29,7 @@ function GraphicsControl({ t }: { t: UiText }) {
   const [mode, setMode] = useState(getGraphics);
   return (
     <div className="settings-graphics">
-      <div className="settings-graphics-row">
+      <div className="settings-row">
         <span>{t.graphicsLabel}</span>
         <div className="lang-switch menu-lang" role="group" aria-label={t.graphicsLabel}>
           {GRAPHICS.map((g) => (
@@ -57,6 +57,7 @@ function GraphicsControl({ t }: { t: UiText }) {
 export function SettingsScreen({ lang, setLang, t, onClose, onDifficulty, onPace, onAbout, onTrouble, onTouchLayout }: { lang: Lang; setLang: (l: Lang) => void; t: UiText; onClose: () => void; onDifficulty?: () => void; onPace?: () => void; onAbout: () => void; onTrouble: () => void; onTouchLayout?: () => void }) {
   useEscape(onClose);
   const [look, setLookState] = useState(getLook);
+  const [controls, setControls] = useState(false);
   const [confirm, setConfirm] = useState(false);
   /** The red button only works a moment after the question appears, so a double click on the first button cannot also confirm. */
   const [armed, setArmed] = useState(false);
@@ -74,32 +75,38 @@ export function SettingsScreen({ lang, setLang, t, onClose, onDifficulty, onPace
           <SoundControl t={t} />
           <LangSwitch lang={lang} setLang={setLang} t={t} />
         </div>
-        <section className="settings-controls" aria-label={t.controlsTitle}>
-          <h3>{t.controlsTitle}</h3>
-          <ul>
-            {t.controlsList.map(([keys, what]) => (
-              <li key={keys}>
-                <kbd>{keys}</kbd> <span>{what}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <label className="settings-look">
-          {t.settingsLook}
-          <input
-            type="range"
-            min={LOOK_MIN}
-            max={LOOK_MAX}
-            step={0.1}
-            value={look}
-            onChange={(e) => {
-              setLook(Number(e.target.value));
-              setLookState(getLook());
-            }}
-          />
-          <span>×{look.toFixed(1)}</span>
-        </label>
         <GraphicsControl t={t} />
+        <label className="settings-row settings-look">
+          <span>{t.settingsLook}</span>
+          <span className="settings-look-control">
+            <input
+              type="range"
+              min={LOOK_MIN}
+              max={LOOK_MAX}
+              step={0.1}
+              value={look}
+              onChange={(e) => {
+                setLook(Number(e.target.value));
+                setLookState(getLook());
+              }}
+            />
+            <b>×{look.toFixed(1)}</b>
+          </span>
+        </label>
+        <button type="button" className="menu-button" aria-expanded={controls} onClick={() => setControls((c) => !c)}>
+          {controls ? '▾' : '▸'} {t.controlsTitle}
+        </button>
+        {controls && (
+          <section className="settings-controls" aria-label={t.controlsTitle}>
+            <ul>
+              {t.controlsList.map(([keys, what]) => (
+                <li key={keys}>
+                  <kbd>{keys}</kbd> <span>{what}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {onTouchLayout && (
           <button className="menu-button" onClick={onTouchLayout}>
             {t.touchLayoutButton}

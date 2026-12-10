@@ -5293,3 +5293,17 @@ body { line-height: 1.45; }
 .settings-graphics .lang-button { display: flex; align-items: center; padding: 0 0.9rem; font-size: 0.95rem; white-space: nowrap; }
 .settings-graphics small { color: #f5d9b0; font: 500 0.9rem 'Fredoka', system-ui, sans-serif; }
 .settings-graphics small { text-align: left; }
+
+/* Settings rows (owner, 11 Dec 2026: sound, graphics and mouse speed in one tidy order): every row is a label on the left and its
+   control filling the rest, all the same height; the controls list is folded behind a button like the others. */
+.settings-card .settings-row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); text-align: left; align-items: center; gap: 12px; min-height: 2.6rem; color: #fff3dc; font: 700 1rem 'Fredoka', system-ui, sans-serif; }
+.settings-card .settings-row .lang-switch { width: 100%; height: 2.6rem; margin: 0; box-sizing: border-box; align-items: stretch; }
+.settings-card .settings-row .lang-button { flex: 1; justify-content: center; padding: 0 0.4rem; }
+.settings-card .settings-graphics { display: grid; gap: 4px; }
+.settings-card .settings-graphics small { padding-left: calc(9.5rem + 12px); }
+.settings-card .settings-look-control { display: flex; align-items: center; gap: 12px; }
+.settings-card .settings-look-control input[type='range'] { flex: 1; min-width: 0; -webkit-appearance: none; appearance: none; height: 12px; border: 2px solid var(--wood-dark); border-radius: 999px; background: linear-gradient(180deg, #5b2c14, #7a3d1d); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35); cursor: pointer; }
+.settings-card .settings-look-control input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border: 2px solid var(--wood-dark); border-radius: 50%; background: var(--gold); }
+.settings-card .settings-look-control input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border: 2px solid var(--wood-dark); border-radius: 50%; background: var(--gold); }
+.settings-card .settings-look-control b { min-width: 2.6rem; text-align: right; }
+@media (max-width: 34rem) { .settings-card .settings-row { grid-template-columns: 1fr; gap: 4px; } .settings-card .settings-graphics small { padding-left: 0; } }
