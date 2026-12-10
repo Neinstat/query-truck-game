@@ -5127,5 +5127,6 @@ body { line-height: 1.45; }
 .lesson-chip:hover { background: #cfe8c7; }
 .lessons-button-rec { margin-left: 0.3rem; font-style: normal; color: #e4573d; }
 .lessons-item.rec { background: #fff3d6; box-shadow: inset 0 0 0 2px #f6b93b; font-weight: 800; }
+.lessons-item.rec.on { background: #ffd66b; box-shadow: 0 0 0 2px #fff4dc, inset 0 0 0 2px #e4573d; }
 .lessons-rec-tag { margin-left: 0.4rem; font-style: normal; font-size: 0.8rem; color: #a83b2a; font-weight: 800; }
 .lessons-rec-banner { margin: 0 0 0.8rem; padding: 0.6rem 0.9rem; border-radius: 10px; background: #fff3d6; border: 2px dashed #d98a1c; color: #3b2a22; font-weight: 700; font-size: 1.05rem; }
