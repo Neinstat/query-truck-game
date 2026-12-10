@@ -179,6 +179,16 @@ export class TruckGame {
   private readonly offs: (() => void)[] = [];
   private frame = 0;
   private last = 0;
+  /** The drawing resolution (device pixels per CSS pixel): it steps down by itself when the computer cannot keep 60 frames a second, and back up when there is room (see `adaptResolution`). */
+  private ratio = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, MAX_PIXEL_RATIO);
+  private readonly maxRatio = this.ratio;
+  private frameMs = 16.7;
+  private lastAdapt = 0;
+  private noRaiseUntil = 0;
+  private lastFrameAt = 0;
+  private shadowDirty = true;
+  private shadowFrame = 0;
+  private shadowKey = '';
   private destroyed = false;
 
   private yaw: number = START.yaw;
@@ -317,11 +327,13 @@ export class TruckGame {
     // Colours are used exactly as written (colour.ts); no conversion on output either.
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
+    this.renderer.setPixelRatio(this.ratio);
     this.renderer.domElement.className = 'truck-canvas';
     // Real shadows from the sun (9.21, owner: the game looked flat): the truck, the place and the people cast and receive them.
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // The sun's shadow map is redrawn a few times a second, not every frame (see `tickShadows`): it was half of all the drawing.
+    this.renderer.shadowMap.autoUpdate = false;
     // Count every pass of a frame together (the developer panel shows draw calls).
     this.renderer.info.autoReset = false;
     parent.appendChild(this.renderer.domElement);
@@ -369,7 +381,8 @@ export class TruckGame {
     const place = this.makePlace();
     this.makeTruck();
     this.scene.add(place, this.manager, this.rain.group);
-    for (const group of [place, this.manager]) group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) { o.castShadow = true; o.receiveShadow = true; } });
+    this.shadowFlags(place);
+    this.shadowFlags(this.manager);
     this.applySky();
     this.spawnStrollers();
     this.spawnSitters();
@@ -432,9 +445,8 @@ export class TruckGame {
         // Manager's case being worked out from the database at the same moment. Now nothing limits the frames: the view cuts to the
         // Manager at once, the world is drawn at the screen's own pixels (a quarter of the work on a Retina screen) with its shadow
         // map frozen, and the case is worked out beforehand (useTruckShift).
-        this.renderer.shadowMap.autoUpdate = !on;
-        if (on) this.renderer.shadowMap.needsUpdate = true;
-        this.renderer.setPixelRatio(on ? 1 : Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
+        if (on) this.shadowDirty = true;
+        this.renderer.setPixelRatio(on ? 1 : this.ratio);
         this.resize();
       }),
       bridge.on('closeUp', () => this.startClosingUp()),
@@ -806,6 +818,7 @@ export class TruckGame {
     this.bridge.emit('devStats', {
       fps: Math.round(this.frames / this.statsClock),
       drawCalls: info.render.calls,
+      scale: this.renderer.getPixelRatio(),
       triangles: info.render.triangles,
       geometries: info.memory.geometries,
       textures: info.memory.textures,
@@ -1031,11 +1044,72 @@ export class TruckGame {
     // While the Manager talks the world is drawn at a lower resolution and leaves the page a share of every frame, so the talk box stays quick.
     const seconds = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
+    this.adaptResolution(now);
     const began = performance.now();
     this.step(seconds);
     // The slower a frame is on this computer, the longer the wait: the world never takes more than about 1/7 of the time.
     if (this.covered) this.nextCoveredDraw = now + Math.max(COVERED_FRAME_MS, (performance.now() - began) * 6);
   };
+
+  /**
+   * Who throws and who receives shadows. Things too small to throw a visible shadow (grass, flowers, pebbles, bulbs) do not cast one:
+   * that is hundreds of drawing jobs a frame for nothing (performance pass, 10 Dec 2026). They still receive shadows.
+   */
+  private shadowFlags(group: THREE.Object3D): void {
+    group.updateMatrixWorld(true);
+    const world = new THREE.Vector3();
+    group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || o.userData.noShadow) return;
+      const g = m.geometry as THREE.BufferGeometry;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      m.getWorldScale(world);
+      m.castShadow = (g.boundingSphere?.radius ?? 1) * Math.max(world.x, world.y, world.z) >= 0.14;
+      m.receiveShadow = true;
+    });
+  }
+
+  /**
+   * The sun's shadow map is drawn again every third frame (about 20 times a second) and at once when the place, the truck's look or
+   * the talk changes: people's shadows follow them a hair late, nothing else moves, and about a third of the drawing is saved.
+   */
+  private tickShadows(): void {
+    const key = `${this.place}|${this.truckGroup?.uuid ?? ''}`;
+    if (key !== this.shadowKey) {
+      this.shadowKey = key;
+      this.shadowDirty = true;
+    }
+    this.shadowFrame++;
+    if (this.shadowDirty || (!this.focusManager && this.shadowFrame % 3 === 0)) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.shadowDirty = false;
+    }
+  }
+
+  /**
+   * Keep the game at 60 frames a second (owner, 10 Dec 2026: it fell to 30 on a Retina screen, where it draws four times the pixels).
+   * A moving average of the real frame time decides: slower than about 55 fps for a second and a half, the drawing resolution steps
+   * down a notch (never below 1); with plenty of room and no recent drop it steps back up. Nothing else changes: same world, same lights.
+   */
+  private adaptResolution(now: number): void {
+    const dt = now - this.lastFrameAt;
+    this.lastFrameAt = now;
+    if (this.paused || this.covered || this.focusManager || this.showcase || dt <= 0 || dt > 250) return;
+    this.frameMs += (dt - this.frameMs) * 0.08;
+    if (now - this.lastAdapt < 1500) return;
+    this.lastAdapt = now;
+    let next = this.ratio;
+    if (this.frameMs > 18.2 && this.ratio > 1) {
+      next = Math.max(1, this.ratio - 0.25);
+      this.noRaiseUntil = now + 25000;
+    } else if (this.frameMs < 16.9 && this.ratio < this.maxRatio && now > this.noRaiseUntil) next = Math.min(this.maxRatio, this.ratio + 0.25);
+    if (next !== this.ratio) {
+      this.ratio = next;
+      this.renderer.setPixelRatio(next);
+      this.resize();
+      this.shadowDirty = true;
+    }
+  }
 
   /** One frame (also used by tests in the browser to move time forward). */
   step(seconds: number): void {
@@ -1200,6 +1274,7 @@ export class TruckGame {
     this.applySky();
     this.renderer.info.reset();
     this.updateGlare();
+    this.tickShadows();
     this.look.render(this.renderer, this.scene, this.camera, this.outline.active ? this.outline.group : undefined);
     this.emitAnchor();
     this.emitHints();
@@ -1640,12 +1715,7 @@ export class TruckGame {
     this.dineIn = new DineIn(id);
     const place = this.makePlace();
     this.scene.add(place);
-    place.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-    });
+    this.shadowFlags(place);
     this.lastSkyMinute = -1;
     this.applySky();
     this.spawnStrollers();

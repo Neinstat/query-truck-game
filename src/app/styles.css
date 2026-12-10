@@ -5149,3 +5149,15 @@ body { line-height: 1.45; }
 .schema-badge { padding: 0.1rem 0.5rem; border-radius: 999px; background: #ffe7a0; border: 2px solid #d98a1c; color: #7a4a10; font: 800 0.8rem 'Fredoka', system-ui, sans-serif; white-space: nowrap; }
 .schema-count { margin-left: auto; font-size: 0.8rem; color: #8a7a60; white-space: nowrap; }
 .schema-used { background: rgba(246, 185, 59, 0.12); border-radius: 10px; padding: 0.2rem 0.4rem; }
+
+/* The tables list, tidied (owner, 10 Dec 2026): one even row per table, the arrow, the name and the column count on one line, the
+   "used here" tag under the name of the starred ones; nothing runs outside the panel. */
+.schema .schema-table { margin: 0 0 6px; padding: 0 0.5rem; border-radius: 10px; }
+.schema .schema-table + .schema-table { margin-top: 0; }
+.schema .schema-used { background: rgba(246, 185, 59, 0.16); box-shadow: inset 0 0 0 2px #f2b234; }
+.schema .schema-table-head { display: grid; grid-template-columns: 1rem minmax(0, 1fr) auto; grid-template-areas: 'fold name count' '. badge .'; align-items: center; column-gap: 0.5rem; row-gap: 0.1rem; width: 100%; padding: 0.55rem 0; }
+.schema .schema-fold { grid-area: fold; width: auto; }
+.schema .schema-table-head .schema-table-name { grid-area: name; margin: 0; font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; }
+.schema .schema-badge { grid-area: badge; justify-self: start; }
+.schema .schema-count { grid-area: count; margin: 0; }
+.schema .schema-table-head:hover { background: rgba(110, 68, 48, 0.06); }
