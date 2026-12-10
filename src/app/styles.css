@@ -3946,12 +3946,6 @@ a.menu-button { text-align: center; text-decoration: none; }
 .touch-editor-buttons .menu-button { padding: 0.4rem 0.9rem; font-size: 1rem; }
 
 /* Phone HUD (owner, 28 Nov 2026: too crowded on a phone). Goals and tips hide behind a "!" button; the cards shrink. */
-.info-fab { position: absolute; top: 14px; right: 7.2rem; z-index: 21; width: 2.6rem; height: 2.6rem; border: 2px solid #25304f; border-radius: 50%; background: #f2c14e; color: #25304f; font-weight: 800; font-size: 1.4rem; line-height: 1; font-family: inherit; box-shadow: 3px 3px 0 #25304f; touch-action: manipulation; }
-.info-fab-pulse { animation: info-pulse 1.4s ease-in-out infinite; }
-@keyframes info-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
-.info-sheet { position: absolute; z-index: 25; top: 4.2rem; left: 50%; transform: translateX(-50%); width: min(34rem, 92%); max-height: calc(100% - 5rem); overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; border-radius: 12px; background: rgba(20, 14, 12, 0.92); -webkit-overflow-scrolling: touch; pointer-events: auto; }
-.info-sheet .coach, .info-sheet .objectives { position: static; transform: none; width: auto; max-height: none; pointer-events: auto; }
-.info-sheet-close { align-self: flex-end; padding: 0.3rem 0.8rem; border: 2px solid #f2b84b; border-radius: 8px; background: transparent; color: #f2b84b; font-weight: 700; font-size: 0.9rem; font-family: inherit; }
 .touch-ui .hud-clock { top: 6px; left: 6px; min-width: 0; padding: 0.3rem 0.5rem; box-shadow: 2px 2px 0 #25304f; }
 .touch-ui .hud-clock-time { font-size: 1.15rem; }
 .touch-ui .hud-clock-icon { font-size: 1rem; }
@@ -3960,7 +3954,6 @@ a.menu-button { text-align: center; text-decoration: none; }
 .touch-ui .hud-clock-place { display: none; }
 .touch-ui .hud-menu { padding: 0.3rem 0.6rem; }
 .touch-ui .hud-corner { top: 6px; right: 6px; }
-.touch-ui .info-fab { top: 6px; right: 6.2rem; width: 2.3rem; height: 2.3rem; }
 
 .touch-ui .hud-xp { left: 6px; padding: 0.1rem 0.5rem; font-size: 0.8rem; box-shadow: 2px 2px 0 #25304f; top: 74px !important; }
 .touch-ui .hud-xp[data-slot='1'] { top: 104px !important; }
@@ -4349,7 +4342,7 @@ a.menu-button { text-align: center; text-decoration: none; }
 .guide-key-text { font-size: 0.95rem; line-height: 1.3; }
 
 /* ── The in-game HUD in the wooden board style (3 Dec 2026): the cream cards in the corners are gone. ── */
-.hud-clock, .hud-xp, .hud-menu, .hud-hint, .hud-dev, .info-fab, .coach {
+.hud-clock, .hud-xp, .hud-menu, .hud-hint, .hud-dev, .coach {
   --wd: #4a2412;
   border: 3px solid var(--wd);
   color: #fff3dc;
@@ -4372,9 +4365,9 @@ a.menu-button { text-align: center; text-decoration: none; }
 .hud-xp-value { color: #ffe7a0; font-size: 1.05rem; }
 .hud-xp-label { color: #fff3dc; }
 .xp-fly { display: inline-flex; }
-.hud-menu, .hud-hint, .hud-dev, .info-fab { border-radius: 12px; cursor: pointer; }
+.hud-menu, .hud-hint, .hud-dev { border-radius: 12px; cursor: pointer; }
 .hud-menu { color: #4a2412; background: linear-gradient(180deg, #ffe7a0 0%, #f6b93b 55%, #d98a1c 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 0 rgba(120, 60, 10, 0.35), 0 4px 0 #2f150a; font-weight: 700; }
-.hud-menu:hover, .hud-hint:hover, .hud-dev:hover, .info-fab:hover { filter: brightness(1.08); }
+.hud-menu:hover, .hud-hint:hover, .hud-dev:hover { filter: brightness(1.08); }
 .hud-menu:active, .hud-hint:active { transform: translateY(2px); }
 .hud-menu kbd { background: #fff6e3; border-color: #4a2412; color: #4a2412; }
 .hud-hint { position: relative; display: flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; padding: 0; opacity: 0.8; }
@@ -4382,11 +4375,9 @@ a.menu-button { text-align: center; text-decoration: none; }
 .hud-hint-on svg { filter: drop-shadow(0 0 4px rgba(255, 244, 180, 0.9)); }
 .hud-hint:not(.hud-hint-on) svg { filter: grayscale(1) brightness(0.8); }
 .hud-dev { display: flex; align-items: center; gap: 0.35rem; color: #fff3dc; font-weight: 600; }
-.info-fab { color: #4a2412; background: linear-gradient(180deg, #ffe7a0 0%, #f6b93b 55%, #d98a1c 100%); }
 .px-icon { display: inline-block; vertical-align: -0.2em; image-rendering: pixelated; flex: none; }
 .touch-ui .hud-clock, .touch-ui .hud-xp { box-shadow: inset 0 2px 0 rgba(255, 214, 160, 0.45), inset 0 -2px 0 rgba(40, 15, 5, 0.35), 0 3px 0 #2f150a; }
 .touch-ui .hud-hint { width: 2.3rem; height: 2.3rem; }
-.touch-ui .info-fab { right: 11.7rem; }
 
 /* The first-day coach card in the same wood. */
 .coach { border-radius: 14px; padding: 0.8rem 1.1rem; }
@@ -4841,7 +4832,6 @@ body { line-height: 1.45; }
 .days-body,
 .summary-page,
 .guide-page,
-.info-sheet,
 .story-letter {
   scrollbar-width: thin;
   scrollbar-color: #d9a25b rgba(58, 28, 8, 0.45);
@@ -4852,7 +4842,6 @@ body { line-height: 1.45; }
 .days-body::-webkit-scrollbar,
 .summary-page::-webkit-scrollbar,
 .guide-page::-webkit-scrollbar,
-.info-sheet::-webkit-scrollbar,
 .story-letter::-webkit-scrollbar {
   width: 10px;
 }
@@ -4862,7 +4851,6 @@ body { line-height: 1.45; }
 .days-body::-webkit-scrollbar-track,
 .summary-page::-webkit-scrollbar-track,
 .guide-page::-webkit-scrollbar-track,
-.info-sheet::-webkit-scrollbar-track,
 .story-letter::-webkit-scrollbar-track {
   margin: 14px 0;
   border-radius: 6px;
@@ -4874,7 +4862,6 @@ body { line-height: 1.45; }
 .days-body::-webkit-scrollbar-thumb,
 .summary-page::-webkit-scrollbar-thumb,
 .guide-page::-webkit-scrollbar-thumb,
-.info-sheet::-webkit-scrollbar-thumb,
 .story-letter::-webkit-scrollbar-thumb {
   border-radius: 6px;
   background: #d9a25b;

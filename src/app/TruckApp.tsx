@@ -147,8 +147,6 @@ export function TruckApp() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const touchMode = useMemo(isTouchOnly, []);
   const [phoneNotice, setPhoneNotice] = useState(touchMode);
-  /** Phones: goals and tips sit behind a "!" button instead of covering the view. */
-  const [infoOpen, setInfoOpen] = useState(false);
   const [layoutEditor, setLayoutEditor] = useState(false);
   useEffect(() => {
     document.body.classList.toggle('touch-ui', touchMode);
@@ -679,21 +677,6 @@ export function TruckApp() {
             )}
             <p className="order-bubble-text">{orderLine(order, lang)}</p>
           </div>
-        )}
-        {touchMode && ready && !dayDone && !menuOpen && !consoleOpen && screen === 'playing' && (
-          <>
-            <button className={coachNow && !infoOpen ? 'info-fab info-fab-pulse' : 'info-fab'} onClick={() => setInfoOpen((o) => !o)} aria-label={t.touchInfo} aria-expanded={infoOpen}>
-              {infoOpen ? '✕' : '!'}
-            </button>
-            {infoOpen && (
-              <div className="info-sheet" role="dialog" aria-label={t.touchInfo}>
-                {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
-                <button className="info-sheet-close" onClick={() => setInfoOpen(false)}>
-                  {t.touchInfoClose}
-                </button>
-              </div>
-            )}
-          </>
         )}
         {ready && practice === null && (
           <RewardPop
