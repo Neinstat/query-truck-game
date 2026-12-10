@@ -193,6 +193,8 @@ export class TruckGame {
   private ratio = limitsFor(getGraphics(), typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, typeof window !== 'undefined' && 'ontouchstart' in window).maxRatio;
   /** The most the graphics choice allows (graphicsSettings.ts): the resolution never goes above it, and the frames drawn a second never above `fpsCap`. */
   private maxRatio = this.ratio;
+  /** Set when the computer stayed slow at the lowest resolution: rain and the shadow map are lightened (until the graphics choice changes). */
+  private lite = false;
   private fpsCap = 60;
   private lastDrawn = 0;
   private frameMs = 16.7;
@@ -472,7 +474,10 @@ export class TruckGame {
     this.paused = bridge.last('pause') ?? false;
     this.pace = start.pace ?? bridge.last('pace') ?? 'normal';
     this.touch = bridge.last('touch') ?? false;
-    this.offs.push(onGraphics(() => this.applyGraphics()));
+    this.offs.push(onGraphics(() => {
+      this.lite = false;
+      this.applyGraphics();
+    }));
     this.applyGraphics();
     this.loop(performance.now());
   }
@@ -1172,6 +1177,12 @@ export class TruckGame {
     if (now - this.lastAdapt < 1500) return;
     this.lastAdapt = now;
     let next = this.ratio;
+    if (this.frameMs > 22 && this.ratio <= 1 && !this.lite) {
+      // Already at the lowest resolution and still slow: the weight is in the scene (rain, shadows), so lighten those for this visit.
+      this.lite = true;
+      this.applyGraphics();
+      return;
+    }
     if (this.frameMs > 18.2 && this.ratio > 1) {
       next = Math.max(1, this.ratio - 0.25);
       this.noRaiseUntil = now + 25000;
@@ -1189,10 +1200,11 @@ export class TruckGame {
     const limits = limitsFor(getGraphics(), window.devicePixelRatio || 1, this.touch || 'ontouchstart' in window);
     this.maxRatio = limits.maxRatio;
     this.fpsCap = limits.fps;
-    this.rain.setShare(limits.rain);
-    if (this.sun.shadow.mapSize.x !== limits.shadow) {
+    const shadow = this.lite ? Math.min(limits.shadow, 1024) : limits.shadow;
+    this.rain.setShare(this.lite ? Math.min(limits.rain, 0.35) : limits.rain);
+    if (this.sun.shadow.mapSize.x !== shadow) {
       // A new size needs a new shadow map: let go of the old one, the next shadow pass makes it.
-      this.sun.shadow.mapSize.set(limits.shadow, limits.shadow);
+      this.sun.shadow.mapSize.set(shadow, shadow);
       this.sun.shadow.map?.dispose();
       this.sun.shadow.map = null;
       this.shadowDirty = true;
