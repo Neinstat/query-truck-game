@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { UiText } from '../i18n';
 import type { Lang } from '../sql-core/feedback';
-import { getLook, LOOK_MAX, LOOK_MIN, setLook } from '../game/truck/lookSettings';
-import { getGraphics, GRAPHICS, setGraphics } from '../game/truck/graphicsSettings';
 import { findEgg } from './eggs';
-import { LangSwitch, SoundControl } from './Menus';
+import { SettingsPanel } from './SettingsPanel';
 import { resetAllProgress } from './progress';
 import { clearHelpSeen } from './help';
 import { saveCoach } from './coach';
@@ -24,39 +22,9 @@ function useEscape(onClose: () => void) {
   }, [onClose]);
 }
 
-/** How much the game draws (owner, 11 Dec 2026): a battery-saving choice, a balanced one and a sharp one; the hint under it says what the chosen one does. */
-function GraphicsControl({ t }: { t: UiText }) {
-  const [mode, setMode] = useState(getGraphics);
-  return (
-    <div className="settings-graphics">
-      <div className="settings-row">
-        <span>{t.graphicsLabel}</span>
-        <div className="lang-switch menu-lang" role="group" aria-label={t.graphicsLabel}>
-          {GRAPHICS.map((g) => (
-            <button
-              key={g}
-              type="button"
-              className={g === mode ? 'lang-button active' : 'lang-button'}
-              aria-pressed={g === mode}
-              onClick={() => {
-                setGraphics(g);
-                setMode(g);
-              }}
-            >
-              {t.graphicsNames[g]}
-            </button>
-          ))}
-        </div>
-      </div>
-      <small>{t.graphicsHints[mode]}</small>
-    </div>
-  );
-}
-
 /** Settings (8.1): sound, language, mouse speed and resetting all progress (asks first). */
 export function SettingsScreen({ lang, setLang, t, onClose, onDifficulty, onPace, onAbout, onTrouble, onTouchLayout }: { lang: Lang; setLang: (l: Lang) => void; t: UiText; onClose: () => void; onDifficulty?: () => void; onPace?: () => void; onAbout: () => void; onTrouble: () => void; onTouchLayout?: () => void }) {
   useEscape(onClose);
-  const [look, setLookState] = useState(getLook);
   const [controls, setControls] = useState(false);
   const [confirm, setConfirm] = useState(false);
   /** The red button only works a moment after the question appears, so a double click on the first button cannot also confirm. */
@@ -71,28 +39,7 @@ export function SettingsScreen({ lang, setLang, t, onClose, onDifficulty, onPace
     <div className="menu-screen" role="dialog" aria-label={t.settingsTitle}>
       <div className="title-card settings-card">
         <h2 className="pause-title">{t.settingsTitle}</h2>
-        <div className="settings-top">
-          <SoundControl t={t} />
-          <LangSwitch lang={lang} setLang={setLang} t={t} />
-        </div>
-        <GraphicsControl t={t} />
-        <label className="settings-row settings-look">
-          <span>{t.settingsLook}</span>
-          <span className="settings-look-control">
-            <input
-              type="range"
-              min={LOOK_MIN}
-              max={LOOK_MAX}
-              step={0.1}
-              value={look}
-              onChange={(e) => {
-                setLook(Number(e.target.value));
-                setLookState(getLook());
-              }}
-            />
-            <b>×{look.toFixed(1)}</b>
-          </span>
-        </label>
+        <SettingsPanel lang={lang} setLang={setLang} t={t} />
         <button type="button" className="menu-button" aria-expanded={controls} onClick={() => setControls((c) => !c)}>
           {controls ? '▾' : '▸'} {t.controlsTitle}
         </button>

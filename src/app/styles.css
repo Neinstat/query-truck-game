@@ -5319,3 +5319,35 @@ body { line-height: 1.45; }
 .settings-card .settings-look-control input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border: 2px solid var(--wood-dark); border-radius: 50%; background: var(--gold); }
 .settings-card .settings-look-control b { min-width: 2.6rem; text-align: right; }
 @media (max-width: 34rem) { .settings-card .settings-row { grid-template-columns: 1fr; gap: 4px; } .settings-card .settings-graphics small { padding-left: 0; } }
+
+/* The settings list (owner, 11 Dec 2026): one cream card, one row per setting (name and note on the left, its control on the right),
+   thin dividers between rows; the sound's mix sits in an indented block behind its own row. */
+.spanel { flex: none; display: flex; flex-direction: column; border: 3px solid var(--wood-dark); border-radius: 14px; background: linear-gradient(180deg, #fbecc6, #efd59c); color: #4a2412; text-align: left; overflow: hidden; }
+.srow { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 3.4rem; padding: 0.55rem 1rem; border: 0; border-top: 1px solid rgba(74, 36, 18, 0.18); background: none; font: inherit; color: inherit; width: 100%; box-sizing: border-box; }
+.spanel > .srow:first-child { border-top: 0; }
+.srow-text { display: grid; gap: 2px; min-width: 0; }
+.srow-label { font: 700 1.05rem 'Fredoka', system-ui, sans-serif; }
+.srow-text small { color: #7a4a2a; font: 500 0.9rem 'Fredoka', system-ui, sans-serif; }
+.srow-control { display: flex; align-items: center; justify-content: flex-end; flex: 0 0 min(19rem, 55%); min-width: 0; }
+.srow-control input[type='range'],
+.srow-slider input[type='range'] { width: 100%; min-width: 0; -webkit-appearance: none; appearance: none; height: 12px; border: 2px solid var(--wood-dark); border-radius: 999px; background: linear-gradient(180deg, #5b2c14, #7a3d1d); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35); cursor: pointer; }
+.srow-control input[type='range']:disabled { opacity: 0.45; cursor: default; }
+.srow-control input[type='range']::-webkit-slider-thumb,
+.srow-slider input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border: 2px solid var(--wood-dark); border-radius: 50%; background: var(--gold); }
+.srow-control input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border: 2px solid var(--wood-dark); border-radius: 50%; background: var(--gold); }
+.srow-slider { display: flex; align-items: center; gap: 12px; width: 100%; }
+.srow-slider b { min-width: 2.6rem; text-align: right; font: 700 1rem 'Fredoka', system-ui, sans-serif; }
+.spanel .lang-switch { width: 100%; height: 2.6rem; margin: 0; box-sizing: border-box; align-items: stretch; }
+.spanel .lang-button { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 0.4rem; font-size: 0.95rem; white-space: nowrap; }
+.sswitch { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; }
+.sswitch i { position: relative; width: 3.2rem; height: 1.7rem; border: 3px solid var(--wood-dark); border-radius: 999px; background: #8a7a60; box-sizing: border-box; }
+.sswitch i::after { content: ''; position: absolute; top: 2px; left: 2px; width: calc(1.7rem - 10px); height: calc(1.7rem - 10px); border-radius: 50%; background: #fff6e3; transition: transform 0.15s ease; }
+.sswitch.on i { background: #2b9c8e; }
+.sswitch.on i::after { transform: translateX(1.5rem); }
+.sswitch b { min-width: 5.5rem; text-align: left; font: 700 1rem 'Fredoka', system-ui, sans-serif; }
+.srow-more { cursor: pointer; text-align: left; }
+.srow-more:hover { background: rgba(110, 68, 48, 0.07); }
+.srow-sub { border-top: 1px solid rgba(74, 36, 18, 0.18); background: rgba(255, 250, 240, 0.55); }
+.srow-sub .srow { min-height: 3rem; padding-left: 2rem; border-top: 1px solid rgba(74, 36, 18, 0.1); }
+.srow-sub .srow:first-child { border-top: 0; }
+@media (max-width: 34rem) { .srow { flex-wrap: wrap; } .srow-control { flex: 1 1 100%; } .srow-text small { max-width: 100%; } }
