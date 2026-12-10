@@ -4917,7 +4917,7 @@ body { line-height: 1.45; }
 .lessons-screen {
   position: absolute;
   inset: 0;
-  z-index: 40;
+  z-index: 60;
   display: flex;
   align-items: center;
   justify-content: center;
