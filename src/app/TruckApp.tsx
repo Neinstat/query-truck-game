@@ -467,6 +467,13 @@ export function TruckApp() {
           return;
         }
       }
+      // T: the developer panel (frame rate and more), also over a console, the shop or the database (owner, 10 Dec 2026), but not while typing.
+      if (canDev && e.code === 'KeyT' && !e.repeat && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && screen === 'playing') {
+        e.preventDefault();
+        setDevOpen(!devOpen);
+        bridge.emit('dev', { cmd: 'panel', open: !devOpen });
+        return;
+      }
       if (difficultyOpen || shopOpen || dbMenuOpen) return; // their own keys (Esc closes them)
       // J: the SQL journal (every lesson, open and locked) from the plain truck; windows have a Lessons button instead.
       if (e.code === 'KeyJ' && !e.repeat && screen === 'playing' && !consoleOpen && !dayDone && !menuOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -494,12 +501,6 @@ export function TruckApp() {
       if ((e.key === 'Enter' || (e.key === 'Escape' && !e.defaultPrevented)) && screen === 'paused' && !progressOpen && !guideOpen && !daysOpen && tourStep === null) {
         e.preventDefault();
         play();
-        return;
-      }
-      if (canDev && e.code === 'KeyT' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && screen === 'playing' && !consoleOpen) {
-        e.preventDefault();
-        setDevOpen(!devOpen);
-        bridge.emit('dev', { cmd: 'panel', open: !devOpen });
         return;
       }
       if (e.key !== 'Escape' || e.defaultPrevented) return;

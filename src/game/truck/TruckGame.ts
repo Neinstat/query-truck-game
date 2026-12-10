@@ -170,6 +170,7 @@ export class TruckGame {
   private setOpenSign: (open: boolean) => void = () => {};
   private signOpen = true;
   private statsClock = 0;
+  private statsFrom = 0;
   private frames = 0;
   private lastSkyMinute = -1;
   /** The outdoor light switch: null = the lights decide by themselves (dark or rain), otherwise the player's choice. */
@@ -838,10 +839,13 @@ export class TruckGame {
   }
 
   /** Twice a second, while the developer panel is open: what the game is doing. */
-  private devStats(seconds: number): void {
+  private devStats(): void {
     if (!this.statsOn) return;
+    // The real time between readings, not the (capped) game seconds: behind a console only a few frames a second are drawn.
+    const now = performance.now();
+    if (this.statsFrom === 0) this.statsFrom = now;
     this.frames++;
-    this.statsClock += seconds;
+    this.statsClock = (now - this.statsFrom) / 1000;
     if (this.statsClock < 0.5) return;
     const info = this.renderer.info;
     this.bridge.emit('devStats', {
@@ -865,6 +869,7 @@ export class TruckGame {
     });
     this.frames = 0;
     this.statsClock = 0;
+    this.statsFrom = 0;
   }
 
   /** The sky, the sun and the lamps for the clock's time (changes once a game minute). */
@@ -1152,7 +1157,7 @@ export class TruckGame {
       const lift = (this.flying.up ? 1 : 0) - (this.flying.down ? 1 : 0);
       this.ghostY = Math.max(0.3, Math.min(40, this.ghostY + lift * 4 * dt));
     }
-    this.devStats(seconds);
+    this.devStats();
     // A gentle head bob while walking.
     const moving = Object.values(this.keys).some(Boolean) && dt > 0;
     this.walkClock += this.paused ? 0 : seconds; // the line's walk cycle keeps going while closing up
