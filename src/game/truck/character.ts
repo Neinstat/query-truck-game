@@ -26,6 +26,8 @@ export type CustomerModel = {
   /** The knees and elbows (low-poly people only): bent by `articulate` from what the hips and shoulders do. */
   knees?: [THREE.Object3D, THREE.Object3D];
   elbows?: [THREE.Object3D, THREE.Object3D];
+  /** 0 walking … 1 running, set each frame by the game (gait.ts): the elbows stay bent and the knees lift higher. */
+  run?: number;
   /** The head, turning on the neck (low-poly people only), so a waiting customer can look at the player. */
   head?: THREE.Object3D;
   /** A flat cartoon: the card that turns to face the player, and its two walking frames. */
@@ -732,7 +734,7 @@ export function buildManager(): THREE.Group {
   return root;
 }
 
-type Rig = { legs: THREE.Object3D[]; arms: THREE.Object3D[]; knees?: THREE.Object3D[]; elbows?: THREE.Object3D[] };
+type Rig = { legs: THREE.Object3D[]; arms: THREE.Object3D[]; knees?: THREE.Object3D[]; elbows?: THREE.Object3D[]; run?: number };
 const lastHip = new WeakMap<THREE.Object3D, number>();
 
 /**
@@ -753,13 +755,13 @@ export function articulate(rig: Rig, seconds: number): void {
     const speed = (angle - before) / seconds; // positive: the leg swings forward
     let flex: number;
     if (angle > 0.75) flex = angle * 0.95; // sitting: the shin hangs straight down
-    else flex = 0.08 + Math.min(1.05, Math.max(0, speed) * 0.2) + Math.max(0, -angle) * 0.25;
+    else flex = 0.08 + Math.min(1.05, Math.max(0, speed) * 0.2) + Math.max(0, -angle) * 0.25 + (rig.run ?? 0) * 0.6;
     knee.rotation.x += (-flex - knee.rotation.x) * k;
   });
   rig.arms.forEach((arm, i) => {
     const elbow = rig.elbows?.[i];
     if (!elbow) return;
-    const flex = 0.14 + Math.max(0, arm.rotation.x) * 0.6 + Math.abs(arm.rotation.x) * 0.1;
+    const flex = 0.14 + Math.max(0, arm.rotation.x) * 0.6 + Math.abs(arm.rotation.x) * 0.1 + (rig.run ?? 0) * 0.85;
     elbow.rotation.x += (flex - elbow.rotation.x) * k;
   });
 }

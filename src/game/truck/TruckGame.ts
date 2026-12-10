@@ -23,6 +23,7 @@ import { alongPath, ambientSeats, DineIn, stepAside, type Diner } from './dineIn
 import { filmAt, shotSpan } from './cinematic';
 import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerModel } from './build';
 import { articulate } from './character';
+import { gaitFor } from './gait';
 import { buildPlace } from './scenery';
 import { buildExterior } from './exterior';
 import { setTruckLook, type TruckLookInput } from './look';
@@ -1277,16 +1278,39 @@ export class TruckGame {
       model.root.position.set(p.x, this.floor(p.x, p.z), p.z);
       const diff = Math.atan2(Math.sin(p.yaw - model.root.rotation.y), Math.cos(p.yaw - model.root.rotation.y));
       model.root.rotation.y += diff * Math.min(1, seconds * 8);
-      const swing = Math.sin(this.walkClock * 8 + p.x) * 0.55;
-      model.legs[0].rotation.x = swing;
-      model.legs[1].rotation.x = -swing;
-      model.arms[0].rotation.x = -swing * 0.8;
-      model.arms[1].rotation.x = swing * 0.8;
+      this.gait(model, p.x, p.z, seconds);
       if (entry.cup && diner.state === 'leaving') {
         this.scene.remove(entry.cup);
         entry.cup = null;
       }
     }
+  }
+
+  /** Gait state per person: where they were last frame, how fast they really go (smoothed) and how far through their stride they are. */
+  private readonly gaits = new WeakMap<object, { x: number; z: number; speed: number; phase: number }>();
+
+  /**
+   * Walk, jog or run by the distance really covered (gait.ts): the legs follow the ground, so a person who slows down or stops slows
+   * down or stops their stride, and a fast one reaches further, leans forward, bobs and keeps the elbows bent.
+   */
+  private gait(model: CustomerModel, x: number, z: number, seconds: number): void {
+    let g = this.gaits.get(model.root);
+    if (!g) this.gaits.set(model.root, (g = { x, z, speed: 0, phase: ((x * 7.3 + z * 3.1) % 6.28) + 1 }));
+    const d = Math.hypot(x - g.x, z - g.z);
+    g.x = x;
+    g.z = z;
+    const jump = d > 1; // a teleport (a new place, sitting down) is not a run
+    g.speed += ((seconds > 0 && !jump ? d / seconds : 0) - g.speed) * Math.min(1, seconds * 5);
+    const p = gaitFor(g.speed);
+    if (!jump) g.phase += (d * Math.PI * 2) / p.cycle;
+    const swing = Math.sin(g.phase) * p.hip;
+    model.legs[0].rotation.x = swing;
+    model.legs[1].rotation.x = -swing;
+    model.arms[0].rotation.x = -swing * p.arm;
+    model.arms[1].rotation.x = swing * p.arm;
+    model.run = p.run;
+    model.root.rotation.x += (-p.lean - model.root.rotation.x) * Math.min(1, seconds * 8);
+    model.root.position.y += Math.abs(Math.sin(g.phase)) * p.bob;
   }
 
   /**
@@ -1399,11 +1423,7 @@ export class TruckGame {
       model.root.rotation.y += diff * Math.min(1, seconds * 6);
       // Standing at the end of the walk they idle (breathe, look about) instead of freezing.
       if (!p.walking) this.idle(model, p.x, p.z, s.seed);
-      const swing = p.walking ? Math.sin(this.strollTime * 6 + s.seed) * 0.5 : 0;
-      model.legs[0].rotation.x = swing;
-      model.legs[1].rotation.x = -swing;
-      model.arms[0].rotation.x = -swing * 0.8;
-      model.arms[1].rotation.x = swing * 0.8;
+      if (!model.card) this.gait(model, p.x, p.z, seconds);
       if (model.card) {
         model.card.mesh.rotation.y = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z) - model.root.rotation.y;
         this.showCard(model, p.x, p.z, p.walking && Math.sin(this.strollTime * 6 + s.seed) > 0 ? 1 : 0);
@@ -1493,12 +1513,7 @@ export class TruckGame {
       const target = held ? FACING_TRUCK + Math.PI * 0.35 * Math.min(1, since / GIVE_UP_HOLD) : walking ? (back ? p.yaw + Math.PI : p.yaw) : FACING_TRUCK;
       const diff = Math.atan2(Math.sin(target - model.root.rotation.y), Math.cos(target - model.root.rotation.y));
       model.root.rotation.y += diff * Math.min(1, seconds * (back ? 3.5 : 8));
-      const trudging = back && !held;
-      const swing = walking && !held ? Math.sin(this.walkClock * (trudging ? 6 : 8) + p.x) * (trudging ? 0.34 : 0.55) : 0;
-      model.legs[0].rotation.x = swing;
-      model.legs[1].rotation.x = -swing;
-      model.arms[0].rotation.x = -swing * 0.8;
-      model.arms[1].rotation.x = swing * 0.8;
+      if (!model.card) this.gait(model, qx, qz, seconds);
       // A flat cartoon always turns its card to the player, and steps between two frames.
       if (model.card) {
         const toCamera = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z);

@@ -65,8 +65,19 @@ function thin(line: readonly [number, number][], step: number): Point[] {
   return out;
 }
 
-/** The strollers of a place (only the park has them for now). */
+/**
+ * People are not all walkers (owner, 10 Dec 2026: some walk, some jog, some run, some hurry): by seed, a share of the people on each
+ * route stroll as drawn, some walk briskly, some jog, a few run (and stand a short while at the end, getting their breath back).
+ */
+const PACES: { speed?: number; pause?: number }[] = [{}, {}, { speed: 1.7 }, { speed: 2.6, pause: 3 }, {}, { speed: 3.9, pause: 2 }, { speed: 1.9 }];
 export function strollersAt(place: PlaceId): Stroller[] {
+  return baseStrollers(place).map((s) => {
+    const kind = PACES[s.seed % PACES.length];
+    return { ...s, speed: kind.speed ?? s.speed, pause: kind.pause ?? s.pause };
+  });
+}
+
+function baseStrollers(place: PlaceId): Stroller[] {
   if (place !== 'park') return OTHER[place] ?? [];
   const list: Stroller[] = [];
   // From each other trailer's serving window to the plaza and back: someone queues there, then sits down.
