@@ -65,3 +65,4 @@ adds a line to the log at the bottom** (what was built, what real thing it copie
 | 10 Dec 2026 | Truck interior objects rebuilt as real objects (chalkboard menu, ringed calendar, cork pinboard with medals, ring binders on a braced shelf, utensil rail, guide book on a reading stand); lowest-tier sink and espresso machine without floating parts; apron plate, mop, bucket and ceiling plates removed | nothing on a wall is a flat plate; text is lit, never self-lit | `decor.ts`, `build.ts` |
 - 10 Dec: places merge their static meshes (`mergeStatic.ts`), about 3× fewer draw calls, pixel-identical.
 - 10 Dec: low-poly clouds (`clouds.ts`) scattered over the sky, drifting one way with the wind; they never cast shadows.
+- 10 Dec: string-light bulbs hang from the awning's front rail and fold with it (they floated when the awning was shut); clouds fade into the sky colour at the edge.

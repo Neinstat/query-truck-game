@@ -24,9 +24,9 @@ const wrap = (v: number): number => ((((v + HALF) % (2 * HALF)) + 2 * HALF) % (2
 
 export class Clouds {
   readonly group = new THREE.Group();
-  private readonly material = new THREE.MeshLambertMaterial({ color: 0xffffff, fog: false, flatShading: true });
   private readonly geometry = new THREE.IcosahedronGeometry(1, 1);
-  private readonly clouds: { cloud: THREE.Group; x: number; z: number }[] = [];
+  private readonly clouds: { cloud: THREE.Group; x: number; z: number; material: THREE.MeshLambertMaterial }[] = [];
+  private readonly mixed = new THREE.Color();
   private readonly white = new THREE.Color(0xffffff);
   private readonly tint = new THREE.Color();
   private readonly grey = new THREE.Color(0.5, 0.53, 0.58);
@@ -36,10 +36,12 @@ export class Clouds {
     const rand = seeded(2026);
     for (let i = 0; i < COUNT; i++) {
       const cloud = new THREE.Group();
+      // Each cloud has its own material: near the edge of the area it takes the sky's colour, so it melts into the sky instead of popping.
+      const material = new THREE.MeshLambertMaterial({ color: 0xffffff, fog: false, flatShading: true });
       const puffs = 3 + Math.floor(rand() * 4);
-      const size = 3.5 + rand() * 4.5;
+      const size = 5 + rand() * 4.5;
       for (let n = 0; n < puffs; n++) {
-        const m = new THREE.Mesh(this.geometry, this.material);
+        const m = new THREE.Mesh(this.geometry, material);
         // A heap: a bigger puff in the middle, smaller ones along its sides, each a little off in size and height.
         const mid = 1 - Math.abs(n - (puffs - 1) / 2) / puffs;
         const r = size * (0.45 + mid * 0.45) * (0.85 + rand() * 0.3);
@@ -51,7 +53,7 @@ export class Clouds {
       cloud.position.y = 30 + rand() * 18;
       cloud.rotation.y = (rand() - 0.5) * 0.5;
       this.group.add(cloud);
-      this.clouds.push({ cloud, x: (rand() * 2 - 1) * HALF, z: (rand() * 2 - 1) * HALF });
+      this.clouds.push({ cloud, x: (rand() * 2 - 1) * HALF, z: (rand() * 2 - 1) * HALF, material });
     }
     this.group.name = 'clouds';
   }
@@ -60,6 +62,9 @@ export class Clouds {
   update(seconds: number, camera: THREE.Vector3, sky: THREE.Color, daylight: number, wet: number): void {
     this.drift += seconds;
     this.group.position.set(camera.x, 0, camera.z);
+    // The sky's colour lifted toward white: pale blue by day, pink-orange at sunset, dark blue at night.
+    this.tint.copy(sky).lerp(this.white, 0.2 + daylight * 0.3);
+    this.tint.lerp(this.grey, wet * 0.5);
     for (const c of this.clouds) {
       // Their place in the world: they stay put when the player walks, and wrap round the edge of the area.
       const x = wrap(c.x + WIND.x * this.drift - camera.x);
@@ -68,18 +73,16 @@ export class Clouds {
       c.cloud.position.z = z;
       const edge = Math.max(Math.abs(x), Math.abs(z));
       const k = Math.min(1, Math.max(0, (HALF - edge) / FADE));
-      c.cloud.scale.setScalar(Math.max(0.0001, k * k * (3 - 2 * k)));
-      c.cloud.visible = k > 0.01;
+      c.cloud.visible = k > 0.02;
+      this.mixed.copy(sky).lerp(this.tint, k * k * (3 - 2 * k));
+      // Mostly self-lit, with a touch of the sun's light for the facets.
+      c.material.color.copy(this.mixed).multiplyScalar(0.25);
+      c.material.emissive.copy(this.mixed).multiplyScalar(0.82);
     }
-    // The sky's colour lifted toward white: pale blue by day, pink-orange at sunset, dark blue at night.
-    this.tint.copy(sky).lerp(this.white, 0.2 + daylight * 0.3);
-    this.tint.lerp(this.grey, wet * 0.5);
-    this.material.color.copy(this.tint).multiplyScalar(0.25);
-    this.material.emissive.copy(this.tint).multiplyScalar(0.82);
   }
 
   dispose(): void {
     this.geometry.dispose();
-    this.material.dispose();
+    for (const c of this.clouds) c.material.dispose();
   }
 }
