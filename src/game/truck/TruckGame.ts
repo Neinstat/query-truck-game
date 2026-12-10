@@ -24,6 +24,7 @@ import { filmAt, shotSpan } from './cinematic';
 import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerModel } from './build';
 import { articulate } from './character';
 import { gaitFor } from './gait';
+import { Clouds } from './clouds';
 import { mergeStatic } from './mergeStatic';
 import { buildPlace } from './scenery';
 import { buildExterior } from './exterior';
@@ -136,6 +137,8 @@ export class TruckGame {
   private setSky: (sky: ReturnType<typeof skyAt>) => void = () => {};
   private updatePlace: (time: number, rain: number) => void = () => {};
   private readonly rain = new Rain();
+  private readonly clouds = new Clouds();
+  private skyLamps = 0;
   private showers: Shower[] = [];
   private rainAmount = 0;
   private lastWeather = -1;
@@ -381,7 +384,7 @@ export class TruckGame {
     this.dineIn = new DineIn(this.place);
     const place = this.makePlace();
     this.makeTruck();
-    this.scene.add(place, this.manager, this.rain.group);
+    this.scene.add(place, this.manager, this.rain.group, this.clouds.group);
     this.shadowFlags(place);
     this.shadowFlags(this.manager);
     mergeStatic(place, place.userData.update as ((t: number, r: number) => void) | undefined);
@@ -892,6 +895,7 @@ export class TruckGame {
     this.sunDir.copy(this.sun.position).normalize();
     this.sunPower = sky.elevation > -2 ? Math.min(1, sky.sunLight) * (1 - wet) : 0;
     this.sunGlare.set(sky.sunColour);
+    this.skyLamps = sky.lamps;
     // The lamps hang where their bulbs are (build.ts): each one glows warmer as it gets dark or rains.
     const dark = Math.max(sky.lamps, wet * 0.5);
     // The ceiling lamps are always on (owner, 8 Dec 2026: the inside must never go dark). The OUTDOOR lights come on by themselves
@@ -937,6 +941,7 @@ export class TruckGame {
       this.bridge.emit('weather', this.rainAmount);
     }
     this.rain.update(this.time, this.rainAmount, this.renderer.getPixelRatio());
+    this.clouds.update(seconds, this.camera.position, this.scene.background as THREE.Color, 1 - this.skyLamps, this.rainAmount);
     this.updatePlace(this.time, this.rainAmount);
     // Lightning: only in heavy rain, and not while the game is paused.
     if (!this.paused && this.rainAmount > 0.65) {
@@ -1804,6 +1809,7 @@ export class TruckGame {
     if (document.pointerLockElement) document.exitPointerLock();
     this.look.dispose();
     this.rain.dispose();
+    this.clouds.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
