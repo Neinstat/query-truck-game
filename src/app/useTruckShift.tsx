@@ -20,7 +20,7 @@ import { masteryFrom, nextDay, parsePastDays, practiceOrders } from '../sql-core
 import type { FrontCustomer, TruckBridge } from '../game/truck/bridge';
 import { ConsoleOverlay } from './ConsoleOverlay';
 import { TalkBox } from './TalkBox';
-import { ordersPerDay } from './usePace';
+import { loadPace, ordersPerDay } from './usePace';
 import { HelpButton, LessonsButton } from './HelpContext';
 import { getDayDatabase } from './database';
 
@@ -499,10 +499,10 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     updateDay((log) => {
       let next = log;
       for (const id of log.orders) next = missOrder(next, id);
-      return { ...next, clock: Math.max(next.clock, CLOSING) };
+      return { ...next, clock: Math.max(next.clock, CLOSING), entry: difficulty, pace: loadPace() };
     });
     setWentHome(true);
-  }, [updateDay]);
+  }, [updateDay, difficulty]);
 
   const closeExplore = useCallback(() => setExploring(null), []);
 

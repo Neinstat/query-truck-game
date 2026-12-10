@@ -23,6 +23,7 @@ import type { ConceptId } from '../sql-core/truck/concepts';
 import { useOverlayKeys } from './keyNav';
 import { WeekCard } from './WeekCard';
 import { DifficultyPicker, PacePicker, StartFlow } from './StartFlow';
+import { ProgressScreen } from './ProgressScreen';
 import { loadPace, usePace } from './usePace';
 import { useDifficulty } from './useDifficulty';
 import { useSound } from './useSound';
@@ -129,6 +130,7 @@ export function TruckApp() {
   /** A new player's backstory and difficulty choice (before the first day), and the picker in the pause menu. */
   const [introOpen, setIntroOpen] = useState(false);
   const [difficultyOpen, setDifficultyOpen] = useState(false);
+  const [progressOpen, setProgressOpen] = useState(false);
   const [pace, choosePace] = usePace();
   const [paceOpen, setPaceOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
@@ -155,7 +157,7 @@ export function TruckApp() {
   useEffect(() => bridge.emit('touch', touchMode), [bridge, touchMode, ready]);
   const eggs = useEggs();
   const [eggToast, closeEggToast] = useEggToast();
-  const menuOpen = introOpen || difficultyOpen || paceOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk || helpTopic !== null || lessonsFor !== null;
+  const menuOpen = introOpen || progressOpen || difficultyOpen || paceOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk || helpTopic !== null || lessonsFor !== null;
   const { setParking, front, order, answerWhere, answerObject, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, consoleKind, overlays, devServe } =
     useTruckShift(bridge, lang, t, menuOpen, difficulty ?? 'grow');
   /** The day number shown: today's, or the day a practice run comes from. */
@@ -479,7 +481,7 @@ export function TruckApp() {
         if (screen === 'playing') bridge.emit('lock', true);
         return;
       }
-      if ((e.key === 'Enter' || (e.key === 'Escape' && !e.defaultPrevented)) && screen === 'paused' && !guideOpen && !daysOpen && tourStep === null) {
+      if ((e.key === 'Enter' || (e.key === 'Escape' && !e.defaultPrevented)) && screen === 'paused' && !progressOpen && !guideOpen && !daysOpen && tourStep === null) {
         e.preventDefault();
         play();
         return;
@@ -733,6 +735,7 @@ export function TruckApp() {
               else play();
             }}
             onSettings={() => setSettingsOpen(true)}
+            onProgress={() => setProgressOpen(true)}
             lang={lang}
             setLang={setLang}
             t={t}
@@ -744,7 +747,7 @@ export function TruckApp() {
             onResume={play}
             onGuide={() => setGuideOpen(true)}
             onLessons={() => setLessonsFor({})}
-            onTour={startTour}
+            onProgress={() => setProgressOpen(true)}
             onSettings={() => setSettingsOpen(true)}
             onTitle={() => setScreen('title')}
             onHome={!dayDone && day.served.length + day.missed.length > 0 ? () => { setScreen('playing'); setHomeAsk(true); } : undefined}
@@ -783,6 +786,7 @@ export function TruckApp() {
             }}
           />
         )}
+        {progressOpen && <ProgressScreen past={past} lang={lang} t={t} onClose={() => setProgressOpen(false)} />}
         {badgesOpen && <BadgesScreen input={{ past, shop, eggs }} xp={xp} lang={lang} t={t} onClose={() => closeToTruck(() => setBadgesOpen(false))} />}
         {touchMode && screen === 'playing' && !menuOpen && !consoleOpen && !devOpen && (
           <TouchControls bridge={bridge} t={t} canvasParent={parentRef.current} />

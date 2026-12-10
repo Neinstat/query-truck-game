@@ -94,11 +94,12 @@ export function TitleScreen(props: {
   dataError: string | null;
   onStart: () => void;
   onSettings: () => void;
+  onProgress: () => void;
   lang: Lang;
   setLang: (l: Lang) => void;
   t: UiText;
 }) {
-  const { dayNumber, practice, clock, worldReady, dataReady, dataError, onStart, onSettings, lang, setLang, t } = props;
+  const { dayNumber, practice, clock, worldReady, dataReady, dataError, onStart, onSettings, onProgress, lang, setLang, t } = props;
   const ready = worldReady && dataReady;
   // The old code (7.3 easter egg): typed on the title screen.
   useEffect(() => {
@@ -130,9 +131,14 @@ export function TitleScreen(props: {
             <p>{dataError ? `${t.loadError} ${dataError}` : !worldReady ? t.loadingWorld : t.loadingData}</p>
           </div>
         )}
-        <button className="menu-button" onClick={onSettings}>
-          {t.settingsButton}
-        </button>
+        <div className="pause-row">
+          <button className="menu-button" onClick={onProgress}>
+            {t.progButton}
+          </button>
+          <button className="menu-button" onClick={onSettings}>
+            {t.settingsButton}
+          </button>
+        </div>
         <LangSwitch lang={lang} setLang={setLang} t={t} />
         {devAllowed() && (
           <a className="menu-button menu-button-quiet" href="?dev">
@@ -168,7 +174,7 @@ export function PauseMenu(props: {
   onResume: () => void;
   onGuide: () => void;
   onLessons?: () => void;
-  onTour: () => void;
+  onProgress: () => void;
   onSettings: () => void;
   onTitle: () => void;
   /** Close for today (9.6): offered once a customer has been handled. */
@@ -177,7 +183,7 @@ export function PauseMenu(props: {
   setLang: (l: Lang) => void;
   t: UiText;
 }) {
-  const { onResume, onGuide, onLessons, onTour, onSettings, onTitle, onHome, t } = props;
+  const { onResume, onGuide, onLessons, onProgress, onSettings, onTitle, onHome, t } = props;
   return (
     <div className="menu-screen pause-screen" role="dialog" aria-label={t.pausedTitle}>
       <div className="title-card pause-card">
@@ -186,26 +192,28 @@ export function PauseMenu(props: {
           ▶ {t.resume}
         </button>
         <div className="pause-row">
+          <button className="menu-button" onClick={onProgress}>
+            {t.progButton}
+          </button>
+          {onLessons && (
+            <button className="menu-button" onClick={onLessons}>
+              {t.lessonsTitle}
+            </button>
+          )}
+        </div>
+        <div className="pause-row">
           <button className="menu-button" onClick={onGuide}>
             {t.howToPlay}
           </button>
-          <button className="menu-button" onClick={onTour}>
-            {t.tourStart}
+          <button className="menu-button" onClick={onSettings}>
+            {t.settingsButton}
           </button>
         </div>
-        {onLessons && (
-          <button className="menu-button" onClick={onLessons}>
-            📘 {t.lessonsTitle}
-          </button>
-        )}
         {onHome && (
           <button className="menu-button" onClick={onHome}>
             {t.goHome}
           </button>
         )}
-        <button className="menu-button" onClick={onSettings}>
-          {t.settingsButton}
-        </button>
         <button className="menu-button menu-button-quiet" onClick={onTitle}>
           {t.toTitle}
         </button>

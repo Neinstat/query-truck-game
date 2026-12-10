@@ -6,6 +6,8 @@
  *
  * Times are minutes since midnight (10:00 = 600).
  */
+import { parseDifficulty, type Difficulty } from './difficulty';
+import { parsePace, type Pace } from './pace';
 import { isOrderId, orderFromId, type TruckOrder } from './orders';
 import { PLACES, type PlaceId } from './places';
 
@@ -74,6 +76,9 @@ export type DayLog = {
   missed: string[];
   /** The Manager's case, once answered: the stars earned. Not answered yet: null. */
   manager: { stars: number; secs?: number } | null; // stars 0 = the case was sent away or left unanswered: it costs coins and XP (shop.ts, xp.ts)
+  /** How the player wrote SQL and how busy the days were when this day closed (for the progress page); older saves have none. */
+  entry?: Difficulty;
+  pace?: Pace;
   /** Where the truck parked, chosen on the map (9.6); a day without a choice uses the fixed rotation. */
   place?: PlaceId;
 };
@@ -146,6 +151,8 @@ export function parseDayLog(raw: string | null): DayLog | null {
         data.manager && typeof data.manager === 'object' && [0, 1, 2, 3].includes((data.manager as { stars: number }).stars)
           ? { stars: (data.manager as { stars: number }).stars, ...(typeof (data.manager as { secs?: number }).secs === 'number' && (data.manager as { secs: number }).secs > 0 ? { secs: Math.round((data.manager as { secs: number }).secs) } : {}) }
           : null,
+      ...(parseDifficulty(data.entry) ? { entry: parseDifficulty(data.entry) } : {}),
+      ...(parsePace(data.pace) ? { pace: parsePace(data.pace) } : {}),
       ...(PLACES.some((p) => p.id === data.place) ? { place: data.place } : {}),
     };
   } catch {
