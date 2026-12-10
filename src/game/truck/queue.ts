@@ -28,7 +28,14 @@ export type QueueCustomer = {
   waited: number;
   /** Served customers walk on past the window; those who gave up walk back the way they came. */
   walkOff?: 'on' | 'back';
+  /** Seconds left that someone who gave up still stands where they were, reacting, before they trudge off. */
+  hold?: number;
+  /** Seconds since they began to leave (for their body language). */
+  leftFor?: number;
 };
+
+/** How long a customer who ran out of patience stands and reacts before walking off. */
+export const GIVE_UP_HOLD = 1.3;
 
 export function spotX(spot: number): number {
   return QUEUE.frontX - spot * QUEUE.gap;
@@ -78,17 +85,19 @@ export class TruckQueue {
     if (!front) return [];
     front.waited += minutes;
     if (front.waited < limit) return [];
-    this.giveUp(front);
+    this.giveUp(front, GIVE_UP_HOLD);
     return [front];
   }
 
   /** A customer who waited too long leaves the line (from any spot) and walks back. */
-  giveUp(customer: QueueCustomer): void {
+  giveUp(customer: QueueCustomer, hold = 0): void {
     const index = this.line.indexOf(customer);
     if (index < 0) return;
     this.line.splice(index, 1);
     customer.state = 'leaving';
     customer.walkOff = 'back';
+    customer.hold = hold;
+    customer.leftFor = 0;
     this.leaving.push(customer);
   }
 
@@ -112,12 +121,19 @@ export class TruckQueue {
       const target = spotX(spot);
       // Never walk into the person ahead.
       const ahead = this.line[spot - 1];
-      const limit = ahead ? Math.min(target, ahead.x - QUEUE.gap) : target;
+      let limit = ahead ? Math.min(target, ahead.x - QUEUE.gap) : target;
+      // Nor into someone who has given up and still stands there reacting.
+      for (const h of this.leaving) if ((h.hold ?? 0) > 0 && h.x > c.x) limit = Math.min(limit, h.x - QUEUE.gap);
       if (c.x < limit) c.x = Math.min(limit, c.x + step);
       c.state = c.x >= limit ? 'waiting' : 'walking';
     });
     const gone: QueueCustomer[] = [];
     for (const c of [...this.leaving]) {
+      c.leftFor = (c.leftFor ?? 0) + seconds;
+      if ((c.hold ?? 0) > 0) {
+        c.hold = Math.max(0, (c.hold ?? 0) - seconds);
+        continue;
+      }
       const back = c.walkOff === 'back';
       c.x = back ? Math.max(QUEUE.enterX, c.x - step) : Math.min(QUEUE.exitX, c.x + step);
       if (back ? c.x <= QUEUE.enterX : c.x >= QUEUE.exitX) {

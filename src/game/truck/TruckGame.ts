@@ -17,7 +17,7 @@ import type { CustomerLook } from '../../sql-core/truck/orders';
 import { inkColour } from './colour';
 import type { DevCommand, HintGuide, HintTarget, TruckBridge } from './bridge';
 import { Outline, meshesInBox, meshesOf } from './outline';
-import { patienceMinutes, TruckQueue, type QueueCustomer } from './queue';
+import { GIVE_UP_HOLD, patienceMinutes, TruckQueue, type QueueCustomer } from './queue';
 import { strollerAt, strollersAt, type Stroller } from './strollers';
 import { alongPath, ambientSeats, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
@@ -188,6 +188,8 @@ export class TruckGame {
   /** A full-screen window hides the view (see bridge.ts 'cover'): draw rarely. */
   private covered = false;
   private nextTalkDraw = 0;
+  /** When the Manager's talk began (ms): the first moments are drawn at full rate, then the picture is only refreshed now and then. */
+  private talkStart = 0;
   private showcaseShown = false;
   /** How busy the days are. */
   private pace: Pace = 'normal';
@@ -425,8 +427,13 @@ export class TruckGame {
       }),
       bridge.on('managerFocus', (on) => {
         this.focusManager = on;
-        // The talk draws the world at the screen's own pixels (not 2x): a quarter of the work on a Retina screen, so the view
-        // stays smooth without slowing the frame rate down (owner, 10 Dec 2026: it always fell to 10 fps).
+        // The talk is a still picture (owner, 10 Dec 2026: the world fell to 10 fps whenever the first chat opened, because a whole
+        // city was drawn, with its shadows, many times a second behind a box of text). The view cuts to the Manager at once (no slow
+        // turn drawn at a few frames a second), the world is drawn at the screen's own pixels (a quarter of the work on a Retina
+        // screen) with its shadow map frozen, and then only a few times a second, so the page stays free for the text.
+        this.talkStart = performance.now();
+        this.renderer.shadowMap.autoUpdate = !on;
+        if (on) this.renderer.shadowMap.needsUpdate = true;
         this.renderer.setPixelRatio(on ? 1 : Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
         this.resize();
       }),
@@ -627,6 +634,9 @@ export class TruckGame {
     if (this.managerDone || this.knocking || this.managerPhase !== 'away') return;
     this.managerPhase = 'coming';
     this.managerT = 0;
+    // Compile his shaders now, while he is still walking up the yard, so the first talk does not stall on them.
+    this.manager.visible = true;
+    this.renderer.compile(this.scene, this.camera);
   }
 
   /** His walk, the knock on arrival, and his leaving once he has been answered or it is closing time. */
@@ -658,11 +668,21 @@ export class TruckGame {
     this.manager.position.set(x, this.floor(x, z) + (walking ? Math.abs(Math.sin(this.walkClock * 9)) * 0.03 : 0), z);
     // He faces the truck as he comes and waits, and his back when he goes.
     // Talking, he turns to the player, wherever they stand; otherwise he faces the truck.
-    const talking = this.focusManager && this.managerPhase === 'waiting';
-    const want = this.managerPhase === 'leaving' ? -Math.PI / 2 : talking ? Math.atan2(-(this.at.x - x), -(this.at.z - z)) : Math.PI / 2;
+    // Waiting at the door he stands the way a person does when someone comes to the door: the body a little turned towards the
+    // door (not square to the truck's wall), and the head turned to the player wherever they are (owner, 10 Dec 2026).
+    const waiting = this.managerPhase === 'waiting' && !film;
+    const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+    const toPlayer = Math.atan2(-(this.at.x - x), -(this.at.z - z));
+    const toDoor = Math.atan2(-(TRUCK.length / 2 - x), z);
+    const slant = toDoor + wrap(toPlayer - toDoor) * 0.3;
+    const want = this.managerPhase === 'leaving' ? -Math.PI / 2 : waiting ? slant : Math.PI / 2;
     const diff = Math.atan2(Math.sin(want - this.manager.rotation.y), Math.cos(want - this.manager.rotation.y));
     this.manager.rotation.y += diff * Math.min(1, seconds * 6);
-    const rig = this.manager.userData.rig as { legs: THREE.Object3D[]; arms: THREE.Object3D[] } | undefined;
+    const rig = this.manager.userData.rig as { legs: THREE.Object3D[]; arms: THREE.Object3D[]; head?: THREE.Object3D } | undefined;
+    if (rig?.head) {
+      const headWant = waiting ? Math.max(-1.1, Math.min(1.1, wrap(toPlayer - this.manager.rotation.y))) : 0;
+      rig.head.rotation.y += (headWant - rig.head.rotation.y) * Math.min(1, seconds * 6);
+    }
     if (rig) {
       const swing = walking ? Math.sin(this.walkClock * 8) * 0.55 : 0;
       rig.legs[0].rotation.x = swing;
@@ -1016,7 +1036,7 @@ export class TruckGame {
     this.step(seconds);
     // The slower a frame is on this computer, the longer the wait: the world never takes more than about 1/7 of the time.
     if (this.covered) this.nextCoveredDraw = now + Math.max(COVERED_FRAME_MS, (performance.now() - began) * 6);
-    if (this.paused && this.focusManager) this.nextTalkDraw = now + Math.max(0, (performance.now() - began) * 0.6);
+    if (this.paused && this.focusManager) this.nextTalkDraw = now + (performance.now() - this.talkStart < 400 ? 0 : 150);
   };
 
   /** One frame (also used by tests in the browser to move time forward). */
@@ -1077,9 +1097,8 @@ export class TruckGame {
         const dz = this.manager.position.z - this.at.z;
         const wantYaw = Math.atan2(-dx, -dz);
         const wantPitch = Math.atan2(this.manager.position.y + 1.55 - this.camera.position.y, Math.hypot(dx, dz));
-        const k = Math.min(1, seconds * 4);
-        this.yaw += Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw)) * k;
-        this.pitch += (Math.max(-MAX_PITCH, Math.min(MAX_PITCH, wantPitch)) - this.pitch) * k;
+        this.yaw += Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw));
+        this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, wantPitch));
       }
       if (this.closingUp) {
         // The view eases round to the window and stays there while the awning folds and the shutter rolls.
@@ -1267,6 +1286,39 @@ export class TruckGame {
     }
   }
 
+  /**
+   * Body language of someone who ran out of patience (owner, 10 Dec 2026: the walk away looked bad): standing, they shake their head,
+   * shrug with both arms out and slump; then they trudge off with the head down, arms hanging, and one look back over the shoulder.
+   */
+  private disappointed(model: CustomerModel, held: boolean, since: number, x: number, seconds: number): void {
+    const t = this.time;
+    if (held) {
+      const k = Math.min(1, since / GIVE_UP_HOLD);
+      if (model.head) {
+        model.head.rotation.y += (Math.sin(since * 11) * 0.6 * (1 - k * 0.4) - model.head.rotation.y) * 0.3;
+        model.head.rotation.x += (0.15 - model.head.rotation.x) * 0.1;
+      }
+      // A shrug: both arms out and up a little, then down.
+      const shrug = Math.sin(Math.min(1, since / 0.9) * Math.PI);
+      model.arms[0].rotation.x = -0.5 * shrug;
+      model.arms[1].rotation.x = -0.5 * shrug;
+      model.root.rotation.z = Math.sin(since * 11) * 0.03;
+      return;
+    }
+    model.root.rotation.z *= 0.9;
+    if (model.head) {
+      // Head down while trudging, and one look back at the truck a little way along.
+      const glance = Math.max(0, Math.sin((since - 1.8) * 1.6)) > 0 && since < 3.8 ? 0.9 : 0;
+      model.head.rotation.y += (glance - model.head.rotation.y) * Math.min(1, seconds * 6);
+      model.head.rotation.x += (0.35 - model.head.rotation.x) * Math.min(1, seconds * 4);
+    }
+    // Shoulders slumped: arms hang forward a little, the body bobs lower with every heavy step.
+    model.arms[0].rotation.x += 0.12;
+    model.arms[1].rotation.x += 0.12;
+    model.root.position.y -= Math.abs(Math.sin(this.walkClock * 6 + x)) * 0.012;
+    void t;
+  }
+
   /** A waiting customer's small movements: breathing, a sway, a fidget of the arms, and the head turning to the player now and then looking away. */
   private idle(model: CustomerModel, x: number, z: number, seed: number): void {
     const t = this.time + (seed % 97);
@@ -1425,15 +1477,21 @@ export class TruckGame {
       const walking = customer.state !== 'waiting';
       // Someone who gave up walks the way they came, facing where they go and beside the line, never through it (owner, 8 Dec 2026).
       const back = customer.state === 'leaving' && customer.walkOff === 'back';
-      const side = back ? 0.85 : 0;
+      // They first stand and react where they are, then step out of the line sideways while they begin to walk (never a jump to the side).
+      const held = back && (customer.hold ?? 0) > 0;
+      const since = customer.leftFor ?? 0;
+      const ease = Math.min(1, Math.max(0, (since - GIVE_UP_HOLD * 0.55) / 1.3));
+      const side = back ? 0.85 * ease * ease * (3 - 2 * ease) : 0;
       const qx = p.x + Math.cos(p.yaw) * side;
       const qz = p.z - Math.sin(p.yaw) * side;
       model.root.position.set(qx, this.floor(qx, qz), qz);
       // Turn smoothly towards where they walk, or towards the truck while waiting.
-      const target = walking ? (back ? p.yaw + Math.PI : p.yaw) : FACING_TRUCK;
+      // Someone who gave up turns slowly: first a half turn while they shake their head, then away.
+      const target = held ? FACING_TRUCK + Math.PI * 0.35 * Math.min(1, since / GIVE_UP_HOLD) : walking ? (back ? p.yaw + Math.PI : p.yaw) : FACING_TRUCK;
       const diff = Math.atan2(Math.sin(target - model.root.rotation.y), Math.cos(target - model.root.rotation.y));
-      model.root.rotation.y += diff * Math.min(1, seconds * 8);
-      const swing = walking ? Math.sin(this.walkClock * 8 + p.x) * 0.55 : 0;
+      model.root.rotation.y += diff * Math.min(1, seconds * (back ? 3.5 : 8));
+      const trudging = back && !held;
+      const swing = walking && !held ? Math.sin(this.walkClock * (trudging ? 6 : 8) + p.x) * (trudging ? 0.34 : 0.55) : 0;
       model.legs[0].rotation.x = swing;
       model.legs[1].rotation.x = -swing;
       model.arms[0].rotation.x = -swing * 0.8;
@@ -1447,7 +1505,8 @@ export class TruckGame {
       }
       // Waiting is not standing like a statue: they breathe, shift, fidget and look at the player.
       if (!walking) this.idle(model, p.x, p.z, hashString(customer.orderId));
-      else if (model.head) model.head.rotation.set(0, 0, 0);
+      else if (model.head && !back) model.head.rotation.set(0, 0, 0);
+      if (back && !model.card) this.disappointed(model, held, since, p.x, seconds);
     }
 
     // A ghost has no duties: whoever reaches the window takes their order and walks on.

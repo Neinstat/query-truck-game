@@ -5059,33 +5059,51 @@ body { line-height: 1.45; }
 .speed-new .speed-best { color: #a83b2a; font-size: 1.05rem; }
 .speed-note { margin: 0.8rem 0 0; font-size: 0.95rem; color: #fff3dc; }
 
-/* My progress (owner, 10 Dec 2026). */
-.prog-window { width: min(62rem, calc(100% - 2rem)); }
-.prog-body { display: grid; gap: 1.1rem; }
-.prog-hero { display: grid; grid-template-columns: 1fr auto; gap: 1.2rem; align-items: center; padding: 1rem 1.2rem; border: 3px solid #4a2412; border-radius: 14px; background: linear-gradient(180deg, #ffe7a0, #f6b93b); color: #3b2a22; }
-.prog-kicker { display: block; font: 800 1rem 'Fredoka', system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #8a5134; }
-.prog-hero-level .prog-kicker { font-size: 1.35rem; color: #3b2a22; }
-.prog-bar { height: 1.1rem; margin: 0.5rem 0 0.3rem; border: 3px solid #4a2412; border-radius: 999px; background: #fff3d6; overflow: hidden; }
-.prog-bar i { display: block; height: 100%; background: #2b9c8e; }
-.prog-sub { font-size: 0.95rem; color: #7a4a2a; }
-.prog-hero-game { text-align: center; }
-.prog-big { display: block; font: 800 3rem 'Pixelify Sans', monospace; line-height: 1; }
-.prog-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.7rem; }
-.prog-stats > div { display: grid; gap: 0.15rem; padding: 0.7rem 0.9rem; border: 3px solid #4a2412; border-radius: 12px; background: linear-gradient(180deg, #fff3d6, #f1dba6); color: #3b2a22; }
-.prog-stats span { font-size: 0.9rem; font-weight: 700; color: #7a4a2a; }
-.prog-stats b { font: 800 1.7rem 'Pixelify Sans', monospace; }
-.prog-stats small { font-size: 0.85rem; color: #7a4a2a; }
-.prog-week { margin: 0 0 0.8rem; }
-.prog-week-name { display: block; margin: 0 0 0.35rem; font: 800 1rem 'Fredoka', system-ui, sans-serif; color: #8a5134; }
-.prog-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
-.prog-skill { display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.45rem 0.8rem; border: 2px solid #4a2412; border-radius: 10px; background: #e9d7ae; color: #8a7a60; font-size: 1rem; }
-.prog-skill.met { background: #fff3d6; color: #3b2a22; font-weight: 700; }
-.prog-dots { white-space: nowrap; color: #2b9c8e; }
-.prog-skill:not(.met) .prog-dots { color: #a39274; font-weight: 400; font-style: italic; }
-.prog-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; margin-top: 0.4rem; }
-.prog-modes .prog-kicker { color: #8a5134; margin-bottom: 0.35rem; }
-.prog-modes ul { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
-.prog-mode { display: grid; grid-template-columns: 1fr auto auto; gap: 0.7rem; align-items: center; padding: 0.5rem 0.8rem; border: 2px solid #4a2412; border-radius: 10px; background: #e9d7ae; color: #5a4a3a; }
-.prog-mode.prog-mode-on { background: #e1f0dc; border-color: #1c6b63; color: #1c4a3a; }
-.prog-mode em { font-style: normal; font-weight: 800; color: #1c6b63; }
-@media (max-width: 40rem) { .prog-hero { grid-template-columns: 1fr; } }
+/* My progress: a picture, not a table (owner, 10 Dec 2026). */
+.prog-window { width: min(58rem, calc(100% - 2rem)); }
+.pj-body { display: grid; gap: 0.9rem; align-content: start; }
+.pj-hero { display: flex; align-items: center; gap: 1.2rem; padding: 0.6rem 1.2rem; border: 3px solid #4a2412; border-radius: 16px; background: linear-gradient(180deg, #ffe7a0, #f6b93b); color: #3b2a22; }
+.pj-ring { width: 6rem; height: 6rem; flex: none; }
+.pj-hero-text { display: grid; gap: 0.3rem; font-size: 1.05rem; }
+.pj-title { font: 800 1.9rem 'Pixelify Sans', monospace; }
+.pj-days b { font: 800 1.6rem 'Pixelify Sans', monospace; margin-right: 0.3rem; }
+.pj-tabs { display: flex; gap: 0.5rem; }
+.pj-tab { flex: 1; padding: 0.6rem 0.8rem; border: 3px solid #4a2412; border-radius: 12px; background: #e9d7ae; color: #5a4a3a; font: 800 1.05rem 'Fredoka', system-ui, sans-serif; cursor: pointer; }
+.pj-tab.on { background: linear-gradient(180deg, #ffe7a0, #f6b93b); color: #3b2a22; box-shadow: 0 3px 0 #2f150a; }
+.pj-road { width: 100%; height: auto; border: 4px solid #4a2412; border-radius: 14px; display: block; }
+.pj-truck { animation: pj-drive 1.4s ease-out both; }
+.pj-pulse { animation: pj-pulse 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes pj-pulse { 50% { transform: scale(1.18); opacity: 0.6; } }
+@keyframes pj-drive { from { opacity: 0; transform: translateY(-14px); } }
+.pj-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.pj-tiles li { display: grid; gap: 0.1rem; justify-items: center; padding: 0.7rem 0.4rem; border: 3px solid #4a2412; border-radius: 12px; background: linear-gradient(180deg, #fff3d6, #f1dba6); color: #3b2a22; }
+.pj-tiles b { font: 800 1.9rem 'Pixelify Sans', monospace; }
+.pj-tiles small { font-size: 0.95rem; color: #7a4a2a; font-weight: 700; }
+.pj-hint { margin: 0; font-size: 1rem; color: #7a4a2a; font-weight: 700; }
+.pj-weeks { display: grid; gap: 0.45rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.pj-week { display: grid; grid-template-columns: 14rem 1fr auto; align-items: center; gap: 0.8rem; width: 100%; padding: 0.55rem 0.9rem; border: 3px solid #4a2412; border-radius: 12px; background: #e9d7ae; color: #3b2a22; font: 800 1rem 'Fredoka', system-ui, sans-serif; text-align: left; cursor: pointer; }
+.pj-week.on { background: #fff3d6; box-shadow: 0 0 0 3px #f6b93b; }
+.pj-squares { display: flex; gap: 5px; flex-wrap: wrap; }
+.pj-sq { display: inline-block; width: 1.3rem; height: 1.3rem; border: 2px solid #4a2412; border-radius: 4px; background: #cdbb93; flex: none; }
+.pj-sq.l1 { background: #bfe3cf; } .pj-sq.l2 { background: #8fd0b8; } .pj-sq.l3 { background: #4fb39f; } .pj-sq.l4 { background: #2b9c8e; } .pj-sq.l5 { background: #f6b93b; }
+.pj-names { display: grid; gap: 0.35rem; margin: 0.4rem 0 0.2rem; padding: 0.7rem 0.9rem; list-style: none; border: 3px dashed #8a5134; border-radius: 12px; }
+.pj-names li { display: grid; grid-template-columns: auto 1fr auto; gap: 0.7rem; align-items: center; color: #8a7a60; font-size: 1.05rem; }
+.pj-names li.on { color: #3b2a22; font-weight: 700; }
+.pj-names em { font-style: normal; color: #2b9c8e; white-space: nowrap; }
+.pj-names li:not(.on) em { color: #a39274; font-style: italic; }
+.pj-trophies { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
+.pj-trophy { display: grid; gap: 0.15rem; justify-items: center; padding: 0.9rem 0.5rem; border: 3px solid #4a2412; border-radius: 14px; background: linear-gradient(180deg, #fff3d6, #f1dba6); color: #3b2a22; text-align: center; }
+.pj-trophy.gold { background: linear-gradient(180deg, #ffe7a0, #f6b93b); }
+.pj-trophy small { font-weight: 700; color: #7a4a2a; font-size: 0.95rem; }
+.pj-trophy b { font: 800 2.2rem 'Pixelify Sans', monospace; }
+.pj-trophy em { font-style: normal; font-size: 0.9rem; color: #7a4a2a; }
+.pj-label { display: block; margin: 0 0 0.5rem; font: 800 1rem 'Fredoka', system-ui, sans-serif; color: #8a5134; text-transform: uppercase; letter-spacing: 0.06em; }
+.pj-medal-rows { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1rem; margin-top: 0.6rem; }
+.pj-medals { display: flex; gap: 0.7rem; margin: 0; padding: 0; list-style: none; flex-wrap: wrap; }
+.pj-medal { display: grid; gap: 0.1rem; justify-items: center; width: 5.2rem; color: #7a6a58; text-align: center; }
+.pj-medal-disc { display: grid; place-items: center; width: 3.6rem; height: 3.6rem; border: 4px solid #8a7a60; border-radius: 50%; background: #e9d7ae; font: 800 1.4rem 'Pixelify Sans', monospace; }
+.pj-medal.on .pj-medal-disc { border-color: #7a4a10; background: radial-gradient(circle at 35% 30%, #fff3b0, #f6b93b 60%, #c58a1f); color: #7a1f12; }
+.pj-medal.on { color: #3b2a22; }
+.pj-medal b { font-size: 0.95rem; }
+.pj-medal small { font-size: 0.8rem; }
+@media (max-width: 40rem) { .pj-hero { flex-direction: column; text-align: center; } .pj-week { grid-template-columns: 1fr auto; } .pj-squares { grid-column: 1 / -1; } .pj-tiles, .pj-trophies { grid-template-columns: repeat(2, 1fr); } .pj-medal-rows { grid-template-columns: 1fr; } }

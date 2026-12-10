@@ -4,7 +4,7 @@
  * knocking, or the day is over. Audio starts with the player's first click or key (a browser rule).
  */
 import { useEffect, useRef } from 'react';
-import { sound } from '../audio/sound';
+import { sound, type SoundEffect } from '../audio/sound';
 import type { TruckBridge } from '../game/truck/bridge';
 
 export function useSound(
@@ -12,6 +12,7 @@ export function useSound(
   state: { knocking: boolean; consoleOpen: boolean; dayDone: boolean; paused: boolean },
 ): void {
   const { knocking, consoleOpen, dayDone, paused } = state;
+  const openBefore = useRef<boolean | null>(null);
 
   // Audio may only start after the player's first click or key press.
   useEffect(() => {
@@ -35,11 +36,53 @@ export function useSound(
     const offs = [
       bridge.on('arrive', () => sound.play('arrive')),
       bridge.on('step', () => sound.play('step')),
+      // A customer reaches the window and says hello.
+      bridge.on('front', (f) => {
+        if (f) window.setTimeout(() => sound.play('hello'), 300);
+      }),
       bridge.on('weather', (rain) => sound.setRain(rain)),
       bridge.on('thunder', () => sound.thunder()),
-      bridge.on('serve', () => sound.play('sale')),
-      bridge.on('gaveUp', () => sound.play('gaveUp')),
-      bridge.on('door', () => sound.play('door')),
+      bridge.on('serve', () => {
+        sound.play('sale');
+        if (Math.random() < 0.6) window.setTimeout(() => sound.play('thanks'), 350);
+      }),
+      bridge.on('gaveUp', () => {
+        sound.play('sigh');
+        sound.play('gaveUp');
+      }),
+      bridge.on('door', (open) => sound.play(open ? 'doorOpen' : 'doorClose')),
+      // The window shutter going up opens the day (the dawn chorus the first time); closing up runs the shutter and the awning.
+      bridge.on('shopOpen', (open) => {
+        if (open && openBefore.current === false) {
+          sound.play('shutterUp');
+          window.setTimeout(() => sound.play('morning'), 500);
+        }
+        openBefore.current = open;
+      }),
+      bridge.on('packing', (on) => {
+        if (!on) return;
+        sound.play('shutterDown');
+        sound.play('awning');
+      }),
+      // Every thing in the truck sounds like itself.
+      bridge.on('use', (id) => {
+        const s: Partial<Record<string, SoundEffect>> = {
+          fridge: 'fridge',
+          'stock-shelves': 'shelf',
+          'menu-board': 'chalk',
+          'recipe-shelf': 'binder',
+          calendar: 'page',
+          'guide-book': 'page',
+          'badge-board': 'pin',
+          phone: 'phone',
+          database: 'keys',
+          'shutter-lever': 'lever',
+          'switch-inside': 'switch',
+          'switch-outside': 'switch',
+        };
+        const effect = s[id];
+        if (effect) sound.play(effect);
+      }),
       bridge.on('lights', () => sound.play('equip')),
       bridge.on('pause', (p) => sound.setMuffled(p)),
     ];
