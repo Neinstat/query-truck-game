@@ -24,6 +24,7 @@ import { filmAt, shotSpan } from './cinematic';
 import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerModel } from './build';
 import { articulate } from './character';
 import { gaitFor } from './gait';
+import { mergeStatic } from './mergeStatic';
 import { buildPlace } from './scenery';
 import { buildExterior } from './exterior';
 import { setTruckLook, type TruckLookInput } from './look';
@@ -383,6 +384,7 @@ export class TruckGame {
     this.scene.add(place, this.manager, this.rain.group);
     this.shadowFlags(place);
     this.shadowFlags(this.manager);
+    mergeStatic(place, place.userData.update as ((t: number, r: number) => void) | undefined);
     this.applySky();
     this.spawnStrollers();
     this.spawnSitters();
@@ -394,6 +396,7 @@ export class TruckGame {
       // A renderer that cannot precompile simply compiles later.
     }
     this.manager.visible = false;
+    this.warmUp();
 
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(parent);
@@ -443,11 +446,9 @@ export class TruckGame {
         // The talk is cheap to draw (owner, 10 Dec 2026: the first chat always showed about 10 fps). The cause was the talk's own
         // frame limiter (it held the world to a few frames a second, so the counter said 10 whatever the computer could do), and the
         // Manager's case being worked out from the database at the same moment. Now nothing limits the frames: the view cuts to the
-        // Manager at once, the world is drawn at the screen's own pixels (a quarter of the work on a Retina screen) with its shadow
-        // map frozen, and the case is worked out beforehand (useTruckShift).
+        // Manager at once, the shadow map is frozen, the resolution is left alone (changing it reallocated every render target at the
+        // moment of the talk), everything was uploaded by `warmUp`, and the case is worked out beforehand (useTruckShift).
         if (on) this.shadowDirty = true;
-        this.renderer.setPixelRatio(on ? 1 : this.ratio);
-        this.resize();
       }),
       bridge.on('closeUp', () => this.startClosingUp()),
     );
@@ -639,6 +640,31 @@ export class TruckGame {
   /** Where feet stand at (x, z): the place's ground, which rises and falls in the park (owner, 8 Dec 2026: people floated). */
   private floor(x: number, z: number): number {
     return GROUND_Y + groundHeight(this.place, x, z);
+  }
+
+  /**
+   * Draw everything once with the camera's culling off, so every buffer and texture is on the graphics card before the player sees
+   * the first frame (owner, 10 Dec 2026: the first chat with the Manager stalled, when the camera first turned to him and the door).
+   */
+  private warmUp(): void {
+    const flagged: THREE.Object3D[] = [];
+    this.scene.traverse((o) => {
+      if (o.frustumCulled) {
+        o.frustumCulled = false;
+        flagged.push(o);
+      }
+    });
+    const wasVisible = this.manager.visible;
+    this.manager.visible = true;
+    try {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.look.render(this.renderer, this.scene, this.camera);
+    } catch {
+      // Nothing to warm up on a renderer that cannot draw yet.
+    }
+    this.manager.visible = wasVisible;
+    for (const o of flagged) o.frustumCulled = true;
+    this.shadowDirty = true;
   }
 
   /** The Manager sets out for the truck: he comes up the yard on foot and knocks when he gets to the door. */
@@ -1716,6 +1742,7 @@ export class TruckGame {
     const place = this.makePlace();
     this.scene.add(place);
     this.shadowFlags(place);
+    mergeStatic(place, place.userData.update as ((t: number, r: number) => void) | undefined);
     this.lastSkyMinute = -1;
     this.applySky();
     this.spawnStrollers();
