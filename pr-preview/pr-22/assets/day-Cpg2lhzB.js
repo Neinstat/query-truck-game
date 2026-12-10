@@ -9,4 +9,4 @@ ORDER BY line.n;`}function $e(a){return a.served.flatMap(e=>{const n=Ga(e.orderI
        SUM(quantity * unit_price) AS revenue
 FROM sales
 WHERE channel = 'truck'
-  AND sold_at::date = '${a}';`}export{me as C,oe as D,ue as F,ce as G,le as K,ja as L,Y as O,re as P,de as Q,Ra as T,Xa as W,Ya as a,aa as b,ke as c,$e as d,ee as e,pe as f,be as g,ye as h,se as i,ae as j,Va as k,za as l,Ee as m,ge as n,ie as o,ra as p,sa as q,Ja as r,Ka as s,te as t,ma as u,xa as v,Pa as w,Se as x,he as y};
+  AND sold_at::date = '${a}';`}export{me as C,oe as D,ue as F,ce as G,le as K,ja as L,Y as O,re as P,de as Q,Ra as T,Xa as W,Ya as a,aa as b,ke as c,$e as d,ee as e,pe as f,be as g,ye as h,se as i,ae as j,ma as k,Va as l,Ee as m,ge as n,ie as o,ra as p,za as q,sa as r,Ka as s,Ja as t,te as u,xa as v,Pa as w,Se as x,he as y};
