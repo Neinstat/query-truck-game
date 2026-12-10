@@ -5268,9 +5268,10 @@ body { line-height: 1.45; }
 .schema .schema-used { border-color: #f2b234; background: rgba(246, 185, 59, 0.14); box-shadow: none; }
 .schema .schema-table-head { padding: 0.55rem 0 0.35rem; }
 
-/* Language (owner, 10 Dec 2026): say what EN / ID are, and stay at the top of the row when the sound mix opens. */
-.lang-picker { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.lang-label { font: 700 0.9rem 'Fredoka', system-ui, sans-serif; color: #fff3dc; }
-.lang-name { font: 600 0.85rem 'Fredoka', system-ui, sans-serif; color: #f5d9b0; }
-.title-card .lang-picker { align-self: center; }
-.settings-card .settings-top { align-items: flex-start; }
+/* Settings' top row (owner, 10 Dec 2026): the sound controls take the room, the language switch (its buttons say English / Indonesia)
+   sits at the top right and stays there when the sound mix opens. */
+.settings-card .settings-top { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.settings-card .settings-top .sound-control { flex: 1 1 0; min-width: 0; }
+@media (max-width: 34rem) { .settings-card .settings-top { flex-wrap: wrap; } .settings-card .settings-top .sound-control { flex: 1 1 100%; } }
+.settings-card .settings-top .lang-switch { flex: none; align-self: flex-start; }
+.lang-button { white-space: nowrap; }

@@ -85,7 +85,7 @@ export function SettingsScreen({ lang, setLang, t, onClose, onDifficulty, onPace
           </button>
         )}
         <button className="menu-button" onClick={onTrouble}>
-          🛟 {t.troubleButton}
+          {t.troubleButton}
         </button>
         <button className="menu-button" onClick={onAbout}>
           {t.aboutButton}
