@@ -67,3 +67,4 @@ adds a line to the log at the bottom** (what was built, what real thing it copie
 - 10 Dec: low-poly clouds (`clouds.ts`) scattered over the sky, drifting one way with the wind; they never cast shadows.
 - 10 Dec: string-light bulbs hang from the awning's front rail and fold with it (they floated when the awning was shut); clouds fade into the sky colour at the edge.
 - 10 Dec: strollers roam between the places people can reach (no more up-and-down lines), ease in and out, and are replaced by a new person each round.
+- 11 Dec: the inside light switches glow softly when the lamps are off (a pale strip on each off rocker, a faint halo), so they can be found in the dark.
