@@ -217,6 +217,9 @@ export function PauseMenu(props: {
         <button className="menu-button menu-button-quiet" onClick={onTitle}>
           {t.toTitle}
         </button>
+        <button className="menu-button menu-button-quiet" onClick={() => window.location.reload()}>
+          ⟳ {t.reloadStuck}
+        </button>
         {devAllowed() && (
           <a className="menu-button" href="?dev">
             🛠 Developer menu
