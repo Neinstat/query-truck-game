@@ -12,7 +12,9 @@ describe('XP', () => {
     day = order(day, 'a', 3);
     day = order(day, 'b', 1);
     expect(dayXp(day)).toBe(4);
-    expect(dayXp({ ...day, manager: { stars: 2 } })).toBe(6);
+    expect(dayXp({ ...day, manager: { stars: 2 } })).toBe(10); // 4 + 2 stars x 3
+    expect(dayXp({ ...day, manager: { stars: 0 } })).toBe(1); // a skipped case costs 3
+    expect(dayXp({ ...newDay('2026-11-04', ['a']), manager: { stars: 0 } })).toBe(0); // never below zero
   });
 
   it('adds up over days and never pays twice for the same order', () => {

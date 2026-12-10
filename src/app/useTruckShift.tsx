@@ -256,7 +256,6 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   /** Patience left of the customer at the window (0–1), for their mood and tip. */
   const [patience, setPatience] = useState<{ orderId: string; left: number } | null>(null);
   /** The game says the day is over (closing time, or nobody left to come, and the line is empty). */
-  const [closed, setClosed] = useState(false);
   /** The player pressed "go home" and closed early (9.6). */
   const [wentHome, setWentHome] = useState(false);
   /** The Manager: knocking on the back door, and their case once the door is opened. */
@@ -325,7 +324,15 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     [bridge, updateDay],
   );
   useEffect(() => bridge.on('patience', setPatience), [bridge]);
-  useEffect(() => bridge.on('closed', () => setClosed(true)), [bridge]);
+  // Nobody else will come: say so, then close up with the same film as the lever (shutter, awning, the line goes), and only then the summary.
+  useEffect(
+    () =>
+      bridge.on('closed', () => {
+        setToast(t.dayDoneNotice);
+        window.setTimeout(() => bridge.emit('closeUp', true), 3200);
+      }),
+    [bridge, t],
+  );
   useEffect(() => bridge.on('knock', () => setKnocking(true)), [bridge]);
   useEffect(
     () =>
@@ -394,7 +401,8 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     if (!managerSolved) return;
     // Answered: the Manager leaves, and the day log keeps the stars.
     const stars = starsFor(managerHints, managerSolved.wrong);
-    updateDay((log) => ({ ...log, manager: { stars } }));
+    updateDay((log) => ({ ...log, manager: { stars, secs: secsOf(caseClock.current) } }));
+    caseClock.current = { total: 0, since: 0 };
     setKnocking(false);
     setManagerLevel(null);
     setManagerSolved(null);
@@ -412,14 +420,49 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     setManagerSolved(null);
     setManagerHints(0);
     bridge.emit('managerDone', true);
+    // Sent away: the case is lost, and that costs coins and XP (shop.ts, xp.ts).
+    updateDay((log) => (log.manager ? log : { ...log, manager: { stars: 0 } }));
     setToast(t.managerSkipped);
-  }, [bridge, t]);
+  }, [bridge, t, updateDay]);
+
+  // Still knocking when the day ends: left unanswered, it counts as sent away.
+  const dayEnded = wentHome;
+  useEffect(() => {
+    if (dayEnded && knocking && !day.manager) {
+      updateDay((log) => (log.manager ? log : { ...log, manager: { stars: 0 } }));
+      setKnocking(false);
+    }
+  }, [dayEnded, knocking, day.manager, updateDay]);
+
+  // How long the player spends in an order's console and in the Manager's case (shown on the summary, kept for records): the time
+  // with the console open, added up over every visit.
+  const orderClock = useRef({ id: '', total: 0, since: 0 });
+  const caseClock = useRef({ total: 0, since: 0 });
+  const secsOf = (c: { total: number; since: number }) => Math.max(1, Math.round((c.total + (c.since ? Date.now() - c.since : 0)) / 1000));
+  useEffect(() => {
+    const c = orderClock.current;
+    if (orderOpen && order) {
+      if (c.id !== order.id) Object.assign(c, { id: order.id, total: 0 });
+      c.since = Date.now();
+    } else if (c.since) {
+      c.total += Date.now() - c.since;
+      c.since = 0;
+    }
+  }, [orderOpen, order?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const c = caseClock.current;
+    if (managerOpen) c.since = Date.now();
+    else if (c.since) {
+      c.total += Date.now() - c.since;
+      c.since = 0;
+    }
+  }, [managerOpen]);
 
   // Time stops while a console is open.
   const open = orderOpen || exploring !== null || managerOpen || managerTalk;
   // The day summary is a screen to click and press keys on: the game stands still behind it and lets the mouse go, and a key
   // press must not grab the mouse back (owner, 9 Dec 2026: the cursor was missing until Esc).
-  const summaryShown = (closed && !front) || wentHome;
+  const summaryShown = wentHome;
   useEffect(() => bridge.emit('pause', open || menuOpen || summaryShown), [bridge, open, menuOpen, summaryShown]);
 
   const closeOrder = useCallback(() => {
@@ -433,6 +476,8 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
       at: Math.floor(day.clock),
       tip: TIPS[moodFor(left)],
       stars: starsFor(hintsUsed, solved.mistakes),
+      secs: secsOf(orderClock.current),
+      left: Math.round(left * 100) / 100,
     };
     updateDay((log) => serveOrder(log, served));
     db?.write(saleSql(order, day.date, served.at)).catch((err) => setToast(String(err)));
@@ -592,7 +637,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     /** Today as saved (the real day, also while a practice run is played). */
     today: progressOnLoad.today,
     /** Every order of the day has been served. */
-    dayDone: closed || wentHome,
+    dayDone: wentHome,
     /** The player closed early with "go home": the summary shows even with a customer at the window. */
     wentHome,
     goHome,

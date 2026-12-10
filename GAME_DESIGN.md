@@ -604,3 +604,9 @@ The owner's review of the game part asked for the following; all of it is to be 
 ### Lessons window (9 Dec 2026)
 Every lesson stays reachable at any time (pause menu, or the *Lessons* button in the order console, which opens on the order's lesson). Lessons are listed by week: those whose week has come are open (explanation, example and its result), the rest are locked and say which week they open in. In free play (after week 6) everything is open. The lesson link inside a console is always there, also for a concept met before.
 The window is called the **SQL journal**: key `J` in the plain truck, the pause menu, and a *Journal* button in the order console, the look-around consoles and the database. It also says how many lessons are open.
+
+### O16 — as built (10 Dec 2026)
+- **Manager's case economy:** $6.00 and 3 XP per star (a customer star is $1.00 and 1 XP). Sending him away (*Skip the case*, asked first) or leaving him knocking until the day ends records 0 stars: −$5.00 and −3 XP that day (a day never pays below zero; XP never below zero). *Not now* is free. The rule is taught in the Manager's help card, the guide, the skip confirmation and the summary row.
+- **Day end:** nothing ends the day by itself. After the last customer (or closing time) a message says every customer is served and the same closing-up film as the lever plays, then the summary.
+- **Speed and records:** each served order keeps `secs` (time in the console) and `left` (patience left); the Manager's case keeps `secs`. The summary has a *Your speed* page (average, fastest, patience, case) with personal records (fastest order, best day average over 3+ orders, fastest case) saved in `query-truck.records`; practice keeps none.
+- **Map:** the side picture is a photo of the chosen place (`placePhotos.ts`); **week card:** big, with the week's new SQL listed.

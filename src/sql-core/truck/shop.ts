@@ -10,12 +10,16 @@ import { placePay } from './map';
 
 /** Coins for one served order: 10 per star plus the tip (a whole coin per 10 cents of tip). */
 export const coinsForOrder = (stars: number, tip: number): number => stars * 10 + Math.round(tip * 10);
-/** Coins for a Manager case: 20 per star. */
-export const coinsForCase = (stars: number): number => stars * 20;
+/** Coins for a Manager case: 60 per star ($6.00), six times a customer's star, because a case is long and hard. */
+export const coinsForCase = (stars: number): number => stars * 60;
+/** A case the player sent away (or left unanswered at closing) costs this many coins ($5.00) that day; a day never pays below zero. */
+export const CASE_PENALTY_COINS = 50;
+/** The coins a day's Manager case is worth: the pay for the stars, or minus the penalty when it was skipped (0 stars). */
+export const caseCoins = (manager: { stars: number } | null): number => (!manager ? 0 : manager.stars > 0 ? coinsForCase(manager.stars) : -CASE_PENALTY_COINS);
 
 /** A busier place pays more coins per order (9.6, `map.ts`). */
 export const dayCoins = (log: DayLog): number =>
-  log.served.reduce((sum, s) => sum + Math.round(coinsForOrder(s.stars, s.tip) * placePay(log.place, log.date)), 0) + (log.manager ? coinsForCase(log.manager.stars) : 0);
+  Math.max(0, log.served.reduce((sum, s) => sum + Math.round(coinsForOrder(s.stars, s.tip) * placePay(log.place, log.date)), 0) + caseCoins(log.manager));
 
 /**
  * Day bonuses (9.19, so there is always a reason to play one more day). Worked out from the logs like every

@@ -49,7 +49,7 @@ export const HELP: Record<HelpTopic, HelpText> = {
       { head: 'The query', text: 'Part of it is written for you. Fill in the ___ so it fits the question.', selector: '.console-panel .editor' },
       { head: 'Run', text: 'Press Run and read the result table that appears below.', selector: '.run-button' },
       { head: 'Your answer', text: 'Type or pick what the result tells you, then send it. Stuck? A hint costs part of the star.', selector: '.guided-answer' },
-      { head: 'Not now, or skip', text: 'A case pays $2.00 a star, double a customer. He can wait: use Not now, or Skip the case to send him away for today (no reward).', selector: '.manager-bar' },
+      { head: 'Not now, or skip', text: 'Right answers pay $6.00 and 3 XP a star, six times a customer. Skip the case, or let him knock till closing, and you lose $5.00 and 3 XP. He can wait: Not now costs nothing.', selector: '.manager-bar' },
     ],
   },
   shop: {

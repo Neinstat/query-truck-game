@@ -23,6 +23,7 @@ type Props = {
  * Keys: Space / Enter / E for the next line, 1–3 to pick a reply, Esc to walk away.
  */
 export function TalkBox({ speaker, lines, replies, openLabel, onDone, onClose, onSkipCase, t }: Props) {
+  const [skipAsk, setSkipAsk] = useState(false);
   const [step, setStep] = useState(0);
   const [reply, setReply] = useState<number | null>(null);
   const choosing = step >= lines.length && reply === null;
@@ -70,11 +71,19 @@ export function TalkBox({ speaker, lines, replies, openLabel, onDone, onClose, o
         <button type="button" className="talk-skip" onClick={onClose}>
           {t.talkLater}
         </button>
-        {onSkipCase && (
-          <button type="button" className="talk-skip talk-skip-danger" onClick={onSkipCase}>
-            {t.managerSkipBtn}
-          </button>
-        )}
+        {onSkipCase &&
+          (skipAsk ? (
+            <>
+              <span className="talk-skip-ask">{t.managerSkipSure}</span>
+              <button type="button" className="talk-skip talk-skip-danger" onClick={onSkipCase}>
+                {t.managerSkipYes}
+              </button>
+            </>
+          ) : (
+            <button type="button" className="talk-skip talk-skip-danger" onClick={() => setSkipAsk(true)}>
+              {t.managerSkipBtn}
+            </button>
+          ))}
         {!answered && (
           <button type="button" className="talk-skip" onClick={onDone}>
             {t.talkSkip} ▸▸

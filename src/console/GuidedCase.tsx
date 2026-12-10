@@ -200,7 +200,15 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
         <section className="workspace">
           <div className="guided-question">
             <p className="guided-prompt">{question.prompt}</p>
-            {guide && <p className="guided-goal">💡 {guide.goal}</p>}
+            {guide && (
+              <div className="guided-task">
+                <span className="guided-task-label">{t.guidedTask}</span>
+                <p>{guide.goal}</p>
+              </div>
+            )}
+          </div>
+          <div className="guided-how">
+            <span className="guided-how-label">{t.guidedHow}</span>
             <ol className="guided-stages" aria-label={t.guidedStages}>
               <li className={ran ? 'on' : ''}>
                 <b>1</b> {t.guidedStage1}
@@ -265,7 +273,7 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
           </div>
 
           <div className={stepDone ? 'guided-answer done' : 'guided-answer'}>
-            <span className="case-label">{t.guidedYourAnswer}</span>
+            <span className="case-label guided-answer-label">{t.guidedYourAnswer}</span>
             {question.answer.kind === 'choice' ? (
               <div className="conclusion-choices" role="radiogroup" aria-label={question.prompt}>
                 {question.answer.choices.map((choice, c) => (
@@ -276,15 +284,27 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
                 ))}
               </div>
             ) : (
-              <input
-                className="conclusion-input"
-                inputMode="decimal"
+              <textarea
+                className="conclusion-input guided-answer-input"
+                rows={1}
                 placeholder={t.answerPlaceholder}
                 aria-label={question.prompt}
                 value={answer === null ? '' : String(answer)}
                 disabled={stepDone}
+                ref={(el) => {
+                  // The box grows with what is typed, so nothing needs scrolling.
+                  if (el) {
+                    el.style.height = 'auto';
+                    el.style.height = `${el.scrollHeight}px`;
+                  }
+                }}
                 onChange={(e) => setAnswer(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && submit()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    submit();
+                  }
+                }}
               />
             )}
             {!stepDone && (

@@ -13,7 +13,7 @@ describe('stars', () => {
 describe('coins', () => {
   it('pays 10 per star for a request and 20 per star for a Mini Case', () => {
     expect(coinsFor('request', 3)).toBe(30);
-    expect(coinsFor('case', 2)).toBe(40);
+    expect(coinsFor('case', 2)).toBe(120);
   });
 
   it('only pays the difference to the best result on a replay', () => {

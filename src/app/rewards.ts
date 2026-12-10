@@ -6,12 +6,12 @@
  *   ⭐⭐⭐   solved without hints and without a mistake
  *            (request: no wrong run · Mini Case: no conclusion the data didn't support)
  *
- * Coins per star: 10 for a request, 20 for a Mini Case. Replaying only pays the difference
+ * Coins per star: 10 for a request, 60 for a Manager case (it is long and hard; skipping one costs coins and XP, see shop.ts). Replaying only pays the difference
  * to your best result, so coins can't be farmed. A right "So what?" answer pays a small bonus once.
  */
 export type Stars = 1 | 2 | 3;
 
-export const COINS_PER_STAR = { request: 10, case: 20 } as const;
+export const COINS_PER_STAR = { request: 10, case: 60 } as const;
 export const SO_WHAT_BONUS = 5;
 
 export function starsFor(hintsUsed: number, mistakes: number): Stars {

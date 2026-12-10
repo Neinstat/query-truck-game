@@ -199,6 +199,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
     paragraphs: [
       'Permainan berjalan enam minggu, masing-masing lima hari kerja, dan tiap minggu mengajarkan satu bagian SQL. Saat tutup, kamu melihat pesanan, pendapatan, tip, dan bintang. Konsep yang sulit akan muncul lagi tak lama kemudian.',
       'Di hari terakhir minggu 2 sampai 5, The Manager membawa kasus besar. Minggu 6 ditutup dengan Analysis Case, October Sales Dropped. Setelah itu hari-hari berlanjut dalam mode bebas, selama kamu mau.',
+      'Kasus itu panjang dan sulit, jadi bayarannya besar: $6.00 dan 3 XP per bintang. Melewatinya, atau membiarkannya mengetuk sampai tutup, memotong $5.00 dan 3 XP. Nanti saja tidak ada biayanya.',
     ],
   },
 ];

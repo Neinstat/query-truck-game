@@ -5,9 +5,12 @@
  */
 import type { DayLog } from './day';
 
+/** A Manager case pays 3 XP a star; one sent away (0 stars) costs 3 XP. A day never counts below zero. */
+export const CASE_XP_PER_STAR = 3;
+export const caseXp = (manager: { stars: number } | null): number => (!manager ? 0 : manager.stars > 0 ? manager.stars * CASE_XP_PER_STAR : -CASE_XP_PER_STAR);
+
 /** The XP one day's log is worth. */
-export const dayXp = (log: DayLog): number =>
-  log.served.reduce((sum, s) => sum + s.stars, 0) + (log.manager?.stars ?? 0);
+export const dayXp = (log: DayLog): number => Math.max(0, log.served.reduce((sum, s) => sum + s.stars, 0) + caseXp(log.manager));
 
 /** All the XP in a list of days. */
 export const totalXp = (logs: readonly DayLog[]): number => logs.reduce((sum, log) => sum + dayXp(log), 0);

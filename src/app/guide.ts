@@ -221,6 +221,7 @@ export const GUIDE: readonly GuidePage[] = [
     paragraphs: [
       'The game runs in six weeks of five working days, and each week teaches one part of SQL. At closing time you see your orders, revenue, tips and stars. Concepts you struggled with come back soon.',
       'On the last day of weeks 2 to 5, The Manager brings a big case. Week 6 ends with the Analysis Case, October Sales Dropped. After that the days carry on in free mode, as long as you like.',
+      'A case is long and hard, so it pays well: $6.00 and 3 XP a star. Skip it, or let him knock until closing, and you lose $5.00 and 3 XP. Not now costs nothing.',
     ],
   },
 ];

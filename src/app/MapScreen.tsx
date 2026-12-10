@@ -68,6 +68,22 @@ export function MapScreen({
       alive = false;
     };
   }, []);
+  // The side picture is a photo of the real place with the truck parked in it, taken the first time the place is picked.
+  const [photos, setPhotos] = useState<Partial<Record<PlaceId, string>>>({});
+  useEffect(() => {
+    if (photos[picked]) return;
+    let alive = true;
+    import('../game/truck/placePhotos').then(({ placePhoto }) => {
+      window.setTimeout(() => {
+        if (!alive) return;
+        const url = placePhoto(picked);
+        if (url) setPhotos((p) => ({ ...p, [picked]: url }));
+      }, 60);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [picked, photos]);
   const spot = (id: keyof typeof MAP_SPOTS) => shot?.spots[id] ?? MAP_SPOTS[id];
   return (
     <div className="map-screen" role="dialog" aria-label={t.mapTitle}>
@@ -110,7 +126,9 @@ export function MapScreen({
           </div>
         </div>
         <footer className="map-detail wood-panel">
-          <div className="map-detail-icon" aria-hidden="true">{place.icon}</div>
+          <div className="map-detail-icon" aria-hidden="true">
+            {photos[picked] ? <img className="map-detail-photo" src={photos[picked]} alt={place.name[lang]} /> : place.icon}
+          </div>
           <div className="map-detail-text">
             <strong>{place.name[lang]}</strong>
             <span>{place.blurb[lang]}</span>

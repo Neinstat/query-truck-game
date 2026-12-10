@@ -629,7 +629,7 @@ export function TruckApp() {
             bonuses={practice ? [] : dayBonuses(past, day)}
             goalText={goalText}
             badges={practice || !shut ? [] : newBadges(past, day, shop, eggs)}
-            onCredits={!practice && dayNumber === ANALYSIS_DAY && day.manager ? () => setAboutOpen(true) : undefined}
+            onCredits={!practice && dayNumber === ANALYSIS_DAY && day.manager && day.manager.stars > 0 ? () => setAboutOpen(true) : undefined}
             onReplay={() => (practice ? startPractice(past, today, practice.from, practice.mode) : restartDay(day))}
           />
         )}

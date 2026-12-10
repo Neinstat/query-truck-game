@@ -3,15 +3,16 @@ import { newDay, serveOrder } from './day';
 import { SHOP_GROUPS, bonusCoins, buy, dayBonuses, nextGoal, coinsForOrder, dayCoins, equip, newShop, parseShop, SHOP_ITEMS, SHOP_SLOTS, spent, totalCoins, truckLook } from './shop';
 
 describe('coins', () => {
-  it('pay 10 per star plus the tip, and 20 per star for a Manager case', () => {
+  it('pay 10 per star plus the tip, and 60 per star for a Manager case (a skipped case costs 50)', () => {
     expect(coinsForOrder(3, 1)).toBe(40);
     expect(coinsForOrder(1, 0)).toBe(10);
     let day = serveOrder(newDay('2026-11-02', ['a']), { orderId: 'a', at: 620, tip: 0.5, stars: 2 });
     expect(dayCoins(day)).toBe(25);
     day = { ...day, manager: { stars: 3 } };
-    expect(dayCoins(day)).toBe(85);
+    expect(dayCoins(day)).toBe(205);
+    expect(dayCoins({ ...day, manager: { stars: 0 } })).toBe(0); // 25 - 50, never below zero
     // Both days are clean (every customer served): 85 + 30, then 85 + 30 + a 10-coin streak.
-    expect(totalCoins([day, day])).toBe(85 + 30 + 85 + 30 + 10);
+    expect(totalCoins([day, day])).toBe(205 + 30 + 205 + 30 + 10);
   });
 
   it('never pay twice for the same order', () => {

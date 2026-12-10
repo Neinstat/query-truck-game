@@ -250,6 +250,8 @@ export class TruckGame {
   private indoorOn = true;
   /** The lever was pulled to close up: the shutter comes down, the line walks away, then the summary. */
   private closingUp = false;
+  /** The closing-up film has played: it plays once a day. */
+  private closeFilmDone = false;
   private awningAmount = 1;
   private setAwning: (closed: number) => void = () => {};
   private closeDelay = 0;
@@ -710,7 +712,7 @@ export class TruckGame {
 
   /** The player confirmed closing up: the line walks away, the awning folds down and the shutter rolls. */
   private startClosingUp(): void {
-    if (this.closingUp || this.closed) return;
+    if (this.closingUp || this.closeFilmDone) return;
     this.closingUp = true;
     this.closeDelay = 0;
     this.shutterTarget = 1;
@@ -1139,7 +1141,7 @@ export class TruckGame {
         this.setShutter(this.shutterAmount);
         this.setAwning(this.awningAmount);
       }
-      if (this.clock >= CLOSING || this.closed) this.shutterTarget = 1;
+      // The window stays open until the player closes up (the film below): the day never ends by itself with the shutter slamming down.
       if (this.closingUp) {
         // Closing up takes about 8 seconds, so there is time to see the awning fold down and the shutter roll, and the line walk off.
         this.closeDelay += seconds;
@@ -1149,6 +1151,7 @@ export class TruckGame {
         this.setAwning(this.awningAmount);
         if (this.closeDelay >= 8.5) {
           this.closingUp = false;
+          this.closeFilmDone = true;
           this.bridge.emit('packing', false);
           this.bridge.emit('closeShopDone', true);
         }
