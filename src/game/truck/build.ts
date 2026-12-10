@@ -918,7 +918,6 @@ export function buildTruck(): THREE.Group {
   const rockers: THREE.Group[] = [];
   /** The glow of a switch that is off (owner, 11 Dec 2026: like the pale mark on a real switch, so it can be found in the dark and turned on again). */
   const glows: THREE.Mesh[] = [];
-  let halo: THREE.Mesh | null = null;
   const plate = (x: number, z1: number, z2: number, face: 1 | -1, count: number) => {
     const y1 = 1.2;
     const px = x + face * 0.004; // a hair off the wall, so the plate's back never shares its plane
@@ -930,31 +929,19 @@ export function buildTruck(): THREE.Group {
       rocker.position.set(px + face * 0.03, y1 + 0.14, (a + b) / 2);
       block(rocker, 'paperShade', [0, -0.07, -(b - a) / 2, face * 0.025, 0.07, (b - a) / 2]);
       // A pale green strip on the rocker's face, unlit (it shines by itself), shown only while the circuit is off.
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.09, (b - a) * 0.6), new THREE.MeshBasicMaterial({ color: 0xb4ffb8 }));
-      strip.position.set(face * 0.027, 0, 0);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.025, (b - a) * 0.35), new THREE.MeshBasicMaterial({ color: 0x9fe8a6 }));
+      strip.position.set(face * 0.027, 0.04, 0);
       rocker.add(strip);
       glows.push(strip);
       g.add(rocker);
       rockers.push(rocker);
     }
-    // A soft halo over the plate: a faint glow that spreads a little round the switches, so they stand out in a dark truck.
-    const halo0 = new THREE.Mesh(
-      new THREE.PlaneGeometry(z2 - z1 + 0.14, 0.36),
-      new THREE.MeshBasicMaterial({ color: 0x7dff9a, transparent: true, opacity: 0.07, depthWrite: false, blending: THREE.AdditiveBlending }),
-    );
-    halo0.rotation.y = face > 0 ? Math.PI / 2 : -Math.PI / 2;
-    halo0.position.set(px + face * 0.062, y1 + 0.14, (z1 + z2) / 2);
-    halo0.renderOrder = 5;
-    halo0.userData.noMerge = true;
-    g.add(halo0);
-    halo = halo0;
   };
   plate(HX, 0.62, 1.0, -1, 2); // inside: ceiling lamps, then the outdoor lights
   g.userData.setSwitches = (indoorOn: boolean, outdoorOn: boolean) => {
     const states = [indoorOn, outdoorOn];
     rockers.forEach((r, i) => (r.rotation.z = (states[i] ? 1 : -1) * 0.35));
     glows.forEach((m, i) => (m.visible = !indoorOn && !states[i])); // they glow only in the dark truck, where a switch cannot be seen otherwise
-    if (halo) halo.visible = !indoorOn; // the halo only when the truck is dark
   };
   g.userData.setSwitches(true, false);
   g.userData.setShutter = (closed: number) => {

@@ -62,8 +62,8 @@ export const LAYOUT = {
   /** The shutter's lever on the front wall, left of the window: pull it to close the window, push it to open it. */
   shutterLever: box(-1.95, 1.2, -HZ, -1.65, 1.65, -HZ + 0.14),
   /** Two rockers on a plate on the end wall beside the back door: the ceiling lamps, and the outdoor lights. */
-  switchIndoor: box(HX - 0.06, 1.22, 0.62, HX, 1.46, 0.8),
-  switchOutdoorIn: box(HX - 0.06, 1.22, 0.82, HX, 1.46, 1.0),
+  switchIndoor: box(HX - 0.08, 1.16, 0.6, HX, 1.5, 0.81),
+  switchOutdoorIn: box(HX - 0.08, 1.16, 0.81, HX, 1.5, 1.02),
   /** The window itself: aimed at while the shutter is down, to roll it up. */
   windowShutter: box(-1.5, 1.05, -HZ - 0.06, 1.5, 2.05, -HZ + 0.12),
 } as const;
