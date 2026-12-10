@@ -13,6 +13,7 @@
 import { CONCEPTS, CONCEPT_WEEK, type ConceptId } from './concepts';
 import { FIRST_PLAY_DATE, newDay, parseDayLog, type DayLog } from './day';
 import { hashText, orderId, parseOrderId, seeded } from './orders';
+import { objectForStation, type TruckObjectId } from './objects';
 import { TEMPLATES } from './templates';
 import { LAST_WEEK, nextWorkday, weekOfDay } from './weeks';
 
@@ -66,13 +67,20 @@ export function masteryFrom(days: readonly DayLog[]): Mastery {
   return mastery;
 }
 
+/** Where orders are answered on a given game day: the tablet first, the recipe binder from day 3, everything else from day 5. */
+export function objectsOpenOn(dayNumber: number): readonly TruckObjectId[] {
+  if (dayNumber <= 2) return ['tablet'];
+  if (dayNumber <= 4) return ['tablet', 'recipe-shelf'];
+  return ['tablet', 'recipe-shelf', 'fridge', 'stock-shelves', 'back-door'];
+}
+
 /**
  * The order ids for a day: first the concepts that are due (weakest first), then up to
  * NEW_PER_DAY new concepts, then a weighted draw where weaker concepts come up more often.
  * No order is repeated within the day, and orders from `recent` days are avoided when there is
  * another variant to use. Only concepts of `week` and earlier weeks are used (all, by default).
  */
-export function planDay(date: string, mastery: Mastery, recent: readonly string[] = [], week = LAST_WEEK, perDay = ORDERS_PER_DAY): string[] {
+export function planDay(date: string, mastery: Mastery, recent: readonly string[] = [], week = LAST_WEEK, perDay = ORDERS_PER_DAY, dayNumber = Infinity): string[] {
   const rand = seeded(hashText(`plan ${date}`));
   const taught = CONCEPTS.filter((c) => CONCEPT_WEEK[c] <= week);
   const known = taught.filter((c) => mastery[c]);
@@ -99,7 +107,10 @@ export function planDay(date: string, mastery: Mastery, recent: readonly string[
   // A different order for each slot: a template of that concept and one of its variants.
   const chosen: string[] = [];
   for (const concept of slots) {
-    const options = TEMPLATES.filter((t) => t.concept === concept).flatMap((t) => t.variants.map((v) => orderId(t, v)));
+    // The first days are answered at the tablet only, then the recipe binder joins, then the stock shelves and the rest (owner, 10 Dec 2026).
+    const ofConcept = TEMPLATES.filter((t) => t.concept === concept);
+    const near = ofConcept.filter((t) => objectsOpenOn(dayNumber).includes(objectForStation(t.station)));
+    const options = (near.length > 0 ? near : ofConcept).flatMap((t) => t.variants.map((v) => orderId(t, v)));
     const unused = options.filter((id) => !chosen.includes(id));
     const notRecent = unused.filter((id) => !recent.includes(id));
     const from = notRecent.length > 0 ? notRecent : unused;
@@ -130,7 +141,7 @@ function ordersLeft(concept: ConceptId, slots: readonly ConceptId[]): number {
 export function nextDay(past: readonly DayLog[], perDay = ORDERS_PER_DAY): DayLog {
   const last = past[past.length - 1];
   const date = last ? nextWorkday(last.date) : FIRST_PLAY_DATE;
-  return newDay(date, planDay(date, masteryFrom(past), last?.orders ?? [], weekOfDay(past.length + 1).week, perDay));
+  return newDay(date, planDay(date, masteryFrom(past), last?.orders ?? [], weekOfDay(past.length + 1).week, perDay, past.length + 1));
 }
 
 /** The saved past days, oldest first; unreadable days are dropped, and dates must keep rising. */
