@@ -187,9 +187,7 @@ export class TruckGame {
   private paused = false;
   /** A full-screen window hides the view (see bridge.ts 'cover'): draw rarely. */
   private covered = false;
-  private nextTalkDraw = 0;
-  /** When the Manager's talk began (ms): the first moments are drawn at full rate, then the picture is only refreshed now and then. */
-  private talkStart = 0;
+
   private showcaseShown = false;
   /** How busy the days are. */
   private pace: Pace = 'normal';
@@ -427,11 +425,11 @@ export class TruckGame {
       }),
       bridge.on('managerFocus', (on) => {
         this.focusManager = on;
-        // The talk is a still picture (owner, 10 Dec 2026: the world fell to 10 fps whenever the first chat opened, because a whole
-        // city was drawn, with its shadows, many times a second behind a box of text). The view cuts to the Manager at once (no slow
-        // turn drawn at a few frames a second), the world is drawn at the screen's own pixels (a quarter of the work on a Retina
-        // screen) with its shadow map frozen, and then only a few times a second, so the page stays free for the text.
-        this.talkStart = performance.now();
+        // The talk is cheap to draw (owner, 10 Dec 2026: the first chat always showed about 10 fps). The cause was the talk's own
+        // frame limiter (it held the world to a few frames a second, so the counter said 10 whatever the computer could do), and the
+        // Manager's case being worked out from the database at the same moment. Now nothing limits the frames: the view cuts to the
+        // Manager at once, the world is drawn at the screen's own pixels (a quarter of the work on a Retina screen) with its shadow
+        // map frozen, and the case is worked out beforehand (useTruckShift).
         this.renderer.shadowMap.autoUpdate = !on;
         if (on) this.renderer.shadowMap.needsUpdate = true;
         this.renderer.setPixelRatio(on ? 1 : Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
@@ -1029,14 +1027,12 @@ export class TruckGame {
     // Behind a full-screen window nobody sees the world: a few frames a second keep the page responsive for the window on top.
     if (this.covered && now < this.nextCoveredDraw) return;
     // While the Manager talks the world is drawn at a lower resolution and leaves the page a share of every frame, so the talk box stays quick.
-    if (this.paused && this.focusManager && now < this.nextTalkDraw) return;
     const seconds = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
     const began = performance.now();
     this.step(seconds);
     // The slower a frame is on this computer, the longer the wait: the world never takes more than about 1/7 of the time.
     if (this.covered) this.nextCoveredDraw = now + Math.max(COVERED_FRAME_MS, (performance.now() - began) * 6);
-    if (this.paused && this.focusManager) this.nextTalkDraw = now + (performance.now() - this.talkStart < 400 ? 0 : 150);
   };
 
   /** One frame (also used by tests in the browser to move time forward). */

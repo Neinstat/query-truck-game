@@ -68,23 +68,36 @@ export function MapScreen({
       alive = false;
     };
   }, []);
-  // The side picture is a photo of the real place with the truck parked in it, taken the first time the place is picked.
-  const [photos, setPhotos] = useState<Partial<Record<PlaceId, string>>>({});
+  // The side pictures are photos of the real places (game/truck/placePhotos.ts). They are all taken before the map shows (and ahead of
+  // time, while the day summary is on screen), so choosing a place never waits and never shows the old picture (owner, 10 Dec 2026).
+  const [photosReady, setPhotosReady] = useState(false);
   useEffect(() => {
-    if (photos[picked]) return;
     let alive = true;
-    import('../game/truck/placePhotos').then(({ placePhoto }) => {
-      window.setTimeout(() => {
-        if (!alive) return;
-        const url = placePhoto(picked);
-        if (url) setPhotos((p) => ({ ...p, [picked]: url }));
-      }, 60);
+    import('../game/truck/placePhotos').then(({ preparePlacePhotos, placePhotosReady }) => {
+      if (placePhotosReady()) return alive && setPhotosReady(true);
+      preparePlacePhotos().then(() => alive && setPhotosReady(true));
     });
     return () => {
       alive = false;
     };
-  }, [picked, photos]);
+  }, []);
+  const [photoOf, setPhotoOf] = useState<(id: PlaceId) => string | null>(() => () => null);
+  useEffect(() => {
+    if (!photosReady) return;
+    import('../game/truck/placePhotos').then(({ placePhoto }) => setPhotoOf(() => (id: PlaceId) => placePhoto(id)));
+  }, [photosReady]);
   const spot = (id: keyof typeof MAP_SPOTS) => shot?.spots[id] ?? MAP_SPOTS[id];
+  if (!photosReady || (!shot && !noShot)) {
+    return (
+      <div className="map-screen" role="dialog" aria-label={t.mapTitle}>
+        <PixelStreet tone="morning" windowLit={false} truck="parked" />
+        <div className="map-loading wood-panel" role="status">
+          <p>{t.mapLoading}</p>
+          <div className="loading-bar" aria-hidden="true" />
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="map-screen" role="dialog" aria-label={t.mapTitle}>
       <PixelStreet tone="morning" windowLit={false} truck="parked" />
@@ -127,7 +140,7 @@ export function MapScreen({
         </div>
         <footer className="map-detail wood-panel">
           <div className="map-detail-icon" aria-hidden="true">
-            {photos[picked] ? <img className="map-detail-photo" src={photos[picked]} alt={place.name[lang]} /> : place.icon}
+            {photoOf(picked) ? <img className="map-detail-photo" src={photoOf(picked) ?? ''} alt={place.name[lang]} /> : place.icon}
           </div>
           <div className="map-detail-text">
             <strong>{place.name[lang]}</strong>

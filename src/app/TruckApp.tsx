@@ -227,6 +227,15 @@ export function TruckApp() {
   // The orders served before this page load: the game skips those customers.
   /** Closing time, or the day ended early because nobody else is coming. */
   const shut = day.clock >= CLOSING || dayDone;
+  // While the day summary is on screen, take the map's pictures ahead of time (the city and every place), so the map opens at once.
+  useEffect(() => {
+    if (!dayDone) return;
+    const timer = window.setTimeout(() => {
+      import('../game/truck/cityMap').then(({ renderCityMap }) => renderCityMap());
+      import('../game/truck/placePhotos').then(({ preparePlacePhotos }) => preparePlacePhotos());
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [dayDone]);
   const startOnLoad = useRef({
     orders: orders.map((o) => ({ id: o.id, look: o.look })),
     handled: [...day.served.map((s) => s.orderId), ...day.missed],
