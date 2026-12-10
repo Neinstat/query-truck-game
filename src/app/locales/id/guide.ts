@@ -30,8 +30,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
           { keys: ['H'], text: 'Bantuan untuk jendela yang sedang dibuka (tablet, melihat-lihat, Manajer, toko, database, hari, lencana, peta). Masing-masing punya tombol ? juga. Tidak ada di truk biasa' },
           { keys: ['Esc'], text: 'Menu. Juga menutup jendela dan melepas mouse' },
           { keys: ['Enter'], text: 'Lanjut: di menu, obrolan, dan langkah bantuan (panah untuk maju mundur)' },
-          { keys: ['Ctrl', 'Enter'], text: 'Menjalankan query yang kamu ketik (⌘ di Mac)' },
-          { keys: ['1', '2', '3'], text: 'Memilih balasan untuk Manajer' },
+          { keys: ['Ctrl', 'Enter'], combo: true, text: 'Menjalankan query yang kamu ketik (⌘ di Mac)' },
         ],
       },
       {

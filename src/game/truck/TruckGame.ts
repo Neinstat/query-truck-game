@@ -35,7 +35,9 @@ import { groundHeight } from './terrain';
 
 /** Where the Manager's walk starts (far along the yard), where he waits at the door, and how fast he walks (m/s). */
 const MANAGER_FROM_X = TRUCK.length / 2 + 12;
-const MANAGER_WAIT_X = TRUCK.length / 2 + 0.85;
+const MANAGER_WAIT_X = TRUCK.length / 2 + 0.7;
+/** Where he waits across the yard: level with the door's free edge, 0.85 m to the side (the hinge is on the other side). */
+const MANAGER_SIDE_Z = 0.85;
 const MANAGER_SPEED = 1.5;
 import {
   aimedInteractable,
@@ -200,7 +202,6 @@ export class TruckGame {
   private focusManager = false;
   private wasOutside = false;
   /** How far back from the door he has stepped (he eases back to it when he leaves). */
-  private managerBack = 0;
   private aimed: InteractableId | null = null;
   /** A touch screen: no mouse capture; the on-screen controls drive the view. */
   private touch = false;
@@ -420,7 +421,13 @@ export class TruckGame {
         this.managerDone = true;
         this.knocking = false;
       }),
-      bridge.on('managerFocus', (on) => (this.focusManager = on)),
+      bridge.on('managerFocus', (on) => {
+        this.focusManager = on;
+        // The talk draws the world at the screen's own pixels (not 2x): a quarter of the work on a Retina screen, so the view
+        // stays smooth without slowing the frame rate down (owner, 10 Dec 2026: it always fell to 10 fps).
+        this.renderer.setPixelRatio(on ? 1 : Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
+        this.resize();
+      }),
       bridge.on('closeUp', () => this.startClosingUp()),
     );
     // The app may have stopped time before the game existed (e.g. the title screen is open).
@@ -642,12 +649,10 @@ export class TruckGame {
     const film = this.filmManager;
     this.manager.visible = film || this.managerPhase !== 'away';
     const walking = !film && (this.managerPhase === 'coming' || this.managerPhase === 'leaving');
-    // At the door he stands back as it opens, clear of its swing.
-    if (this.managerPhase === 'waiting' || film) this.managerBack = (MANAGER_AT.x - MANAGER_WAIT_X) * Math.min(1, this.doorAmount * 3);
-    else if (this.managerPhase === 'leaving') this.managerBack = Math.max(0, this.managerBack - seconds * 0.6);
-    else this.managerBack = 0;
-    const x = film ? MANAGER_AT.x : MANAGER_WAIT_X + this.managerBack + walk * (1 - (this.managerPhase === 'waiting' ? 1 : this.managerT));
-    const z = MANAGER_AT.z;
+    // He waits beside the door, on the side away from its hinge, so the leaf never swings into him and he never has to step
+    // back (owner, 10 Dec 2026: he seemed to teleport). The title film still shoots him at the open door.
+    const x = film ? MANAGER_AT.x : MANAGER_WAIT_X + walk * (1 - (this.managerPhase === 'waiting' ? 1 : this.managerT));
+    const z = film ? MANAGER_AT.z : MANAGER_SIDE_Z;
     this.manager.position.set(x, this.floor(x, z) + (walking ? Math.abs(Math.sin(this.walkClock * 9)) * 0.03 : 0), z);
     // He faces the truck as he comes and waits, and his back when he goes.
     // Talking, he turns to the player, wherever they stand; otherwise he faces the truck.
@@ -962,6 +967,16 @@ export class TruckGame {
     const fov = this.camera.fov;
     this.camera.fov = PICTURE_FOV;
     this.camera.updateProjectionMatrix();
+    // The guide's pictures are always lit like a bright, normal day with the lamps on (owner, 10 Dec 2026: they were dark),
+    // whatever the time, weather or lamp switch of the game: lights are lifted while drawing, then put back.
+    const saved = { indoor: this.indoor.value, ambient: this.ambient.intensity, inside: this.inside.intensity, lamps: this.lamps.map((l) => l.intensity) };
+    this.indoor.value = 1;
+    this.ambient.intensity = 1.4 * Math.PI;
+    this.inside.intensity = 0.5 * Math.PI;
+    this.lamps.forEach((l, i) => {
+      if (!l.userData.night) l.intensity = (l.userData.base as number) * 1.5 * Math.PI;
+      else l.intensity = saved.lamps[i];
+    });
     for (const stop of TOUR_STOPS) {
       const pose = stopPose(stop.object)!;
       this.camera.position.set(pose.x, pose.y, pose.z);
@@ -975,6 +990,10 @@ export class TruckGame {
       pictures[stop.object] = out.toDataURL('image/jpeg', 0.85);
     }
     this.manager.visible = knocked;
+    this.indoor.value = saved.indoor;
+    this.ambient.intensity = saved.ambient;
+    this.inside.intensity = saved.inside;
+    this.lamps.forEach((l, i) => (l.intensity = saved.lamps[i]));
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
     return pictures;
@@ -987,7 +1006,7 @@ export class TruckGame {
     this.frame = requestAnimationFrame(this.loop);
     // Behind a full-screen window nobody sees the world: a few frames a second keep the page responsive for the window on top.
     if (this.covered && now < this.nextCoveredDraw) return;
-    // While the Manager talks the world stands still: draw it at about 20 frames a second, so the talk box stays quick on slower computers.
+    // While the Manager talks the world is drawn at a lower resolution and leaves the page a share of every frame, so the talk box stays quick.
     if (this.paused && this.focusManager && now < this.nextTalkDraw) return;
     const seconds = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
@@ -995,7 +1014,7 @@ export class TruckGame {
     this.step(seconds);
     // The slower a frame is on this computer, the longer the wait: the world never takes more than about 1/7 of the time.
     if (this.covered) this.nextCoveredDraw = now + Math.max(COVERED_FRAME_MS, (performance.now() - began) * 6);
-    if (this.paused && this.focusManager) this.nextTalkDraw = now + Math.max(50, (performance.now() - began) * 3);
+    if (this.paused && this.focusManager) this.nextTalkDraw = now + Math.max(0, (performance.now() - began) * 0.6);
   };
 
   /** One frame (also used by tests in the browser to move time forward). */

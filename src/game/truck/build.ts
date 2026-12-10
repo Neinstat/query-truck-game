@@ -10,6 +10,7 @@ import { inkColour } from './colour';
 import { FURNITURE_DARK, WALL_BAND, truckLook } from './look';
 import { dirtyBlock } from './textures';
 import { CLOCK3D, LAYOUT, TRUCK, type Box3 } from './world';
+import { guideStand, menuBoardFace, pinboard, recipeBinders, utensilRail, wallCalendar } from './decor';
 
 const materials = new Map<Ink, THREE.MeshLambertMaterial>();
 export function mat(ink: Ink): THREE.MeshLambertMaterial {
@@ -26,6 +27,13 @@ export function block(parent: THREE.Object3D, ink: Ink, b: Box3 | [number, numbe
   parent.add(mesh);
   return mesh;
 }
+
+const cyl = (parent: THREE.Object3D, ink: Ink, r: number, h: number, x: number, y: number, z: number, _axis: 'y' = 'y', seg = 12): THREE.Mesh => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat(ink));
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+};
 
 const HX = TRUCK.length / 2;
 const HZ = TRUCK.depth / 2;
@@ -52,22 +60,39 @@ function espressoMachine(g: THREE.Group, c: Box3): void {
     return m;
   };
   if (tier === 0) {
-    // A squat, dented box, with a copper boiler lying on top, a lever and a drip tray that leaks.
-    block(g, 'inkSoft', [c.min.x + 0.04, c.min.y + 0.06, c.min.z + 0.05, c.max.x - 0.1, c.min.y + 0.36, c.max.z - 0.1]);
-    block(g, 'redDark', [c.min.x + 0.08, c.min.y + 0.14, c.min.z + 0.03, c.min.x + 0.22, c.min.y + 0.26, c.min.z + 0.05]);
-    block(g, 'ink', [c.max.x - 0.24, c.min.y + 0.2, c.min.z + 0.03, c.max.x - 0.12, c.min.y + 0.24, c.min.z + 0.05]);
-    cylinder('wood', 0.1, 0.4, cx - 0.03, c.min.y + 0.47, (c.min.z + c.max.z) / 2, 'x');
-    cylinder('mustardDark', 0.025, 0.42, cx - 0.03, c.min.y + 0.58, (c.min.z + c.max.z) / 2, 'x', 6);
-    const lever = block(g, 'ink', [-0.012, 0, -0.012, 0.012, 0.3, 0.012]);
-    lever.position.set(c.max.x - 0.14, c.min.y + 0.4, c.min.z + 0.12);
+    // An old lever machine, every part resting on the one below: a drip tray, a steel body, a copper boiler on top with a brass
+    // cap, a gauge and a group head on the front, a lever with a knob on its tip, and a steam pipe down the side.
+    const y0 = c.min.y;
+    const zb1 = c.min.z + 0.12;
+    const zb2 = c.max.z - 0.05;
+    const zm = (zb1 + zb2) / 2;
+    block(g, 'concrete', [c.min.x + 0.06, y0, c.min.z, c.max.x - 0.06, y0 + 0.03, c.min.z + 0.2]); // the drip tray
+    for (let i = 0; i < 6; i++) block(g, 'inkSoft', [c.min.x + 0.09 + i * 0.075, y0 + 0.03, c.min.z + 0.02, c.min.x + 0.11 + i * 0.075, y0 + 0.036, c.min.z + 0.18]); // its grill
+    block(g, 'inkSoft', [c.min.x + 0.05, y0 + 0.03, zb1, c.max.x - 0.05, y0 + 0.38, zb2]); // the steel body
+    block(g, 'concrete', [c.min.x + 0.05, y0 + 0.38, zb1 - 0.012, c.max.x - 0.05, y0 + 0.392, zb2]); // its top rim
+    cylinder('wood', 0.1, 0.44, cx, y0 + 0.48, zm, 'x'); // the copper boiler
+    for (const x of [cx - 0.22, cx + 0.22]) cylinder('mustard', 0.105, 0.02, x, y0 + 0.48, zm, 'x'); // brass end caps
+    cylinder('mustard', 0.03, 0.05, cx, y0 + 0.605, zm, 'y', 8); // the filler cap
+    cylinder('white', 0.045, 0.02, cx + 0.15, y0 + 0.26, zb1 - 0.01, 'z'); // the pressure gauge
+    block(g, 'red', [cx + 0.147, y0 + 0.26, zb1 - 0.022, cx + 0.153, y0 + 0.3, zb1 - 0.018]); // its needle
+    cylinder('concrete', 0.05, 0.07, cx - 0.1, y0 + 0.22, zb1 - 0.035, 'y', 10); // the group head
+    block(g, 'ink', [cx - 0.112, y0 + 0.17, zb1 - 0.2, cx - 0.088, y0 + 0.2, zb1 - 0.045]); // the portafilter's handle
+    cylinder('inkSoft', 0.042, 0.04, cx - 0.1, y0 + 0.165, zb1 - 0.035, 'y', 10); // its basket
+    // The lever: a boss on the front, an arm tilted away, a ball on its tip.
+    const bx = cx + 0.24;
+    cylinder('mustard', 0.028, 0.03, bx, y0 + 0.2, zb1 - 0.015, 'z', 10);
+    const lever = new THREE.Group(); // hinged at the boss, so the arm and its knob swing together
+    lever.position.set(bx, y0 + 0.2, zb1 - 0.045);
     lever.rotation.z = -0.5;
-    // The knob sits at the lever's tip (the lever is 0.3 long, tilted 0.5 rad from its foot).
-    const tipX = c.max.x - 0.14 + Math.sin(0.5) * 0.3;
-    const tipY = c.min.y + 0.4 + Math.cos(0.5) * 0.3;
-    block(g, 'ink', [tipX - 0.035, tipY - 0.02, c.min.z + 0.1, tipX + 0.035, tipY + 0.03, c.min.z + 0.14]);
-    block(g, 'concrete', [c.min.x + 0.1, c.min.y, c.min.z + 0.01, c.max.x - 0.14, c.min.y + 0.05, c.min.z + 0.16]);
-    block(g, 'ink', [c.min.x + 0.26, c.min.y + 0.06, c.min.z + 0.01, c.min.x + 0.32, c.min.y + 0.2, c.min.z + 0.05]);
-    block(g, 'wood', [c.min.x + 0.24, c.min.y + 0.05, c.min.z + 0.02, c.min.x + 0.34, c.min.y + 0.056, c.min.z + 0.14]);
+    block(lever, 'ink', [-0.012, 0, -0.012, 0.012, 0.28, 0.012]);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), mat('red'));
+    knob.position.set(0, 0.3, 0);
+    lever.add(knob);
+    g.add(lever);
+    // The steam pipe: from the boiler's end down the side, then a short bend forward.
+    cylinder('concrete', 0.009, 0.3, c.min.x + 0.03, y0 + 0.3, zm, 'y', 6);
+    cylinder('concrete', 0.009, 0.11, c.min.x + 0.03, y0 + 0.15, zm - 0.055, 'z', 6);
+    cylinder('inkSoft', 0.013, 0.02, c.min.x + 0.03, y0 + 0.15, zm - 0.115, 'z', 6);
   } else if (tier === 1) {
     // A red box with a rounded dome boiler, a pressure gauge, one group head with its handle, and a cup rail.
     block(g, 'red', [c.min.x, c.min.y + 0.04, c.min.z + 0.02, c.max.x, c.min.y + 0.4, c.max.z - 0.02]);
@@ -80,8 +105,9 @@ function espressoMachine(g: THREE.Group, c: Box3): void {
     block(g, 'ink', [cx - 0.012, c.min.y + 0.3, c.min.z - 0.008, cx + 0.012, c.min.y + 0.32, c.min.z]);
     cylinder('inkSoft', 0.055, 0.06, cx, c.min.y + 0.17, c.min.z - 0.01, 'y', 10);
     block(g, 'ink', [cx - 0.015, c.min.y + 0.16, c.min.z - 0.17, cx + 0.015, c.min.y + 0.2, c.min.z - 0.03]);
-    block(g, 'white', [c.min.x + 0.06, c.min.y + 0.52, c.min.z + 0.06, c.max.x - 0.06, c.min.y + 0.535, c.max.z - 0.1]);
-    for (const x of [cx - 0.12, cx + 0.04]) block(g, 'tealLight', [x, c.min.y + 0.535, c.min.z + 0.1, x + 0.07, c.min.y + 0.6, c.min.z + 0.17]);
+    // A steam wand on the left: a pipe down the side with a bend towards the room.
+    cylinder('concrete', 0.009, 0.28, c.min.x + 0.02, c.min.y + 0.26, (c.min.z + c.max.z) / 2, 'y', 6);
+    cylinder('concrete', 0.009, 0.1, c.min.x + 0.02, c.min.y + 0.13, (c.min.z + c.max.z) / 2 - 0.05, 'z', 6);
     block(g, 'ink', [c.max.x - 0.03, c.min.y + 0.1, c.min.z + 0.08, c.max.x + 0.04, c.min.y + 0.14, c.min.z + 0.12]);
   } else {
     // Chrome: a wide body with two group heads, a display, a steam wand, a water tap, and cups warming on top.
@@ -155,12 +181,22 @@ function sink(g: THREE.Group): void {
     g.add(m);
   };
   if (tier === 0) {
-    // A bent tap with a drip, and a sponge on the edge.
-    pipe(0.022, 0.26, tapX, 1.08, tapZ, 'concrete');
-    block(g, 'concrete', [tapX - 0.02, 1.2, tapZ, tapX + 0.02, 1.24, tapZ + 0.18]);
-    block(g, 'tealLight', [tapX - 0.006, 1.1, tapZ + 0.17, tapX + 0.006, 1.16, tapZ + 0.18]);
+    // A worn enamel basin lined with chipped enamel, an old swan-neck tap on a base plate, and a sponge on the rim.
+    const lx1 = KX1 + 0.15;
+    const lx2 = KX1 + 0.75;
+    for (const [bx1, by1, bz1, bx2, by2, bz2] of [
+      [lx1 + 0.002, 0.78, hz1 + 0.002, lx1 + 0.014, 0.94, hz2 - 0.002],
+      [lx2 - 0.014, 0.78, hz1 + 0.002, lx2 - 0.002, 0.94, hz2 - 0.002],
+      [lx1 + 0.014, 0.78, hz1 + 0.002, lx2 - 0.014, 0.94, hz1 + 0.014],
+      [lx1 + 0.014, 0.78, hz2 - 0.014, lx2 - 0.014, 0.94, hz2 - 0.002],
+    ] as const) block(g, 'paperShade', [bx1, by1, bz1, bx2, by2, bz2]);
+    block(g, 'concrete', [tapX - 0.05, 0.95, tapZ - 0.04, tapX + 0.05, 0.965, tapZ + 0.04]); // the tap's base plate
+    pipe(0.022, 0.26, tapX, 1.095, tapZ, 'concrete');
+    block(g, 'concrete', [tapX - 0.02, 1.2, tapZ - 0.02, tapX + 0.02, 1.24, tapZ + 0.18]);
+    block(g, 'concrete', [tapX - 0.02, 1.15, tapZ + 0.14, tapX + 0.02, 1.2, tapZ + 0.18]); // the spout's down-turn, joined to the arm
+    block(g, 'redDark', [tapX - 0.05, 1.04, tapZ - 0.012, tapX - 0.022, 1.07, tapZ + 0.012]); // a handle on each side of the pipe
+    block(g, 'redDark', [tapX + 0.022, 1.04, tapZ - 0.012, tapX + 0.05, 1.07, tapZ + 0.012]);
     block(g, 'mustard', [KX1 + 0.85, 0.95, z1 + 0.12, KX1 + 0.97, 0.99, z1 + 0.22]);
-    block(g, 'redDark', [tapX - 0.05, 1.12, tapZ - 0.03, tapX + 0.05, 1.15, tapZ + 0.03]);
   } else if (tier === 1) {
     pipe(0.025, 0.2, tapX, 1.05, tapZ, 'white');
     block(g, 'white', [tapX - 0.025, 1.15, tapZ - 0.02, tapX + 0.025, 1.19, tapZ + 0.2]);
@@ -337,40 +373,7 @@ function till(g: THREE.Group): void {
  * board, plain lines), 2 good (coloured heading and prices), 3 modern (a glowing screen menu).
  */
 function menuBoard(g: THREE.Group): void {
-  const tier = truckLook().board;
-  const m = LAYOUT.menuBoard;
-  const frame = tier === 3 ? 'white' : 'woodDark';
-  block(g, frame, [m.min.x - 0.04, m.min.y - 0.04, m.min.z - 0.01, m.max.x + 0.04, m.max.y + 0.04, m.max.z]);
-  const face = tier === 0 ? 'paperShade' : tier === 3 ? 'inkSoft' : 'ink';
-  block(g, face, [m.min.x, m.min.y, m.min.z - 0.02, m.max.x, m.max.y, m.max.z - 0.005]);
-  const z0 = m.min.z - 0.03;
-  const z1 = m.min.z - 0.02;
-  const left = m.min.x + 0.1;
-  const right = m.max.x - 0.1;
-  /** A bar on the board at (x1..x2, y .. y + h). */
-  const bar = (ink: Ink, x1: number, x2: number, y: number, h = 0.028) => block(g, ink, [x1, y, z0, x2, y + h, z1]);
-  if (tier === 0) {
-    // Faint scribbles on a stained board, and a torn-off corner.
-    for (let i = 0; i < 3; i++) bar('inkSoft', left, left + 0.3 + (i % 2) * 0.18, m.max.y - 0.2 - i * 0.14, 0.02);
-    bar('wood', m.min.x + 0.5, m.min.x + 0.75, m.min.y + 0.14, 0.14);
-    block(g, 'woodDark', [m.max.x - 0.12, m.max.y - 0.12, z0, m.max.x, m.max.y, z1]);
-    return;
-  }
-  // A heading, then four neat rows: the item on the left, its price on the right, all on the same grid.
-  bar(tier === 3 ? 'tealLight' : 'mustard', m.min.x + 0.25, m.max.x - 0.25, m.max.y - 0.12, 0.034);
-  const lengths = [0.5, 0.38, 0.45, 0.32];
-  for (let i = 0; i < 4; i++) {
-    const y = m.max.y - 0.23 - i * 0.12;
-    bar(tier === 3 ? 'tealLight' : 'paper', left, left + lengths[i], y);
-    if (tier >= 2) bar(i % 2 ? 'pink' : tier === 3 ? 'mustard' : 'tealLight', right - 0.1, right, y);
-  }
-  // A screen has a power light and a slim stand below; a painted board a ledge for chalk and a marker.
-  if (tier === 3) {
-    block(g, 'tealLight', [m.max.x - 0.14, m.min.y + 0.02, z0, m.max.x - 0.1, m.min.y + 0.04, z1]);
-    block(g, 'white', [(m.min.x + m.max.x) / 2 - 0.06, m.min.y - 0.1, m.min.z - 0.005, (m.min.x + m.max.x) / 2 + 0.06, m.min.y - 0.04, m.min.z + 0.02]);
-  } else if (tier === 2) {
-    block(g, 'woodDark', [m.min.x - 0.04, m.min.y - 0.07, m.min.z - 0.05, m.max.x + 0.04, m.min.y - 0.04, m.min.z]);
-  }
+  menuBoardFace(g, truckLook().board);
 }
 
 /**
@@ -464,19 +467,23 @@ function ceilingLights(g: THREE.Group): void {
     g.add(mesh);
   };
   for (const x of [-1.2, 1.2]) {
+    // Every lamp hangs from a round ceiling rose on its own cord.
+    if (tier < 2) cyl(g, 'white', 0.05, 0.02, x, H - 0.01, 0, 'y', 14);
     if (tier === 0) {
-      // A bare bulb on a flex.
-      block(g, 'ink', [x - 0.008, H - 0.3, -0.008, x + 0.008, H, 0.008]);
-      bulb(x, H - 0.32, 0, 0xfff0c0);
+      // A bare bulb in a socket on a flex.
+      block(g, 'ink', [x - 0.008, H - 0.27, -0.008, x + 0.008, H - 0.02, 0.008]);
+      cyl(g, 'ink', 0.022, 0.05, x, H - 0.295, 0, 'y', 8);
+      bulb(x, H - 0.34, 0, 0xfff0c0, 0.045);
       shine(x, H - 0.34, 0, 0xffe2a8, 0.8, 5, 1.55);
     } else if (tier === 1) {
-      // A pendant lamp: a shade over the bulb, which hangs just below its rim.
-      block(g, 'inkSoft', [x - 0.02, H - 0.2, -0.02, x + 0.02, H, 0.02]);
-      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.17, 0.12, 10), mat('mustard'));
-      shade.position.set(x, H - 0.24, 0);
+      // A pendant lamp: a cone shade wide enough to cover the bulb, which hangs just inside its rim.
+      block(g, 'inkSoft', [x - 0.008, H - 0.22, -0.008, x + 0.008, H - 0.02, 0.008]);
+      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.19, 0.15, 14, 1, true), new THREE.MeshLambertMaterial({ color: inkColour('mustard'), side: THREE.DoubleSide, flatShading: true }));
+      shade.position.set(x, H - 0.3, 0);
       g.add(shade);
-      bulb(x, H - 0.33, 0, 0xfff0c0, 0.05);
-      shine(x, H - 0.34, 0, 0xffe2a8, 0.9, 5.5, 1.5);
+      cyl(g, 'ink', 0.02, 0.05, x, H - 0.245, 0, 'y', 8); // the socket inside
+      bulb(x, H - 0.34, 0, 0xfff0c0, 0.04);
+      shine(x, H - 0.37, 0, 0xffe2a8, 0.9, 5.5, 1.5);
     }
   }
   if (tier === 2) {
@@ -742,18 +749,12 @@ function cupStation(g: THREE.Group): void {
 function details(g: THREE.Group): void {
   rug(g);
   ceilingLights(g);
-  // A rail of utensils on the back wall, left of the clock.
-  block(g, 'inkSoft', [-2.0, 1.72, HZ - 0.05, -1.4, 1.74, HZ - 0.03]);
-  const utensils: [number, Ink, number][] = [[-1.92, 'wood', 0.3], [-1.78, 'inkSoft', 0.34], [-1.64, 'redDark', 0.26], [-1.5, 'teal', 0.3]];
-  for (const [x, ink, len] of utensils) block(g, ink, [x - 0.02, 1.72 - len, HZ - 0.06, x + 0.02, 1.72, HZ - 0.04]);
-  // Fire extinguisher by the door, and a mop and bucket.
+  utensilRail(g);
+  // A fire extinguisher by the door, on its bracket.
   const ext = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.4, 10), mat('red'));
   ext.position.set(HX - 0.12, 0.75, 0.62);
   g.add(ext);
   block(g, 'ink', [HX - 0.16, 0.95, 0.59, HX - 0.08, 1.0, 0.65]);
-  block(g, 'tealLight', [HX - 0.3, 0, -0.69, HX - 0.1, 0.25, -0.52]);
-  block(g, 'wood', [HX - 0.21, 0.25, -0.62, HX - 0.19, 1.3, -0.6]);
-  block(g, 'paperShade', [HX - 0.27, 1.2, -0.67, HX - 0.13, 1.3, -0.55]);
 }
 
 /**
@@ -797,7 +798,6 @@ export function buildTruck(): THREE.Group {
   // Floor and ceiling.
   floor(g);
   block(g, 'paperShade', [-HX, H, -HZ, HX, H + 0.1, HZ]); // a pale ceiling, so it reads as a ceiling and not a black void
-  for (let x = -2; x <= 2; x += 2) block(g, 'mustard', [x - 0.3, H - 0.04, -0.1, x + 0.3, H, 0.1]);
 
   // Front wall with the serving window cut out.
   wallPiece(g, 'up', [-HX, 0, -HZ - T, w.min.x, H, -HZ]);
@@ -849,13 +849,7 @@ export function buildTruck(): THREE.Group {
   espressoMachine(g, c);
   grinder(g);
   menuBoard(g);
-  const r = LAYOUT.recipeShelf;
-  block(g, 'woodDark', [r.min.x - 0.05, r.min.y - 0.04, r.min.z, r.max.x + 0.05, r.min.y, r.max.z]);
-  const binders: Ink[] = ['red', 'teal', 'mustard', 'red', 'inkSoft', 'teal'];
-  for (let i = 0; i < 6; i++) {
-    const x = r.min.x + 0.02 + i * 0.095;
-    block(g, binders[i], [x, r.min.y, r.min.z + 0.04, x + 0.08, r.max.y - (i % 3) * 0.03, r.max.z - 0.02]);
-  }
+  recipeBinders(g);
 
   // Wall clock.
   const clock = new THREE.Mesh(new THREE.CylinderGeometry(CLOCK3D.r, CLOCK3D.r, 0.03, 16), mat('white'));
@@ -1007,26 +1001,8 @@ export function buildTruck(): THREE.Group {
     hinge.rotation.y = open * 2.0 + rattle;
   };
 
-  // The how-to-play book, open on the back counter, with a sign so players notice it.
-  const gb = LAYOUT.guideBook;
-  const bx = (gb.min.x + gb.max.x) / 2;
-  const bz = gb.min.z + 0.17;
-  const book = new THREE.Group();
-  book.position.set(bx, gb.min.y, bz);
-  book.rotation.y = 0.15;
-  block(book, 'red', [-0.17, 0, -0.12, 0.17, 0.02, 0.12]);
-  for (const side of [-1, 1]) {
-    const page = block(book, 'white', [-0.15, 0, -0.11, 0, 0.012, 0.11]);
-    page.position.set(side * 0.078, 0.026, 0);
-    page.rotation.z = side * -0.12;
-    for (let k = 0; k < 4; k++) {
-      const line = block(book, 'inkSoft', [-0.11, 0, -0.002, -0.03, 0.004, 0.006]);
-      line.position.set(side * 0.078, 0.036, -0.07 + k * 0.04);
-      line.rotation.z = side * -0.12;
-    }
-  }
-  g.add(book);
-  g.add(guideSign(bx, gb.max.y - 0.06, gb.max.z - 0.02));
+  // The how-to-play book, open on a reading stand on the back counter.
+  guideStand(g);
 
   // The desk phone: a red body, a handset on top and a keypad.
   const ph = LAYOUT.phone;
@@ -1054,38 +1030,8 @@ export function buildTruck(): THREE.Group {
   block(computer, 'paper', [-0.16, 0, 0.09, 0.16, 0.012, 0.14]);
   g.add(computer);
 
-  // The wall calendar: a white sheet with a red header and a grid of days.
-  const cl = LAYOUT.calendar;
-  const calendar = new THREE.Group();
-  calendar.position.set((cl.min.x + cl.max.x) / 2, (cl.min.y + cl.max.y) / 2, cl.min.z - 0.01);
-  block(calendar, 'white', [-0.26, -0.34, -0.012, 0.26, 0.34, 0.004]);
-  block(calendar, 'red', [-0.25, 0.2, -0.016, 0.25, 0.33, 0.002]);
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) block(calendar, 'inkSoft', [-0.2 + c * 0.082, -0.27 + r * 0.1, -0.016, -0.14 + c * 0.082, -0.2 + r * 0.1, -0.012]);
-  calendar.scale.set(1.08, 1.08, 1);
-  g.add(calendar);
-
-  // The pinboard: cork with a wooden frame and a few pinned badges.
-  const bb = LAYOUT.badgeBoard;
-  const board = new THREE.Group();
-  board.position.set((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, bb.max.z + 0.01);
-  block(board, 'woodDark', [-0.45, -0.35, -0.02, 0.45, 0.35, 0.02]);
-  block(board, 'wood', [-0.41, -0.31, 0.015, 0.41, 0.31, 0.03]);
-  // Neat paper notes with a pin each and a few lines of writing (small tilts, like real notes), and a row of pin holes round the cork.
-  const notes: [number, number, number, Ink, number][] = [[-0.24, 0.1, 0.04, 'paper', 3], [0.02, 0.13, -0.03, 'peach', 2], [0.26, 0.08, 0.05, 'pink', 3], [-0.12, -0.14, -0.04, 'tealLight', 2], [0.15, -0.15, 0.03, 'paper', 3]];
-  for (const [x, y, tilt, ink, lines] of notes) {
-    const note = new THREE.Group();
-    note.position.set(x, y, 0.03);
-    note.rotation.z = tilt;
-    block(note, 'woodDark', [-0.092, -0.102, 0, 0.092, 0.098, 0.004]); // a soft shadow edge
-    block(note, ink, [-0.09, -0.1, 0.004, 0.09, 0.1, 0.012]);
-    for (let k = 0; k < lines; k++) block(note, 'inkSoft', [-0.07, 0.05 - k * 0.045, 0.012, 0.07 - (k % 2) * 0.03, 0.058 - k * 0.045, 0.015]);
-    const pin = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), mat('red'));
-    pin.position.set(0, 0.085, 0.02);
-    note.add(pin);
-    board.add(note);
-  }
-  board.scale.set(1.25, 1.25, 1);
-  g.add(board);
+  wallCalendar(g);
+  pinboard(g);
 
   // A little retro radio: a teal body, a speaker grille, a tuning dial, a handle and an aerial.
   const rd = LAYOUT.radio;
@@ -1112,35 +1058,7 @@ export function buildTruck(): THREE.Group {
   aerial.rotation.z = -0.5;
   g.add(radio);
 
-  // A spare apron on a hook near the door.
-  block(g, 'teal', [HX - 0.02, 0.9, -0.95, HX - 0.01, 1.6, -0.65]);
   return g;
-}
-
-/** A small standing sign with "GUIDE ?" written on it (text drawn into a canvas once). */
-function guideSign(x: number, y: number, z: number): THREE.Group {
-  const sign = new THREE.Group();
-  sign.position.set(x, y, z);
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 96;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#f2b234';
-    ctx.fillRect(0, 0, 256, 96);
-    ctx.fillStyle = '#25304f';
-    ctx.font = 'bold 44px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('GUIDE ?', 128, 50);
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.1), new THREE.MeshBasicMaterial({ map: texture }));
-  // Faces into the truck (−z), leaning back a little.
-  face.rotation.set(-0.25, Math.PI, 0);
-  sign.add(face);
-  block(sign, 'woodDark', [-0.01, -0.22, -0.01, 0.01, -0.04, 0.01]);
-  return sign;
 }
 
 // ── People ────────────────────────────────────────────────────────────────────────────

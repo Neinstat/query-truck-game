@@ -130,7 +130,7 @@ export function ConsoleOverlay(props: Props) {
               )}
             </div>
           )}
-          {!speech && <LessonsButton concept={props.lessonConcept} />}
+          <LessonsButton concept={props.lessonConcept} />
           <HelpButton topic={speech ? 'manager' : 'order'} />
           <button className="close-button" onClick={onClose} aria-label={t.dialogueClose}>
             ✕

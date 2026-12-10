@@ -1,7 +1,7 @@
 import { devAllowed } from './DevPanel';
 import { findEgg } from './eggs';
 import { konamiStep } from '../sql-core/truck/eggs';
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react';
 import type { UiText } from '../i18n';
 import { LANGS, type Lang } from '../sql-core/feedback';
 import { OPENING } from '../sql-core/truck/day';
@@ -302,8 +302,11 @@ export function Guide({
                       {group.rows.map((row) => (
                         <li key={row.keys.join('+')}>
                           <span className="guide-keys">
-                            {row.keys.map((k) => (
-                              <kbd key={k}>{k}</kbd>
+                            {row.keys.map((k, n) => (
+                              <Fragment key={k}>
+                                {row.combo && n > 0 && <span className="guide-plus">+</span>}
+                                <kbd>{k}</kbd>
+                              </Fragment>
                             ))}
                           </span>
                           <span className="guide-key-text">{row.text}</span>

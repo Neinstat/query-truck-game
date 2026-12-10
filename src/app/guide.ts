@@ -20,7 +20,7 @@ export type GuideItem = {
   example?: string;
 };
 /** One way of playing (computer or phone): rows of keys (or touches) and what they do. */
-export type ControlGroup = { title: string; rows: { keys: string[]; text: string }[] };
+export type ControlGroup = { title: string; rows: { keys: string[]; combo?: boolean; text: string }[] };
 export type GuidePage = { id: string; icon: string; title: string; paragraphs: string[]; items?: GuideItem[]; controls?: ControlGroup[] };
 
 export const GUIDE: readonly GuidePage[] = [
@@ -52,8 +52,7 @@ export const GUIDE: readonly GuidePage[] = [
           { keys: ['H'], text: 'Help for the window you have open (tablet, look-around, Manager, shop, database, days, badges, map). Each has a ? button too. Not in the plain truck' },
           { keys: ['Esc'], text: 'Menu. Also closes a window and frees the mouse' },
           { keys: ['Enter'], text: 'Carry on: in the menu, talks and help steps (arrows move through help)' },
-          { keys: ['Ctrl', 'Enter'], text: 'Run the query you typed (⌘ on a Mac)' },
-          { keys: ['1', '2', '3'], text: 'Pick a reply to the Manager' },
+          { keys: ['Ctrl', 'Enter'], combo: true, text: 'Run the query you typed (⌘ on a Mac)' },
         ],
       },
       {
