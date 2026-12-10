@@ -121,6 +121,14 @@ export function inTruckZone(x: number, z: number): boolean {
 const RING: Point[] = [P(-14, -4.5), P(-14.5, 0.5), P(-14, 4.4), P(-9, 4.4), P(-4.5, 4.6), P(0, 4.7), P(4.5, 4.6), P(9, 4.4), P(13, 4.4)];
 const RING_PLACES: readonly PlaceId[] = ['park', 'skatepark', 'school', 'square'];
 
+const solidFor = new Map<PlaceId, (x: number, z: number, margin?: number) => boolean>();
+/** The measured solids of a place (solids.ts): the walks keep out of them. Called when the place is built. */
+export function setSolids(place: PlaceId, solid: ((x: number, z: number, margin?: number) => boolean) | undefined): void {
+  if (solid) solidFor.set(place, solid);
+  else solidFor.delete(place);
+  graphs.delete(place);
+}
+
 /** Is the straight way between two spots free of props, the queue line and the truck (with room for a lane's width)? */
 function clear(place: PlaceId, a: Point, b: Point): boolean {
   const n = Math.max(1, Math.ceil(dist(a, b) / 0.4));
@@ -128,6 +136,7 @@ function clear(place: PlaceId, a: Point, b: Point): boolean {
     const x = a.x + ((b.x - a.x) * i) / n;
     const z = a.z + ((b.z - a.z) * i) / n;
     if (inTruckZone(x, z)) return false;
+    if (solidFor.get(place)?.(x, z, 0.7)) return false;
     if (distanceToQueuePath(x, z, place) <= 2.2) return false;
     for (const p of PLACE_PROPS[place].concat(BACK_PROPS[place])) if (Math.hypot(x - p.x, z - p.z) < propRadius(p) + 1.0) return false;
   }

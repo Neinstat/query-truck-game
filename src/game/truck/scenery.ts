@@ -18,6 +18,7 @@ import { BACK_PROPS, CAR_BLOCK, GROUND_Y, TRUCK_BLOCK, PLACE_PROPS, distanceToQu
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRivalTrailer } from './exterior';
 import { driveAlong } from './traffic';
+import { solidsOf } from './solids';
 import { PARK_PADS, PARK_PATHS, PARK_PLAZA, PATH_HALF, clearOfPaths, distanceToPaths, groundHeight, parkHeight, pathBlend } from './terrain';
 
 type Animate = (time: number, rain: number) => void;
@@ -3057,6 +3058,7 @@ export function buildPlace(id: PlaceId): THREE.Group {
     if (foot) stand(p.x, p.z, foot[0] * (p.size ?? 1), foot[1] * (p.size ?? 1), p.yaw ?? 0);
   }
   if (id === 'skatepark' || id === 'school' || id === 'square') lawnLife(g, id);
+  g.userData.solids = solidsOf(g, groundAt); // what people must not walk into (solids.ts), measured before the models are merged
   g.userData.tidied = tidyTrees(g); // no tree on a road or growing through a building (tidy.ts)
   // String lights between neighbouring lamps, everywhere a place has lamps (owner, 8 Dec 2026: one lone run near the truck looked
   // like a mistake; every group of lamps in a place is strung the same way).

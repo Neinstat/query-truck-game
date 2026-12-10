@@ -18,7 +18,7 @@ import { inkColour } from './colour';
 import type { DevCommand, HintGuide, HintTarget, TruckBridge } from './bridge';
 import { Outline, meshesInBox, meshesOf } from './outline';
 import { GIVE_UP_HOLD, patienceMinutes, TruckQueue, type QueueCustomer } from './queue';
-import { inTruckZone, personAt, strollerAt, strollersAt, type Stroller } from './strollers';
+import { inTruckZone, setSolids, personAt, strollerAt, strollersAt, type Stroller } from './strollers';
 import { alongPath, ambientSeats, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
 import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerModel } from './build';
@@ -193,6 +193,8 @@ export class TruckGame {
   private ratio = limitsFor(getGraphics(), typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, typeof window !== 'undefined' && 'ontouchstart' in window).maxRatio;
   /** The most the graphics choice allows (graphicsSettings.ts): the resolution never goes above it, and the frames drawn a second never above `fpsCap`. */
   private maxRatio = this.ratio;
+  /** What people must not walk into in this place (solids.ts). */
+  private solids: ((x: number, z: number, margin?: number) => boolean) | undefined;
   /** Set when the computer stayed slow at the lowest resolution: rain and the shadow map are lightened (until the graphics choice changes). */
   private lite = false;
   private fpsCap = 60;
@@ -240,7 +242,7 @@ export class TruckGame {
   /** People already sitting on the place's benches when the day starts (dineIn.ts ambientSeats). */
   private sitters: { seat: ReturnType<typeof ambientSeats>[number]; model: CustomerModel }[] = [];
   /** People strolling about the place (strollers.ts), for life in the background. */
-  private strollers: { s: Stroller; model: CustomerModel; person: number; born: number; sep: { x: number; z: number } }[] = [];
+  private strollers: { s: Stroller; model: CustomerModel; person: number; born: number; sep: { x: number; z: number }; hidden?: boolean }[] = [];
   private strollTime = 0;
   private diners = new Map<Diner, { model: CustomerModel; cup: THREE.Object3D | null }>();
   /** Served customers who have already decided whether to sit down. */
@@ -399,6 +401,8 @@ export class TruckGame {
     this.shadowFlags(place);
     this.shadowFlags(this.manager);
     mergeStatic(place, place.userData.update as ((t: number, r: number) => void) | undefined);
+    this.solids = place.userData.solids;
+    setSolids(this.place, this.solids);
     this.applySky();
     this.spawnStrollers();
     this.spawnSitters();
@@ -1624,6 +1628,7 @@ export class TruckGame {
       const { model } = entry;
       const grow = Math.min(1, (this.strollTime - entry.born) / 0.9);
       model.root.scale.setScalar(grow * grow * (3 - 2 * grow));
+      model.root.visible = !entry.hidden;
       model.root.position.set(p.x, this.floor(p.x, p.z), p.z);
       const diff = Math.atan2(Math.sin(p.yaw - model.root.rotation.y), Math.cos(p.yaw - model.root.rotation.y));
       model.root.rotation.y += diff * Math.min(1, seconds * 6);
@@ -1688,10 +1693,28 @@ export class TruckGame {
         sx *= 0.5;
         sz *= 0.5;
       }
+      let stuck = false;
       if (this.blockedSpot(spots[i].base.x + sx, spots[i].base.z + sz)) {
         sx = 0;
         sz = 0;
+        if (this.blockedSpot(spots[i].base.x, spots[i].base.z)) {
+          // Their route itself touches something: step aside to the nearest free spot, or stay out of sight until it is clear.
+          stuck = true;
+          search: for (const r of [0.5, 1, 1.5, 2.2]) {
+            for (let a = 0; a < 8; a++) {
+              const cx = Math.cos((a * Math.PI) / 4) * r;
+              const cz = Math.sin((a * Math.PI) / 4) * r;
+              if (!this.blockedSpot(spots[i].base.x + cx, spots[i].base.z + cz)) {
+                sx = cx;
+                sz = cz;
+                stuck = false;
+                break search;
+              }
+            }
+          }
+        }
       }
+      entry.hidden = stuck;
       entry.sep.x = sx;
       entry.sep.z = sz;
     });
@@ -1700,7 +1723,7 @@ export class TruckGame {
   /** Is this spot inside a prop of the place, or in the truck's way? (People may not stand there.) */
   private blockedSpot(x: number, z: number): boolean {
     if (inTruckZone(x, z)) return true;
-    return PLACE_PROPS[this.place].concat(BACK_PROPS[this.place]).some((p) => Math.hypot(x - p.x, z - p.z) < propRadius(p) + 0.3);
+    return this.solids?.(x, z, 0.35) === true || PLACE_PROPS[this.place].concat(BACK_PROPS[this.place]).some((p) => Math.hypot(x - p.x, z - p.z) < propRadius(p) + 0.3);
   }
 
   /** A flat cartoon steps between two frames, and shows its back when it walks away from the player. */
@@ -1849,7 +1872,8 @@ export class TruckGame {
    * object to use, where to look (owner, 3 Dec 2026). The outline follows the shape of the thing itself.
    */
   private emitHints(): void {
-    const ids: HintTarget[] = this.tourView ? (this.tourObject ? [this.tourObject] : []) : this.hint && !this.paused && !this.panelOpen && !this.closingUp ? this.hint : [];
+    const managerHere = this.manager.visible && this.doorAmount > 0.5; // door open: the guide leads to him, not to the door
+    const ids: HintTarget[] = this.tourView ? (this.tourObject ? [this.tourObject] : []) : this.hint && !this.paused && !this.panelOpen && !this.closingUp ? this.hint.map((id) => (id === 'back-door' && managerHere ? 'manager' : id)) : [];
     const front = this.queue.front();
     const key = ids.map((id) => (id === 'customer' ? `customer:${front ? front.orderId : ''}` : id)).join('|') + (this.truckGroup ? this.truckGroup.uuid : '');
     if (key !== this.outlineKey) {
@@ -1859,6 +1883,8 @@ export class TruckGame {
         if (id === 'customer') {
           const model = front ? this.customers.get(front) : undefined;
           if (model) meshes.push(...meshesOf(model.root));
+        } else if (id === 'manager') {
+          meshes.push(...meshesOf(this.manager));
         } else {
           const b = INTERACTABLE_BOXES.find((x) => x.id === id)?.box;
           if (b) meshes.push(...meshesInBox([this.truckGroup, this.exteriorGroup].filter(Boolean), b));
@@ -1870,8 +1896,9 @@ export class TruckGame {
 
     // Where to look: the object to use (not the customer), while playing.
     let guide: HintGuide | null = null;
-    const target = this.tourView || this.paused || this.panelOpen || this.closingUp ? null : this.hint?.find((id) => id !== 'customer');
-    const box = target ? INTERACTABLE_BOXES.find((x) => x.id === target)?.box : undefined;
+    const target = this.tourView || this.paused || this.panelOpen || this.closingUp ? null : ids.find((id) => id !== 'customer');
+    const mp = this.manager.position;
+    const box = target === 'manager' ? { min: { x: mp.x - 0.3, y: mp.y + 1.0, z: mp.z - 0.3 }, max: { x: mp.x + 0.3, y: mp.y + 1.5, z: mp.z + 0.3 } } : target ? INTERACTABLE_BOXES.find((x) => x.id === target)?.box : undefined;
     if (target && box) {
       const c = new THREE.Vector3((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2);
       const cs = c.clone().applyMatrix4(this.camera.matrixWorldInverse);
@@ -1915,6 +1942,8 @@ export class TruckGame {
     this.shadowFlags(place);
     mergeStatic(place, place.userData.update as ((t: number, r: number) => void) | undefined);
     this.lastSkyMinute = -1;
+    this.solids = place.userData.solids;
+    setSolids(this.place, this.solids);
     this.applySky();
     this.spawnStrollers();
     this.spawnSitters();
