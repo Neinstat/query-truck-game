@@ -280,8 +280,8 @@ export function buildExterior(rival = false): THREE.Group {
 
 /**
  * The outdoor lights (owner, 8 Dec 2026): they come on when it is dark (the game lights them with `outdoorGlow`, sky.ts) and
- * are bought in the shop. 0 a porch bulb over the back door; 1 adds a lantern each side of the window; 2 adds a string of bulbs
- * along the awning and a lamp post in the yard. Each lamp is a real light at its bulb; the bulbs are listed in `userData.glow`
+ * are bought in the shop. 0 a porch bulb over the back door; 1 adds a string of bulbs along the awning; 2 adds a lamp post in
+ * the yard. Each lamp is a real light at its bulb; the bulbs are listed in `userData.glow`
  * so the game can dim them by day.
  */
 function yardLights(g: THREE.Group, tier: 0 | 1 | 2, at: { front: number; end: number; w: Box3 }): void {
@@ -308,19 +308,8 @@ function yardLights(g: THREE.Group, tier: 0 | 1 | 2, at: { front: number; end: n
   bulb(at.end + 0.13, doorY - 0.03, 0, 0.05);
   light(at.end + 0.6, doorY - 0.1, 0, 0.5, 3, [1, 0]);
   if (tier >= 1) {
-    // A lantern on a bracket each side of the window: a lit glass box with a cap and a base.
-    for (const x of [at.w.min.x - 0.42, at.w.max.x + 0.42]) {
-      const y = 1.95;
-      const z = at.front - 0.1;
-      block(g, 'inkSoft', [x - 0.03, y - 0.02, at.front - 0.12, x + 0.03, y + 0.02, at.front]); // bracket
-      block(g, 'ink', [x - 0.08, y - 0.17, z - 0.08, x + 0.08, y - 0.14, z + 0.08]); // base
-      block(g, 'ink', [x - 0.1, y + 0.06, z - 0.1, x + 0.1, y + 0.09, z + 0.1]); // cap
-      bulb(x, y - 0.05, z, 0.07);
-      light(x, 1.4, at.front - 0.8, 0.28, 3.5, [0, -1]);
-    }
-  }
-  if (tier >= 2) {
-    // A string of bulbs along the awning's front edge (the awning: y above the window, 0.95 deep, tilted 0.32).
+    // A string of bulbs along the awning's front edge (the awning: y above the window, 0.95 deep, tilted 0.32). (The black lanterns
+    // that hung each side of the window were taken away: owner, 10 Dec 2026.)
     const y = at.w.max.y + 0.22 - Math.sin(0.32) * AWNING_DEPTH - 0.1;
     const z = at.front - Math.cos(0.32) * AWNING_DEPTH - 0.02;
     const x1 = at.w.min.x - 0.25;
@@ -328,6 +317,8 @@ function yardLights(g: THREE.Group, tier: 0 | 1 | 2, at: { front: number; end: n
     block(g, 'ink', [x1, y + 0.07, z - 0.006, x2, y + 0.08, z + 0.006]);
     for (let i = 0; i <= 8; i++) bulb(x1 + ((x2 - x1) * i) / 8, y + (i % 2 ? 0 : 0.03), z, 0.035);
     light(0, y - 0.35, z - 0.6, 0.3, 4, [0, -1]);
+  }
+  if (tier >= 2) {
     // A lamp post in the yard behind the truck: a pole, a lantern head and a round foot.
     const px = at.end + 3.0;
     const pz = HZ + 1.0;
