@@ -5260,3 +5260,5 @@ body { line-height: 1.45; }
 .pj-pips i { width: 1.1rem; height: 1.1rem; border: 3px solid #4a2412; border-radius: 4px; background: #e9d7ae; }
 .pj-pips i.on { background: #f6b93b; }
 .pj-medal-disc { font-size: 1.1rem; }
+.difficulty-tag { justify-self: start; padding: 0.1rem 0.6rem; border: 2px solid #2b7a3a; border-radius: 999px; background: #d9f2d0; color: #1f5a2a; font: 700 0.9rem 'Fredoka', system-ui, sans-serif; }
+.difficulty-grow .difficulty-tag { border-color: #b8730f; background: #ffe7a0; color: #7a4a10; }

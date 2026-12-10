@@ -280,11 +280,12 @@ const en = {
   paceFacts: (customers: number, patience: string, speed: string) => ({ customers: `${customers} customers a day`, patience, speed }),
   paceSpeeds: { easy: 'Come slowly', normal: 'Come steadily', hard: 'Come fast' } as Record<Pace, string>,
   pacePatience: { easy: 'Wait a long time', normal: 'Wait a while', hard: 'Want it fast' } as Record<Pace, string>,
-  difficultyLevels: { cards: 'CARDS', fill: 'FILL IN', write: 'TYPE', grow: 'AUTO' } as Record<Difficulty, string>,
+  difficultyLevels: { cards: 'EASY', fill: 'MEDIUM', write: 'HARD', grow: 'ADAPTIVE' } as Record<Difficulty, string>,
+  difficultyTags: { cards: '👍 Good for beginners', fill: '', write: '', grow: '⭐ Recommended' } as Record<Difficulty, string>,
   difficulties: {
     cards: {
       name: 'Cards',
-      forWho: 'Best for: a relaxed start, or a quick review',
+      forWho: 'Best for: beginners, a relaxed start or a quick review',
       benefit: 'Almost no typing, so you can focus on how a query is built.',
       example: 'Order: “Show every menu item and its price.” You drag word blocks into the right order.',
     },
@@ -296,13 +297,13 @@ const en = {
     },
     write: {
       name: 'Write it yourself',
-      forWho: 'Best for: you want to really learn SQL',
+      forWho: 'Best for: you know SQL, or want to really learn it',
       benefit: 'Slower at first, but writing every query yourself is what makes it stick.',
       example: 'Same order. You get an empty box and write the whole query yourself.',
     },
     grow: {
       name: 'Grow with me',
-      forWho: 'Best for: not sure? Most players should start here',
+      forWho: 'Best for: not sure? It starts easy and grows with you',
       benefit: 'The game makes each topic harder only when you are ready.',
       example: 'Starts as cards. Each topic you get right becomes fill-in, then writing it yourself.',
     },
@@ -793,11 +794,12 @@ const id: UiText = {
   paceFacts: (customers: number, patience: string, speed: string) => ({ customers: `${customers} pelanggan sehari`, patience, speed }),
   paceSpeeds: { easy: 'Datang pelan', normal: 'Datang stabil', hard: 'Datang cepat' } as Record<Pace, string>,
   pacePatience: { easy: 'Menunggu lama', normal: 'Menunggu sebentar', hard: 'Ingin cepat' } as Record<Pace, string>,
-  difficultyLevels: { cards: 'KARTU', fill: 'ISI', write: 'KETIK', grow: 'OTOMATIS' } as Record<Difficulty, string>,
+  difficultyLevels: { cards: 'MUDAH', fill: 'SEDANG', write: 'SULIT', grow: 'ADAPTIF' } as Record<Difficulty, string>,
+  difficultyTags: { cards: '👍 Cocok untuk pemula', fill: '', write: '', grow: '⭐ Disarankan' } as Record<Difficulty, string>,
   difficulties: {
     cards: {
       name: 'Kartu',
-      forWho: 'Cocok untuk: mulai santai, atau latihan cepat',
+      forWho: 'Cocok untuk: pemula, mulai santai, atau latihan cepat',
       benefit: 'Hampir tanpa mengetik, jadi kamu fokus pada cara query disusun.',
       example: 'Pesanan: “Tampilkan semua menu beserta harganya.” Kamu menyusun kartu kata dengan urutan yang benar.',
     },
@@ -809,13 +811,13 @@ const id: UiText = {
     },
     write: {
       name: 'Tulis sendiri',
-      forWho: 'Cocok untuk: ingin benar-benar belajar SQL',
+      forWho: 'Cocok untuk: sudah tahu SQL, atau ingin benar-benar belajar',
       benefit: 'Awalnya lebih lambat, tapi menulis semua query sendiri membuat ilmunya melekat.',
       example: 'Pesanan sama. Kamu mendapat kotak kosong dan menulis seluruh query sendiri.',
     },
     grow: {
       name: 'Tumbuh bersamaku',
-      forWho: 'Cocok untuk: belum yakin? Kebanyakan pemain mulai dari sini',
+      forWho: 'Cocok untuk: belum yakin? Mulai mudah, lalu naik bersamamu',
       benefit: 'Game menaikkan kesulitan tiap topik hanya saat kamu sudah siap.',
       example: 'Mulai dari kartu. Tiap topik yang kamu kuasai naik jadi isi kosong, lalu tulis sendiri.',
     },
