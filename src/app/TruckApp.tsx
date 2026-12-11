@@ -15,6 +15,7 @@ import { coachStep, loadCoach, saveCoach, stepsDone, type CoachStepId } from './
 import { onboardingPending, setOnboardingPending, startAction } from './onboarding';
 import { endPractice, restartDay, skipToDay, SKIP_TITLE_KEY, startNextDay, startNextWeek, startPractice, useTruckShift, readLoading } from './useTruckShift';
 import { DaysScreen } from './DaysScreen';
+import { managerDue } from '../sql-core/truck/weeks';
 import { WelcomeScreen } from './WelcomeScreen';
 import { Guide, LoadingScreen, PauseMenu, TitleScreen, TruckTour } from './Menus';
 import { guideFor } from './guide';
@@ -233,7 +234,7 @@ export function TruckApp() {
     handled: [...day.served.map((s) => s.orderId), ...day.missed],
     clock: day.clock,
     // Practice runs are for the customers' orders: the Manager doesn't come.
-    managerDone: day.manager !== null || practice !== null,
+    managerDone: day.manager !== null || practice !== null || !managerDue(dayNumber),
     // A different place each day (sql-core/truck/places.ts); a practice is where that day was.
     place: todaysPlace(dayNumber, day.place).id,
     // `?rain` in the address: rain today whatever the weather (for testing).
@@ -631,6 +632,7 @@ export function TruckApp() {
             lang={lang}
             t={t}
             practice={practice !== null}
+            managerDue={managerDue(dayNumber)}
             onNewDay={() => (practice ? endPractice() : setTripOpen(true))}
             bonuses={practice ? [] : dayBonuses(past, day)}
             goalText={goalText}

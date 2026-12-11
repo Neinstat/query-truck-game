@@ -52,8 +52,8 @@ export const BADGES: readonly Badge[] = [
     how: { en: 'Serve customers on five days in a row.', id: 'Layani pelanggan lima hari berturut-turut.' },
     earned: ({ past }) => streak(past) >= 5 || past.some((_, i) => streak(past.slice(0, i + 1)) >= 5) },
   { id: 'manager-fan', icon: '👔', name: { en: 'Manager\'s favourite', id: 'Kesayangan Manajer' },
-    how: { en: 'Answer the Manager\'s questions on ten days.', id: 'Jawab pertanyaan Manajer di sepuluh hari.' },
-    earned: ({ past }) => past.filter((d) => d.manager !== null).length >= 10 },
+    how: { en: 'Answer the Manager\'s questions on five days.', id: 'Jawab pertanyaan Manajer di lima hari.' },
+    earned: ({ past }) => past.filter((d) => d.manager !== null).length >= 5 },
   { id: 'all-concepts', icon: '🎓', name: { en: 'Know your SQL', id: 'Paham SQL' },
     how: { en: 'Reach level 3 in every concept.', id: 'Capai level 3 di setiap konsep.' },
     earned: ({ past }) => {

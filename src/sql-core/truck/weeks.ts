@@ -78,3 +78,9 @@ export function nextWorkday(date: string): string {
   } while ([0, 6].includes(new Date(t).getUTCDay()));
   return new Date(t).toISOString().slice(0, 10);
 }
+
+/**
+ * The Manager only visits on Fridays, the last day of a week, after the player has learned something that week (owner, 11 Dec 2026:
+ * he knocked on the very first morning). In free mode he comes every day.
+ */
+export const managerDue = (dayNumber: number): boolean => isFreeMode(dayNumber) || weekOfDay(dayNumber).dayInWeek === DAYS_PER_WEEK;

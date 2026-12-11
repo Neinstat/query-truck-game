@@ -87,3 +87,17 @@ describe('free mode (6.9)', () => {
     expect(isWeekStart(36)).toBe(false);
   });
 });
+
+describe('the Manager only visits on Fridays', () => {
+  it('comes on day 5 of each week and every day of free mode, never on week 1 day 1', async () => {
+    const { managerDue } = await import('./weeks');
+    expect(managerDue(1)).toBe(false);
+    expect(managerDue(4)).toBe(false);
+    expect(managerDue(5)).toBe(true);
+    expect(managerDue(6)).toBe(false);
+    expect(managerDue(10)).toBe(true);
+    expect(managerDue(30)).toBe(true);
+    expect(managerDue(31)).toBe(true);
+    expect(managerDue(32)).toBe(true);
+  });
+});
