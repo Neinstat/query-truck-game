@@ -73,6 +73,7 @@ The world is **low-poly**: flat-shaded shapes in a small palette with a thin ink
 
 The SQL core has 34 levels in six chapters and thousands of automated tests: every order template variant is solvable, and Indonesian text has the same shape as English.
 
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): project rules: language, architecture, art licences, workflow
 - [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md): the full design and roadmap
 - [docs/AUTOMATION.md](docs/AUTOMATION.md): how the game is built — a scheduled agent opens pull requests with playable previews, the owner reviews
 - [docs/CASE_STUDY.md](docs/CASE_STUDY.md): how the game was designed and built, and what working with an AI agent taught the owner
