@@ -1,5 +1,5 @@
 /**
- * Badges and the day streak (GAME_DESIGN.md §10, 7.3). Everything is worked out from the day
+ * Badges and the day streak (docs/GAME_DESIGN.md §10, 7.3). Everything is worked out from the day
  * logs, the shop and the easter eggs found, like XP and mastery, so nothing needs a save of its
  * own and a badge can never be lost. A streak counts in-game days and is never punishing:
  * missing a real day changes nothing.

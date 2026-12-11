@@ -1,5 +1,5 @@
 /**
- * The day in the sky (GAME_DESIGN.md §7): the truck's working day, 10:00–17:00, is shown as a
+ * The day in the sky (docs/GAME_DESIGN.md §7): the truck's working day, 10:00–17:00, is shown as a
  * whole day from morning to night — a pale morning, a bright noon, a warm afternoon, a sunset,
  * and night with the park's lamps on. Pure logic (no Three.js), tested on its own.
  */

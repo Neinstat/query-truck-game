@@ -1,5 +1,5 @@
 /**
- * Week 3 · Daily Specials order templates (GAME_DESIGN.md §6): `ORDER BY`, `LIMIT`, `DISTINCT`,
+ * Week 3 · Daily Specials order templates (docs/GAME_DESIGN.md §6): `ORDER BY`, `LIMIT`, `DISTINCT`,
  * aliases and computed columns, and the `NULL`-first trap of `DESC`. Every sorted answer has no
  * ties (the sorted column is unique among the rows shown, and a `LIMIT` never cuts through a tie),
  * so there is exactly one right order. Text is English here; Indonesian lives in

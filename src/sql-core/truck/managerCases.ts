@@ -1,5 +1,5 @@
 /**
- * The Manager's daily cases (GAME_DESIGN.md §4, 6.7): small guided cases of one or two questions,
+ * The Manager's daily cases (docs/GAME_DESIGN.md §4, 6.7): small guided cases of one or two questions,
  * a pool per week. A case belongs to the week whose SQL it needs; on day N of week W the Manager
  * brings one from the cases of weeks 1…W (this week's more often). They follow the analyst's
  * five steps — the business question, the metric, the pattern, the opportunity, the action — and

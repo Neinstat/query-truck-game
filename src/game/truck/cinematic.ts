@@ -1,5 +1,5 @@
 /**
- * The title screen's film (GAME_DESIGN.md §11): a loop of slow camera shots round the world —
+ * The title screen's film (docs/GAME_DESIGN.md §11): a loop of slow camera shots round the world —
  * the truck, its awning and name board, inside at the counter, the place from high up, the car and the hitch,
  * the rig from the back corner and the seats — each a gentle move from one spot to another, with a short fade to
  * dark between shots. Pure logic (no Three.js), tested on its own.

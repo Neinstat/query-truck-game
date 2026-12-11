@@ -15,7 +15,7 @@ function load(): Difficulty | null {
   return hasPlayedBefore() ? 'grow' : null;
 }
 
-/** The player's difficulty (GAME_DESIGN.md §5), saved in this browser; `null` until a new player has chosen. */
+/** The player's difficulty (docs/GAME_DESIGN.md §5), saved in this browser; `null` until a new player has chosen. */
 export function useDifficulty(): [Difficulty | null, (d: Difficulty) => void] {
   const [difficulty, setDifficulty] = useState<Difficulty | null>(load);
   const choose = useCallback((d: Difficulty) => {

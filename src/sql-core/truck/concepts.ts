@@ -1,5 +1,5 @@
 /**
- * The SQL concepts customers' orders practise (GAME_DESIGN.md §5). Each order template has one
+ * The SQL concepts customers' orders practise (docs/GAME_DESIGN.md §5). Each order template has one
  * concept; the player's mastery of each concept decides which orders come back on which day.
  * Weeks 1–5 so far; Phase 6 adds the other weeks.
  */

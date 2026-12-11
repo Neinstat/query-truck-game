@@ -1,5 +1,5 @@
 /**
- * The difficulty choice (GAME_DESIGN.md §5, "Input: the player's choice"): how much of each query
+ * The difficulty choice (docs/GAME_DESIGN.md §5, "Input: the player's choice"): how much of each query
  * the player writes, chosen once on the first start and changeable later. It replaces the old
  * fixed "input grows with the week" rule, which lives on as the fourth option, *Grow with me*
  * (what saves from before 6.3 keep).

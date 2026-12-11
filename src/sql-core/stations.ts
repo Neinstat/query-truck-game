@@ -1,5 +1,5 @@
 /**
- * Stations: each one sees a different part of the data (GAME_DESIGN.md §8), which teaches that
+ * Stations: each one sees a different part of the data (docs/GAME_DESIGN.md §8), which teaches that
  * company data lives in many systems. In the food truck every station is an object the player can
  * use (truck/objects.ts). Pure data: no game engine or UI here.
  */

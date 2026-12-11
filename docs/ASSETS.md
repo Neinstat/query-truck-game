@@ -5,7 +5,7 @@ Which parts of the game's look are final and which are still placeholders.
 All models are built in code from boxes, cylinders and spheres (`src/game/truck/build.ts`) in the
 palette (`src/game/art/riso.ts`), flat-shaded, then drawn through a thin outline pass
 (`src/game/truck/lookPass.ts`). Final models are planned to come from CC0 3D packs (for example
-Kenney, Quaternius or Poly Pizza), recoloured to the palette and recorded in `CREDITS.md`
+Kenney, Quaternius or Poly Pizza), recoloured to the palette and recorded in `docs/CREDITS.md`
 with their source and licence. Earlier 2D art lives only in git history (see `docs/JOURNEY.md`).
 
 | Part | Status | Notes for the final version |

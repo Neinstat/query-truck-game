@@ -1,5 +1,5 @@
 /**
- * The riso inks (GAME_DESIGN.md §14.8): the only colours the game uses. Models are painted in
+ * The riso inks (docs/GAME_DESIGN.md §14.8): the only colours the game uses. Models are painted in
  * these inks, and the risograph shader (truck/risoPass.ts) maps every pixel back onto them with
  * dithered dots and mis-registered red outlines. Our own palette (no third-party licence).
  */

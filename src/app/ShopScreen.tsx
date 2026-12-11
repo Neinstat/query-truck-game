@@ -14,7 +14,7 @@ const COLOUR_SLOTS: readonly ShopSlot[] = ['paint', 'awning', 'wallPaint', 'furn
 const hexOf = (item: ShopItem): string | undefined => (COLOUR_SLOTS.includes(item.slot) ? ((RISO as Record<string, string>)[item.value] ?? undefined) : undefined);
 
 /**
- * The truck shop (GAME_DESIGN.md §10, 7.2), opened from the phone: money buys upgrades that change how the truck looks.
+ * The truck shop (docs/GAME_DESIGN.md §10, 7.2), opened from the phone: money buys upgrades that change how the truck looks.
  * Laid out like a real shop (owner, 7 Dec 2026): a title bar, tabs, and a card for every item with its picture, what it does, its
  * level and its price. Your cash sits in the top-left corner like everywhere else, not inside the shop.
  */

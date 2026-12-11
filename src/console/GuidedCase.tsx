@@ -45,7 +45,7 @@ type Props = {
 type Entry = 'cards' | 'fill' | 'write';
 
 /**
- * A guided case (GAME_DESIGN.md §5, the Manager's knock): one question at a time. Each step
+ * A guided case (docs/GAME_DESIGN.md §5, the Manager's knock): one question at a time. Each step
  * says what to find, starts the editor with its query (with a ___ to fill), ticks off
  * "run it → read it → answer it", and has its own hints. The last result the player ran is the
  * proof of the answer, so there is nothing to pin.

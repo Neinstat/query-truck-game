@@ -1,5 +1,5 @@
 /**
- * Easter eggs (GAME_DESIGN.md §10, 7.3): small hidden surprises that never block learning.
+ * Easter eggs (docs/GAME_DESIGN.md §10, 7.3): small hidden surprises that never block learning.
  * Which ones were found is saved in this browser. The queries that trigger some of them are
  * recognised here, so the rule is tested without a browser.
  */

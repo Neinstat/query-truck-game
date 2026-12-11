@@ -1,5 +1,5 @@
 /**
- * Sound design (GAME_DESIGN.md §7): every sound is made in the browser with the Web Audio API —
+ * Sound design (docs/GAME_DESIGN.md §7): every sound is made in the browser with the Web Audio API —
  * no audio files, so nothing to license. Plain TypeScript (no React, no Three.js): the app plays
  * sounds when the game tells it something happened (through the bridge) or when the player acts.
  *

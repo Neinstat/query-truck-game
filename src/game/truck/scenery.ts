@@ -1,5 +1,5 @@
 /**
- * The places the truck parks (GAME_DESIGN.md §7; which place on which day: sql-core/truck/places.ts).
+ * The places the truck parks (docs/GAME_DESIGN.md §7; which place on which day: sql-core/truck/places.ts).
  * Each place has its own ground, its own things near the truck (world.ts PLACE_PROPS, kept off the
  * customers' path), a far backdrop, and a little life (cars on the overpass, a skater, a bouncing
  * basketball, bobbing boats and gulls, a fountain). Built from boxes, cylinders and spheres in the

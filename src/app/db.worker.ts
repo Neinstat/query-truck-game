@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 /**
- * The database in a Web Worker (GAME_DESIGN.md §9): a slow query only blocks this
+ * The database in a Web Worker (docs/GAME_DESIGN.md §9): a slow query only blocks this
  * worker, never the game, and the page can stop it by ending the worker.
  * Messages: see WorkerRequest / WorkerReply in workerDatabase.ts.
  */

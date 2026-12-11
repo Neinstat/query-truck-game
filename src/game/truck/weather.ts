@@ -1,5 +1,5 @@
 /**
- * The weather (GAME_DESIGN.md §7): on some days it rains over the neon city. Each day gets its
+ * The weather (docs/GAME_DESIGN.md §7): on some days it rains over the neon city. Each day gets its
  * own showers, worked out from a seed (the day's orders), so a reload brings the same weather at
  * the same time. Pure logic (no Three.js), tested on its own.
  */

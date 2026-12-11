@@ -1,5 +1,5 @@
 /**
- * Order templates (GAME_DESIGN.md §5): one kind of request with parameters, e.g. "anything under
+ * Order templates (docs/GAME_DESIGN.md §5): one kind of request with parameters, e.g. "anything under
  * {max}?". Each template practises one concept, and each variant is one set of parameters with
  * what the customer buys once served. An order is a template + a variant, so its id
  * (`template:variant`, e.g. `price-under:3.5`) says everything needed to rebuild it, and the

@@ -1,5 +1,5 @@
 /**
- * The Manager's big cases (GAME_DESIGN.md §6, 6.8): on the fifth day of weeks 2–5 he brings one
+ * The Manager's big cases (docs/GAME_DESIGN.md §6, 6.8): on the fifth day of weeks 2–5 he brings one
  * guided case of three questions that follows the analyst's five steps — the business question,
  * the metric, the pattern, the opportunity, the action — and ends with a recommendation backed by
  * the result. They moved here from the v1 café (the story is now the truck's: no Grandma, no café),

@@ -7,7 +7,7 @@ const FLIGHT = 900;
 type Flying = { id: number; delay: number; x: number; y: number };
 
 /**
- * Top left, under the clock card (GAME_DESIGN.md §10, 7.1): the XP counter. When the player earns
+ * Top left, under the clock card (docs/GAME_DESIGN.md §10, 7.1): the XP counter. When the player earns
  * XP (a right answer handed over, a Manager case), the stars pop out in the middle of the screen,
  * fly to the counter's own star, and the number ticks up as each one lands. With reduced motion,
  * or while a menu is open, the number just changes.

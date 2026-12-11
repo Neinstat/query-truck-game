@@ -5,7 +5,7 @@ import type { StationId } from '../stations';
 export type CharacterId = 'grandma' | 'barista' | 'supplier' | 'regular' | 'manager';
 
 /**
- * How the player writes the query (see GAME_DESIGN.md §6):
+ * How the player writes the query (see docs/GAME_DESIGN.md §6):
  * - blocks:     arrange word blocks into a query (puzzle-style)
  * - fill-blank: a query with gaps; `___` marks each gap
  * - free:       type the whole query in the editor
@@ -55,7 +55,7 @@ type LevelBase = {
   hints: [string, string, string];
   /** Line the character says after a correct answer. */
   success: string;
-  /** Optional "So what?" question asked after reporting (GAME_DESIGN.md §5). */
+  /** Optional "So what?" question asked after reporting (docs/GAME_DESIGN.md §5). */
   soWhat?: SoWhat;
 };
 
@@ -69,7 +69,7 @@ export type RequestLevel = LevelBase & {
 };
 
 /**
- * A Mini Case (GAME_DESIGN.md §5): the player runs any queries, pins results as evidence,
+ * A Mini Case (docs/GAME_DESIGN.md §5): the player runs any queries, pins results as evidence,
  * and answers conclusion questions. Always typed freely, in the editor.
  */
 export type CaseLevel = LevelBase & {

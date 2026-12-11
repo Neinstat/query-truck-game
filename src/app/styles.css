@@ -874,7 +874,7 @@ body {
   }
 }
 
-/* Food truck v2 (GAME_DESIGN.md §14): the fixed 480×270 scene fills the screen. */
+/* Food truck v2 (docs/GAME_DESIGN.md §14): the fixed 480×270 scene fills the screen. */
 .truck-app {
   position: fixed;
   inset: 0;

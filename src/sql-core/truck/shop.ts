@@ -1,5 +1,5 @@
 /**
- * Coins and the truck shop (GAME_DESIGN.md §10, 7.2). The truck starts plain and a bit worn on
+ * Coins and the truck shop (docs/GAME_DESIGN.md §10, 7.2). The truck starts plain and a bit worn on
  * purpose; coins earned at the window buy upgrades that visibly change it. Coins are worked out
  * from the day logs (like XP), so a replay never pays twice; only what was bought is saved.
  * Pure data: the game reads the resulting look (`truckLook`), the shop screen reads `SHOP_ITEMS`.

@@ -1,5 +1,5 @@
 /**
- * How to play (GAME_DESIGN.md §4, §7; shortened and brought up to date 3 Dec 2026): the guide opened from the pause menu, the title screen, or
+ * How to play (docs/GAME_DESIGN.md §4, §7; shortened and brought up to date 3 Dec 2026): the guide opened from the pause menu, the title screen, or
  * the book on the truck's back counter. English here; Indonesian in locales/id/guide.ts (same
  * shape, tested). Table names stay in English.
  */

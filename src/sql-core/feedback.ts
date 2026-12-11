@@ -24,7 +24,7 @@ export type Feedback =
   | { kind: 'transaction' }
   /** SET, RESET or DO: not a question for the data. */
   | { kind: 'not-a-query' }
-  /** The table exists, but this station's console can't see it (GAME_DESIGN.md §3). */
+  /** The table exists, but this station's console can't see it (docs/GAME_DESIGN.md §3). */
   | { kind: 'other-station'; table: string; station: StationId | null }
   /** The player stopped a query that was taking too long. */
   | { kind: 'stopped' }

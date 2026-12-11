@@ -51,7 +51,7 @@ const METER: Record<Difficulty, { dots: number; label: string }> = {
   grow: { dots: 1, label: '1→3' },
 };
 
-/** The choice of how much of each query the player writes (GAME_DESIGN.md §5). */
+/** The choice of how much of each query the player writes (docs/GAME_DESIGN.md §5). */
 export function DifficultyPicker({
   t,
   current,

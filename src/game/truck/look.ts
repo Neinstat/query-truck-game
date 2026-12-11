@@ -1,5 +1,5 @@
 /**
- * What the player's upgrades (GAME_DESIGN.md §10, 7.2) make the truck look like: the colour of the
+ * What the player's upgrades (docs/GAME_DESIGN.md §10, 7.2) make the truck look like: the colour of the
  * band round the body, the awning's stripe colour, and which espresso machine stands on the back
  * counter, the till (paper notes, tablet or computer) and the menu board's state (9.7). Set once, before the truck is built; buying an upgrade reloads the page so the truck is
  * built again. The defaults are the original truck, so tests and tools see no change.

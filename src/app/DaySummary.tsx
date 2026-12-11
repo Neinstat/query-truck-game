@@ -19,7 +19,7 @@ const money = (n: number) => `$${n.toFixed(2)}`;
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 /**
- * The end-of-day summary (GAME_DESIGN.md §4): orders served and missed, revenue, tips and stars,
+ * The end-of-day summary (docs/GAME_DESIGN.md §4): orders served and missed, revenue, tips and stars,
  * and how each concept practised today moved (it decides when it comes back). Sales come from a real
  * query on today's sales (not shown: a new player has not learnt such a query yet).
  */

@@ -27,7 +27,7 @@ async function shape(look: TruckLookInput): Promise<string> {
   }
 }
 
-// Upgrade slots and their tiers (GAME_DESIGN.md §9, owner O7: a tier differs in shape or make, never only in colour).
+// Upgrade slots and their tiers (docs/GAME_DESIGN.md §9, owner O7: a tier differs in shape or make, never only in colour).
 const SLOTS: [keyof TruckLookInput, number[]][] = [
   ['sink', [0, 1, 2]],
   ['fryer', [0, 1, 2]],

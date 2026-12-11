@@ -1,7 +1,7 @@
 /**
  * Grandma's till records: `customers` and `sales`, made by a generator with a fixed seed,
  * so the data is realistic in size but always exactly the same (level answers stay stable
- * and testable). GAME_DESIGN.md §11.
+ * and testable). docs/GAME_DESIGN.md §11.
  *
  * Period: 1 August – 31 October 2026. Hidden patterns, each found later with SQL:
  * - Tuesdays are quiet: it's market day in town, so fewer orders (but normal-sized ones).

@@ -50,4 +50,4 @@ About 30,900 lines of TypeScript and content in 186 files, with about 3,600 of t
 
 ## Try it
 
-Play at <https://neinstat.github.io/query-truck-game/>. Source and history are on GitHub; every design decision is in [GAME_DESIGN.md](../GAME_DESIGN.md).
+Play at <https://neinstat.github.io/query-truck-game/>. Source and history are on GitHub; every design decision is in [GAME_DESIGN.md](GAME_DESIGN.md).

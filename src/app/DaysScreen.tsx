@@ -9,7 +9,7 @@ import type { Practice, PracticeMode } from './useTruckShift';
 import { HelpButton } from './HelpContext';
 
 /**
- * The Days screen (GAME_DESIGN.md §5, owner's idea 23 Nov 2026), from the pause menu: every day
+ * The Days screen (docs/GAME_DESIGN.md §5, owner's idea 23 Nov 2026), from the pause menu: every day
  * played so far — where the truck stood, the SQL it practised, how it went — and today. Any day
  * can be practised again, with its very orders or with the same topics in new cases: a query is
  * learnt by writing it again and again. Practice runs never change progress (useTruckShift).

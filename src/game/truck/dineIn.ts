@@ -1,5 +1,5 @@
 /**
- * Eating in (GAME_DESIGN.md §14.4): after being served, some customers sit down for a while
+ * Eating in (docs/GAME_DESIGN.md §14.4): after being served, some customers sit down for a while
  * instead of walking off with their order: on the place's benches and picnic tables, or at the
  * truck's own folding bistro sets. Pure logic (no Three.js), tested on its own.
  *

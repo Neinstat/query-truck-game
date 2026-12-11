@@ -1,5 +1,5 @@
 /**
- * The generated till records must keep telling the same stories (GAME_DESIGN.md §11):
+ * The generated till records must keep telling the same stories (docs/GAME_DESIGN.md §11):
  * levels and Mini Cases depend on them. If a change here breaks a test, the data story changed.
  */
 import { beforeAll, describe, expect, it } from 'vitest';

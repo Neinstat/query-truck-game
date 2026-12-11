@@ -1,5 +1,5 @@
 /**
- * Week 4 · Counting the Till order templates (GAME_DESIGN.md §6): `COUNT`, `SUM`, `AVG`/`ROUND`,
+ * Week 4 · Counting the Till order templates (docs/GAME_DESIGN.md §6): `COUNT`, `SUM`, `AVG`/`ROUND`,
  * `GROUP BY`, `HAVING` and dates, all on `sales` at the tablet. The answers are graded on the data
  * as it is right now, today's own sales included, so no template sorts: the checker ignores row
  * order when the solution has no `ORDER BY`. Text is English here; Indonesian lives in

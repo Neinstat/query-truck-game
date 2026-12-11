@@ -1,5 +1,5 @@
 /**
- * The things in the food truck the player can use (GAME_DESIGN.md §7–§8), and which tables each
+ * The things in the food truck the player can use (docs/GAME_DESIGN.md §7–§8), and which tables each
  * one sees. Every object is a "station": a PostgreSQL role that may only read its own tables,
  * which teaches that company data lives in many systems. Pure data: no game engine or UI here.
  */

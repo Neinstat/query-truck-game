@@ -2,7 +2,7 @@
 
 > A first-person 3D web game for learning SQL while learning to **think like a Business Intelligence (BI) analyst**. You run a coffee food truck parked in a city park; customers at the window bring requests you answer with SQL on the truck's tablet, and a bossy manager knocks on the back door with business questions.
 >
-> **Status:** 🚚 Version 2 (3D food truck) was locked in on 17 Nov 2026. Phases 1–5 are done except the owner's 5.3 playtest; **Phase 6 (the six-week curriculum) is in progress, built by a scheduled agent.** Target: **released on 9 Dec 2026** (see *Scope & goals*). Version 1 (a top-down 2D café, MVP finished 16 Nov 2026) has been removed from the code; it lives in git tag `v1-cafe-mvp`. How the design got here, with screenshots: [`docs/JOURNEY.md`](docs/JOURNEY.md).
+> **Status:** 🚚 Version 2 (3D food truck) was locked in on 17 Nov 2026. Phases 1–5 are done except the owner's 5.3 playtest; **Phase 6 (the six-week curriculum) is in progress, built by a scheduled agent.** Target: **released on 9 Dec 2026** (see *Scope & goals*). Version 1 (a top-down 2D café, MVP finished 16 Nov 2026) has been removed from the code; it lives in git tag `v1-cafe-mvp`. How the design got here, with screenshots: [`docs/JOURNEY.md`](JOURNEY.md).
 >
 > This document is the single source of truth for design decisions. Update it whenever a new decision is made.
 >
@@ -12,7 +12,7 @@
 
 ## Scope & goals (decided 24 Nov 2026)
 
-**Why this project exists** (owner's words, 24 Nov 2026): a **portfolio** project, **released for free**, and the owner's first project for **learning to work with AI agents** in Claude Code (an agent builds, the owner reviews — see [`docs/AUTOMATION.md`](docs/AUTOMATION.md)). After December the owner moves on to other projects, so the game must be **finished, not endless**.
+**Why this project exists** (owner's words, 24 Nov 2026): a **portfolio** project, **released for free**, and the owner's first project for **learning to work with AI agents** in Claude Code (an agent builds, the owner reviews — see [`docs/AUTOMATION.md`](AUTOMATION.md)). After December the owner moves on to other projects, so the game must be **finished, not endless**.
 
 **What a player should get out of it:** after the six weeks they can do **junior BI analyst interview SQL** — filtering, aggregation, `JOIN`s, and a simple analysis case. At the very least, every player learns something new. Beyond syntax, the game teaches the **analyst's way of thinking** that the owner sees in BI work:
 
@@ -176,7 +176,7 @@ These become order templates and manager cases in Phase 6.
 
 ## 7. Look and feel (locked in 17 Nov 2026)
 
-The look was found through six prototypes (see [`docs/JOURNEY.md`](docs/JOURNEY.md)). The one **locked in** is the last:
+The look was found through six prototypes (see [`docs/JOURNEY.md`](JOURNEY.md)). The one **locked in** is the last:
 
 - **First-person 3D** with **Three.js**. The player stands inside the truck: **WASD / arrow keys** to walk, the **mouse** to look (captured automatically, no click needed; Esc frees it and pauses), aim the **crosshair** at something and press **E** or click. Movement stays inside the truck so the focus stays on SQL.
 - **The truck** (6 × 2.4 × 2.4 m): serving window + counter + tablet in the front wall; **fridge & stock shelves** at the left end (`inventory`); a **back counter** with a red espresso machine, a clock, the **menu board** (`menu_items`) and the **recipe binders** (`recipes`); the **back door** at the right end (The Manager).
@@ -188,7 +188,7 @@ The look was found through six prototypes (see [`docs/JOURNEY.md`](docs/JOURNEY.
 - **One style for every screen** (owner, 29 Nov 2026, 9.20): everything that is not the 3D world is **pixel art in the opening story's style** (our palette in `src/app/pixel/`, Pixelify Sans lettering, stepped animations) set on **wooden brown boards** (the title card's look: `.wood-panel`, `.wood-button`, gold inner frame). The trip home, the end of the day, the morning map and the story follow it; 3D stays for the truck, the places and the garage. Flat vector scenes and the old cream/navy cards are not used any more. The opening story's look and the wooden menus are the two things the owner likes and wants kept.
 - **A clean low-poly style** (changed 21 Nov 2026): flat-shaded shapes in a small palette (`src/game/art/riso.ts`), drawn at full screen resolution, with a thin, soft ink outline where depth jumps (`src/game/truck/lookPass.ts`). Until then the game used a "risograph print" look (low resolution, a 4×4 Bayer dither onto a few inks, a mis-registered red outline); the owner found the dither tiring to look at while playing, so it was dropped. Colours are used exactly as written (no sRGB → linear conversion), and lights are neutral × π (Three.js uses physical light units).
 - **The Data Lens was removed** (owner, 8 Dec 2026: the database makes it useless). Earlier notes on the lens below are history. **B** (or the computer on the front counter) opens the database; the tables an order needs are starred there.
-- **Placeholder models** made from basic shapes (boxes, cylinders, spheres). Final models will come from **CC0** 3D packs (Kenney, Quaternius, Poly Pizza), recoloured to the palette. The status of every part is in [`docs/ASSETS.md`](docs/ASSETS.md); sources and licences go in `CREDITS.md`.
+- **Placeholder models** made from basic shapes (boxes, cylinders, spheres). Final models will come from **CC0** 3D packs (Kenney, Quaternius, Poly Pizza), recoloured to the palette. The status of every part is in [`docs/ASSETS.md`](ASSETS.md); sources and licences go in `CREDITS.md`.
 - React draws the overlays (the SQL tablet, the speech bubble that follows the customer's head, the crosshair, the HUD). The 3D code never imports React; the two only talk through `src/game/truck/bridge.ts`.
 - Size: the 3D code (Three.js + game) is about 128 KB gzipped and loads after the page appears.
 - Not yet: phone controls (see §13).
@@ -405,7 +405,7 @@ Patience & tips (4.10) and the saved, replayed day log (4.9) were already built 
 
 ### Phase 6 plan — six-week curriculum
 
-From 24 Nov 2026 Phase 6 is built by a **scheduled agent** (see [`docs/AUTOMATION.md`](docs/AUTOMATION.md)): each run it takes the first open iteration below, builds it on its own branch and opens a pull request with a playable preview; the owner reviews, comments and merges. Iterations marked 👤 are the owner's. Owner's decision (24 Nov 2026): Phase 6 may start before the 5.3 playtest; what the playtest finds comes back as review comments and fixes. **Fast plan** (owner, 24 Nov 2026, to finish before 11 Dec): the Skill Check iteration was cut, and translations are no longer an iteration of their own — **every iteration ships its `id` text** (tests compare the shapes).
+From 24 Nov 2026 Phase 6 is built by a **scheduled agent** (see [`docs/AUTOMATION.md`](AUTOMATION.md)): each run it takes the first open iteration below, builds it on its own branch and opens a pull request with a playable preview; the owner reviews, comments and merges. Iterations marked 👤 are the owner's. Owner's decision (24 Nov 2026): Phase 6 may start before the 5.3 playtest; what the playtest finds comes back as review comments and fixes. **Fast plan** (owner, 24 Nov 2026, to finish before 11 Dec): the Skill Check iteration was cut, and translations are no longer an iteration of their own — **every iteration ships its `id` text** (tests compare the shapes).
 
 | # | Iteration | Done when… |
 |---|---|---|

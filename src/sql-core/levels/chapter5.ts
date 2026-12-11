@@ -3,7 +3,7 @@ import type { Chapter } from './types';
 /**
  * Chapter 5 — The Analysis Case (storeroom and back office)
  * SQL: everything so far, many queries in a row. Business skill: "Sales dropped — why?"
- * The story is in the data (GAME_DESIGN.md §11): from 1 October the milk comes at noon from a cheaper
+ * The story is in the data (docs/GAME_DESIGN.md §11): from 1 October the milk comes at noon from a cheaper
  * supplier, so on most October mornings there is no milk — and the lattes, cappuccinos and their
  * customers are gone.
  */

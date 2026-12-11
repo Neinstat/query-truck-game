@@ -27,7 +27,7 @@ import { clearHelpSeen } from './help';
 import { getDayDatabase } from './database';
 
 /**
- * A shift in the food truck (GAME_DESIGN.md §4): the database, the customer at the window and
+ * A shift in the food truck (docs/GAME_DESIGN.md §4): the database, the customer at the window and
  * their order, and what using each object in the truck does:
  * - the object the order needs (tablet, fridge, recipe binders) opens the order's console;
  * - any other object with data opens a "look around" console on its own tables, ungraded;
@@ -67,7 +67,7 @@ function write(key: string, value: unknown): void {
 }
 
 /**
- * A practice run (GAME_DESIGN.md §5, the Days screen): an earlier day played again — the same
+ * A practice run (docs/GAME_DESIGN.md §5, the Days screen): an earlier day played again — the same
  * orders, or the same concepts with new cases — kept apart from the real progress. It never
  * becomes a past day and never changes mastery; leaving it goes back to today as it was.
  */

@@ -57,7 +57,7 @@ export async function createCafeDatabase(): Promise<LocalCafeDatabase> {
 }
 
 /**
- * One role per station with SELECT on its own tables only (GAME_DESIGN.md §10), so a query to
+ * One role per station with SELECT on its own tables only (docs/GAME_DESIGN.md §10), so a query to
  * another station's table fails like in a real company. `set_config` is taken away from everyone
  * but the owner, so a player can't use it to switch back to the all-seeing role.
  */
