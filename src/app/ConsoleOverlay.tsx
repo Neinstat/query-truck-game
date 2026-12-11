@@ -1,3 +1,4 @@
+import { SkipCaseDialog } from './SkipCaseDialog';
 import { useEffect, useState } from 'react';
 import type { CafeDatabase } from '../sql-core/db';
 import type { Lang } from '../sql-core/feedback';
@@ -12,6 +13,7 @@ import { RewardLine } from './Stars';
 import { HelpButton, LessonsButton } from './HelpContext';
 import type { Reward } from './rewards';
 import type { Difficulty } from '../sql-core/truck/difficulty';
+import type { ConceptId } from '../sql-core/truck/concepts';
 
 type Props = {
   stationName: string;
@@ -76,6 +78,7 @@ export function ConsoleOverlay(props: Props) {
   } = props;
   const [solved, setSolved] = useState(false);
   const [skipAsk, setSkipAsk] = useState(false);
+  const [stepConcepts, setStepConcepts] = useState<ConceptId[]>([]);
   const guidedCase = isCase(level) && level.guided;
   const [lessonOpen, setLessonOpen] = useState(props.lessonOpen ?? false);
 
@@ -105,37 +108,23 @@ export function ConsoleOverlay(props: Props) {
         <header className="console-panel-header">
           <h2 className="console-panel-title">{stationName}</h2>
           {props.orderNo && props.orderNo.n > 0 && <span className="order-pill">{t.orderNo(props.orderNo.n, props.orderNo.total)}</span>}
-          {/* The Manager's case: put him off, or send him away for today (one small row, in the header). */}
-          {speech && props.onSkipCase && !solved && (
-            <div className="manager-actions">
-              {skipAsk ? (
-                <>
-                  <span className="manager-actions-ask">{t.managerSkipSure}</span>
-                  <button type="button" className="manager-action manager-action-danger" onClick={props.onSkipCase}>
-                    {t.managerSkipYes}
-                  </button>
-                  <button type="button" className="manager-action" onClick={() => setSkipAsk(false)}>
-                    {t.dialogueClose}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button type="button" className="manager-action" onClick={onClose}>
-                    {t.managerLaterBtn}
-                  </button>
-                  <button type="button" className="manager-action manager-action-skip" onClick={() => setSkipAsk(true)}>
-                    {t.managerSkipBtn}
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-          {!speech && <LessonsButton concept={props.lessonConcept} />}
+          <LessonsButton concept={props.lessonConcept ?? stepConcepts[0]} recommended={props.lessonConcept ? [props.lessonConcept] : stepConcepts} />
           <HelpButton topic={speech ? 'manager' : 'order'} />
           <button className="close-button" onClick={onClose} aria-label={t.dialogueClose}>
             ✕
           </button>
         </header>
+
+        {speech && props.onSkipCase && !solved && (
+          <div className="manager-bar2">
+            <button type="button" className="manager-bar2-button" onClick={onClose}>
+              {t.managerLaterBtn}
+            </button>
+            <button type="button" className="manager-bar2-button manager-bar2-skip" onClick={() => setSkipAsk(true)}>
+              {t.managerSkipBtn}
+            </button>
+          </div>
+        )}
 
         {speech && !props.onSkipCase && (
           <blockquote className="console-speech">
@@ -172,6 +161,7 @@ export function ConsoleOverlay(props: Props) {
             onRevealHint={onRevealHint}
             asker={speech?.speaker}
             difficulty={props.difficulty}
+            onConcepts={setStepConcepts}
             onSolved={(wrong) => {
               setSolved(true);
               onCorrect(wrong);
@@ -218,6 +208,16 @@ export function ConsoleOverlay(props: Props) {
             <div className="loading-bar" aria-hidden="true" />
             <p className="loading">{t.loading}</p>
           </div>
+        )}
+        {skipAsk && props.onSkipCase && (
+          <SkipCaseDialog
+            t={t}
+            onKeep={() => setSkipAsk(false)}
+            onSkip={() => {
+              setSkipAsk(false);
+              props.onSkipCase?.();
+            }}
+          />
         )}
       </section>
     </div>

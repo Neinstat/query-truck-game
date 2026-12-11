@@ -346,6 +346,8 @@ export function DevPanel({ bridge, day, past, place, hasOrder, onServe, onRestar
             <dd className={stats && stats.fps < 40 ? 'dev-bad' : ''}>{stats?.fps ?? '–'}</dd>
             <dt>Draw calls / frame</dt>
             <dd>{stats?.drawCalls ?? '–'}</dd>
+            <dt>Render scale</dt>
+            <dd>{stats ? `${stats.scale.toFixed(2)}x (steps down by itself below ~55 fps)` : '–'}</dd>
             <dt>Triangles / frame</dt>
             <dd>{stats ? stats.triangles.toLocaleString() : '–'}</dd>
             <dt>Geometries in memory</dt>

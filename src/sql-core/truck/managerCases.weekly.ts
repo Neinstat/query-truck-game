@@ -104,7 +104,7 @@ export const WEEKLY_CASES: DailyCase[] = [
           correct: 0,
         },
         en: {
-          prompt: 'The menu goes to the printer tomorrow. What should we fix first?',
+          prompt: 'The menu goes to the printer tomorrow. Which menu problem should we fix first?',
           goal: 'Fix the gap that costs us money first. Check whether the item with no price is marked available: if it is, customers can ask for it and we cannot charge them.',
           read: 'The item is marked available (TRUE) and still has no price. That is the first fix.',
           hints: [
@@ -114,7 +114,7 @@ export const WEEKLY_CASES: DailyCase[] = [
           reply: '',
         },
         id: {
-          prompt: 'Menu masuk percetakan besok. Apa yang harus kita perbaiki dulu?',
+          prompt: 'Menu masuk percetakan besok. Masalah menu mana yang harus kita perbaiki dulu?',
           goal: 'Perbaiki lubang yang merugikan uang dulu. Cek apakah item tanpa harga itu ditandai tersedia: kalau ya, pelanggan bisa memesannya dan kita tidak bisa menagihnya.',
           read: 'Item itu ditandai tersedia (TRUE) tapi tetap tanpa harga. Itulah perbaikan pertama.',
           hints: [
@@ -291,7 +291,7 @@ export const WEEKLY_CASES: DailyCase[] = [
           correct: 0,
         },
         en: {
-          prompt: 'Why is that day quiet?',
+          prompt: 'What most likely explains why that day is quiet?',
           goal: 'Revenue = orders × average order value. Add the average order value (revenue per order) to each weekday and compare the quiet day with the rest: is it the number of orders or their size?',
           read: 'Look at avg_order for every weekday: is the quiet day different? Then look at orders.',
           hints: [
@@ -301,7 +301,7 @@ export const WEEKLY_CASES: DailyCase[] = [
           reply: 'Hm. So the question is how to bring people in.',
         },
         id: {
-          prompt: 'Kenapa hari itu sepi?',
+          prompt: 'Apa penjelasan yang paling mungkin kenapa hari itu sepi?',
           goal: 'Pendapatan = jumlah pesanan × rata-rata nilai pesanan. Tambahkan rata-rata nilai pesanan (pendapatan per pesanan) di tiap hari kerja dan bandingkan hari sepi dengan yang lain: apakah soal jumlah pesanan atau ukurannya?',
           read: 'Lihat avg_order di setiap hari: apakah hari sepi berbeda? Lalu lihat orders.',
           hints: [
@@ -330,14 +330,14 @@ export const WEEKLY_CASES: DailyCase[] = [
           correct: 0,
         },
         en: {
-          prompt: 'What should we do about the quiet day?',
+          prompt: 'What should we do to bring in more orders on the quiet day?',
           goal: 'Look inside the quiet day, hour by hour. If only one hour were weak, an offer there would be enough. If every hour is thin, the whole day needs a reason to come.',
           read: 'Is there one weak hour, or are all the hours thin?',
           hints: ['The blank is the weekday number you found in the first step.', 'Replace ___ with that number (no quotes) and press Run.'],
           reply: '',
         },
         id: {
-          prompt: 'Apa yang sebaiknya kita lakukan soal hari sepi itu?',
+          prompt: 'Apa yang sebaiknya kita lakukan supaya hari sepi itu lebih ramai pesanan?',
           goal: 'Lihat ke dalam hari sepi itu, jam demi jam. Kalau hanya satu jam yang lemah, penawaran di jam itu cukup. Kalau semua jam tipis, seluruh hari butuh alasan untuk datang.',
           read: 'Apakah hanya ada satu jam yang lemah, atau semua jam tipis?',
           hints: ['Bagian kosong itu nomor hari yang kamu temukan di langkah pertama.', 'Ganti ___ dengan nomor itu (tanpa tanda kutip) lalu tekan Jalankan.'],
@@ -404,14 +404,14 @@ export const WEEKLY_CASES: DailyCase[] = [
             "SELECT m.name FROM sales s JOIN customers c ON c.customer_id = s.customer_id JOIN menu_items m ON m.item_id = s.item_id WHERE c.name IN ('Grace Hughes', 'Chloe Diaz', 'Lily Lopez', 'Noah Owens') GROUP BY m.name ORDER BY SUM(s.quantity) DESC LIMIT 1;",
         },
         en: {
-          prompt: 'What did these four order most?',
+          prompt: 'Which item do these four lapsed regulars order most often?',
           goal: 'Join sales with customers and menu_items, keep the four regulars who left, add up the units per item and sort from the biggest.',
           read: 'The first row is what they bought most. Pick that item.',
           hints: ['The blank is how many items to keep: the top three is enough.', 'Replace ___ with 3 and press Run: the first row is the answer.'],
           reply: 'Hm. Hold on to that item. Now: what do we do?',
         },
         id: {
-          prompt: 'Apa yang paling banyak dipesan keempat orang ini?',
+          prompt: 'Item apa yang paling sering dipesan keempat langganan yang menghilang ini?',
           goal: 'Gabungkan sales dengan customers dan menu_items, pertahankan empat langganan yang pergi, jumlahkan unit per item dan urutkan dari yang terbesar.',
           read: 'Baris pertama adalah yang paling banyak mereka beli. Pilih item itu.',
           hints: ['Bagian kosong itu jumlah item yang disimpan: tiga teratas cukup.', 'Ganti ___ dengan 3 lalu tekan Jalankan: baris pertama adalah jawabannya.'],
@@ -592,7 +592,7 @@ export const WEEKLY_CASES: DailyCase[] = [
           correct: 1,
         },
         en: {
-          prompt: 'What is the most likely cause?',
+          prompt: "What is the most likely cause of October's drop in sales?",
           goal: 'Look in the storeroom: inventory says on which days the milk ran out, suppliers says who delivers and when. Join them and count the days with a sold_out_at for each supplier.',
           read: 'One supplier has 0 days out of milk; the other, which delivers at noon, has 24. The mornings run dry before the delivery arrives.',
           hints: [
@@ -602,7 +602,7 @@ export const WEEKLY_CASES: DailyCase[] = [
           reply: 'Hm. So it is the delivery. One last question: what do we do?',
         },
         id: {
-          prompt: 'Apa penyebab yang paling mungkin?',
+          prompt: 'Apa penyebab paling mungkin turunnya penjualan di bulan Oktober?',
           goal: 'Lihat gudang: inventory mencatat di hari mana susu habis, suppliers mencatat siapa yang mengantar dan kapan. Gabungkan keduanya dan hitung hari yang punya sold_out_at untuk tiap pemasok.',
           read: 'Satu pemasok punya 0 hari kehabisan susu; yang lain, yang mengantar jam 12 siang, punya 24. Pagi hari kering sebelum pengiriman tiba.',
           hints: [
@@ -632,7 +632,7 @@ export const WEEKLY_CASES: DailyCase[] = [
           correct: 0,
         },
         en: {
-          prompt: 'So what should we do?',
+          prompt: "Given what the data shows, what should we do first to win back October's sales?",
           goal: 'Step five is the action, backed by evidence. Compare the two milk suppliers: what the change saves per litre, against what it cost us in sales.',
           read: 'The new supplier is 25 cents a litre cheaper, but it cost about 1,900 in monthly sales. Fix the cause, not the symptom.',
           hints: [
@@ -642,7 +642,7 @@ export const WEEKLY_CASES: DailyCase[] = [
           reply: '',
         },
         id: {
-          prompt: 'Jadi, apa yang sebaiknya kita lakukan?',
+          prompt: 'Melihat data tadi, apa yang sebaiknya kita lakukan lebih dulu untuk mengembalikan penjualan Oktober?',
           goal: 'Langkah lima adalah tindakan, didukung bukti. Bandingkan dua pemasok susu: apa yang dihemat per liter, melawan apa yang hilang dari penjualan kita.',
           read: 'Pemasok baru lebih murah 25 sen per liter, tapi membuat kita kehilangan sekitar 1.900 penjualan per bulan. Perbaiki penyebabnya, bukan gejalanya.',
           hints: [

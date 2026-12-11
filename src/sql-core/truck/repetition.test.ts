@@ -1,3 +1,4 @@
+import { objectForStation } from './objects';
 import { describe, expect, it } from 'vitest';
 import { CONCEPTS, CONCEPT_WEEK, type ConceptId } from './concepts';
 import { missOrder, newDay, serveOrder, type DayLog } from './day';
@@ -11,6 +12,7 @@ import {
   NEW_PER_DAY,
   ORDERS_PER_DAY,
   nextDay,
+  objectsOpenOn,
   parsePastDays,
   planDay,
   practise,
@@ -155,11 +157,11 @@ describe('days that follow', () => {
   it('starts on the first play day, then plans each next day from what was practised', () => {
     const first = nextDay([]);
     expect(first.date).toBe('2026-11-01');
-    expect(first.orders).toEqual(planDay('2026-11-01', {}, [], 1));
+    expect(first.orders).toEqual(planDay('2026-11-01', {}, [], 1, ORDERS_PER_DAY, 1));
     const day1 = play(first, 3);
     const second = nextDay([day1]);
     expect(second.date).toBe('2026-11-02');
-    expect(second.orders).toEqual(planDay('2026-11-02', masteryFrom([day1]), day1.orders, 1));
+    expect(second.orders).toEqual(planDay('2026-11-02', masteryFrom([day1]), day1.orders, 1, ORDERS_PER_DAY, 2));
     expect(second.served).toEqual([]);
     expect(second.clock).toBe(600);
   });
@@ -216,5 +218,25 @@ describe('practising a day again', () => {
     expect(practiceOrders(day.orders, 'a')).toEqual(practiceOrders(day.orders, 'a'));
     const seeds = ['a', 'b', 'c', 'd'].map((s) => practiceOrders(day.orders, s).join());
     expect(new Set(seeds).size).toBeGreaterThan(1);
+  });
+});
+
+describe('where the first days are answered (owner, 10 Dec 2026: start at the tablet, widen slowly)', () => {
+  const stations = (ids: string[]) => new Set(ids.map((id) => objectForStation(parseOrderId(id)!.template.station)));
+  it('the first two days are answered at the tablet only', () => {
+    for (const day of [1, 2]) {
+      for (const date of ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05']) {
+        const ids = planDay(date, {}, [], 1, 5, day);
+        expect([...stations(ids)], `day ${day} ${date}`).toEqual(['tablet']);
+      }
+    }
+  });
+  it('days three and four add the recipe binder, and later days open everything', () => {
+    expect(objectsOpenOn(3)).toEqual(['tablet', 'recipe-shelf']);
+    expect(objectsOpenOn(5)).toContain('stock-shelves');
+    expect(objectsOpenOn(5)).toContain('fridge');
+    const seen = new Set<string>();
+    for (let n = 0; n < 40; n++) for (const o of stations(planDay(`2026-12-${String((n % 28) + 1).padStart(2, '0')}`, {}, [], 6, 7, 20))) seen.add(o);
+    expect(seen.size).toBeGreaterThan(2);
   });
 });

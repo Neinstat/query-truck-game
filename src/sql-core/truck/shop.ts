@@ -10,12 +10,16 @@ import { placePay } from './map';
 
 /** Coins for one served order: 10 per star plus the tip (a whole coin per 10 cents of tip). */
 export const coinsForOrder = (stars: number, tip: number): number => stars * 10 + Math.round(tip * 10);
-/** Coins for a Manager case: 20 per star. */
-export const coinsForCase = (stars: number): number => stars * 20;
+/** Coins for a Manager case: 60 per star ($6.00), six times a customer's star, because a case is long and hard. */
+export const coinsForCase = (stars: number): number => stars * 60;
+/** A case the player sent away (or left unanswered at closing) costs this many coins ($5.00) that day; a day never pays below zero. */
+export const CASE_PENALTY_COINS = 50;
+/** The coins a day's Manager case is worth: the pay for the stars, or minus the penalty when it was skipped (0 stars). */
+export const caseCoins = (manager: { stars: number } | null): number => (!manager ? 0 : manager.stars > 0 ? coinsForCase(manager.stars) : -CASE_PENALTY_COINS);
 
 /** A busier place pays more coins per order (9.6, `map.ts`). */
 export const dayCoins = (log: DayLog): number =>
-  log.served.reduce((sum, s) => sum + Math.round(coinsForOrder(s.stars, s.tip) * placePay(log.place, log.date)), 0) + (log.manager ? coinsForCase(log.manager.stars) : 0);
+  Math.max(0, log.served.reduce((sum, s) => sum + Math.round(coinsForOrder(s.stars, s.tip) * placePay(log.place, log.date)), 0) + caseCoins(log.manager));
 
 /**
  * Day bonuses (9.19, so there is always a reason to play one more day). Worked out from the logs like every
@@ -192,11 +196,11 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     name: { en: 'Porch bulb', id: 'Bohlam teras' },
     text: { en: 'One small bulb over the back door. It is dark out front.', id: 'Satu bohlam kecil di atas pintu belakang. Bagian depan gelap.' } },
   { id: 'yard-lanterns', slot: 'yardLights', value: '1', price: 300,
-    name: { en: 'Lanterns', id: 'Lentera' },
-    text: { en: 'Two lanterns by the window light the queue at dawn and dusk.', id: 'Dua lentera di samping jendela menerangi antrean saat fajar dan senja.' } },
+    name: { en: 'String lights', id: 'Lampu untai' },
+    text: { en: 'A string of bulbs along the awning lights the queue at dawn and dusk.', id: 'Untaian bohlam di sepanjang tenda menerangi antrean saat fajar dan senja.' } },
   { id: 'yard-posts', slot: 'yardLights', value: '2', price: 800,
     name: { en: 'Lamp post and bulbs', id: 'Tiang lampu dan bohlam' },
-    text: { en: 'Lanterns, a string of bulbs along the awning and a lamp post in the yard.', id: 'Lentera, untaian bohlam di tenda, dan tiang lampu di halaman.' } },
+    text: { en: 'The string of bulbs along the awning and a lamp post in the yard.', id: 'Untaian bohlam di tenda dan tiang lampu di halaman.' } },
   { id: 'till-paper', slot: 'till', value: '0', price: 0, start: true,
     name: { en: 'Paper notes', id: 'Catatan kertas' },
     text: { en: 'Orders are scribbled on a pad. It still works.', id: 'Pesanan dicoret di buku catatan. Masih jalan.' } },

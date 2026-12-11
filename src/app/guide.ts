@@ -20,7 +20,7 @@ export type GuideItem = {
   example?: string;
 };
 /** One way of playing (computer or phone): rows of keys (or touches) and what they do. */
-export type ControlGroup = { title: string; rows: { keys: string[]; text: string }[] };
+export type ControlGroup = { title: string; rows: { keys: string[]; combo?: boolean; text: string }[] };
 export type GuidePage = { id: string; icon: string; title: string; paragraphs: string[]; items?: GuideItem[]; controls?: ControlGroup[] };
 
 export const GUIDE: readonly GuidePage[] = [
@@ -52,8 +52,7 @@ export const GUIDE: readonly GuidePage[] = [
           { keys: ['H'], text: 'Help for the window you have open (tablet, look-around, Manager, shop, database, days, badges, map). Each has a ? button too. Not in the plain truck' },
           { keys: ['Esc'], text: 'Menu. Also closes a window and frees the mouse' },
           { keys: ['Enter'], text: 'Carry on: in the menu, talks and help steps (arrows move through help)' },
-          { keys: ['Ctrl', 'Enter'], text: 'Run the query you typed (⌘ on a Mac)' },
-          { keys: ['1', '2', '3'], text: 'Pick a reply to the Manager' },
+          { keys: ['Ctrl', 'Enter'], combo: true, text: 'Run the query you typed (⌘ on a Mac)' },
         ],
       },
       {
@@ -212,7 +211,7 @@ export const GUIDE: readonly GuidePage[] = [
       'A new idea comes with a lesson card. Open it again from any order.',
       'Always end your query with a semicolon ;',
       'Each order has three hints. Stars: ⭐⭐⭐ no hints and no wrong runs, ⭐⭐ no hints, ⭐ correct.',
-      'You choose how much to write: Easy (word blocks), Medium (fill in the gaps), Hard (write it yourself) or Auto (it grows with you). Change it any time in the pause menu.',
+      'You choose how much to write: Easy (word cards), Medium (fill in the gaps), Hard (write it yourself) or Adaptive (it grows with you). Change it any time in Settings.',
     ],
   },
   {
@@ -222,6 +221,7 @@ export const GUIDE: readonly GuidePage[] = [
     paragraphs: [
       'The game runs in six weeks of five working days, and each week teaches one part of SQL. At closing time you see your orders, revenue, tips and stars. Concepts you struggled with come back soon.',
       'On the last day of weeks 2 to 5, The Manager brings a big case. Week 6 ends with the Analysis Case, October Sales Dropped. After that the days carry on in free mode, as long as you like.',
+      'A case is long and hard, so it pays well: $6.00 and 3 XP a star. Skip it, or let him knock until closing, and you lose $5.00 and 3 XP. Not now costs nothing.',
     ],
   },
 ];

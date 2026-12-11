@@ -6,6 +6,8 @@
  *
  * Times are minutes since midnight (10:00 = 600).
  */
+import { parseDifficulty, type Difficulty } from './difficulty';
+import { parsePace, type Pace } from './pace';
 import { isOrderId, orderFromId, type TruckOrder } from './orders';
 import { PLACES, type PlaceId } from './places';
 
@@ -60,7 +62,8 @@ export function moodFor(patienceLeft: number): Mood {
 export const TIPS: Record<Mood, number> = { happy: 1, okay: 0.5, annoyed: 0 };
 
 /** One served order: which, when (minutes since midnight), the tip, and the stars earned. */
-export type ServedOrder = { orderId: string; at: number; tip: number; stars: number };
+/** `secs`: seconds spent in the order console; `left`: the customer's patience still left when served (0–1). Both optional (older saves). */
+export type ServedOrder = { orderId: string; at: number; tip: number; stars: number; secs?: number; left?: number };
 
 export type DayLog = {
   date: string;
@@ -72,7 +75,10 @@ export type DayLog = {
   /** Customers who gave up waiting (their order comes back on another day). */
   missed: string[];
   /** The Manager's case, once answered: the stars earned. Not answered yet: null. */
-  manager: { stars: number } | null;
+  manager: { stars: number; secs?: number } | null; // stars 0 = the case was sent away or left unanswered: it costs coins and XP (shop.ts, xp.ts)
+  /** How the player wrote SQL and how busy the days were when this day closed (for the progress page); older saves have none. */
+  entry?: Difficulty;
+  pace?: Pace;
   /** Where the truck parked, chosen on the map (9.6); a day without a choice uses the fixed rotation. */
   place?: PlaceId;
 };
@@ -128,6 +134,8 @@ export function parseDayLog(raw: string | null): DayLog | null {
         at: Math.floor(s.at as number),
         tip: typeof s.tip === 'number' && s.tip >= 0 ? s.tip : 0,
         stars: s.stars === 1 || s.stars === 2 || s.stars === 3 ? s.stars : 1,
+        ...(typeof s.secs === 'number' && s.secs > 0 && s.secs < 36000 ? { secs: Math.round(s.secs) } : {}),
+        ...(typeof s.left === 'number' && s.left >= 0 && s.left <= 1 ? { left: Math.round(s.left * 100) / 100 } : {}),
       });
     }
     const missed = (Array.isArray(data.missed) ? data.missed : []).filter(
@@ -140,9 +148,11 @@ export function parseDayLog(raw: string | null): DayLog | null {
       served,
       missed: [...new Set(missed)],
       manager:
-        data.manager && typeof data.manager === 'object' && [1, 2, 3].includes((data.manager as { stars: number }).stars)
-          ? { stars: (data.manager as { stars: number }).stars }
+        data.manager && typeof data.manager === 'object' && [0, 1, 2, 3].includes((data.manager as { stars: number }).stars)
+          ? { stars: (data.manager as { stars: number }).stars, ...(typeof (data.manager as { secs?: number }).secs === 'number' && (data.manager as { secs: number }).secs > 0 ? { secs: Math.round((data.manager as { secs: number }).secs) } : {}) }
           : null,
+      ...(parseDifficulty(data.entry) ? { entry: parseDifficulty(data.entry) } : {}),
+      ...(parsePace(data.pace) ? { pace: parsePace(data.pace) } : {}),
       ...(PLACES.some((p) => p.id === data.place) ? { place: data.place } : {}),
     };
   } catch {

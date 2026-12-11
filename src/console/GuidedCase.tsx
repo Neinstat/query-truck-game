@@ -15,6 +15,10 @@ import { blocksFor } from '../sql-core/truck/templates.week1';
 import { caseHints } from '../sql-core/truck/caseHints';
 import { WRITE_STARTER, type Difficulty } from '../sql-core/truck/difficulty';
 import { sound } from '../audio/sound';
+import { LessonChips } from '../app/HelpContext';
+import { conceptsInSql } from '../sql-core/truck/sqlConcepts';
+import { tablesInQuery } from '../sql-core/stations';
+import type { ConceptId } from '../sql-core/truck/concepts';
 
 type Props = {
   db: CafeDatabase;
@@ -33,6 +37,8 @@ type Props = {
   asker?: string;
   /** How the player writes SQL (their choice at the start): cards, gaps, or all of it. */
   difficulty?: Difficulty | null;
+  /** The lessons the current question needs (so the window's journal button can point at them). */
+  onConcepts?: (concepts: ConceptId[]) => void;
 };
 
 /** How a step's query is entered: word cards, gaps in a started query, or writing it. */
@@ -44,7 +50,7 @@ type Entry = 'cards' | 'fill' | 'write';
  * "run it → read it → answer it", and has its own hints. The last result the player ran is the
  * proof of the answer, so there is nothing to pin.
  */
-export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint, onSolved, solvedPanel, difficulty }: Props) {
+export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint, onSolved, solvedPanel, difficulty, onConcepts }: Props) {
   /** The case follows the player's own choice of how to write SQL (owner, 8 Dec 2026), as the orders do. */
   const entryFor = (i: number): Entry => {
     const guide = level.questions[i]?.guide;
@@ -115,6 +121,10 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
       watch.disconnect();
     };
   }, [result]);
+
+  const neededTables = useMemo(() => tablesInQuery(level.questions[step]?.guide?.solution ?? level.questions[step]?.guide?.starter ?? ''), [level, step]);
+  const stuckConcepts = useMemo(() => conceptsInSql(level.questions[step]?.guide?.solution ?? level.questions[step]?.guide?.starter ?? '', 3), [level, step]);
+  useEffect(() => onConcepts?.(stuckConcepts), [onConcepts, stuckConcepts]);
 
   function openStep(i: number) {
     setStep(i);
@@ -196,11 +206,19 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
       </ol>
 
       <div className="console guided-console">
-        <SchemaPanel tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} db={db} t={t} />
+        <SchemaPanel key={step} tables={schema} title={t.tables} lang={lang} columnLabel={t.columnHeader} typeLabel={t.typeHeader} db={db} t={t} needed={neededTables} showUsed />
         <section className="workspace">
           <div className="guided-question">
             <p className="guided-prompt">{question.prompt}</p>
-            {guide && <p className="guided-goal">💡 {guide.goal}</p>}
+            {guide && (
+              <div className="guided-task">
+                <span className="guided-task-label">{t.guidedTask}</span>
+                <p>{guide.goal}</p>
+              </div>
+            )}
+          </div>
+          <div className="guided-how">
+            <span className="guided-how-label">{t.guidedHow}</span>
             <ol className="guided-stages" aria-label={t.guidedStages}>
               <li className={ran ? 'on' : ''}>
                 <b>1</b> {t.guidedStage1}
@@ -225,15 +243,18 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
             <button className="run-button" onClick={run} disabled={running}>
               {running ? t.running : t.run}
             </button>
-            <button
-              className="secondary-button"
-              onClick={() => {
-                setSql(startFor(step));
-                setEditorKey((k) => k + 1);
-              }}
-            >
-              ↺ {t.guidedReset}
-            </button>
+            {/* Word cards have their own Clear: starting over is only offered where there is none (owner, 11 Dec 2026: two buttons did the same). */}
+            {!(entry === 'cards' && guide?.solution) && (
+              <button
+                className="secondary-button"
+                onClick={() => {
+                  setSql(startFor(step));
+                  setEditorKey((k) => k + 1);
+                }}
+              >
+                ↺ {t.guidedReset}
+              </button>
+            )}
           </div>
           {blankLeft && (
             <p className="feedback feedback-wrong" role="status">
@@ -264,8 +285,10 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
             )}
           </div>
 
+          {!stepDone && <LessonChips concepts={stuckConcepts} label={t.guidedStuck} />}
+
           <div className={stepDone ? 'guided-answer done' : 'guided-answer'}>
-            <span className="case-label">{t.guidedYourAnswer}</span>
+            <span className="case-label guided-answer-label">{t.guidedYourAnswer}</span>
             {question.answer.kind === 'choice' ? (
               <div className="conclusion-choices" role="radiogroup" aria-label={question.prompt}>
                 {question.answer.choices.map((choice, c) => (
@@ -276,15 +299,27 @@ export function GuidedCase({ db, schema, level, lang, t, hintsUsed, onRevealHint
                 ))}
               </div>
             ) : (
-              <input
-                className="conclusion-input"
-                inputMode="decimal"
+              <textarea
+                className="conclusion-input guided-answer-input"
+                rows={1}
                 placeholder={t.answerPlaceholder}
                 aria-label={question.prompt}
                 value={answer === null ? '' : String(answer)}
                 disabled={stepDone}
+                ref={(el) => {
+                  // The box grows with what is typed, so nothing needs scrolling.
+                  if (el) {
+                    el.style.height = 'auto';
+                    el.style.height = `${el.scrollHeight}px`;
+                  }
+                }}
                 onChange={(e) => setAnswer(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && submit()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    submit();
+                  }
+                }}
               />
             )}
             {!stepDone && (

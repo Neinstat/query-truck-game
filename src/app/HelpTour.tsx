@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import type { Lang } from '../sql-core/feedback';
 import { helpFor, type HelpTopic } from './help';
+import type { Difficulty } from '../sql-core/truck/difficulty';
 
 type Rect = { left: number; top: number; width: number; height: number };
 
@@ -21,8 +22,8 @@ function measure(selector: string): Rect | null {
  * except the part being explained, which gets a white outline and an arrow. A step with no part to point at (a general point) is
  * a card in the middle of the dimmed screen. It can be skipped at any time, and H opens it again.
  */
-export function HelpTour({ topic, lang, onClose }: { topic: HelpTopic; lang: Lang; onClose: () => void }) {
-  const text = helpFor(lang)[topic];
+export function HelpTour({ topic, lang, difficulty, onClose }: { topic: HelpTopic; lang: Lang; /** How the player writes queries: the points about the answer area follow it. */ difficulty?: Difficulty; onClose: () => void }) {
+  const text = helpFor(lang, difficulty)[topic];
   const steps: { head: string; text: string; selector?: string }[] = [{ head: `${text.icon} ${text.title}`, text: text.intro }, ...text.items];
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);

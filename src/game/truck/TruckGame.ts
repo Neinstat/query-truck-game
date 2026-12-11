@@ -17,11 +17,16 @@ import type { CustomerLook } from '../../sql-core/truck/orders';
 import { inkColour } from './colour';
 import type { DevCommand, HintGuide, HintTarget, TruckBridge } from './bridge';
 import { Outline, meshesInBox, meshesOf } from './outline';
-import { patienceMinutes, TruckQueue, type QueueCustomer } from './queue';
-import { strollerAt, strollersAt, type Stroller } from './strollers';
+import { GIVE_UP_HOLD, patienceMinutes, TruckQueue, type QueueCustomer } from './queue';
+import { inTruckZone, setSolids, personAt, strollerAt, strollersAt, type Stroller } from './strollers';
 import { alongPath, ambientSeats, DineIn, stepAside, type Diner } from './dineIn';
 import { filmAt, shotSpan } from './cinematic';
 import { buildCustomer, buildManager, buildTruck, lightFromLamps, type CustomerModel } from './build';
+import { articulate } from './character';
+import { gaitFor } from './gait';
+import { Clouds } from './clouds';
+import { getGraphics, limitsFor, onGraphics } from './graphicsSettings';
+import { mergeStatic } from './mergeStatic';
 import { buildPlace } from './scenery';
 import { buildExterior } from './exterior';
 import { setTruckLook, type TruckLookInput } from './look';
@@ -35,7 +40,9 @@ import { groundHeight } from './terrain';
 
 /** Where the Manager's walk starts (far along the yard), where he waits at the door, and how fast he walks (m/s). */
 const MANAGER_FROM_X = TRUCK.length / 2 + 12;
-const MANAGER_WAIT_X = TRUCK.length / 2 + 0.85;
+const MANAGER_WAIT_X = TRUCK.length / 2 + 0.7;
+/** Where he waits across the yard: level with the door's free edge, 0.85 m to the side (the hinge is on the other side). */
+const MANAGER_SIDE_Z = 0.85;
 const MANAGER_SPEED = 1.5;
 import {
   aimedInteractable,
@@ -58,6 +65,9 @@ import {
   isOutside,
   type InteractableId,
   INTERACTABLE_BOXES,
+  PLACE_PROPS,
+  BACK_PROPS,
+  propRadius,
 } from './world';
 import { TourMarker } from './tourMarker';
 
@@ -75,7 +85,6 @@ const lookingAt = (eye: { x: number; y: number; z: number }, dir: { x: number; y
 const RAIN_SKY = new THREE.Color(0.5, 0.55, 0.62);
 
 /** Sharp on high-density screens, but never more than 2× (light on the GPU). */
-const MAX_PIXEL_RATIO = 2;
 /** Behind a full-screen window the world is drawn about 4 times a second. */
 const COVERED_FRAME_MS = 250;
 /** Light shares (owner, 7 Dec 2026: shading looked flat). Less even ambient, more sky-over-ground light with a dark ground bounce, so faces
@@ -131,6 +140,8 @@ export class TruckGame {
   private setSky: (sky: ReturnType<typeof skyAt>) => void = () => {};
   private updatePlace: (time: number, rain: number) => void = () => {};
   private readonly rain = new Rain();
+  private readonly clouds = new Clouds();
+  private skyLamps = 0;
   private showers: Shower[] = [];
   private rainAmount = 0;
   private lastWeather = -1;
@@ -154,6 +165,8 @@ export class TruckGame {
   private lookingAtClock = false;
   /** The title screen: the camera circles the truck outside. */
   private showcase = false;
+  /** The hour of the title film's sky (see `rollFilmHour`). */
+  private filmHour = OPENING;
   /** The film held on one shot (the backstory): where it starts, how long it is, and since when. */
   private filmPin: { start: number; seconds: number; since: number } | null = null;
   /** Where the truck parks today (its customers' route comes with it). */
@@ -162,6 +175,7 @@ export class TruckGame {
   private setOpenSign: (open: boolean) => void = () => {};
   private signOpen = true;
   private statsClock = 0;
+  private statsFrom = 0;
   private frames = 0;
   private lastSkyMinute = -1;
   /** The outdoor light switch: null = the lights decide by themselves (dark or rain), otherwise the player's choice. */
@@ -175,6 +189,23 @@ export class TruckGame {
   private readonly offs: (() => void)[] = [];
   private frame = 0;
   private last = 0;
+  /** The drawing resolution (device pixels per CSS pixel): it steps down by itself when the computer cannot keep 60 frames a second, and back up when there is room (see `adaptResolution`). */
+  private ratio = limitsFor(getGraphics(), typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, typeof window !== 'undefined' && 'ontouchstart' in window).maxRatio;
+  /** The most the graphics choice allows (graphicsSettings.ts): the resolution never goes above it, and the frames drawn a second never above `fpsCap`. */
+  private maxRatio = this.ratio;
+  /** What people must not walk into in this place (solids.ts). */
+  private solids: ((x: number, z: number, margin?: number) => boolean) | undefined;
+  /** Set when the computer stayed slow at the lowest resolution: rain and the shadow map are lightened (until the graphics choice changes). */
+  private lite = false;
+  private fpsCap = 60;
+  private lastDrawn = 0;
+  private frameMs = 16.7;
+  private lastAdapt = 0;
+  private noRaiseUntil = 0;
+  private lastFrameAt = 0;
+  private shadowDirty = true;
+  private shadowFrame = 0;
+  private shadowKey = '';
   private destroyed = false;
 
   private yaw: number = START.yaw;
@@ -185,7 +216,7 @@ export class TruckGame {
   private paused = false;
   /** A full-screen window hides the view (see bridge.ts 'cover'): draw rarely. */
   private covered = false;
-  private nextTalkDraw = 0;
+
   private showcaseShown = false;
   /** How busy the days are. */
   private pace: Pace = 'normal';
@@ -200,7 +231,6 @@ export class TruckGame {
   private focusManager = false;
   private wasOutside = false;
   /** How far back from the door he has stepped (he eases back to it when he leaves). */
-  private managerBack = 0;
   private aimed: InteractableId | null = null;
   /** A touch screen: no mouse capture; the on-screen controls drive the view. */
   private touch = false;
@@ -212,7 +242,7 @@ export class TruckGame {
   /** People already sitting on the place's benches when the day starts (dineIn.ts ambientSeats). */
   private sitters: { seat: ReturnType<typeof ambientSeats>[number]; model: CustomerModel }[] = [];
   /** People strolling about the place (strollers.ts), for life in the background. */
-  private strollers: { s: Stroller; model: CustomerModel }[] = [];
+  private strollers: { s: Stroller; model: CustomerModel; person: number; born: number; sep: { x: number; z: number }; hidden?: boolean }[] = [];
   private strollTime = 0;
   private diners = new Map<Diner, { model: CustomerModel; cup: THREE.Object3D | null }>();
   /** Served customers who have already decided whether to sit down. */
@@ -230,7 +260,7 @@ export class TruckGame {
   private lastPatience = '';
   private closed = false;
   private setWallClock: (minutes: number) => void = () => {};
-  private setDoor: (open: number, knockTime?: number) => void = () => {};
+  private setDoor: (open: number) => void = () => {};
   private manager!: THREE.Group;
   private truckGroup!: THREE.Group;
   private placeGroup!: THREE.Group;
@@ -249,6 +279,8 @@ export class TruckGame {
   private indoorOn = true;
   /** The lever was pulled to close up: the shutter comes down, the line walks away, then the summary. */
   private closingUp = false;
+  /** The closing-up film has played: it plays once a day. */
+  private closeFilmDone = false;
   private awningAmount = 1;
   private setAwning: (closed: number) => void = () => {};
   private closeDelay = 0;
@@ -312,11 +344,13 @@ export class TruckGame {
     // Colours are used exactly as written (colour.ts); no conversion on output either.
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
+    this.renderer.setPixelRatio(this.ratio);
     this.renderer.domElement.className = 'truck-canvas';
     // Real shadows from the sun (9.21, owner: the game looked flat): the truck, the place and the people cast and receive them.
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // The sun's shadow map is redrawn a few times a second, not every frame (see `tickShadows`): it was half of all the drawing.
+    this.renderer.shadowMap.autoUpdate = false;
     // Count every pass of a frame together (the developer panel shows draw calls).
     this.renderer.info.autoReset = false;
     parent.appendChild(this.renderer.domElement);
@@ -331,7 +365,7 @@ export class TruckGame {
     // The shadows cover a wide patch round the truck (1 Dec 2026: trees further than 11 m out had none), so the map is bigger.
     const touch = typeof window !== 'undefined' && 'ontouchstart' in window;
     const reach = touch ? 30 : 44; // wide enough that the edge of the shadow window is never seen
-    this.sun.shadow.mapSize.set(touch ? 2048 : 4096, touch ? 2048 : 4096);
+    this.sun.shadow.mapSize.set(2048, 2048);
     const cam = this.sun.shadow.camera;
     cam.left = -reach;
     cam.right = reach;
@@ -363,8 +397,12 @@ export class TruckGame {
     this.dineIn = new DineIn(this.place);
     const place = this.makePlace();
     this.makeTruck();
-    this.scene.add(place, this.manager, this.rain.group);
-    for (const group of [place, this.manager]) group.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) { o.castShadow = true; o.receiveShadow = true; } });
+    this.scene.add(place, this.manager, this.rain.group, this.clouds.group);
+    this.shadowFlags(place);
+    this.shadowFlags(this.manager);
+    mergeStatic(place, place.userData.update as ((t: number, r: number) => void) | undefined);
+    this.solids = place.userData.solids;
+    setSolids(this.place, this.solids);
     this.applySky();
     this.spawnStrollers();
     this.spawnSitters();
@@ -376,6 +414,7 @@ export class TruckGame {
       // A renderer that cannot precompile simply compiles later.
     }
     this.manager.visible = false;
+    this.warmUp();
 
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(parent);
@@ -411,8 +450,12 @@ export class TruckGame {
       bridge.on('touchUse', () => this.use()),
       bridge.on('dev', (c) => this.devCommand(c)),
       bridge.on('hint', (h) => (this.hint = h && h.length ? h : null)),
-      bridge.on('showcase', (on) => (this.showcase = on)),
+      bridge.on('showcase', (on) => {
+        this.showcase = on;
+        if (on) this.rollFilmHour();
+      }),
       bridge.on('filmShot', (name) => {
+        if (name && this.showcase) this.rollFilmHour();
         const span = name ? shotSpan(name) : null;
         this.filmPin = span ? { ...span, since: this.time } : null;
       }),
@@ -420,13 +463,26 @@ export class TruckGame {
         this.managerDone = true;
         this.knocking = false;
       }),
-      bridge.on('managerFocus', (on) => (this.focusManager = on)),
+      bridge.on('managerFocus', (on) => {
+        this.focusManager = on;
+        // The talk is cheap to draw (owner, 10 Dec 2026: the first chat always showed about 10 fps). The cause was the talk's own
+        // frame limiter (it held the world to a few frames a second, so the counter said 10 whatever the computer could do), and the
+        // Manager's case being worked out from the database at the same moment. Now nothing limits the frames: the view cuts to the
+        // Manager at once, the shadow map is frozen, the resolution is left alone (changing it reallocated every render target at the
+        // moment of the talk), everything was uploaded by `warmUp`, and the case is worked out beforehand (useTruckShift).
+        if (on) this.shadowDirty = true;
+      }),
       bridge.on('closeUp', () => this.startClosingUp()),
     );
     // The app may have stopped time before the game existed (e.g. the title screen is open).
     this.paused = bridge.last('pause') ?? false;
     this.pace = start.pace ?? bridge.last('pace') ?? 'normal';
     this.touch = bridge.last('touch') ?? false;
+    this.offs.push(onGraphics(() => {
+      this.lite = false;
+      this.applyGraphics();
+    }));
+    this.applyGraphics();
     this.loop(performance.now());
   }
 
@@ -613,11 +669,39 @@ export class TruckGame {
     return GROUND_Y + groundHeight(this.place, x, z);
   }
 
+  /**
+   * Draw everything once with the camera's culling off, so every buffer and texture is on the graphics card before the player sees
+   * the first frame (owner, 10 Dec 2026: the first chat with the Manager stalled, when the camera first turned to him and the door).
+   */
+  private warmUp(): void {
+    const flagged: THREE.Object3D[] = [];
+    this.scene.traverse((o) => {
+      if (o.frustumCulled) {
+        o.frustumCulled = false;
+        flagged.push(o);
+      }
+    });
+    const wasVisible = this.manager.visible;
+    this.manager.visible = true;
+    try {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.look.render(this.renderer, this.scene, this.camera);
+    } catch {
+      // Nothing to warm up on a renderer that cannot draw yet.
+    }
+    this.manager.visible = wasVisible;
+    for (const o of flagged) o.frustumCulled = true;
+    this.shadowDirty = true;
+  }
+
   /** The Manager sets out for the truck: he comes up the yard on foot and knocks when he gets to the door. */
   private callManager(): void {
     if (this.managerDone || this.knocking || this.managerPhase !== 'away') return;
     this.managerPhase = 'coming';
     this.managerT = 0;
+    // Compile his shaders now, while he is still walking up the yard, so the first talk does not stall on them.
+    this.manager.visible = true;
+    this.renderer.compile(this.scene, this.camera);
   }
 
   /** His walk, the knock on arrival, and his leaving once he has been answered or it is closing time. */
@@ -642,20 +726,28 @@ export class TruckGame {
     const film = this.filmManager;
     this.manager.visible = film || this.managerPhase !== 'away';
     const walking = !film && (this.managerPhase === 'coming' || this.managerPhase === 'leaving');
-    // At the door he stands back as it opens, clear of its swing.
-    if (this.managerPhase === 'waiting' || film) this.managerBack = (MANAGER_AT.x - MANAGER_WAIT_X) * Math.min(1, this.doorAmount * 3);
-    else if (this.managerPhase === 'leaving') this.managerBack = Math.max(0, this.managerBack - seconds * 0.6);
-    else this.managerBack = 0;
-    const x = film ? MANAGER_AT.x : MANAGER_WAIT_X + this.managerBack + walk * (1 - (this.managerPhase === 'waiting' ? 1 : this.managerT));
-    const z = MANAGER_AT.z;
+    // He waits beside the door, on the side away from its hinge, so the leaf never swings into him and he never has to step
+    // back (owner, 10 Dec 2026: he seemed to teleport). The title film still shoots him at the open door.
+    const x = film ? MANAGER_AT.x : MANAGER_WAIT_X + walk * (1 - (this.managerPhase === 'waiting' ? 1 : this.managerT));
+    const z = film ? MANAGER_AT.z : MANAGER_SIDE_Z;
     this.manager.position.set(x, this.floor(x, z) + (walking ? Math.abs(Math.sin(this.walkClock * 9)) * 0.03 : 0), z);
     // He faces the truck as he comes and waits, and his back when he goes.
     // Talking, he turns to the player, wherever they stand; otherwise he faces the truck.
-    const talking = this.focusManager && this.managerPhase === 'waiting';
-    const want = this.managerPhase === 'leaving' ? -Math.PI / 2 : talking ? Math.atan2(-(this.at.x - x), -(this.at.z - z)) : Math.PI / 2;
+    // Waiting at the door he stands the way a person does when someone comes to the door: the body a little turned towards the
+    // door (not square to the truck's wall), and the head turned to the player wherever they are (owner, 10 Dec 2026).
+    const waiting = this.managerPhase === 'waiting' && !film;
+    const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+    const toPlayer = Math.atan2(-(this.at.x - x), -(this.at.z - z));
+    const toDoor = Math.atan2(-(TRUCK.length / 2 - x), z);
+    const slant = toDoor + wrap(toPlayer - toDoor) * 0.3;
+    const want = this.managerPhase === 'leaving' ? -Math.PI / 2 : waiting ? slant : Math.PI / 2;
     const diff = Math.atan2(Math.sin(want - this.manager.rotation.y), Math.cos(want - this.manager.rotation.y));
     this.manager.rotation.y += diff * Math.min(1, seconds * 6);
-    const rig = this.manager.userData.rig as { legs: THREE.Object3D[]; arms: THREE.Object3D[] } | undefined;
+    const rig = this.manager.userData.rig as { legs: THREE.Object3D[]; arms: THREE.Object3D[]; head?: THREE.Object3D } | undefined;
+    if (rig?.head) {
+      const headWant = waiting ? Math.max(-1.1, Math.min(1.1, wrap(toPlayer - this.manager.rotation.y))) : 0;
+      rig.head.rotation.y += (headWant - rig.head.rotation.y) * Math.min(1, seconds * 6);
+    }
     if (rig) {
       const swing = walking ? Math.sin(this.walkClock * 8) * 0.55 : 0;
       rig.legs[0].rotation.x = swing;
@@ -705,7 +797,7 @@ export class TruckGame {
 
   /** The player confirmed closing up: the line walks away, the awning folds down and the shutter rolls. */
   private startClosingUp(): void {
-    if (this.closingUp || this.closed) return;
+    if (this.closingUp || this.closeFilmDone) return;
     this.closingUp = true;
     this.closeDelay = 0;
     this.shutterTarget = 1;
@@ -770,15 +862,19 @@ export class TruckGame {
   }
 
   /** Twice a second, while the developer panel is open: what the game is doing. */
-  private devStats(seconds: number): void {
+  private devStats(): void {
     if (!this.statsOn) return;
+    // The real time between readings, not the (capped) game seconds: behind a console only a few frames a second are drawn.
+    const now = performance.now();
+    if (this.statsFrom === 0) this.statsFrom = now;
     this.frames++;
-    this.statsClock += seconds;
+    this.statsClock = (now - this.statsFrom) / 1000;
     if (this.statsClock < 0.5) return;
     const info = this.renderer.info;
     this.bridge.emit('devStats', {
       fps: Math.round(this.frames / this.statsClock),
       drawCalls: info.render.calls,
+      scale: this.renderer.getPixelRatio(),
       triangles: info.render.triangles,
       geometries: info.memory.geometries,
       textures: info.memory.textures,
@@ -796,15 +892,32 @@ export class TruckGame {
     });
     this.frames = 0;
     this.statsClock = 0;
+    this.statsFrom = 0;
+  }
+
+  /**
+   * The title film's hour (owner, 10 Dec 2026: mostly the morning, when the low sun rakes across everything and it looks cinematic;
+   * only now and then noon or afternoon). Picked again with every shot.
+   */
+  private rollFilmHour(): void {
+    const hours: [number, number][] = [[OPENING, 0.27], [OPENING + 25, 0.27], [OPENING + 50, 0.2], [OPENING + 80, 0.07], [13 * 60 + 30, 0.07], [15 * 60 + 30, 0.07], [16 * 60 + 30, 0.05]];
+    let r = Math.random();
+    this.filmHour = hours[0][0];
+    for (const [hour, share] of hours) {
+      this.filmHour = hour;
+      r -= share;
+      if (r <= 0) break;
+    }
+    this.lastSkyMinute = -1;
   }
 
   /** The sky, the sun and the lamps for the clock's time (changes once a game minute). */
   private applySky(): void {
-    // The title film is always shot on a bright afternoon (owner, 9 Dec 2026: it was dark and unseen at night).
-    const minute = this.showcase ? -7 : Math.floor(this.clock);
+    // The title film is never shot at night (owner, 9 Dec 2026: it was dark and unseen), and mostly in the morning (10 Dec 2026).
+    const minute = this.showcase ? -7 - this.filmHour : Math.floor(this.clock);
     if (minute === this.lastSkyMinute) return;
     this.lastSkyMinute = minute;
-    const sky = skyAt(this.showcase ? 15 * 60 : this.clock);
+    const sky = skyAt(this.showcase ? this.filmHour : this.clock);
     (this.scene.background as THREE.Color).set(sky.sky);
     this.scene.fog?.color.set(sky.sky);
     // Rain greys the sky, dims the light and pulls the haze in closer; lightning flashes.
@@ -826,6 +939,7 @@ export class TruckGame {
     this.sunDir.copy(this.sun.position).normalize();
     this.sunPower = sky.elevation > -2 ? Math.min(1, sky.sunLight) * (1 - wet) : 0;
     this.sunGlare.set(sky.sunColour);
+    this.skyLamps = sky.lamps;
     // The lamps hang where their bulbs are (build.ts): each one glows warmer as it gets dark or rains.
     const dark = Math.max(sky.lamps, wet * 0.5);
     // The ceiling lamps are always on (owner, 8 Dec 2026: the inside must never go dark). The OUTDOOR lights come on by themselves
@@ -871,6 +985,7 @@ export class TruckGame {
       this.bridge.emit('weather', this.rainAmount);
     }
     this.rain.update(this.time, this.rainAmount, this.renderer.getPixelRatio());
+    this.clouds.update(seconds, this.camera.position, this.scene.background as THREE.Color, 1 - this.skyLamps, this.rainAmount);
     this.updatePlace(this.time, this.rainAmount);
     // Lightning: only in heavy rain, and not while the game is paused.
     if (!this.paused && this.rainAmount > 0.65) {
@@ -962,6 +1077,19 @@ export class TruckGame {
     const fov = this.camera.fov;
     this.camera.fov = PICTURE_FOV;
     this.camera.updateProjectionMatrix();
+    // The guide's pictures are always lit like a bright, normal day with the lamps on (owner, 10 Dec 2026: they were dark),
+    // whatever the time, weather or lamp switch of the game: lights are lifted while drawing, then put back.
+    const saved = { indoor: this.indoor.value, ambient: this.ambient.intensity, hemi: this.hemi.intensity, inside: this.inside.intensity, lamps: this.lamps.map((l) => l.intensity) };
+    this.indoor.value = 1;
+    // Lifted only as far as a bright day (owner, 10 Dec 2026: first too dark, then washed out white), and without the sun's glare.
+    this.ambient.intensity = 0.45 * Math.PI;
+    this.hemi.intensity = Math.max(saved.hemi, 0.4 * Math.PI);
+    this.inside.intensity = 0.5 * Math.PI;
+    this.look.setSun(0.5, 0.5, 0);
+    this.lamps.forEach((l, i) => {
+      if (!l.userData.night) l.intensity = (l.userData.base as number) * 1.0 * Math.PI;
+      else l.intensity = saved.lamps[i];
+    });
     for (const stop of TOUR_STOPS) {
       const pose = stopPose(stop.object)!;
       this.camera.position.set(pose.x, pose.y, pose.z);
@@ -975,6 +1103,11 @@ export class TruckGame {
       pictures[stop.object] = out.toDataURL('image/jpeg', 0.85);
     }
     this.manager.visible = knocked;
+    this.indoor.value = saved.indoor;
+    this.ambient.intensity = saved.ambient;
+    this.hemi.intensity = saved.hemi;
+    this.inside.intensity = saved.inside;
+    this.lamps.forEach((l, i) => (l.intensity = saved.lamps[i]));
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
     return pictures;
@@ -987,16 +1120,107 @@ export class TruckGame {
     this.frame = requestAnimationFrame(this.loop);
     // Behind a full-screen window nobody sees the world: a few frames a second keep the page responsive for the window on top.
     if (this.covered && now < this.nextCoveredDraw) return;
-    // While the Manager talks the world stands still: draw it at about 20 frames a second, so the talk box stays quick on slower computers.
-    if (this.paused && this.focusManager && now < this.nextTalkDraw) return;
+    // Battery saver: only every other frame is drawn (30 a second), so the processor and the graphics card rest in between.
+    if (this.fpsCap < 60 && now - this.lastDrawn < 1000 / this.fpsCap - 4) return;
+    this.lastDrawn = now;
+    // While the Manager talks the world is drawn at a lower resolution and leaves the page a share of every frame, so the talk box stays quick.
     const seconds = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
+    this.adaptResolution(now);
     const began = performance.now();
     this.step(seconds);
     // The slower a frame is on this computer, the longer the wait: the world never takes more than about 1/7 of the time.
     if (this.covered) this.nextCoveredDraw = now + Math.max(COVERED_FRAME_MS, (performance.now() - began) * 6);
-    if (this.paused && this.focusManager) this.nextTalkDraw = now + Math.max(50, (performance.now() - began) * 3);
   };
+
+  /**
+   * Who throws and who receives shadows. Things too small to throw a visible shadow (grass, flowers, pebbles, bulbs) do not cast one:
+   * that is hundreds of drawing jobs a frame for nothing (performance pass, 10 Dec 2026). They still receive shadows.
+   */
+  private shadowFlags(group: THREE.Object3D): void {
+    group.updateMatrixWorld(true);
+    const world = new THREE.Vector3();
+    group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || o.userData.noShadow) return;
+      const g = m.geometry as THREE.BufferGeometry;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      m.getWorldScale(world);
+      m.castShadow = (g.boundingSphere?.radius ?? 1) * Math.max(world.x, world.y, world.z) >= 0.14;
+      m.receiveShadow = true;
+    });
+  }
+
+  /**
+   * The sun's shadow map is drawn again every third frame (about 20 times a second) and at once when the place, the truck's look or
+   * the talk changes: people's shadows follow them a hair late, nothing else moves, and about a third of the drawing is saved.
+   */
+  private tickShadows(): void {
+    const key = `${this.place}|${this.truckGroup?.uuid ?? ''}`;
+    if (key !== this.shadowKey) {
+      this.shadowKey = key;
+      this.shadowDirty = true;
+    }
+    this.shadowFrame++;
+    if (this.shadowDirty || (!this.focusManager && this.shadowFrame % 3 === 0)) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.shadowDirty = false;
+    }
+  }
+
+  /**
+   * Keep the game at 60 frames a second (owner, 10 Dec 2026: it fell to 30 on a Retina screen, where it draws four times the pixels).
+   * A moving average of the real frame time decides: slower than about 55 fps for a second and a half, the drawing resolution steps
+   * down a notch (never below 1); with plenty of room and no recent drop it steps back up. Nothing else changes: same world, same lights.
+   */
+  private adaptResolution(now: number): void {
+    const dt = now - this.lastFrameAt;
+    this.lastFrameAt = now;
+    if (this.paused || this.covered || this.focusManager || this.showcase || dt <= 0 || dt > 250) return;
+    this.frameMs += (dt - this.frameMs) * 0.08;
+    if (now - this.lastAdapt < 1500) return;
+    this.lastAdapt = now;
+    let next = this.ratio;
+    if (this.frameMs > 22 && this.ratio <= 1 && !this.lite) {
+      // Already at the lowest resolution and still slow: the weight is in the scene (rain, shadows), so lighten those for this visit.
+      this.lite = true;
+      this.applyGraphics();
+      return;
+    }
+    if (this.frameMs > 18.2 && this.ratio > 1) {
+      next = Math.max(1, this.ratio - 0.25);
+      this.noRaiseUntil = now + 25000;
+    } else if (this.frameMs < 16.9 && this.ratio < this.maxRatio && now > this.noRaiseUntil) next = Math.min(this.maxRatio, this.ratio + 0.25);
+    if (next !== this.ratio) {
+      this.ratio = next;
+      this.renderer.setPixelRatio(next);
+      this.resize();
+      this.shadowDirty = true;
+    }
+  }
+
+  /** Take the graphics choice (graphicsSettings.ts): how sharp the world may be, and how many frames a second. */
+  private applyGraphics(): void {
+    const limits = limitsFor(getGraphics(), window.devicePixelRatio || 1, this.touch || 'ontouchstart' in window);
+    this.maxRatio = limits.maxRatio;
+    this.fpsCap = limits.fps;
+    const shadow = this.lite ? Math.min(limits.shadow, 1024) : limits.shadow;
+    this.rain.setShare(this.lite ? Math.min(limits.rain, 0.35) : limits.rain);
+    if (this.sun.shadow.mapSize.x !== shadow) {
+      // A new size needs a new shadow map: let go of the old one, the next shadow pass makes it.
+      this.sun.shadow.mapSize.set(shadow, shadow);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+      this.shadowDirty = true;
+    }
+    if (this.ratio > this.maxRatio) {
+      this.ratio = this.maxRatio;
+      this.renderer.setPixelRatio(this.ratio);
+      this.resize();
+      this.shadowDirty = true;
+    }
+    this.noRaiseUntil = 0;
+  }
 
   /** One frame (also used by tests in the browser to move time forward). */
   step(seconds: number): void {
@@ -1008,7 +1232,7 @@ export class TruckGame {
       const lift = (this.flying.up ? 1 : 0) - (this.flying.down ? 1 : 0);
       this.ghostY = Math.max(0.3, Math.min(40, this.ghostY + lift * 4 * dt));
     }
-    this.devStats(seconds);
+    this.devStats();
     // A gentle head bob while walking.
     const moving = Object.values(this.keys).some(Boolean) && dt > 0;
     this.walkClock += this.paused ? 0 : seconds; // the line's walk cycle keeps going while closing up
@@ -1056,9 +1280,8 @@ export class TruckGame {
         const dz = this.manager.position.z - this.at.z;
         const wantYaw = Math.atan2(-dx, -dz);
         const wantPitch = Math.atan2(this.manager.position.y + 1.55 - this.camera.position.y, Math.hypot(dx, dz));
-        const k = Math.min(1, seconds * 4);
-        this.yaw += Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw)) * k;
-        this.pitch += (Math.max(-MAX_PITCH, Math.min(MAX_PITCH, wantPitch)) - this.pitch) * k;
+        this.yaw += Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw));
+        this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, wantPitch));
       }
       if (this.closingUp) {
         // The view eases round to the window and stays there while the awning folds and the shutter rolls.
@@ -1099,9 +1322,9 @@ export class TruckGame {
 
     // While closing up, time stands still (no clock, no new arrivals) but the line still walks away.
     this.updateCustomers(this.paused ? 0 : seconds);
-    // The back door: opens for the Manager (even while time is stopped), rattles while they knock.
+    // The back door: opens for the Manager (even while time is stopped), stays still while they knock (the knock is a sound only: a rattling door tilted its outline).
     this.doorAmount = Math.min(1, Math.max(0, this.doorAmount + (this.doorTarget || this.filmManager ? 1 : -1) * seconds * 2.2));
-    this.setDoor(this.doorAmount, this.knocking && this.doorAmount === 0 ? this.walkClock : undefined);
+    this.setDoor(this.doorAmount);
     // Shutting the door on someone in the doorway moves them to the nearer side (the leaf itself passes through bodies).
     if (!this.ghost && !this.noclip && this.doorTarget === 0) {
       const pushed = pushFromDoor(this.at, this.doorAmount);
@@ -1120,7 +1343,7 @@ export class TruckGame {
         this.setShutter(this.shutterAmount);
         this.setAwning(this.awningAmount);
       }
-      if (this.clock >= CLOSING || this.closed) this.shutterTarget = 1;
+      // The window stays open until the player closes up (the film below): the day never ends by itself with the shutter slamming down.
       if (this.closingUp) {
         // Closing up takes about 8 seconds, so there is time to see the awning fold down and the shutter roll, and the line walk off.
         this.closeDelay += seconds;
@@ -1130,6 +1353,7 @@ export class TruckGame {
         this.setAwning(this.awningAmount);
         if (this.closeDelay >= 8.5) {
           this.closingUp = false;
+          this.closeFilmDone = true;
           this.bridge.emit('packing', false);
           this.bridge.emit('closeShopDone', true);
         }
@@ -1145,6 +1369,12 @@ export class TruckGame {
       }
     }
     this.updateManager(seconds);
+    // Knees and elbows follow the hips and shoulders for everyone in the scene.
+    for (const model of this.customers.values()) articulate(model, seconds);
+    for (const { model } of this.strollers) articulate(model, seconds);
+    for (const { model } of this.sitters) articulate(model, seconds);
+    for (const { model } of this.diners.values()) articulate(model, seconds);
+    articulate(this.manager.userData.rig as Parameters<typeof articulate>[0], seconds);
     // The OPEN sign turns to CLOSED at closing time.
     const open = this.showcase || this.clock < CLOSING;
     if (open !== this.signOpen) {
@@ -1155,6 +1385,7 @@ export class TruckGame {
     this.applySky();
     this.renderer.info.reset();
     this.updateGlare();
+    this.tickShadows();
     this.look.render(this.renderer, this.scene, this.camera, this.outline.active ? this.outline.group : undefined);
     this.emitAnchor();
     this.emitHints();
@@ -1233,16 +1464,72 @@ export class TruckGame {
       model.root.position.set(p.x, this.floor(p.x, p.z), p.z);
       const diff = Math.atan2(Math.sin(p.yaw - model.root.rotation.y), Math.cos(p.yaw - model.root.rotation.y));
       model.root.rotation.y += diff * Math.min(1, seconds * 8);
-      const swing = Math.sin(this.walkClock * 8 + p.x) * 0.55;
-      model.legs[0].rotation.x = swing;
-      model.legs[1].rotation.x = -swing;
-      model.arms[0].rotation.x = -swing * 0.8;
-      model.arms[1].rotation.x = swing * 0.8;
+      this.gait(model, p.x, p.z, seconds);
       if (entry.cup && diner.state === 'leaving') {
         this.scene.remove(entry.cup);
         entry.cup = null;
       }
     }
+  }
+
+  /** Gait state per person: where they were last frame, how fast they really go (smoothed) and how far through their stride they are. */
+  private readonly gaits = new WeakMap<object, { x: number; z: number; speed: number; phase: number }>();
+
+  /**
+   * Walk, jog or run by the distance really covered (gait.ts): the legs follow the ground, so a person who slows down or stops slows
+   * down or stops their stride, and a fast one reaches further, leans forward, bobs and keeps the elbows bent.
+   */
+  private gait(model: CustomerModel, x: number, z: number, seconds: number): void {
+    let g = this.gaits.get(model.root);
+    if (!g) this.gaits.set(model.root, (g = { x, z, speed: 0, phase: ((x * 7.3 + z * 3.1) % 6.28) + 1 }));
+    const d = Math.hypot(x - g.x, z - g.z);
+    g.x = x;
+    g.z = z;
+    const jump = d > 1; // a teleport (a new place, sitting down) is not a run
+    g.speed += ((seconds > 0 && !jump ? d / seconds : 0) - g.speed) * Math.min(1, seconds * 5);
+    const p = gaitFor(g.speed);
+    if (!jump) g.phase += (d * Math.PI * 2) / p.cycle;
+    const swing = Math.sin(g.phase) * p.hip;
+    model.legs[0].rotation.x = swing;
+    model.legs[1].rotation.x = -swing;
+    model.arms[0].rotation.x = -swing * p.arm;
+    model.arms[1].rotation.x = swing * p.arm;
+    model.run = p.run;
+    model.root.rotation.x += (-p.lean - model.root.rotation.x) * Math.min(1, seconds * 8);
+    model.root.position.y += Math.abs(Math.sin(g.phase)) * p.bob;
+  }
+
+  /**
+   * Body language of someone who ran out of patience (owner, 10 Dec 2026: the walk away looked bad): standing, they shake their head,
+   * shrug with both arms out and slump; then they trudge off with the head down, arms hanging, and one look back over the shoulder.
+   */
+  private disappointed(model: CustomerModel, held: boolean, since: number, x: number, seconds: number): void {
+    const t = this.time;
+    if (held) {
+      const k = Math.min(1, since / GIVE_UP_HOLD);
+      if (model.head) {
+        model.head.rotation.y += (Math.sin(since * 11) * 0.6 * (1 - k * 0.4) - model.head.rotation.y) * 0.3;
+        model.head.rotation.x += (0.15 - model.head.rotation.x) * 0.1;
+      }
+      // A shrug: both arms out and up a little, then down.
+      const shrug = Math.sin(Math.min(1, since / 0.9) * Math.PI);
+      model.arms[0].rotation.x = -0.5 * shrug;
+      model.arms[1].rotation.x = -0.5 * shrug;
+      model.root.rotation.z = Math.sin(since * 11) * 0.03;
+      return;
+    }
+    model.root.rotation.z *= 0.9;
+    if (model.head) {
+      // Head down while trudging, and one look back at the truck a little way along.
+      const glance = Math.max(0, Math.sin((since - 1.8) * 1.6)) > 0 && since < 3.8 ? 0.9 : 0;
+      model.head.rotation.y += (glance - model.head.rotation.y) * Math.min(1, seconds * 6);
+      model.head.rotation.x += (0.35 - model.head.rotation.x) * Math.min(1, seconds * 4);
+    }
+    // Shoulders slumped: arms hang forward a little, the body bobs lower with every heavy step.
+    model.arms[0].rotation.x += 0.12;
+    model.arms[1].rotation.x += 0.12;
+    model.root.position.y -= Math.abs(Math.sin(this.walkClock * 6 + x)) * 0.012;
+    void t;
   }
 
   /** A waiting customer's small movements: breathing, a sway, a fidget of the arms, and the head turning to the player now and then looking away. */
@@ -1274,11 +1561,19 @@ export class TruckGame {
   private spawnStrollers(): void {
     for (const { model } of this.strollers) this.scene.remove(model.root);
     this.strollers = strollersAt(this.place).map((s) => {
-      const model = buildCustomer(LOOKS_FOR_STROLL[s.seed % LOOKS_FOR_STROLL.length], s.seed);
-      this.scene.add(model.root);
-      model.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
-      return { s, model };
+      const person = personAt(s, this.strollTime);
+      return { s, model: this.strollerModel(s, person), person, born: -10, sep: { x: 0, z: 0 } };
     });
+  }
+
+  /** The person `person` of a stroller's slot: a runner slot is always a runner; the others are anyone else, a different one each time round. */
+  private strollerModel(s: Stroller, person: number): CustomerModel {
+    const others = LOOKS_FOR_STROLL.filter((l) => l !== 'runner');
+    const look = s.jogger ? 'runner' : others[(s.seed + person) % others.length];
+    const model = buildCustomer(look, s.seed + person * 31);
+    this.scene.add(model.root);
+    model.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
+    return model;
   }
 
   /** Someone sitting on the seat, thighs forward and feet down, with a hand that lifts now and then. */
@@ -1315,23 +1610,120 @@ export class TruckGame {
       if (model.head) model.head.rotation.y = Math.sin(this.time * 0.3 + seat.x) * 0.4;
     }
     this.strollTime += seconds;
-    for (const { s, model } of this.strollers) {
-      const p = strollerAt(s, this.strollTime);
+    this.separateStrollers(seconds);
+    for (const entry of this.strollers) {
+      const { s } = entry;
+      const base = strollerAt(s, this.strollTime);
+      // Where they really stand: their route, nudged aside so nobody stands in anyone else (`separateStrollers`).
+      const p = { ...base, x: base.x + entry.sep.x, z: base.z + entry.sep.z };
+      // A new person takes the slot each round (the last one has left from the far end of the place); they come in growing from nothing.
+      const person = personAt(s, this.strollTime);
+      if (person !== entry.person) {
+        this.scene.remove(entry.model.root);
+        entry.model = this.strollerModel(s, person);
+        entry.person = person;
+        entry.born = this.strollTime;
+        this.shadowDirty = true;
+      }
+      const { model } = entry;
+      const grow = Math.min(1, (this.strollTime - entry.born) / 0.9);
+      model.root.scale.setScalar(grow * grow * (3 - 2 * grow));
+      model.root.visible = !entry.hidden;
       model.root.position.set(p.x, this.floor(p.x, p.z), p.z);
       const diff = Math.atan2(Math.sin(p.yaw - model.root.rotation.y), Math.cos(p.yaw - model.root.rotation.y));
       model.root.rotation.y += diff * Math.min(1, seconds * 6);
       // Standing at the end of the walk they idle (breathe, look about) instead of freezing.
       if (!p.walking) this.idle(model, p.x, p.z, s.seed);
-      const swing = p.walking ? Math.sin(this.strollTime * 6 + s.seed) * 0.5 : 0;
-      model.legs[0].rotation.x = swing;
-      model.legs[1].rotation.x = -swing;
-      model.arms[0].rotation.x = -swing * 0.8;
-      model.arms[1].rotation.x = swing * 0.8;
+      if (!model.card) this.gait(model, p.x, p.z, seconds);
       if (model.card) {
         model.card.mesh.rotation.y = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z) - model.root.rotation.y;
         this.showCard(model, p.x, p.z, p.walking && Math.sin(this.strollTime * 6 + s.seed) > 0 ? 1 : 0);
       }
     }
+  }
+
+  /**
+   * Nobody walks into anybody (owner, 11 Dec 2026: people overlapped, two on the same spot). Each person keeps an offset from their
+   * route: other strollers, the line at the window and the Manager push it, so people pass and stand beside one another; the offset
+   * fades away when they are apart. It never takes anyone into a prop or the truck.
+   */
+  private separateStrollers(seconds: number): void {
+    const R = 0.85;
+    const k = Math.min(1, seconds * 8);
+    const others: { x: number; z: number; r: number }[] = [];
+    for (const customer of this.queue.line) {
+      const q = queuePosition(customer.x, this.place);
+      others.push({ x: q.x, z: q.z, r: 1.0 });
+    }
+    if (this.manager.visible) others.push({ x: this.manager.position.x, z: this.manager.position.z, r: 1.1 });
+    for (const { seat } of this.sitters) others.push({ x: seat.x, z: seat.z, r: 0.8 });
+    const spots = this.strollers.map((e) => {
+      const b = strollerAt(e.s, this.strollTime);
+      return { x: b.x + e.sep.x, z: b.z + e.sep.z, base: b };
+    });
+    this.strollers.forEach((entry, i) => {
+      let px = 0;
+      let pz = 0;
+      const push = (ox: number, oz: number, r: number) => {
+        let dx = spots[i].x - ox;
+        let dz = spots[i].z - oz;
+        let d = Math.hypot(dx, dz);
+        if (d >= r) return;
+        if (d < 0.01) {
+          const a = entry.s.seed * 2.399; // exactly on top of each other: each goes its own way
+          dx = Math.cos(a);
+          dz = Math.sin(a);
+          d = 1;
+        }
+        px += (dx / d) * (r - d) * 0.5;
+        pz += (dz / d) * (r - d) * 0.5;
+      };
+      spots.forEach((o, j) => j !== i && push(o.x, o.z, R));
+      for (const o of others) push(o.x, o.z, o.r);
+      // Take the push, and let the old offset fade when nothing pushes.
+      let sx = entry.sep.x * (1 - Math.min(1, seconds * 0.6)) + px * k * 2;
+      let sz = entry.sep.z * (1 - Math.min(1, seconds * 0.6)) + pz * k * 2;
+      const len = Math.hypot(sx, sz);
+      if (len > 1.6) {
+        sx *= 1.6 / len;
+        sz *= 1.6 / len;
+      }
+      // Never into a prop or the truck: a push that would end there is halved, then dropped.
+      for (let tries = 0; tries < 3 && this.blockedSpot(spots[i].base.x + sx, spots[i].base.z + sz); tries++) {
+        sx *= 0.5;
+        sz *= 0.5;
+      }
+      let stuck = false;
+      if (this.blockedSpot(spots[i].base.x + sx, spots[i].base.z + sz)) {
+        sx = 0;
+        sz = 0;
+        if (this.blockedSpot(spots[i].base.x, spots[i].base.z)) {
+          // Their route itself touches something: step aside to the nearest free spot, or stay out of sight until it is clear.
+          stuck = true;
+          search: for (const r of [0.5, 1, 1.5, 2.2]) {
+            for (let a = 0; a < 8; a++) {
+              const cx = Math.cos((a * Math.PI) / 4) * r;
+              const cz = Math.sin((a * Math.PI) / 4) * r;
+              if (!this.blockedSpot(spots[i].base.x + cx, spots[i].base.z + cz)) {
+                sx = cx;
+                sz = cz;
+                stuck = false;
+                break search;
+              }
+            }
+          }
+        }
+      }
+      entry.hidden = stuck;
+      entry.sep.x = sx;
+      entry.sep.z = sz;
+    });
+  }
+
+  /** Is this spot inside a prop of the place, or in the truck's way? (People may not stand there.) */
+  private blockedSpot(x: number, z: number): boolean {
+    if (inTruckZone(x, z)) return true;
+    return this.solids?.(x, z, 0.35) === true || PLACE_PROPS[this.place].concat(BACK_PROPS[this.place]).some((p) => Math.hypot(x - p.x, z - p.z) < propRadius(p) + 0.3);
   }
 
   /** A flat cartoon steps between two frames, and shows its back when it walks away from the player. */
@@ -1403,19 +1795,20 @@ export class TruckGame {
       const walking = customer.state !== 'waiting';
       // Someone who gave up walks the way they came, facing where they go and beside the line, never through it (owner, 8 Dec 2026).
       const back = customer.state === 'leaving' && customer.walkOff === 'back';
-      const side = back ? 0.85 : 0;
+      // They first stand and react where they are, then step out of the line sideways while they begin to walk (never a jump to the side).
+      const held = back && (customer.hold ?? 0) > 0;
+      const since = customer.leftFor ?? 0;
+      const ease = Math.min(1, Math.max(0, (since - GIVE_UP_HOLD * 0.55) / 1.3));
+      const side = back ? 0.85 * ease * ease * (3 - 2 * ease) : 0;
       const qx = p.x + Math.cos(p.yaw) * side;
       const qz = p.z - Math.sin(p.yaw) * side;
       model.root.position.set(qx, this.floor(qx, qz), qz);
       // Turn smoothly towards where they walk, or towards the truck while waiting.
-      const target = walking ? (back ? p.yaw + Math.PI : p.yaw) : FACING_TRUCK;
+      // Someone who gave up turns slowly: first a half turn while they shake their head, then away.
+      const target = held ? FACING_TRUCK + Math.PI * 0.35 * Math.min(1, since / GIVE_UP_HOLD) : walking ? (back ? p.yaw + Math.PI : p.yaw) : FACING_TRUCK;
       const diff = Math.atan2(Math.sin(target - model.root.rotation.y), Math.cos(target - model.root.rotation.y));
-      model.root.rotation.y += diff * Math.min(1, seconds * 8);
-      const swing = walking ? Math.sin(this.walkClock * 8 + p.x) * 0.55 : 0;
-      model.legs[0].rotation.x = swing;
-      model.legs[1].rotation.x = -swing;
-      model.arms[0].rotation.x = -swing * 0.8;
-      model.arms[1].rotation.x = swing * 0.8;
+      model.root.rotation.y += diff * Math.min(1, seconds * (back ? 3.5 : 8));
+      if (!model.card) this.gait(model, qx, qz, seconds);
       // A flat cartoon always turns its card to the player, and steps between two frames.
       if (model.card) {
         const toCamera = Math.atan2(this.camera.position.x - p.x, this.camera.position.z - p.z);
@@ -1425,7 +1818,8 @@ export class TruckGame {
       }
       // Waiting is not standing like a statue: they breathe, shift, fidget and look at the player.
       if (!walking) this.idle(model, p.x, p.z, hashString(customer.orderId));
-      else if (model.head) model.head.rotation.set(0, 0, 0);
+      else if (model.head && !back) model.head.rotation.set(0, 0, 0);
+      if (back && !model.card) this.disappointed(model, held, since, p.x, seconds);
     }
 
     // A ghost has no duties: whoever reaches the window takes their order and walks on.
@@ -1478,7 +1872,8 @@ export class TruckGame {
    * object to use, where to look (owner, 3 Dec 2026). The outline follows the shape of the thing itself.
    */
   private emitHints(): void {
-    const ids: HintTarget[] = this.tourView ? (this.tourObject ? [this.tourObject] : []) : this.hint && !this.paused && !this.panelOpen && !this.closingUp ? this.hint : [];
+    const managerHere = this.manager.visible && this.doorAmount > 0.5; // door open: the guide leads to him, not to the door
+    const ids: HintTarget[] = this.tourView ? (this.tourObject ? [this.tourObject] : []) : this.hint && !this.paused && !this.panelOpen && !this.closingUp ? this.hint.map((id) => (id === 'back-door' && managerHere ? 'manager' : id)) : [];
     const front = this.queue.front();
     const key = ids.map((id) => (id === 'customer' ? `customer:${front ? front.orderId : ''}` : id)).join('|') + (this.truckGroup ? this.truckGroup.uuid : '');
     if (key !== this.outlineKey) {
@@ -1488,6 +1883,8 @@ export class TruckGame {
         if (id === 'customer') {
           const model = front ? this.customers.get(front) : undefined;
           if (model) meshes.push(...meshesOf(model.root));
+        } else if (id === 'manager') {
+          meshes.push(...meshesOf(this.manager));
         } else {
           const b = INTERACTABLE_BOXES.find((x) => x.id === id)?.box;
           if (b) meshes.push(...meshesInBox([this.truckGroup, this.exteriorGroup].filter(Boolean), b));
@@ -1499,8 +1896,9 @@ export class TruckGame {
 
     // Where to look: the object to use (not the customer), while playing.
     let guide: HintGuide | null = null;
-    const target = this.tourView || this.paused || this.panelOpen || this.closingUp ? null : this.hint?.find((id) => id !== 'customer');
-    const box = target ? INTERACTABLE_BOXES.find((x) => x.id === target)?.box : undefined;
+    const target = this.tourView || this.paused || this.panelOpen || this.closingUp ? null : ids.find((id) => id !== 'customer');
+    const mp = this.manager.position;
+    const box = target === 'manager' ? { min: { x: mp.x - 0.3, y: mp.y + 1.0, z: mp.z - 0.3 }, max: { x: mp.x + 0.3, y: mp.y + 1.5, z: mp.z + 0.3 } } : target ? INTERACTABLE_BOXES.find((x) => x.id === target)?.box : undefined;
     if (target && box) {
       const c = new THREE.Vector3((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2);
       const cs = c.clone().applyMatrix4(this.camera.matrixWorldInverse);
@@ -1541,13 +1939,11 @@ export class TruckGame {
     this.dineIn = new DineIn(id);
     const place = this.makePlace();
     this.scene.add(place);
-    place.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh && !o.userData.noShadow) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-    });
+    this.shadowFlags(place);
+    mergeStatic(place, place.userData.update as ((t: number, r: number) => void) | undefined);
     this.lastSkyMinute = -1;
+    this.solids = place.userData.solids;
+    setSolids(this.place, this.solids);
     this.applySky();
     this.spawnStrollers();
     this.spawnSitters();
@@ -1608,6 +2004,7 @@ export class TruckGame {
     if (document.pointerLockElement) document.exitPointerLock();
     this.look.dispose();
     this.rain.dispose();
+    this.clouds.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

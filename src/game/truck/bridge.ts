@@ -67,6 +67,8 @@ export type DevCommand =
 export type DevStats = {
   fps: number;
   drawCalls: number;
+  /** The drawing resolution now (device pixels per CSS pixel); it steps down by itself when the computer cannot keep 60 fps. */
+  scale: number;
   triangles: number;
   geometries: number;
   textures: number;

@@ -23,6 +23,7 @@ import type { ConceptId } from '../sql-core/truck/concepts';
 import { useOverlayKeys } from './keyNav';
 import { WeekCard } from './WeekCard';
 import { DifficultyPicker, PacePicker, StartFlow } from './StartFlow';
+import { ProgressScreen } from './ProgressScreen';
 import { loadPace, usePace } from './usePace';
 import { useDifficulty } from './useDifficulty';
 import { useSound } from './useSound';
@@ -45,7 +46,7 @@ import { isFreeMode, isWeekStart, weekOfDay } from '../sql-core/truck/weeks';
 import {  } from './useTruckShift';
 import { saveName } from './playerName';
 import { TouchControls, TouchLayoutEditor } from './TouchControls';
-import { AboutScreen, isTouchOnly, PhoneNotice, SettingsScreen } from './InfoScreens';
+import { AboutScreen, isTouchOnly, PhoneNotice, SettingsScreen, TroubleScreen } from './InfoScreens';
 import { BadgesScreen } from './BadgesScreen';
 import { HelpTour } from './HelpTour';
 import { HelpContext } from './HelpContext';
@@ -129,13 +130,14 @@ export function TruckApp() {
   /** A new player's backstory and difficulty choice (before the first day), and the picker in the pause menu. */
   const [introOpen, setIntroOpen] = useState(false);
   const [difficultyOpen, setDifficultyOpen] = useState(false);
+  const [progressOpen, setProgressOpen] = useState(false);
   const [pace, choosePace] = usePace();
   const [paceOpen, setPaceOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
   /** The help card on screen (help.ts): opens by itself the first time a feature is used, and on H. */
   const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
   /** The lessons window (LessonsScreen): open from the pause menu or a console, on a lesson or on the newest one. */
-  const [lessonsFor, setLessonsFor] = useState<{ focus?: string } | null>(null);
+  const [lessonsFor, setLessonsFor] = useState<{ focus?: string; recommended?: string[] } | null>(null);
   const [badgesOpen, setBadgesOpen] = useState(false);
   /** The database screen (B, or the computer on the front counter). */
   const [dbMenuOpen, setDbMenuOpen] = useState(false);
@@ -143,10 +145,9 @@ export function TruckApp() {
   const [dbStart, setDbStart] = useState<string | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [troubleOpen, setTroubleOpen] = useState(false);
   const touchMode = useMemo(isTouchOnly, []);
   const [phoneNotice, setPhoneNotice] = useState(touchMode);
-  /** Phones: goals and tips sit behind a "!" button instead of covering the view. */
-  const [infoOpen, setInfoOpen] = useState(false);
   const [layoutEditor, setLayoutEditor] = useState(false);
   useEffect(() => {
     document.body.classList.toggle('touch-ui', touchMode);
@@ -155,7 +156,7 @@ export function TruckApp() {
   useEffect(() => bridge.emit('touch', touchMode), [bridge, touchMode, ready]);
   const eggs = useEggs();
   const [eggToast, closeEggToast] = useEggToast();
-  const menuOpen = introOpen || difficultyOpen || paceOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk || helpTopic !== null || lessonsFor !== null;
+  const menuOpen = introOpen || progressOpen || difficultyOpen || paceOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || troubleOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk || helpTopic !== null || lessonsFor !== null;
   const { setParking, front, order, answerWhere, answerObject, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, consoleKind, overlays, devServe } =
     useTruckShift(bridge, lang, t, menuOpen, difficulty ?? 'grow');
   /** The day number shown: today's, or the day a practice run comes from. */
@@ -284,7 +285,8 @@ export function TruckApp() {
   const hintTargets = useMemo(() => {
     if (!hintsOn || menuOpen || consoleOpen || dayDone || screen !== 'playing') return null;
     // The Manager can wait: with a customer at the window both are shown, the customer's answer first.
-    if (knocking) return front ? (answerObject ? (['customer', answerObject, 'back-door'] as const).slice() : (['customer', 'back-door'] as const).slice()) : ['back-door' as const];
+    // The Manager at the door: the guide shows the customer and the door (the arrow leads to the door, not to the order's object).
+    if (knocking) return front ? (['customer', 'back-door'] as const).slice() : ['back-door' as const];
     if (front) return answerObject ? (['customer', answerObject] as const).slice() : ['customer' as const];
     return null;
   }, [hintsOn, menuOpen, consoleOpen, dayDone, screen, knocking, front, answerObject]);
@@ -330,8 +332,9 @@ export function TruckApp() {
   );
   useEffect(() => bridge.on('hover', setAimed), [bridge]);
   useEffect(() => bridge.on('anchor', setAnchor), [bridge]);
-  // A console, the shop, the database, the days or the badges cover the whole view (the world behind is hardly seen).
-  const covered = consoleOpen || shopOpen || dbMenuOpen || daysOpen || badgesOpen;
+  // A console, the shop, the database, the days, the badges, the day summary, the map and the trip home cover the whole view (the world behind is hardly seen). The Manager's
+  // talk does not: the world is the picture there, so it must keep drawing at full speed (owner, 10 Dec 2026: 10 fps at the first chat).
+  const covered = (consoleOpen && consoleKind !== 'talk') || shopOpen || dbMenuOpen || daysOpen || badgesOpen || dayDone || mapOpen || tripOpen;
   useEffect(() => bridge.emit('cover', covered), [bridge, covered]);
   useEffect(() => bridge.emit('pace', pace ?? 'normal'), [bridge, pace]);
 
@@ -455,6 +458,13 @@ export function TruckApp() {
           return;
         }
       }
+      // T: the developer panel (frame rate and more), also over a console, the shop or the database (owner, 10 Dec 2026), but not while typing.
+      if (canDev && e.code === 'KeyT' && !e.repeat && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && screen === 'playing') {
+        e.preventDefault();
+        setDevOpen(!devOpen);
+        bridge.emit('dev', { cmd: 'panel', open: !devOpen });
+        return;
+      }
       if (difficultyOpen || shopOpen || dbMenuOpen) return; // their own keys (Esc closes them)
       // J: the SQL journal (every lesson, open and locked) from the plain truck; windows have a Lessons button instead.
       if (e.code === 'KeyJ' && !e.repeat && screen === 'playing' && !consoleOpen && !dayDone && !menuOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -479,15 +489,9 @@ export function TruckApp() {
         if (screen === 'playing') bridge.emit('lock', true);
         return;
       }
-      if ((e.key === 'Enter' || (e.key === 'Escape' && !e.defaultPrevented)) && screen === 'paused' && !guideOpen && !daysOpen && tourStep === null) {
+      if ((e.key === 'Enter' || (e.key === 'Escape' && !e.defaultPrevented)) && screen === 'paused' && !progressOpen && !guideOpen && !daysOpen && tourStep === null) {
         e.preventDefault();
         play();
-        return;
-      }
-      if (canDev && e.code === 'KeyT' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && screen === 'playing' && !consoleOpen) {
-        e.preventDefault();
-        setDevOpen(!devOpen);
-        bridge.emit('dev', { cmd: 'panel', open: !devOpen });
         return;
       }
       if (e.key !== 'Escape' || e.defaultPrevented) return;
@@ -524,7 +528,7 @@ export function TruckApp() {
   }, [bridge]);
 
   return (
-    <HelpContext.Provider value={{ open: openHelp, lang, touch: touchMode, lessons: (concept) => setLessonsFor({ focus: concept }) }}>
+    <HelpContext.Provider value={{ open: openHelp, lang, touch: touchMode, lessons: (concept, recommended) => setLessonsFor({ focus: concept ?? recommended?.[0], recommended }) }}>
     <div className={packing ? 'truck-app is-packing' : 'truck-app'}>
       <div className="truck-view" ref={parentRef}>
         {ready && screen !== 'title' && tourStep === null && (
@@ -629,8 +633,8 @@ export function TruckApp() {
             bonuses={practice ? [] : dayBonuses(past, day)}
             goalText={goalText}
             badges={practice || !shut ? [] : newBadges(past, day, shop, eggs)}
-            onCredits={!practice && dayNumber === ANALYSIS_DAY && day.manager ? () => setAboutOpen(true) : undefined}
-            onReplay={() => (practice ? startPractice(past, today, practice.from, practice.mode) : restartDay(day))}
+            onCredits={!practice && dayNumber === ANALYSIS_DAY && day.manager && day.manager.stars > 0 ? () => setAboutOpen(true) : undefined}
+            onReplay={() => (practice ? startPractice(past, today, practice.from, practice.mode) : restartDay(day, past.length === 0))}
           />
         )}
         {loadingKind && screen === 'playing' && (!ready || !dataReady) && <TravelLoading kind={loadingKind} lang={lang} t={t} />}
@@ -667,21 +671,6 @@ export function TruckApp() {
             <p className="order-bubble-text">{orderLine(order, lang)}</p>
           </div>
         )}
-        {touchMode && ready && !dayDone && !menuOpen && !consoleOpen && screen === 'playing' && (
-          <>
-            <button className={coachNow && !infoOpen ? 'info-fab info-fab-pulse' : 'info-fab'} onClick={() => setInfoOpen((o) => !o)} aria-label={t.touchInfo} aria-expanded={infoOpen}>
-              {infoOpen ? '✕' : '!'}
-            </button>
-            {infoOpen && (
-              <div className="info-sheet" role="dialog" aria-label={t.touchInfo}>
-                {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
-                <button className="info-sheet-close" onClick={() => setInfoOpen(false)}>
-                  {t.touchInfoClose}
-                </button>
-              </div>
-            )}
-          </>
-        )}
         {ready && practice === null && (
           <RewardPop
             served={day.served.length}
@@ -696,7 +685,7 @@ export function TruckApp() {
         {coachNow && !touchMode && <Coach step={coachNow} lang={lang} where={answerWhere ? t.truckAnswerAt(answerWhere) : null} />}
         {ready && hintTargets && <HintGuide bridge={bridge} t={t} touch={touchMode} />}
         {overlays}
-        {helpTopic && <HelpTour topic={helpTopic} lang={lang} onClose={closeHelp} />}
+        {helpTopic && <HelpTour topic={helpTopic} lang={lang} difficulty={difficulty ?? undefined} onClose={closeHelp} />}
         {devOpen && (
           <DevPanel
             bridge={bridge}
@@ -705,7 +694,7 @@ export function TruckApp() {
             place={place}
             hasOrder={Boolean(order)}
             onServe={devServe}
-            onRestart={() => restartDay(day)}
+            onRestart={() => restartDay(day, past.length === 0)}
             onNextDay={() => startNextDay(past, day)}
             onNextWeek={() => startNextWeek(past, day)}
             onSkipTo={(n) => skipToDay(past, day, n)}
@@ -733,6 +722,7 @@ export function TruckApp() {
               else play();
             }}
             onSettings={() => setSettingsOpen(true)}
+            onProgress={() => setProgressOpen(true)}
             lang={lang}
             setLang={setLang}
             t={t}
@@ -744,9 +734,10 @@ export function TruckApp() {
             onResume={play}
             onGuide={() => setGuideOpen(true)}
             onLessons={() => setLessonsFor({})}
-            onTour={startTour}
+            onProgress={() => setProgressOpen(true)}
             onSettings={() => setSettingsOpen(true)}
             onTitle={() => setScreen('title')}
+            context={`${free ? t.freeLabel(freeDay) : t.weekLabel(week, dayInWeek)} · ${place.name[lang]}`}
             onHome={!dayDone && day.served.length + day.missed.length > 0 ? () => { setScreen('playing'); setHomeAsk(true); } : undefined}
             lang={lang}
             setLang={setLang}
@@ -783,12 +774,14 @@ export function TruckApp() {
             }}
           />
         )}
+        {progressOpen && <ProgressScreen past={past} lang={lang} t={t} onClose={() => setProgressOpen(false)} />}
         {badgesOpen && <BadgesScreen input={{ past, shop, eggs }} xp={xp} lang={lang} t={t} onClose={() => closeToTruck(() => setBadgesOpen(false))} />}
         {touchMode && screen === 'playing' && !menuOpen && !consoleOpen && !devOpen && (
           <TouchControls bridge={bridge} t={t} canvasParent={parentRef.current} />
         )}
-        {settingsOpen && <SettingsScreen lang={lang} setLang={setLang} t={t} onClose={() => setSettingsOpen(false)} onDifficulty={difficulty === null ? undefined : () => setDifficultyOpen(true)} onPace={() => setPaceOpen(true)} onAbout={() => setAboutOpen(true)} onTouchLayout={touchMode ? () => setLayoutEditor(true) : undefined} />}
+        {settingsOpen && <SettingsScreen lang={lang} setLang={setLang} t={t} onClose={() => setSettingsOpen(false)} onDifficulty={difficulty === null ? undefined : () => setDifficultyOpen(true)} onPace={() => setPaceOpen(true)} onAbout={() => setAboutOpen(true)} onTrouble={() => setTroubleOpen(true)} onTouchLayout={touchMode ? () => setLayoutEditor(true) : undefined} />}
         {layoutEditor && <TouchLayoutEditor t={t} onClose={() => setLayoutEditor(false)} />}
+        {troubleOpen && <TroubleScreen t={t} onClose={() => setTroubleOpen(false)} />}
         {aboutOpen && <AboutScreen lang={lang} t={t} onClose={() => setAboutOpen(false)} />}
         {phoneNotice && <PhoneNotice t={t} onDismiss={() => setPhoneNotice(false)} />}
         {eggToast && (
@@ -828,7 +821,7 @@ export function TruckApp() {
             practice={practice}
             lang={lang}
             t={t}
-            onRestartToday={() => restartDay(day)}
+            onRestartToday={() => restartDay(day, past.length === 0)}
             onPractise={(from, mode) => startPractice(past, today, from, mode)}
             onEndPractice={endPractice}
             onClose={() => closeToTruck(() => setDaysOpen(false))}
@@ -841,9 +834,10 @@ export function TruckApp() {
           <LessonsScreen
             lang={lang}
             t={t}
-            week={week}
+            days={[...past, day]}
             free={free}
             focus={lessonsFor.focus as ConceptId | undefined}
+            recommended={lessonsFor.recommended as ConceptId[] | undefined}
             db={db}
             onClose={() => setLessonsFor(null)}
           />

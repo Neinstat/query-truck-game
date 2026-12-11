@@ -20,8 +20,10 @@ import { masteryFrom, nextDay, parsePastDays, practiceOrders } from '../sql-core
 import type { FrontCustomer, TruckBridge } from '../game/truck/bridge';
 import { ConsoleOverlay } from './ConsoleOverlay';
 import { TalkBox } from './TalkBox';
-import { ordersPerDay } from './usePace';
+import { loadPace, ordersPerDay } from './usePace';
 import { HelpButton, LessonsButton } from './HelpContext';
+import { saveCoach } from './coach';
+import { clearHelpSeen } from './help';
 import { getDayDatabase } from './database';
 
 /**
@@ -161,7 +163,12 @@ export function chooseParking(day: DayLog, place: PlaceId): void {
 }
 
 /** Throw away today's progress and play the same day again (the page reloads to rebuild the data). */
-export function restartDay(day: DayLog): void {
+export function restartDay(day: DayLog, firstDay = false): void {
+  // The very first day started over teaches everything again (owner, 10 Dec 2026: no tutorial on the first console after a reset).
+  if (firstDay) {
+    clearHelpSeen();
+    saveCoach([]);
+  }
   saveDay(newDay(day.date, day.orders));
   markLoading({ kind: 'again' });
   skipTitleNextLoad();
@@ -256,7 +263,6 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   /** Patience left of the customer at the window (0–1), for their mood and tip. */
   const [patience, setPatience] = useState<{ orderId: string; left: number } | null>(null);
   /** The game says the day is over (closing time, or nobody left to come, and the line is empty). */
-  const [closed, setClosed] = useState(false);
   /** The player pressed "go home" and closed early (9.6). */
   const [wentHome, setWentHome] = useState(false);
   /** The Manager: knocking on the back door, and their case once the door is opened. */
@@ -267,6 +273,9 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
   const [managerTalk, setManagerTalk] = useState(false);
   /** The first second of the Manager's scene, before the talk box shows: more presses of E in it do nothing. */
   const talkPending = useRef(false);
+  /** The talk at the door has started for this case (the next press of E goes straight into the case). */
+  const talked = useRef(false);
+  const prefetching = useRef(false);
   const [managerSolved, setManagerSolved] = useState<{ wrong: number } | null>(null);
   const [managerHints, setManagerHints] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
@@ -325,7 +334,15 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     [bridge, updateDay],
   );
   useEffect(() => bridge.on('patience', setPatience), [bridge]);
-  useEffect(() => bridge.on('closed', () => setClosed(true)), [bridge]);
+  // Nobody else will come: say so, then close up with the same film as the lever (shutter, awning, the line goes), and only then the summary.
+  useEffect(
+    () =>
+      bridge.on('closed', () => {
+        setToast(t.dayDoneNotice);
+        window.setTimeout(() => bridge.emit('closeUp', true), 3200);
+      }),
+    [bridge, t],
+  );
   useEffect(() => bridge.on('knock', () => setKnocking(true)), [bridge]);
   useEffect(
     () =>
@@ -361,24 +378,29 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
           if (talkPending.current || managerTalk) return;
           // The door is the player's own (E on the door); talking to the Manager is his own scene (owner, 9 Dec 2026). Back to a case
           // already started: straight in. Otherwise: the view turns to him first, then he talks, while the case is worked out from the data as it is right now.
-          if (managerLevel) {
+          if (managerLevel && talked.current) {
             setManagerOpen(true);
             return;
           }
           talkPending.current = true;
+          talked.current = true;
           bridge.emit('managerFocus', true);
           window.setTimeout(() => {
             talkPending.current = false;
             setManagerTalk(true);
           }, 1100);
-          managerCaseFor(db, day.date, lang, managerWeek, managerDay)
-            .then(setManagerLevel)
-            .catch((err) => {
-              talkPending.current = false;
-              setManagerTalk(false);
-              bridge.emit('managerFocus', false);
-              setToast(String(err));
-            });
+          // Normally the case is already worked out (prefetched while he knocked); only if not, do it now.
+          if (!managerLevel) {
+            managerCaseFor(db, day.date, lang, managerWeek, managerDay)
+              .then(setManagerLevel)
+              .catch((err) => {
+                talkPending.current = false;
+                talked.current = false;
+                setManagerTalk(false);
+                bridge.emit('managerFocus', false);
+                setToast(String(err));
+              });
+          }
         } else if (id === 'manager' && knocking) {
           // The records are still loading (just after a reload): say so instead of ignoring the knock.
           setToast(t.stillLoading);
@@ -388,15 +410,30 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     [bridge, order, orderObject, t, knocking, db, day.date, day.manager, lang, managerLevel, managerWeek, managerDay, managerTalk],
   );
 
+  // The Manager's case is worked out from the data as soon as he knocks (while the player does something else), so the talk at the
+  // door has nothing to wait for and the database never competes with the picture (owner, 10 Dec 2026: the first chat stuttered).
+  useEffect(() => {
+    if (!knocking || !db || managerLevel || prefetching.current || talked.current) return;
+    prefetching.current = true;
+    managerCaseFor(db, day.date, lang, managerWeek, managerDay)
+      .then((level) => setManagerLevel((current) => current ?? level))
+      .catch(() => undefined)
+      .finally(() => {
+        prefetching.current = false;
+      });
+  }, [knocking, db, managerLevel, day.date, lang, managerWeek, managerDay]);
+
   const closeManager = useCallback(() => {
     setManagerOpen(false);
     bridge.emit('managerFocus', false);
     if (!managerSolved) return;
     // Answered: the Manager leaves, and the day log keeps the stars.
     const stars = starsFor(managerHints, managerSolved.wrong);
-    updateDay((log) => ({ ...log, manager: { stars } }));
+    updateDay((log) => ({ ...log, manager: { stars, secs: secsOf(caseClock.current) } }));
+    caseClock.current = { total: 0, since: 0 };
     setKnocking(false);
     setManagerLevel(null);
+    talked.current = false;
     setManagerSolved(null);
     setManagerHints(0);
     bridge.emit('managerDone', true);
@@ -409,17 +446,53 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     bridge.emit('managerFocus', false);
     setKnocking(false);
     setManagerLevel(null);
+    talked.current = false;
     setManagerSolved(null);
     setManagerHints(0);
     bridge.emit('managerDone', true);
+    // Sent away: the case is lost, and that costs coins and XP (shop.ts, xp.ts).
+    updateDay((log) => (log.manager ? log : { ...log, manager: { stars: 0 } }));
     setToast(t.managerSkipped);
-  }, [bridge, t]);
+  }, [bridge, t, updateDay]);
+
+  // Still knocking when the day ends: left unanswered, it counts as sent away.
+  const dayEnded = wentHome;
+  useEffect(() => {
+    if (dayEnded && knocking && !day.manager) {
+      updateDay((log) => (log.manager ? log : { ...log, manager: { stars: 0 } }));
+      setKnocking(false);
+    }
+  }, [dayEnded, knocking, day.manager, updateDay]);
+
+  // How long the player spends in an order's console and in the Manager's case (shown on the summary, kept for records): the time
+  // with the console open, added up over every visit.
+  const orderClock = useRef({ id: '', total: 0, since: 0 });
+  const caseClock = useRef({ total: 0, since: 0 });
+  const secsOf = (c: { total: number; since: number }) => Math.max(1, Math.round((c.total + (c.since ? Date.now() - c.since : 0)) / 1000));
+  useEffect(() => {
+    const c = orderClock.current;
+    if (orderOpen && order) {
+      if (c.id !== order.id) Object.assign(c, { id: order.id, total: 0 });
+      c.since = Date.now();
+    } else if (c.since) {
+      c.total += Date.now() - c.since;
+      c.since = 0;
+    }
+  }, [orderOpen, order?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const c = caseClock.current;
+    if (managerOpen) c.since = Date.now();
+    else if (c.since) {
+      c.total += Date.now() - c.since;
+      c.since = 0;
+    }
+  }, [managerOpen]);
 
   // Time stops while a console is open.
   const open = orderOpen || exploring !== null || managerOpen || managerTalk;
   // The day summary is a screen to click and press keys on: the game stands still behind it and lets the mouse go, and a key
   // press must not grab the mouse back (owner, 9 Dec 2026: the cursor was missing until Esc).
-  const summaryShown = (closed && !front) || wentHome;
+  const summaryShown = wentHome;
   useEffect(() => bridge.emit('pause', open || menuOpen || summaryShown), [bridge, open, menuOpen, summaryShown]);
 
   const closeOrder = useCallback(() => {
@@ -433,6 +506,8 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
       at: Math.floor(day.clock),
       tip: TIPS[moodFor(left)],
       stars: starsFor(hintsUsed, solved.mistakes),
+      secs: secsOf(orderClock.current),
+      left: Math.round(left * 100) / 100,
     };
     updateDay((log) => serveOrder(log, served));
     db?.write(saleSql(order, day.date, served.at)).catch((err) => setToast(String(err)));
@@ -454,10 +529,10 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     updateDay((log) => {
       let next = log;
       for (const id of log.orders) next = missOrder(next, id);
-      return { ...next, clock: Math.max(next.clock, CLOSING) };
+      return { ...next, clock: Math.max(next.clock, CLOSING), entry: difficulty, pace: loadPace() };
     });
     setWentHome(true);
-  }, [updateDay]);
+  }, [updateDay, difficulty]);
 
   const closeExplore = useCallback(() => setExploring(null), []);
 
@@ -592,7 +667,7 @@ export function useTruckShift(bridge: TruckBridge, lang: Lang, t: UiText, menuOp
     /** Today as saved (the real day, also while a practice run is played). */
     today: progressOnLoad.today,
     /** Every order of the day has been served. */
-    dayDone: closed || wentHome,
+    dayDone: wentHome,
     /** The player closed early with "go home": the summary shows even with a customer at the window. */
     wentHome,
     goHome,

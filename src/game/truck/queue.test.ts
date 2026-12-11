@@ -128,6 +128,21 @@ describe('a planned day', () => {
     expect(gone.map((c) => c.orderId)).toEqual(['a']);
     expect(q.line.map((c) => c.orderId)).toEqual(['b']);
   });
+
+  it('someone who gives up stands and reacts first, and the next customer waits behind them', () => {
+    const q = new TruckQueue();
+    joinAll(q, ['a', 'b']);
+    settle(q);
+    const [a] = q.tickPatience(90, 60);
+    expect(a.hold).toBeGreaterThan(1);
+    const x = a.x;
+    q.update(0.5);
+    expect(a.x).toBe(x); // still standing
+    expect(q.line[0].x).toBeLessThanOrEqual(x - QUEUE.gap + 1e-9); // b has not walked into them
+    q.update(1);
+    q.update(0.5);
+    expect(a.x).toBeLessThan(x); // now walking back
+  });
 });
 
 describe('patience after closing', () => {

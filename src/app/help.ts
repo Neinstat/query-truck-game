@@ -5,6 +5,7 @@
  */
 import type { Lang } from '../sql-core/feedback';
 import { HELP_ID } from './locales/id/help';
+import type { Difficulty } from '../sql-core/truck/difficulty';
 
 export type HelpTopic = 'order' | 'explore' | 'manager' | 'shop' | 'database' | 'days' | 'badges' | 'map';
 
@@ -49,7 +50,7 @@ export const HELP: Record<HelpTopic, HelpText> = {
       { head: 'The query', text: 'Part of it is written for you. Fill in the ___ so it fits the question.', selector: '.console-panel .editor' },
       { head: 'Run', text: 'Press Run and read the result table that appears below.', selector: '.run-button' },
       { head: 'Your answer', text: 'Type or pick what the result tells you, then send it. Stuck? A hint costs part of the star.', selector: '.guided-answer' },
-      { head: 'Not now, or skip', text: 'A case pays $2.00 a star, double a customer. He can wait: use Not now, or Skip the case to send him away for today (no reward).', selector: '.manager-bar' },
+      { head: 'Not now, or skip', text: 'Right answers pay $6.00 and 3 XP a star, six times a customer. Skip the case, or let him knock till closing, and you lose $5.00 and 3 XP. He can wait: Not now costs nothing.', selector: '.manager-bar' },
     ],
   },
   shop: {
@@ -102,11 +103,70 @@ export const HELP: Record<HelpTopic, HelpText> = {
   },
 };
 
-/** The card for a topic. The Indonesian text keeps the English selectors (same points, same order). */
-export const helpFor = (lang: Lang): Record<HelpTopic, HelpText> => {
-  if (lang !== 'id') return HELP;
+/**
+ * What the answer area is, for each way of writing (owner, 11 Dec 2026: a player on cards was told to "fill in the ___"): the help names
+ * only what this player will see. `answer` is the order's "Your answer" point, `query` the Manager case's "The query" point, `selector`
+ * the part of the screen each way of writing uses.
+ */
+const WAYS: Record<Difficulty, { selector: string; en: { answer: string; query: string }; id: { answer: string; query: string } }> = {
+  cards: {
+    selector: '.console-panel .block-answer, .console-panel .block-tray',
+    en: {
+      answer: 'Word cards to tap or drag (drop one between two others to insert it). Put them in the right order, then press Run.',
+      query: 'Build the query from the word cards: tap them, or drag one between two others to insert it.',
+    },
+    id: {
+      answer: 'Kartu kata untuk diketuk atau diseret (taruh di antara dua kartu untuk menyisipkan). Susun dengan urutan yang benar, lalu tekan Run.',
+      query: 'Susun query dari kartu kata: ketuk, atau seret satu kartu ke antara dua kartu lain untuk menyisipkan.',
+    },
+  },
+  fill: {
+    selector: '.console-panel .fill-blank, .console-panel .editor',
+    en: {
+      answer: 'The query is half written: type only the missing part into the blank.',
+      query: 'Part of it is written for you. Fill in the ___ so it fits the question.',
+    },
+    id: {
+      answer: 'Query-nya setengah jadi: ketik saja bagian yang hilang di tempat kosong.',
+      query: 'Sebagian sudah ditulis untukmu. Isi bagian ___ agar sesuai dengan pertanyaan.',
+    },
+  },
+  write: {
+    selector: '.console-panel .editor',
+    en: {
+      answer: 'Write the whole query yourself in the box, then press Run (Ctrl or ⌘ + Enter works too).',
+      query: 'Write the whole query yourself in the box so it fits the question.',
+    },
+    id: {
+      answer: 'Tulis seluruh query sendiri di kotak, lalu tekan Run (Ctrl atau ⌘ + Enter juga bisa).',
+      query: 'Tulis seluruh query sendiri di kotak agar sesuai dengan pertanyaan.',
+    },
+  },
+  grow: {
+    selector: '.console-panel .block-answer, .console-panel .block-tray, .console-panel .fill-blank, .console-panel .editor',
+    en: {
+      answer: 'It starts as word cards to tap or drag, becomes fill-in-the-blank, then free typing as you get better.',
+      query: 'Today it may be word cards, a half-written query or an empty box: build it, fill the blank or write it, so it fits the question.',
+    },
+    id: {
+      answer: 'Mulai dari kartu kata untuk diketuk atau diseret, lalu isi bagian kosong, lalu mengetik bebas seiring kamu makin mahir.',
+      query: 'Hari ini bisa berupa kartu kata, query setengah jadi, atau kotak kosong: susun, isi bagian kosong, atau tulis sendiri agar sesuai dengan pertanyaan.',
+    },
+  },
+};
+
+/** The card for a topic. The Indonesian text keeps the English selectors (same points, same order). `difficulty`: the way the player writes (cards, fill-in, typing, grow). */
+export const helpFor = (lang: Lang, difficulty: Difficulty = 'grow'): Record<HelpTopic, HelpText> => {
   const out = {} as Record<HelpTopic, HelpText>;
-  for (const topic of HELP_TOPICS) out[topic] = { ...HELP_ID[topic], items: HELP_ID[topic].items.map((item, i) => ({ ...item, selector: HELP[topic].items[i]?.selector })) };
+  for (const topic of HELP_TOPICS) {
+    const source = lang === 'id' ? HELP_ID[topic] : HELP[topic];
+    out[topic] = { ...source, items: source.items.map((item, i) => ({ ...item, selector: HELP[topic].items[i]?.selector })) };
+  }
+  // The two points that describe the answer area follow the player's way of writing.
+  const way = WAYS[difficulty];
+  const words = way[lang === 'id' ? 'id' : 'en'];
+  out.order.items = out.order.items.map((item) => (item.head === 'Your answer' || item.head === 'Jawabanmu' ? { ...item, text: words.answer, selector: way.selector } : item));
+  out.manager.items = out.manager.items.map((item) => (item.head === 'The query' || item.head === 'Query-nya' ? { ...item, text: words.query, selector: way.selector } : item));
   return out;
 };
 
@@ -132,6 +192,15 @@ export function markHelpSeen(topic: HelpTopic): void {
     localStorage.setItem(KEY, JSON.stringify([...seen]));
   } catch {
     // The card may show again next time.
+  }
+}
+
+/** Forget which topics were shown, so every feature explains itself again (a first day started over, or all progress reset). */
+export function clearHelpSeen(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Nothing to forget.
   }
 }
 

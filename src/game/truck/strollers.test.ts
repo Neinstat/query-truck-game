@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { routeLength, strollerAt, strollersAt } from './strollers';
+import { inTruckZone, personAt, routeLength, strollerAt, strollersAt } from './strollers';
 import { distanceToQueuePath, PLACE_PROPS, propRadius } from './world';
 
 describe('people strolling in the park', () => {
@@ -12,7 +12,7 @@ describe('people strolling in the park', () => {
       expect(routeLength(s.route)).toBeGreaterThan(5);
       for (let t = 0; t < 600; t += 3) {
         const p = strollerAt(s, t);
-        expect(Math.abs(p.x) < 8 && p.z > -9, `${p.x},${p.z}`).toBe(false);
+        expect(inTruckZone(p.x, p.z), `${p.x},${p.z}`).toBe(false);
         expect(Number.isFinite(p.x + p.z + p.yaw)).toBe(true);
       }
     }
@@ -22,6 +22,7 @@ describe('people strolling in the park', () => {
       strollersAt(place).forEach((s, k) => {
         for (let t = 0; t < 400; t += 1) {
           const p = strollerAt(s, t);
+          expect(inTruckZone(p.x, p.z), `${place} #${k} in the truck's way at ${p.x.toFixed(1)},${p.z.toFixed(1)}`).toBe(false);
           for (const prop of PLACE_PROPS[place]) {
             expect(Math.hypot(p.x - prop.x, p.z - prop.z) > propRadius(prop) + 0.5, `${place} #${k} meets ${prop.kind} at ${p.x.toFixed(1)},${p.z.toFixed(1)}`).toBe(true);
           }
@@ -55,5 +56,43 @@ describe('walkers keep to their own side', () => {
     const back = strollerAt(s, 15);
     expect(Math.abs(there.z - back.z)).toBeLessThan(0.01); // the same place along the route
     expect(Math.abs(there.x - back.x)).toBeGreaterThan(0.8); // but a lane apart
+  });
+});
+
+describe('roaming (owner, 10 Dec 2026: the same loop for ever, mostly running, a jump from standing to a run)', () => {
+  const places = ['park', 'skatepark', 'school', 'harbour', 'square'] as const;
+  it('most people stroll, a few run, and a runner is always the runner look', () => {
+    for (const place of places) {
+      const list = strollersAt(place);
+      const joggers = list.filter((s) => s.jogger);
+      expect(joggers.length, place).toBeLessThanOrEqual(Math.ceil(list.length * 0.4));
+      for (const s of list) if (!s.jogger) expect(s.speed, place).toBeLessThan(1.6);
+    }
+  });
+  it('nobody jumps: the speed never changes faster than a body can', () => {
+    for (const place of places) {
+      for (const s of strollersAt(place)) {
+        let prev = strollerAt(s, 0);
+        let prevSpeed = -1;
+        for (let t = 0.1; t < s.total!; t += 0.1) {
+          const p = strollerAt(s, t);
+          const speed = Math.hypot(p.x - prev.x, p.z - prev.z) / 0.1;
+          expect(speed, `${place} seed ${s.seed} at ${t.toFixed(1)}`).toBeLessThan(4);
+          if (prevSpeed >= 0) expect(Math.abs(speed - prevSpeed) / 0.1, `${place} seed ${s.seed} at ${t.toFixed(1)}`).toBeLessThan(16); // m/s per second: a jump of half a metre in one step would be 40 or more: a brisk start, never a jump
+          prev = p;
+          prevSpeed = speed;
+        }
+      }
+    }
+  });
+  it('each person visits several different places, and a new person comes after the round', () => {
+    for (const place of places) {
+      for (const s of strollersAt(place)) {
+        expect(s.trips!.length, `${place} seed ${s.seed}`).toBeGreaterThanOrEqual(2);
+        const ends = new Set(s.trips!.map((t) => `${Math.round(t.path[t.path.length - 1].x)},${Math.round(t.path[t.path.length - 1].z)}`));
+        expect(ends.size, `${place} seed ${s.seed}`).toBeGreaterThanOrEqual(2);
+        expect(personAt(s, s.total! + 1 - s.offset)).toBe(personAt(s, -s.offset + 1) + 1);
+      }
+    }
   });
 });

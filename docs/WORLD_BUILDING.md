@@ -62,3 +62,11 @@ adds a line to the log at the bottom** (what was built, what real thing it copie
 | 9 Dec 2026 | Gulls, pigeons and butterflies rebuilt with real shapes: bodied birds with head, beak, eyes, tail and two-joint wings; veined two-lobe butterfly wings with body and feelers | animals read as animals, not slabs | `scenery.ts` models, tests |
 | 9 Dec 2026 | Skatepark skaters ride lanes clear of ramps, pillars and walkers and stand side-on on the board with a slight crouch | real skaters stand sideways and do not ride through things | `skateLanes.test.ts` |
 | 9 Dec 2026 | Square street widened to two lanes (7.4 m) with the far pavement and shophouses moved back; granite setts 0.4 x 0.2 m. Gulls fly straight, level, across the harbour | a town street carries two lanes; birds do not orbit | render in the Workshop |
+| 10 Dec 2026 | Truck interior objects rebuilt as real objects (chalkboard menu, ringed calendar, cork pinboard with medals, ring binders on a braced shelf, utensil rail, guide book on a reading stand); lowest-tier sink and espresso machine without floating parts; apron plate, mop, bucket and ceiling plates removed | nothing on a wall is a flat plate; text is lit, never self-lit | `decor.ts`, `build.ts` |
+- 10 Dec: places merge their static meshes (`mergeStatic.ts`), about 3× fewer draw calls, pixel-identical.
+- 10 Dec: low-poly clouds (`clouds.ts`) scattered over the sky, drifting one way with the wind; they never cast shadows.
+- 10 Dec: string-light bulbs hang from the awning's front rail and fold with it (they floated when the awning was shut); clouds fade into the sky colour at the edge.
+- 10 Dec: strollers roam between the places people can reach (no more up-and-down lines), ease in and out, and are replaced by a new person each round.
+- 11 Dec: the inside light switches glow softly when the lamps are off (a pale strip on each off rocker, a faint halo), so they can be found in the dark.
+- 11 Dec: four car shapes (sedan, hatch, pickup, van) drive the streets and the overpass, one pass per lane about every minute; streets run on to 135 m, past the view; people keep 0.85 m apart and out of props and the truck, and two walk round and behind the truck.
+- 11 Dec: the switch glow is now only a small pale mark; the halo is gone.

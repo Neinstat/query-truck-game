@@ -62,8 +62,8 @@ export const LAYOUT = {
   /** The shutter's lever on the front wall, left of the window: pull it to close the window, push it to open it. */
   shutterLever: box(-1.95, 1.2, -HZ, -1.65, 1.65, -HZ + 0.14),
   /** Two rockers on a plate on the end wall beside the back door: the ceiling lamps, and the outdoor lights. */
-  switchIndoor: box(HX - 0.06, 1.22, 0.62, HX, 1.46, 0.8),
-  switchOutdoorIn: box(HX - 0.06, 1.22, 0.82, HX, 1.46, 1.0),
+  switchIndoor: box(HX - 0.08, 1.16, 0.6, HX, 1.5, 0.81),
+  switchOutdoorIn: box(HX - 0.08, 1.16, 0.81, HX, 1.5, 1.02),
   /** The window itself: aimed at while the shutter is down, to roll it up. */
   windowShutter: box(-1.5, 1.05, -HZ - 0.06, 1.5, 2.05, -HZ + 0.12),
 } as const;
@@ -106,7 +106,7 @@ export const CAR_BLOCK = { minX: -HX - 6.5, maxX: -HX - 0.2, minZ: -1.1, maxZ: 1
 /** The doorway: from the inside floor through the open back door onto the step. */
 export const DOORWAY = { minX: WALK.maxX - 0.05, maxX: HX + 0.6, minZ: -0.4, maxZ: 0.4 } as const;
 /** Where the Manager stands at the open back door: on the ground, clear of the door's swing (the door is about 1 m wide, open 2 rad). */
-export const MANAGER_AT = { x: HX + 1.5, z: 0.05 } as const;
+export const MANAGER_AT = { x: HX + 2.1, z: 0.05 } as const;
 /** The step below the back door: the floor is 0.35 m above the ground. */
 export const DOOR_STEP = { minX: HX, maxX: HX + 0.45, top: GROUND_Y / 2 } as const;
 

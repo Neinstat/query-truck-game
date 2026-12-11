@@ -1,62 +1,14 @@
 import { devAllowed } from './DevPanel';
 import { findEgg } from './eggs';
 import { konamiStep } from '../sql-core/truck/eggs';
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react';
 import type { UiText } from '../i18n';
 import { LANGS, type Lang } from '../sql-core/feedback';
 import { OPENING } from '../sql-core/truck/day';
 import { guideFor, type GuideItem } from './guide';
-import { sound } from '../audio/sound';
 import type { Place } from '../sql-core/truck/places';
 import { Logo } from './Logo';
-
-/** Sound on/off, the main volume, and music, ambience and effects on their own (saved). */
-export function SoundControl({ t }: { t: UiText }) {
-  const [, redraw] = useState(0);
-  const [open, setOpen] = useState(false);
-  useEffect(() => sound.subscribe(() => redraw((n) => n + 1)), []);
-  const slider = (label: string, value: number, set: (v: number) => void) => (
-    <label className="sound-row">
-      <span>{label}</span>
-      <input type="range" min={0} max={100} value={Math.round(value * 100)} disabled={sound.muted} onChange={(e) => set(Number(e.target.value) / 100)} />
-    </label>
-  );
-  return (
-    <div className="sound-control" role="group" aria-label={t.soundLabel}>
-      <div className="sound-main">
-        <button
-          className="sound-toggle"
-          aria-pressed={!sound.muted}
-          onClick={() => {
-            sound.start();
-            sound.setMuted(!sound.muted);
-          }}
-        >
-          {sound.muted ? '🔇' : '🔊'} {sound.muted ? t.soundOff : t.soundOn}
-        </button>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          value={Math.round(sound.volume * 100)}
-          aria-label={t.volume}
-          disabled={sound.muted}
-          onChange={(e) => sound.setVolume(Number(e.target.value) / 100)}
-        />
-        <button className="sound-more" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          {open ? '▴' : '▾'} {t.soundMix}
-        </button>
-      </div>
-      {open && (
-        <div className="sound-mix">
-          {slider(`📻 ${t.soundMusic}`, sound.mix('music'), (v) => sound.setMix('music', v))}
-          {slider(`🌧 ${t.soundAmbience}`, sound.mix('ambience'), (v) => sound.setMix('ambience', v))}
-          {slider(`🖱 ${t.soundEffects}`, sound.mix('effects'), (v) => sound.setMix('effects', v))}
-        </div>
-      )}
-    </div>
-  );
-}
+import { IconExit, IconHelp, IconHome, IconJournal, IconProgress, IconSettings, IconTools } from './PauseIcons';
 
 /**
  * The game's menus (GAME_DESIGN.md §7): the title screen (which is also the loading screen), the
@@ -64,16 +16,13 @@ export function SoundControl({ t }: { t: UiText }) {
  */
 
 export function LangSwitch({ lang, setLang, t }: { lang: Lang; setLang: (l: Lang) => void; t: UiText }) {
+  // The buttons say the language itself: no label or code to decode.
+  const names: Record<Lang, string> = { en: 'English', id: 'Indonesia' };
   return (
     <div className="lang-switch menu-lang" role="group" aria-label={t.language}>
       {LANGS.map((code) => (
-        <button
-          key={code}
-          className={code === lang ? 'lang-button active' : 'lang-button'}
-          aria-pressed={code === lang}
-          onClick={() => setLang(code)}
-        >
-          {code.toUpperCase()}
+        <button key={code} className={code === lang ? 'lang-button active' : 'lang-button'} aria-pressed={code === lang} onClick={() => setLang(code)}>
+          {names[code]}
         </button>
       ))}
     </div>
@@ -94,11 +43,12 @@ export function TitleScreen(props: {
   dataError: string | null;
   onStart: () => void;
   onSettings: () => void;
+  onProgress: () => void;
   lang: Lang;
   setLang: (l: Lang) => void;
   t: UiText;
 }) {
-  const { dayNumber, practice, clock, worldReady, dataReady, dataError, onStart, onSettings, lang, setLang, t } = props;
+  const { dayNumber, practice, clock, worldReady, dataReady, dataError, onStart, onSettings, onProgress, lang, setLang, t } = props;
   const ready = worldReady && dataReady;
   // The old code (7.3 easter egg): typed on the title screen.
   useEffect(() => {
@@ -130,9 +80,14 @@ export function TitleScreen(props: {
             <p>{dataError ? `${t.loadError} ${dataError}` : !worldReady ? t.loadingWorld : t.loadingData}</p>
           </div>
         )}
-        <button className="menu-button" onClick={onSettings}>
-          {t.settingsButton}
-        </button>
+        <div className="pause-row">
+          <button className="menu-button" onClick={onProgress}>
+            {t.progButton}
+          </button>
+          <button className="menu-button" onClick={onSettings}>
+            {t.settingsButton}
+          </button>
+        </div>
         <LangSwitch lang={lang} setLang={setLang} t={t} />
         {devAllowed() && (
           <a className="menu-button menu-button-quiet" href="?dev">
@@ -163,57 +118,67 @@ export function LoadingScreen({ t }: { t: UiText }) {
   );
 }
 
-/** Esc: the game is paused until the player carries on. */
+/**
+ * Esc: the game is paused until the player carries on (redesigned 11 Dec 2026): where you are in one line, the way back in one big
+ * button, the four places you may want in tiles with icons, and the leaving options as quiet buttons at the foot.
+ */
 export function PauseMenu(props: {
   onResume: () => void;
   onGuide: () => void;
   onLessons?: () => void;
-  onTour: () => void;
+  onProgress: () => void;
   onSettings: () => void;
   onTitle: () => void;
   /** Close for today (9.6): offered once a customer has been handled. */
   onHome?: () => void;
+  /** Where the player is: the week and day, and the place. */
+  context?: string;
   lang: Lang;
   setLang: (l: Lang) => void;
   t: UiText;
 }) {
-  const { onResume, onGuide, onLessons, onTour, onSettings, onTitle, onHome, t } = props;
+  const { onResume, onGuide, onLessons, onProgress, onSettings, onTitle, onHome, context, t } = props;
+  const tile = (label: string, icon: ReactElement, onClick: () => void) => (
+    <button type="button" className="pm-tile" onClick={onClick}>
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
   return (
     <div className="menu-screen pause-screen" role="dialog" aria-label={t.pausedTitle}>
-      <div className="title-card pause-card">
-        <h2 className="pause-title">{t.pausedTitle}</h2>
-        <button className="menu-button menu-button-main" onClick={onResume} autoFocus>
-          ▶ {t.resume}
+      <div className="title-card pause-card pm-card">
+        <header className="pm-head">
+          <h2 className="pause-title">{t.pausedTitle}</h2>
+          {context && <p className="pm-context">{context}</p>}
+        </header>
+        <button type="button" className="pm-resume" onClick={onResume} autoFocus>
+          <span>{t.resume}</span>
+          <kbd>Esc</kbd>
         </button>
-        <div className="pause-row">
-          <button className="menu-button" onClick={onGuide}>
-            {t.howToPlay}
-          </button>
-          <button className="menu-button" onClick={onTour}>
-            {t.tourStart}
-          </button>
+        <div className="pm-tiles">
+          {tile(t.progButton, <IconProgress />, onProgress)}
+          {onLessons && tile(t.lessonsTitle, <IconJournal />, onLessons)}
+          {tile(t.howToPlay, <IconHelp />, onGuide)}
+          {tile(t.settingsButton, <IconSettings />, onSettings)}
         </div>
-        {onLessons && (
-          <button className="menu-button" onClick={onLessons}>
-            📘 {t.lessonsTitle}
+        <footer className="pm-foot">
+          {onHome && (
+            <button type="button" className="pm-quiet" onClick={onHome}>
+              <IconHome />
+              {t.goHome}
+            </button>
+          )}
+          <button type="button" className="pm-quiet" onClick={onTitle}>
+            <IconExit />
+            {t.toTitle}
           </button>
-        )}
-        {onHome && (
-          <button className="menu-button" onClick={onHome}>
-            {t.goHome}
-          </button>
-        )}
-        <button className="menu-button" onClick={onSettings}>
-          {t.settingsButton}
-        </button>
-        <button className="menu-button menu-button-quiet" onClick={onTitle}>
-          {t.toTitle}
-        </button>
-        {devAllowed() && (
-          <a className="menu-button" href="?dev">
-            🛠 Developer menu
-          </a>
-        )}
+          {devAllowed() && (
+            <a className="pm-quiet" href="?dev">
+              <IconTools />
+              Developer
+            </a>
+          )}
+        </footer>
       </div>
     </div>
   );
@@ -302,8 +267,11 @@ export function Guide({
                       {group.rows.map((row) => (
                         <li key={row.keys.join('+')}>
                           <span className="guide-keys">
-                            {row.keys.map((k) => (
-                              <kbd key={k}>{k}</kbd>
+                            {row.keys.map((k, n) => (
+                              <Fragment key={k}>
+                                {row.combo && n > 0 && <span className="guide-plus">+</span>}
+                                <kbd>{k}</kbd>
+                              </Fragment>
                             ))}
                           </span>
                           <span className="guide-key-text">{row.text}</span>

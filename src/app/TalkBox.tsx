@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { UiText } from '../i18n';
+import { SkipCaseDialog } from './SkipCaseDialog';
 
 type Props = {
   speaker: string;
@@ -23,6 +24,7 @@ type Props = {
  * Keys: Space / Enter / E for the next line, 1–3 to pick a reply, Esc to walk away.
  */
 export function TalkBox({ speaker, lines, replies, openLabel, onDone, onClose, onSkipCase, t }: Props) {
+  const [skipAsk, setSkipAsk] = useState(false);
   const [step, setStep] = useState(0);
   const [reply, setReply] = useState<number | null>(null);
   const choosing = step >= lines.length && reply === null;
@@ -71,7 +73,7 @@ export function TalkBox({ speaker, lines, replies, openLabel, onDone, onClose, o
           {t.talkLater}
         </button>
         {onSkipCase && (
-          <button type="button" className="talk-skip talk-skip-danger" onClick={onSkipCase}>
+          <button type="button" className="talk-skip talk-skip-danger" onClick={() => setSkipAsk(true)}>
             {t.managerSkipBtn}
           </button>
         )}
@@ -98,6 +100,7 @@ export function TalkBox({ speaker, lines, replies, openLabel, onDone, onClose, o
           {t.talkNext} ▸
         </button>
       )}
+      {skipAsk && onSkipCase && <SkipCaseDialog t={t} onKeep={() => setSkipAsk(false)} onSkip={onSkipCase} />}
     </div>
   );
 }

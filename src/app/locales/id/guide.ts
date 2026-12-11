@@ -30,8 +30,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
           { keys: ['H'], text: 'Bantuan untuk jendela yang sedang dibuka (tablet, melihat-lihat, Manajer, toko, database, hari, lencana, peta). Masing-masing punya tombol ? juga. Tidak ada di truk biasa' },
           { keys: ['Esc'], text: 'Menu. Juga menutup jendela dan melepas mouse' },
           { keys: ['Enter'], text: 'Lanjut: di menu, obrolan, dan langkah bantuan (panah untuk maju mundur)' },
-          { keys: ['Ctrl', 'Enter'], text: 'Menjalankan query yang kamu ketik (⌘ di Mac)' },
-          { keys: ['1', '2', '3'], text: 'Memilih balasan untuk Manajer' },
+          { keys: ['Ctrl', 'Enter'], combo: true, text: 'Menjalankan query yang kamu ketik (⌘ di Mac)' },
         ],
       },
       {
@@ -190,7 +189,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
       'Setiap ide baru datang dengan kartu pelajaran. Buka lagi dari pesanan mana pun.',
       'Selalu akhiri query dengan titik koma ;',
       'Setiap pesanan punya tiga petunjuk. Bintang: ⭐⭐⭐ tanpa petunjuk dan tanpa salah jalan, ⭐⭐ tanpa petunjuk, ⭐ benar.',
-      'Kamu memilih seberapa banyak yang ditulis: Mudah (blok kata), Sedang (isi bagian kosong), Sulit (tulis sendiri), atau Otomatis (tumbuh bersamamu). Bisa diubah kapan saja di menu jeda.',
+      'Kamu memilih seberapa banyak yang ditulis: Mudah (kartu kata), Sedang (isi bagian kosong), Sulit (tulis sendiri), atau Adaptif (tumbuh bersamamu). Bisa diubah kapan saja di Pengaturan.',
     ],
   },
   {
@@ -200,6 +199,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
     paragraphs: [
       'Permainan berjalan enam minggu, masing-masing lima hari kerja, dan tiap minggu mengajarkan satu bagian SQL. Saat tutup, kamu melihat pesanan, pendapatan, tip, dan bintang. Konsep yang sulit akan muncul lagi tak lama kemudian.',
       'Di hari terakhir minggu 2 sampai 5, The Manager membawa kasus besar. Minggu 6 ditutup dengan Analysis Case, October Sales Dropped. Setelah itu hari-hari berlanjut dalam mode bebas, selama kamu mau.',
+      'Kasus itu panjang dan sulit, jadi bayarannya besar: $6.00 dan 3 XP per bintang. Melewatinya, atau membiarkannya mengetuk sampai tutup, memotong $5.00 dan 3 XP. Nanti saja tidak ada biayanya.',
     ],
   },
 ];

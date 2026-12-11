@@ -76,6 +76,8 @@ export class Rain {
   readonly group = new THREE.Group();
   private readonly streakMaterial: THREE.ShaderMaterial;
   private readonly splashMaterial: THREE.ShaderMaterial;
+  private streakLines!: THREE.LineSegments;
+  private splashPoints!: THREE.Points;
 
   constructor() {
     const half = { x: TRUCK.length / 2 + 0.15, z: TRUCK.depth / 2 + 0.15 };
@@ -117,6 +119,7 @@ export class Rain {
     });
     const streaks = new THREE.LineSegments(geometry, this.streakMaterial);
     streaks.frustumCulled = false;
+    this.streakLines = streaks;
     this.group.add(streaks);
 
     // Splashes: rings that pop up on the ground.
@@ -148,7 +151,15 @@ export class Rain {
     });
     const splashes = new THREE.Points(splashGeometry, this.splashMaterial);
     splashes.frustumCulled = false;
+    this.splashPoints = splashes;
     this.group.add(splashes);
+  }
+
+  /** Draw only this share (0–1) of the streaks and splashes (the graphics choice: a battery-saving day has a thinner rain). */
+  setShare(share: number): void {
+    const k = Math.min(1, Math.max(0, share));
+    this.streakLines.geometry.setDrawRange(0, Math.floor(STREAKS * k) * 2);
+    this.splashPoints.geometry.setDrawRange(0, Math.floor(SPLASHES * k));
   }
 
   /** Every frame: the time (s), how hard it rains (0–1), and the screen's pixel ratio. */

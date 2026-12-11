@@ -36,7 +36,7 @@ export const HELP_ID: Record<HelpTopic, HelpText> = {
       { head: 'Query-nya', text: 'Sebagian sudah ditulis untukmu. Isi bagian ___ agar sesuai dengan pertanyaan.' },
       { head: 'Run', text: 'Tekan Run lalu baca tabel hasil yang muncul di bawah.' },
       { head: 'Jawabanmu', text: 'Ketik atau pilih apa yang ditunjukkan hasilnya, lalu kirim. Buntu? Satu petunjuk mengurangi sebagian bintang.' },
-      { head: 'Nanti saja, atau lewati', text: 'Satu kasus membayar $2.00 per bintang, dua kali pelanggan. Dia bisa menunggu: pilih Nanti saja, atau Lewati kasus untuk menyuruhnya pergi hari ini (tanpa hadiah).' },
+      { head: 'Nanti saja, atau lewati', text: 'Jawaban benar membayar $6.00 dan 3 XP per bintang, enam kali pelanggan. Melewati kasus, atau membiarkannya mengetuk sampai tutup, memotong $5.00 dan 3 XP. Dia bisa menunggu: Nanti saja tidak ada biayanya.' },
     ],
   },
   shop: {

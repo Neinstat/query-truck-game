@@ -335,7 +335,7 @@ export const DAILY_CASES: DailyCase[] = [
             'SELECT name FROM menu_items WHERE price IS NOT NULL AND cost IS NOT NULL ORDER BY price - cost DESC LIMIT 1;',
         },
         en: {
-          prompt: 'Which item should we push? (Pick the one with the biggest margin.)',
+          prompt: 'Which menu item should we promote on the chalkboard? Choose the one that earns us the most on each sale (price minus cost).',
           goal: 'The margin is price - cost: what is left of each sale. Sort from the biggest margin down and look at the top. Two rows have an empty price or cost, so the query skips them (an empty value would sort first with DESC).',
           read: 'The top row has the biggest margin. Pick that item: it is the one to push.',
           hints: [
@@ -345,7 +345,7 @@ export const DAILY_CASES: DailyCase[] = [
           reply: '',
         },
         id: {
-          prompt: 'Item mana yang harus kita dorong? (Pilih yang marginnya terbesar.)',
+          prompt: 'Item menu mana yang sebaiknya kita promosikan di papan kapur? Pilih yang paling menguntungkan di tiap penjualan (harga dikurangi biaya).',
           goal: 'Margin adalah harga - biaya: sisa dari setiap penjualan. Urutkan dari margin terbesar ke bawah dan lihat yang teratas. Dua baris punya harga atau biaya kosong, jadi query-nya melewatkan mereka (nilai kosong akan muncul pertama dengan DESC).',
           read: 'Baris teratas punya margin terbesar. Pilih item itu: itulah yang harus didorong.',
           hints: ['Bagian kosong itu arah urutan. Terbesar dulu berarti menurun.', 'Ganti ___ dengan DESC lalu tekan Jalankan: baris pertama adalah jawabannya.'],
@@ -410,14 +410,14 @@ export const DAILY_CASES: DailyCase[] = [
           correct: 1,
         },
         en: {
-          prompt: 'So what should we do?',
+          prompt: 'We want to run a special offer for one hour. Judging by how busy each hour is, when should we run it?',
           goal: 'An offer pays off where there is empty room, not where the queue is already long. Sort the hours the other way and look at the bottom of the busy list: the quietest hours.',
           read: 'The first row is the quietest hour. Pick the recommendation that fills it.',
           hints: ['The blank is the sort direction. Fewest orders first means ascending.', 'Replace ___ with ASC and press Run. The top row is the quietest hour.'],
           reply: '',
         },
         id: {
-          prompt: 'Jadi, apa yang sebaiknya kita lakukan?',
+          prompt: 'Kita mau bikin penawaran khusus selama satu jam. Melihat seramai apa tiap jam, kapan sebaiknya kita jalankan?',
           goal: 'Penawaran berguna di tempat yang masih kosong, bukan di tempat antrean sudah panjang. Urutkan jam ke arah sebaliknya dan lihat yang paling sepi.',
           read: 'Baris pertama adalah jam tersepi. Pilih rekomendasi yang mengisinya.',
           hints: ['Bagian kosong itu arah urutan. Pesanan tersedikit dulu berarti menaik.', 'Ganti ___ dengan ASC lalu tekan Jalankan. Baris teratas adalah jam tersepi.'],
@@ -627,14 +627,14 @@ export const DAILY_CASES: DailyCase[] = [
           correct: 0,
         },
         en: {
-          prompt: 'So what should we do?',
+          prompt: 'The milk keeps running out in the mornings. What should we do about it?',
           goal: 'Compare the milk suppliers: who delivers when, and since when. The October change shows in the dates. Then pick the action that fixes the cause, not the symptom.',
           read: 'The newer supplier delivers at noon; the old one came at 06:00. The mornings run dry in between.',
           hints: ['The blank is the product to look for: it is text, so it needs single quotes.', "Replace ___ with 'milk' (quotes included) and press Run."],
           reply: '',
         },
         id: {
-          prompt: 'Jadi, apa yang sebaiknya kita lakukan?',
+          prompt: 'Susu terus habis di pagi hari. Apa yang sebaiknya kita lakukan soal itu?',
           goal: 'Bandingkan pemasok susu: siapa mengantar kapan, dan sejak kapan. Perubahan Oktober terlihat di tanggalnya. Lalu pilih tindakan yang memperbaiki penyebabnya, bukan gejalanya.',
           read: 'Pemasok yang baru mengantar jam 12:00; yang lama datang jam 06:00. Pagi hari kehabisan di antaranya.',
           hints: ['Bagian kosong itu produk yang dicari: itu teks, jadi perlu tanda kutip satu.', "Ganti ___ dengan 'milk' (pakai tanda kutip) lalu tekan Jalankan."],

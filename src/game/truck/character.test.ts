@@ -148,11 +148,12 @@ describe('customers: quality control', () => {
     const { buildManager } = await import('./character');
     const m = buildManager();
     m.updateMatrixWorld(true);
-    // Each arm is just the shoulder, the sleeve, the cuff and the hand: nothing is held (the old report tablet was removed).
+    // Each arm is the shoulder ball, the upper sleeve and an elbow (a joint ball, the forearm sleeve, the cuff and the hand): nothing is held (the old report tablet was removed).
     const armGroups = m.children.filter((c) => c.type === 'Group' && c.children.length > 0 && Math.abs(c.position.x) > 0.2);
     expect(armGroups.length).toBe(2);
     for (const arm of armGroups) {
-      expect(arm.children.length, 'nothing in the hand').toBe(4);
+      expect(arm.children.length, 'shoulder, upper sleeve, elbow').toBe(3);
+      expect(arm.children.find((c) => c.type === 'Group')!.children.length, 'nothing in the hand').toBe(4);
       // Hanging forward: the hand (at the bottom of the arm) is at or in front of the shoulder (z grows backwards).
       const hand = new THREE.Vector3(0, -0.57, 0).applyMatrix4(arm.matrix);
       expect(hand.z, 'the hand does not point backwards').toBeLessThanOrEqual(arm.position.z + 1e-6);
