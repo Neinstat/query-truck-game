@@ -44,14 +44,7 @@ export function Lesson({ lesson, db, t, card }: { lesson: NonNullable<Level['les
   return (
     <section className="lesson">
       <h3 className="lesson-title">📘 {lesson.title}</h3>
-      {card && (
-        <div className="lesson-hero">
-          <p className="lesson-hero-label">{t.lessonLearning}</p>
-          <pre className="lesson-hero-code">{card.syntax}</pre>
-          <p className="lesson-hero-purpose">{card.purpose}</p>
-        </div>
-      )}
-      <p className="lesson-example-label lesson-explain-label">{t.lessonExplain}</p>
+      {card && <pre className="lesson-syntax">{card.syntax}</pre>}
       {lesson.body.map((p, i) => (
         <p key={i}>{p}</p>
       ))}
