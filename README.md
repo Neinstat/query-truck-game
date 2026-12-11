@@ -1,83 +1,82 @@
-<p align="center"><img src="src/assets/query-truck-logo.webp" alt="Query Truck" width="560"></p>
+<p align="center"><img src="src/assets/query-truck-logo.webp" alt="Query Truck" width="520"></p>
 
-# Query Truck
+<p align="center"><b>Learn SQL by running a food truck.</b><br>A first-person 3D game where every customer's order is a SQL question, and the Manager's questions are real BI cases.</p>
 
-A first-person 3D game for learning SQL: you run a food truck that parks somewhere new in the city every day, and every customer at the window brings a request you answer with SQL. Built around **thinking like a Business Intelligence (BI) analyst**, in a clean low-poly look.
-
-**▶ Play it in the browser: <https://neinstat.github.io/query-truck-game/>** (the latest `main`; a work in progress)
-
-![A customer at the serving window in the City Park asks for every item that costs $5.50 or more](docs/screenshots/window-park.jpg)
+<p align="center"><a href="https://neinstat.github.io/query-truck-game/"><b>▶ Play in the browser</b></a> · free · no install · English and Bahasa Indonesia</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/PostgreSQL-in%20the%20browser-336791?logo=postgresql&logoColor=white" alt="PostgreSQL in the browser">
   <img src="https://img.shields.io/badge/Three.js-3D%20world-000000?logo=threedotjs&logoColor=white" alt="Three.js">
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" alt="React 19">
   <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
-  <img src="https://img.shields.io/badge/languages-EN%20%7C%20ID-orange" alt="English and Bahasa Indonesia">
 </p>
 
-## Why this project exists
+![A customer at the serving window on a rainy day in the City Park](docs/screenshots/window-rain.jpg)
 
-- **SQLBolt** is interactive and easy to follow, but every lesson is the same exercise format, with nothing that feels like a game. It also stops around early intermediate level, so it never reaches real Business Intelligence (BI) cases.
-- **LeetCode** has excellent case studies, but working through them doesn't feel interactive, and they are hard to follow when you are just starting out.
+## The idea
 
-Query Truck takes the best of both: a gentle, step-by-step path like SQLBolt, wrapped in a game that makes you want to keep going, and building up to case studies like LeetCode's, all the way to the skill real data jobs need: **answering business questions with data**.
+You are the new hire at **Query Truck**, a coffee truck. Customers queue at your window and ask for things ("what can I get for under $3?"). You answer by writing SQL on the truck's tablet, against a real database of your own menu, stock and sales. Every order you serve becomes a row in `sales`, so later you can query your own day.
 
-## The concept
+When the Manager in the suit knocks on the back door, the question gets bigger: sales this month, what keeps selling out, why revenue dropped. These follow the BI analyst's five steps, from the business question to a recommendation.
 
-You are the new hire at **Query Truck**, a coffee food truck that parks somewhere new every day: the city park, a skatepark under the overpass, behind the school, the harbour pier, the town square. Customers walk up and queue at your window, sometimes in the rain. Each one asks for something ("what can I get for under $3?", "which coffees can I actually order today?"), and you answer by writing SQL on the truck's tablet. Later, **The Manager** in a suit knocks on the back door with harder questions: sales this month, what keeps selling out, why revenue dropped.
+**Why not SQLBolt or LeetCode?** SQLBolt is gentle but stops at early intermediate and never feels like a game. LeetCode has excellent cases but is hard to start with. Query Truck is the gentle path wrapped in a game, building up to *answering business questions with data*.
 
-- Runs entirely in the browser: real **PostgreSQL** via PGlite, no backend
-- From `SELECT` to `JOIN`s, aggregation and real analysis cases
-- Questions come back on later days, so you practise until queries stick
-- Play in **English** or **Bahasa Indonesia** (SQL, table names and data always stay in English)
+## What you get
+
+| | |
+|---|---|
+| **Real PostgreSQL, in the browser** | [PGlite](https://pglite.dev/) runs the queries locally. No server, no account. Your *result* is graded, not your text: any correct query counts, with specific feedback when it is not right yet. |
+| **Four ways to write** | Word cards, fill in the blanks, typing, or a mix that grows with you. Pick Easy, Medium, Hard or Adaptive. |
+| **A 6-week curriculum** | `SELECT` and `WHERE`, sorting, grouping, `JOIN`s, then a final analysis case. Afterwards the days go on in free mode. |
+| **A journal that fills as you play** | A lesson opens when a customer first asks for it, and shows how often it came up, how many you served and how many walked away. |
+| **Practice that sticks** | Questions you got wrong come back sooner; ones you know come back later. The end-of-day summary shows your times, your levels and what to practise next. |
+| **A truck that grows** | Stars become XP and levels, coins buy upgrades that change how the truck looks, and there are badges, a streak and a few easter eggs. |
+| **A world that is alive** | Five places, day and night, rain, people who walk, sit and queue, and cars on the street. Each morning a 3D map lets you choose where to park. |
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/tablet.jpg" alt="The order station: a task, word cards, a correct answer and the result table"></td>
+<td width="50%"><img src="docs/screenshots/journal.jpg" alt="The SQL journal: lessons by week with counts of asked, served and walked away"></td>
+</tr>
+<tr>
+<td align="center"><sub>The order station: build the query, run it, hand over the order</sub></td>
+<td align="center"><sub>The SQL journal tracks what you have met</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/skatepark.jpg" alt="The skatepark under the overpass in the evening"></td>
+<td><img src="docs/screenshots/harbour.jpg" alt="The harbour pier at dusk"></td>
+</tr>
+<tr>
+<td align="center"><sub>Skatepark under the Overpass</sub></td>
+<td align="center"><sub>Harbour Pier</sub></td>
+</tr>
+</table>
 
 ## How to play
 
-1. The mouse looks around by itself once you press *Start* (**Esc** frees it and pauses the game).
-2. **WASD** or the arrow keys to walk around the truck, the **mouse** to look.
-3. Aim the crosshair at something and press **E** (or click). Each object sees its own tables: the **tablet** (sales, customers, menu), the **fridge** (stock, suppliers), the **menu board** and the **recipe binders**. The speech bubble tells you where to answer each order; any other object lets you look around its data freely.
-4. Press **B** (or use the computer on the front counter) to open the database: every table with its columns, types and rows, and the ones the current order needs starred.
-5. Read the customer's request, write SQL, press **Run** (or Ctrl/⌘ + Enter). Your *result* is graded, not your text, with specific feedback when it isn't right yet.
-6. **Hand over the order**, and the next customer steps up. Every order you serve becomes real rows in the `sales` table (`channel = 'truck'`), so you can query your own day.
-7. Watch the clock: the truck opens 10:00–17:00. Time stops while a console is open and speeds up when nobody is waiting. Customers get impatient (😊 → 😐 → 😠) and tip less, or leave. At closing time you get a summary of the day, with the SQL that counted your revenue.
-
-## Screenshots
-
-| Title screen | The SQL tablet |
+| | |
 |---|---|
-| ![The title screen: a wooden menu board with the Query Truck logo, today's place and the Start button](docs/screenshots/title.jpg) | ![The tablet: the order, a short lesson on WHERE, a fill-in-the-blank query and the graded result](docs/screenshots/tablet.jpg) |
+| **Move and look** | **WASD** or arrows to walk, the mouse to look. **Esc** frees the mouse and opens the menu. |
+| **Use** | Aim at something and press **E** (or click): the tablet, fridge, menu board, recipe binders, the shutter lever, the back door. |
+| **Answer** | Read the request, build the query, press **Run** (**Ctrl/⌘ + Enter**), then hand over the order. |
+| **Help** | **H** explains whatever is on screen, **G** toggles the hints, **B** opens the database. |
 
-### A new place every day
-
-The truck parks somewhere different each day, each with its own scenery, crowd and weather.
-
-| Skatepark under the Overpass | Behind the School |
-|---|---|
-| ![The skatepark: ramps, rails and skaters under a concrete overpass](docs/screenshots/window-skatepark.jpg) | ![Behind the school: a basketball court in front of the school building](docs/screenshots/window-school.jpg) |
-| **Harbour Pier** | **Town Square** |
-| ![The harbour pier: wooden boards, boats and a lighthouse on the water](docs/screenshots/window-harbour.jpg) | ![The town square: market stalls and bunting around a fountain](docs/screenshots/window-square.jpg) |
-
-## The look
-
-The world is **low-poly**: flat-shaded shapes in a small palette with a thin ink outline, and the sky goes from morning to night over each working day. The models are simple placeholders for now (see [docs/ASSETS.md](docs/ASSETS.md)).
+The truck opens 10:00–17:00. Time stops while a screen is open. Customers lose patience and tip less, or leave.
 
 ## Status
 
-🚚 **Query Truck 1.0 is planned for 9 Dec 2026** (free, in desktop browsers; simplified touch controls work on phones). The game is feature-complete and waiting for its final playtest:
+Query Truck 1.0 is feature-complete and in final playtesting (free, desktop browsers; simplified touch controls on phones). The SQL core has 34 levels in six chapters and thousands of automated tests: every order template is solvable, and Indonesian text has the same shape as English.
 
-- **A six-week curriculum** with a backstory and a difficulty choice: `SELECT` and `WHERE`, sorting, counting and grouping, `JOIN`s, and a final analysis case, *October Sales Dropped*. After it the days go on in a free mode with spaced repetition.
-- **The Manager's cases** follow the BI analyst's five steps: the business question, the metric, the pattern, the opportunity, the recommendation.
-- **A truck that grows:** stars turn into XP and player levels, coins buy repairs and upgrades that change how the truck looks, and there are badges, a streak, credits and a few easter eggs. Each morning a map lets you choose where to park; busier places pay more.
-- **Settings and About page**, English and Bahasa Indonesia, and a first page of about 320 KB gzipped (the SQL editor and the 3D world load when needed).
+## Documentation
 
-The SQL core has 34 levels in six chapters and thousands of automated tests: every order template variant is solvable, and Indonesian text has the same shape as English.
-
-- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): project rules: language, architecture, art licences, workflow
-- [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md): the full design and roadmap
-- [docs/AUTOMATION.md](docs/AUTOMATION.md): how the game is built — a scheduled agent opens pull requests with playable previews, the owner reviews
-- [docs/CASE_STUDY.md](docs/CASE_STUDY.md): how the game was designed and built, and what working with an AI agent taught the owner
-- [docs/JOURNEY.md](docs/JOURNEY.md): how the game went from a top-down 2D café to a 3D food truck, with screenshots
+| | |
+|---|---|
+| [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) | Every design decision and the roadmap |
+| [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | Project rules: language, architecture, art licences, workflow |
+| [docs/CASE_STUDY.md](docs/CASE_STUDY.md) | How the game was designed and built, and what working with an AI agent taught the owner |
+| [docs/JOURNEY.md](docs/JOURNEY.md) | From a top-down 2D café to a 3D food truck, with screenshots |
+| [docs/AUTOMATION.md](docs/AUTOMATION.md) | CI, pull request previews and the scheduled agent |
+| [docs/WORLD_BUILDING.md](docs/WORLD_BUILDING.md), [docs/ASSETS.md](docs/ASSETS.md) | The 3D world's rules; which art is final |
 
 ## Getting started
 
@@ -126,13 +125,8 @@ src/
 │   └── truck/       # world layout, models, outline pass, sky, queue, the game loop, and the bridge to React
 ├── app/           # the page around the world: HUD, tablet, the shift's logic, the database worker
 └── i18n.ts        # UI text in both languages
-docs/
-├── CASE_STUDY.md  # the portfolio write-up: design, build and the agent workflow
-├── JOURNEY.md     # the design journey, with screenshots
-├── ASSETS.md      # which art is final and which is a placeholder
-├── AUTOMATION.md  # CI, pull request previews and the scheduled agent
-├── screenshots/   # the current game, used in this README
-└── journey/       # screenshots of earlier versions
+docs/              # design, rules, write-ups and the screenshots used here
+scripts/           # build helpers and the card drag end-to-end test
 ```
 
 ## Credits
