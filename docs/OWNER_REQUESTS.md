@@ -9,6 +9,7 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | # | Request (owner) | Where | Notes |
 |---|---|---|---|
+| R9.1 | A welcome page before the story on a new player's first start: a thank-you from the indie developer, why the game exists (LeetCode too hard and not interactive, SQLBolt interactive but plain, needs repetition, stops at intermediate, no learning while doing), the answer (gamified SQL without pressure or a wall of syntax), not fully developed yet (more lessons and Manager cases to come), bugs by email, open source on GitHub, happy gaming; professionally designed | `WelcomeScreen.tsx`, `StartFlow.tsx` | 11 Dec |
 | R6.1 | Every map: no road ever covered or crossed by a tree, lamp or bush; trees never run into buildings; re-check the layout | `tidy.ts`, `tidy.test.ts` | PR #21, 9 Dec |
 | R6.2 | Harbour Pier: surroundings at real scale (containers like real ones, big ships); free to redesign, tidy and well ordered | `scenery.ts` harbour | PR #21, 9 Dec |
 | R6.3 | Before handing over and committing: check every map for objects colliding with each other | `tidy.test.ts`, renders | PR #21, 9 Dec |
