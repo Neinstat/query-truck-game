@@ -25,7 +25,7 @@ You work at a food truck that parks somewhere new every day. Customers queue wit
 
 The owner was new to Claude Code and git, so the process was designed to be easy to supervise. It is written down in [AUTOMATION.md](AUTOMATION.md).
 
-1. **One source of truth.** `GAME_DESIGN.md` holds every design decision and the roadmap; `.claude/CLAUDE.md` holds the standing rules (English repository, SQL core separate from the game, original art, small iterations).
+1. **One source of truth.** `GAME_DESIGN.md` holds every design decision and the roadmap; `CLAUDE.md` holds the standing rules (English repository, SQL core separate from the game, original art, small iterations).
 2. **A scheduled agent.** A Claude Code routine starts when a pull request is merged or commented on, and at fixed backup times. It reads the rules, claims work with a draft pull request, builds a *batch* of iterations, and opens one pull request with a review list. It never merges and never pushes to `main`.
 3. **Every iteration is checked and committed on its own:** type-check, tests and a production build must pass, then the roadmap is updated with an "as built" note.
 4. **CI and previews.** GitHub Actions run the checks on every pull request and publish a playable preview of it, so the owner can try a change without installing anything.

@@ -23,4 +23,4 @@ npm-debug.log*
 # Local AI-assistant tooling (editor-specific, not part of the project),
 # except the agent's project instructions
 .claude/*
-!.claude/CLAUDE.md
+!CLAUDE.md
