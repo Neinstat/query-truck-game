@@ -43,3 +43,21 @@ describe('hints for a guided step', () => {
     }
   });
 });
+
+describe('hints for an order or a chapter request', () => {
+  it('always has four, the answer last, in both languages', async () => {
+    const { TEMPLATES } = await import('./templates');
+    const { orderLevel, orderFromId, orderId } = await import('./orders');
+    const { requestHints } = await import('./caseHints');
+    for (const t of TEMPLATES) {
+      const order = orderFromId(orderId(t, t.variants[0]))!;
+      for (const lang of ['en', 'id'] as const) {
+        const level = orderLevel(order, lang);
+        const hints = requestHints(level, lang);
+        expect(hints, t.id).toHaveLength(4);
+        expect(hints[3], t.id).toContain(level.solution);
+        for (const h of hints.slice(0, 3)) expect(h, t.id).not.toContain(level.solution);
+      }
+    }
+  });
+});

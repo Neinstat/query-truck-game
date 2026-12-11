@@ -4,6 +4,7 @@ import { CONCEPTS, CONCEPT_WEEK, conceptLesson, conceptName, type ConceptId } fr
 import { LAST_WEEK, weekInfo } from '../sql-core/truck/weeks';
 import type { DayLog } from '../sql-core/truck/day';
 import { conceptStats } from '../sql-core/truck/lessonStats';
+import { conceptCard } from '../sql-core/truck/conceptCards';
 import { Lesson } from './LevelParts';
 import type { UiText } from '../i18n';
 
@@ -83,7 +84,7 @@ export function LessonsScreen({ lang, t, days, free, focus, recommended = [], db
                   <li><b>{stats[chosen]?.missed ?? 0}</b><small>{t.lessonsMissed}</small></li>
                   <li><b>{stats[chosen]?.perfect ?? 0}</b><small>{t.lessonsPerfectLabel}</small></li>
                 </ul>
-                <Lesson lesson={lesson} db={db} t={t} />
+                <Lesson lesson={lesson} db={db} t={t} card={conceptCard(chosen, lang)} />
               </>
             ) : (
               <div className="lessons-locked">

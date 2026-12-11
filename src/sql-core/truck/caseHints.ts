@@ -75,3 +75,19 @@ export function caseHints(input: CaseHintInput): string[] {
   while (out.length > 4) out.splice(2, 1);
   return out;
 }
+
+/**
+ * The four hints of a request (an order or a chapter level; owner, 11 Dec 2026: always four, the last one the answer, and each
+ * one really helps): the tools, then the author's two explaining hints, then the whole query (the author's third hint, a code
+ * snippet, is replaced by it).
+ */
+export function requestHints(level: { solution: string; hints: readonly string[] }, lang: Lang): string[] {
+  const id = lang === 'id';
+  const tools = toolsOf(level.solution).join(', ');
+  const [direction, clause] = level.hints.filter((h) => !isWholeQuery(h));
+  const out = [id ? `Kamu akan memakai: ${tools}.` : `You will use: ${tools}.`];
+  if (direction) out.push(direction);
+  if (clause) out.push(clause);
+  out.push(`${id ? 'Query lengkapnya' : 'The whole query'}: ${level.solution}`);
+  return out;
+}

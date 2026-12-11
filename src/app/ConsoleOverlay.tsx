@@ -1,3 +1,5 @@
+import { CONCEPT_CARDS, conceptCard } from '../sql-core/truck/conceptCards';
+import { requestHints } from '../sql-core/truck/caseHints';
 import { SkipCaseDialog } from './SkipCaseDialog';
 import { useEffect, useState } from 'react';
 import type { CafeDatabase } from '../sql-core/db';
@@ -144,11 +146,11 @@ export function ConsoleOverlay(props: Props) {
               {lessonOpen ? t.hideLesson : t.showLesson}
             </button>
           )}
-          {lessonOpen && !props.lessonHidden && level.lesson && <Lesson lesson={level.lesson} db={db} t={t} />}
+          {lessonOpen && !props.lessonHidden && level.lesson && <Lesson lesson={level.lesson} db={db} t={t} card={props.lessonConcept && props.lessonConcept in CONCEPT_CARDS ? conceptCard(props.lessonConcept as ConceptId, lang) : undefined} />}
         </div>}
 
         {/* A guided case has hints in each step. */}
-        {!(isCase(level) && level.guided) && <Hints hints={level.hints} used={hintsUsed} onReveal={onRevealHint} t={t} />}
+        {!(isCase(level) && level.guided) && <Hints hints={!isCase(level) && 'solution' in level ? requestHints(level, lang) : level.hints} used={hintsUsed} onReveal={onRevealHint} t={t} />}
 
         {db && isCase(level) && level.guided ? (
           <GuidedCase

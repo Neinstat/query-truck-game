@@ -14,6 +14,8 @@ browser and listed in the pull request.** Open items come first and are worked b
 | R9.3 | Garage scene: the bright light behind the Manager as he enters (the background) is a mess: remove it and redo it; design the space as if seen from outside / a real place | garage door light, `garageRoom.ts` | 11 Dec, built (not seen in a browser)
 | R9.4 | People walking round props, trees, the truck and benches jump ("teleport") and glitch; they must walk smoothly and never glitch | `TruckGame.ts` `separateStrollers` | 11 Dec, built (not seen in a browser)
 | R9.5 | Fewer joggers (people running) | `strollers.ts` | 11 Dec, built (1 in 9 instead of 1 in 5)
+| R9.6 | Hints: some still say 0/3; every question has 4 hints and the 4th (the last, maximum) gives the answer. The hint text must really help, not be filler | `caseHints.ts` `requestHints`, `ConsoleOverlay.tsx` | 11 Dec, built (not seen in a browser)
+| R9.7 | Lessons: redesign the look (no wall of text): the concept (e.g. `SELECT *`) shown at the very top in a box so the learner sees at once what this lesson teaches and what it is for | `conceptCards.ts`, `LevelParts.tsx` | 11 Dec, built (not seen in a browser)
 | R6.1 | Every map: no road ever covered or crossed by a tree, lamp or bush; trees never run into buildings; re-check the layout | `tidy.ts`, `tidy.test.ts` | PR #21, 9 Dec |
 | R6.2 | Harbour Pier: surroundings at real scale (containers like real ones, big ships); free to redesign, tidy and well ordered | `scenery.ts` harbour | PR #21, 9 Dec |
 | R6.3 | Before handing over and committing: check every map for objects colliding with each other | `tidy.test.ts`, renders | PR #21, 9 Dec |

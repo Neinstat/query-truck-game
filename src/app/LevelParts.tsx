@@ -27,7 +27,7 @@ export function Hints({ hints, used, onReveal, t }: { hints: string[]; used: num
 /** How many rows of the example's result a lesson card shows. */
 const LESSON_ROWS = 4;
 
-export function Lesson({ lesson, db, t }: { lesson: NonNullable<Level['lesson']>; db?: CafeDatabase | null; station?: Level['station']; t: UiText }) {
+export function Lesson({ lesson, db, t, card }: { lesson: NonNullable<Level['lesson']>; db?: CafeDatabase | null; station?: Level['station']; t: UiText; card?: { syntax: string; purpose: string } }) {
   const [result, setResult] = useState<QueryResult | null>(null);
   useEffect(() => {
     let alive = true;
@@ -44,6 +44,14 @@ export function Lesson({ lesson, db, t }: { lesson: NonNullable<Level['lesson']>
   return (
     <section className="lesson">
       <h3 className="lesson-title">📘 {lesson.title}</h3>
+      {card && (
+        <div className="lesson-hero">
+          <p className="lesson-hero-label">{t.lessonLearning}</p>
+          <pre className="lesson-hero-code">{card.syntax}</pre>
+          <p className="lesson-hero-purpose">{card.purpose}</p>
+        </div>
+      )}
+      <p className="lesson-example-label lesson-explain-label">{t.lessonExplain}</p>
       {lesson.body.map((p, i) => (
         <p key={i}>{p}</p>
       ))}
