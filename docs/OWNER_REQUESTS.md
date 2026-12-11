@@ -9,6 +9,16 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | # | Request (owner) | Where | Notes |
 |---|---|---|---|
+| R9.1 | A welcome page before the story on a new player's first start: a thank-you from the indie developer, why the game exists (LeetCode too hard and not interactive, SQLBolt interactive but plain, needs repetition, stops at intermediate, no learning while doing), the answer (gamified SQL without pressure or a wall of syntax), not fully developed yet (more lessons and Manager cases to come), bugs by email, open source on GitHub, happy gaming; professionally designed | `WelcomeScreen.tsx`, `StartFlow.tsx` | 11 Dec |
+| R9.2 | Garage scene, the Manager walks in: the camera follows him correctly and then snaps back to look at the door again; it must keep following | `StoryScreen.tsx` (`GarageGame.ts` | 11 Dec, built (not seen in a browser)
+| R9.3 | Garage scene: the bright light behind the Manager as he enters (the background) is a mess: remove it and redo it; design the space as if seen from outside / a real place | garage door light, `garageRoom.ts` | 11 Dec, built (not seen in a browser)
+| R9.4 | People walking round props, trees, the truck and benches jump ("teleport") and glitch; they must walk smoothly and never glitch | `TruckGame.ts` `separateStrollers` | 11 Dec, built (not seen in a browser)
+| R9.5 | Fewer joggers (people running) | `strollers.ts` | 11 Dec, built (1 in 9 instead of 1 in 5)
+| R9.6 | Hints: some still say 0/3; every question has 4 hints and the 4th (the last, maximum) gives the answer. The hint text must really help, not be filler | `caseHints.ts` `requestHints`, `ConsoleOverlay.tsx` | 11 Dec, built (not seen in a browser)
+| R9.7 | Lessons: redesign the look (no wall of text): the concept (e.g. `SELECT *`) shown at the very top in a box so the learner sees at once what this lesson teaches and what it is for | `conceptCards.ts`, `LevelParts.tsx` | 11 Dec, built (not seen in a browser)
+| R9.8 | No sound on the iPad although sound is on in the game | `sound.ts`, `useSound.ts` | 11 Dec, built (needs a real iPad)
+| R9.9 | The Manager knocks on week 1 day 1 although the help says he comes in week 2; he should only come on Friday (the last day of a week), after the player has learned something | `weeks.ts` `managerDue`, `TruckApp.tsx` | 11 Dec, built (Fridays only; free mode daily; badge now 5 days) |
+| R9.10 | Background walkers still jump when they near objects and look disordered; if it cannot be made right, remove them (the deadline is tight) | `TruckGame.ts` | 11 Dec, done by removing the walkers (`AMBIENT_WALKERS`) |
 | R6.1 | Every map: no road ever covered or crossed by a tree, lamp or bush; trees never run into buildings; re-check the layout | `tidy.ts`, `tidy.test.ts` | PR #21, 9 Dec |
 | R6.2 | Harbour Pier: surroundings at real scale (containers like real ones, big ships); free to redesign, tidy and well ordered | `scenery.ts` harbour | PR #21, 9 Dec |
 | R6.3 | Before handing over and committing: check every map for objects colliding with each other | `tidy.test.ts`, renders | PR #21, 9 Dec |

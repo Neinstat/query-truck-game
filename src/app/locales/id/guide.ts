@@ -90,7 +90,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
         object: 'back-door',
         name: 'Pintu belakang',
         where: 'Ujung kanan truck',
-        text: 'Sekitar jam 13.30 The Manager mengetuk dan minta angka. Selidiki dengan query, sematkan 📌 hasil yang membuktikan tiap jawaban, lalu jawab.',
+        text: 'Hari Jumat sekitar jam 13.30 The Manager mengetuk dan minta angka. Selidiki dengan query, sematkan 📌 hasil yang membuktikan tiap jawaban, lalu jawab.',
         example: '"Berapa pendapatan kita hari ini?"',
       },
       {
@@ -198,7 +198,7 @@ export const GUIDE_ID: readonly GuidePage[] = [
     title: 'Hari dan minggu',
     paragraphs: [
       'Permainan berjalan enam minggu, masing-masing lima hari kerja, dan tiap minggu mengajarkan satu bagian SQL. Saat tutup, kamu melihat pesanan, pendapatan, tip, dan bintang. Konsep yang sulit akan muncul lagi tak lama kemudian.',
-      'Di hari terakhir minggu 2 sampai 5, The Manager membawa kasus besar. Minggu 6 ditutup dengan Analysis Case, October Sales Dropped. Setelah itu hari-hari berlanjut dalam mode bebas, selama kamu mau.',
+      'The Manager datang hari Jumat, hari terakhir tiap minggu, setelah kamu belajar sesuatu. Di minggu 2 sampai 5 dia membawa kasus besar. Minggu 6 ditutup dengan Analysis Case, October Sales Dropped. Setelah itu hari-hari berlanjut dalam mode bebas, selama kamu mau.',
       'Kasus itu panjang dan sulit, jadi bayarannya besar: $6.00 dan 3 XP per bintang. Melewatinya, atau membiarkannya mengetuk sampai tutup, memotong $5.00 dan 3 XP. Nanti saja tidak ada biayanya.',
     ],
   },

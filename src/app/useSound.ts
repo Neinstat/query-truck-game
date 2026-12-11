@@ -19,6 +19,9 @@ export function useSound(
     const start = () => sound.start();
     window.addEventListener('pointerdown', start, true);
     window.addEventListener('keydown', start, true);
+    // iPad and iPhone only accept audio from a finished tap (touchend / click), not from pointerdown.
+    window.addEventListener('touchend', start, true);
+    window.addEventListener('click', start, true);
     // Every button clicks softly.
     const click = (e: Event) => {
       if (e.target instanceof Element && e.target.closest('button')) sound.play('click');
@@ -27,6 +30,8 @@ export function useSound(
     return () => {
       window.removeEventListener('pointerdown', start, true);
       window.removeEventListener('keydown', start, true);
+      window.removeEventListener('touchend', start, true);
+      window.removeEventListener('click', start, true);
       window.removeEventListener('click', click, true);
     };
   }, []);

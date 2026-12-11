@@ -170,7 +170,9 @@ export class GarageGame {
     // Ease the view towards the speaker (along the short way round), following them while they walk.
     if (this.focus !== 'free' && this.dragging === null) {
       // Whoever is walking is followed at once, whatever the story card points at (owner, 9 Dec 2026: the camera must not wait for Next).
-      const walker = this.manager.visible && this.actors.manager.moving ? 'manager' : this.actors.grandpa.moving ? 'grandpa' : null;
+      // Once The Manager is through the door the camera stays on him (it used to swing back to the door when he stopped, 11 Dec 2026).
+      const managerIn = this.manager.visible && this.actors.manager.x < DOOR.x + 0.3;
+      const walker = this.manager.visible && (this.actors.manager.moving || managerIn) && (this.focus === 'door' || this.focus === 'manager' || this.actors.manager.moving) ? 'manager' : this.actors.grandpa.moving ? 'grandpa' : null;
       if (walker) this.target = anglesTo(GARAGE_CAMERA, this.headOf(walker));
       else this.target = this.focus === 'grandpa' || this.focus === 'manager' ? anglesTo(GARAGE_CAMERA, this.headOf(this.focus)) : lookAngles(GARAGE_CAMERA, this.focus);
     }

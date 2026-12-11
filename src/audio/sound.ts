@@ -138,6 +138,7 @@ class SoundEngine {
   /** Start the audio (must follow a click or key press). Safe to call more than once. */
   start(): void {
     if (typeof window === 'undefined') return;
+    this.unlockIos();
     if (this.ctx) {
       void this.ctx.resume();
       return;
@@ -174,6 +175,37 @@ class SoundEngine {
     this.musicBus.connect(limiter);
     this.radio = new Radio(ctx, this.musicBus, this.noise);
     this.radio.tune(this.settings.station);
+  }
+
+  private silent: HTMLAudioElement | null = null;
+
+  /**
+   * iPhone and iPad (owner, 11 Dec 2026: no sound on an iPad): Safari keeps Web Audio silent while the ringer switch is on
+   * silent, unless a media element is playing, so a silent looping clip is played to make the page a "playback" page
+   * (and `audioSession` says so where it exists). Called on every tap, it also wakes a context the system has suspended.
+   */
+  private unlockIos(): void {
+    try {
+      const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+      if (session) session.type = 'playback';
+      if (!this.silent) {
+        const rate = 8000;
+        const n = rate / 5;
+        const wav = new DataView(new ArrayBuffer(44 + n * 2));
+        const w = (o: number, t: string) => [...t].forEach((c, i) => wav.setUint8(o + i, c.charCodeAt(0)));
+        w(0, 'RIFF'); wav.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+        wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+        wav.setUint32(24, rate, true); wav.setUint32(28, rate * 2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true);
+        w(36, 'data'); wav.setUint32(40, n * 2, true);
+        const audio = new Audio(URL.createObjectURL(new Blob([wav], { type: 'audio/wav' })));
+        audio.loop = true;
+        audio.volume = 0.01;
+        this.silent = audio;
+      }
+      if (this.silent.paused) void this.silent.play().catch(() => undefined);
+    } catch {
+      // No audio element (or blocked): the Web Audio path alone is used.
+    }
   }
 
   /** The radio's station (the saved one until the audio has started). */

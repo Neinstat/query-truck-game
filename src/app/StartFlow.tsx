@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Lang } from '../sql-core/feedback';
 import { StoryScreen } from './StoryScreen';
+import { WelcomeScreen } from './WelcomeScreen';
 import type { UiText } from '../i18n';
 import { DIFFICULTIES, type Difficulty } from '../sql-core/truck/difficulty';
 import { PACES, PACE_RULES, type Pace } from '../sql-core/truck/pace';
@@ -186,7 +187,7 @@ export function StartFlow({
   /** The player typed a name and went on. */
   onNamed: (name: string) => void;
 }) {
-  const [stage, setStage] = useState<'story' | 'difficulty' | 'pace'>('story');
+  const [stage, setStage] = useState<'welcome' | 'story' | 'difficulty' | 'pace'>('welcome');
   const [style, setStyle] = useState<Difficulty | null>(null);
   if (stage === 'pace') {
     return (
@@ -212,5 +213,6 @@ export function StartFlow({
       />
     );
   }
+  if (stage === 'welcome') return <WelcomeScreen t={t} onContinue={() => setStage('story')} />;
   return <StoryScreen t={t} lang={lang} onNamed={onNamed} onDone={() => setStage('difficulty')} />;
 }

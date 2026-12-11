@@ -38,6 +38,7 @@ export function DaySummary({
   practice = false,
   badges = [],
   onCredits,
+  managerDue = true,
 }: {
   /** "Week 2 · Day 3" */
   weekLabel: string;
@@ -47,6 +48,8 @@ export function DaySummary({
   dateLabel: string;
   lang: Lang;
   t: UiText;
+  /** The Manager visits today (Fridays); on other days his row is left out. */
+  managerDue?: boolean;
   onNewDay: () => void;
   /** Coins for a clean day, a streak and a sharp day (9.19). */
   bonuses?: readonly DayBonus[];
@@ -124,10 +127,10 @@ export function DaySummary({
             <PixelIcon name="star" size={26} /> {stars}/{day.orders.length * 3}
           </dd>
         </div>
-        <div>
+        {(managerDue || day.manager) && <div>
           <dt>{t.summaryManager}</dt>
           <dd>{day.manager ? (day.manager.stars > 0 ? `✓ ${'★'.repeat(day.manager.stars)}  +${cash(coinsForCase(day.manager.stars))} · +${day.manager.stars * CASE_XP_PER_STAR} XP` : `✗ −${cash(CASE_PENALTY_COINS)} · −${CASE_XP_PER_STAR} XP`) : t.summaryManagerMissed}</dd>
-        </div>
+        </div>}
       </dl>
       {!practice && goalText && <p className="day-summary-goal">🎯 {goalText}</p>}
     </div>,

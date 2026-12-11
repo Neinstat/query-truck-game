@@ -112,7 +112,7 @@ export const GUIDE: readonly GuidePage[] = [
         object: 'back-door',
         name: 'Back door',
         where: 'Right end of the truck',
-        text: 'Around 13:30 The Manager knocks and wants numbers. Investigate with queries, pin 📌 the results that prove each answer, then reply.',
+        text: 'On Fridays, around 13:30, The Manager knocks and wants numbers. Investigate with queries, pin 📌 the results that prove each answer, then reply.',
         example: '"How much revenue did we make today?"',
       },
       {
@@ -220,7 +220,7 @@ export const GUIDE: readonly GuidePage[] = [
     title: 'Days and weeks',
     paragraphs: [
       'The game runs in six weeks of five working days, and each week teaches one part of SQL. At closing time you see your orders, revenue, tips and stars. Concepts you struggled with come back soon.',
-      'On the last day of weeks 2 to 5, The Manager brings a big case. Week 6 ends with the Analysis Case, October Sales Dropped. After that the days carry on in free mode, as long as you like.',
+      'The Manager visits on Fridays, the last day of each week, once you have learned something. In weeks 2 to 5 he brings a big case. Week 6 ends with the Analysis Case, October Sales Dropped. After that the days carry on in free mode, as long as you like.',
       'A case is long and hard, so it pays well: $6.00 and 3 XP a star. Skip it, or let him knock until closing, and you lose $5.00 and 3 XP. Not now costs nothing.',
     ],
   },

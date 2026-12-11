@@ -89,7 +89,7 @@ const en = {
     `show only the first 10 rows${total === null ? '' : ` (the table has ${total})`}. The ; ends the query.`,
   exploreTry: (column: string) => `Change * to ${column}, or LIMIT 10 to LIMIT 3, then press Run.`,
   truckOrderElsewhere: (where: string) => `The customer's order is answered ${where}.`,
-  truckDoor: 'The back door. The Manager knocks here once a day.',
+  truckDoor: 'The back door. The Manager knocks here on Fridays.',
   knockAlert: 'Knock knock! The Manager is at the back door.',
   talkLater: 'Not now',
   talkSkip: 'Skip talk',
@@ -264,6 +264,34 @@ const en = {
   freeLabel: (day: number) => `Free mode · Day ${day}`,
   freeShort: (day: number, date: string) =>
     `Free mode · Day ${day} · ${new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}`,
+  welcome: {
+    kicker: 'A note from the developer',
+    title: 'Thank you for playing',
+    notes: [
+      {
+        head: 'Why this game exists',
+        body: 'I wanted to learn SQL and the curve was steep. LeetCode jumps straight into case studies: hard, and not interactive. SQLBolt is interactive, but it is a plain page that needs a lot of reading and repetition, and it stops at intermediate queries. Neither lets you learn while doing.',
+      },
+      {
+        head: 'The idea',
+        body: 'Learn SQL by playing, with no pressure and no wall of confusing syntax. Serve customers, answer the Manager, and the skills build up day by day.',
+      },
+      {
+        head: 'Still growing',
+        body: 'The game is not fully developed. There are many more lessons and Manager cases to explore, but for a first release this is a good place to start.',
+      },
+      {
+        head: 'Found a bug?',
+        body: 'Tell me on GitHub, where the code is open source.',
+      },
+    ],
+    code: 'Code on GitHub',
+    report: 'Report a bug',
+    sign: 'Enjoy the ride. Happy gaming! 🚚',
+    go: 'Start the story',
+    back: 'Back',
+    about: 'From the developer',
+  },
   storyTitle: 'Your story',
   storyNameLabel: 'Your name',
   storyNamePlaceholder: 'Type a name or nickname',
@@ -626,7 +654,7 @@ const id: UiText = {
   exploreLimit: (total) => `tampilkan 10 baris pertama saja${total === null ? '' : ` (tabelnya punya ${total} baris)`}. Tanda ; menutup query.`,
   exploreTry: (column) => `Ganti * dengan ${column}, atau LIMIT 10 dengan LIMIT 3, lalu tekan Jalankan.`,
   truckOrderElsewhere: (where: string) => `Pesanan pelanggan dijawab ${where}.`,
-  truckDoor: 'Pintu belakang. The Manager mengetuk di sini sekali sehari.',
+  truckDoor: 'Pintu belakang. The Manager mengetuk di sini hari Jumat.',
   knockAlert: 'Tok tok! Manajer di pintu belakang.',
   talkLater: 'Nanti saja',
   talkSkip: 'Lewati obrolan',
@@ -801,6 +829,34 @@ const id: UiText = {
   freeLabel: (day: number) => `Mode bebas · Hari ${day}`,
   freeShort: (day: number, date: string) =>
     `Mode bebas · Hari ${day} · ${new Date(`${date}T12:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}`,
+  welcome: {
+    kicker: 'Catatan dari developer',
+    title: 'Terima kasih sudah bermain',
+    notes: [
+      {
+        head: 'Kenapa game ini dibuat',
+        body: 'Saya ingin belajar SQL, tapi kurva belajarnya terasa curam. LeetCode langsung memakai studi kasus: sulit dan tidak interaktif. SQLBolt interaktif, tapi hanya halaman biasa yang butuh banyak membaca dan pengulangan, dan berhenti di query tingkat menengah. Keduanya tidak membiarkan kamu belajar sambil jalan.',
+      },
+      {
+        head: 'Idenya',
+        body: 'Belajar SQL lewat bermain, tanpa tekanan dan tanpa tumpukan sintaks yang membingungkan. Layani pelanggan, jawab pertanyaan Manager, dan kemampuanmu tumbuh hari demi hari.',
+      },
+      {
+        head: 'Masih terus tumbuh',
+        body: 'Game ini belum sepenuhnya jadi. Masih banyak materi dan kasus Manager yang bisa dijelajahi, tapi untuk rilis pertama ini sudah cukup sebagai awal.',
+      },
+      {
+        head: 'Menemukan bug?',
+        body: 'Kabari saya lewat GitHub, tempat kodenya terbuka (open source).',
+      },
+    ],
+    code: 'Kode di GitHub',
+    report: 'Laporkan bug',
+    sign: 'Selamat menikmati. Happy gaming! 🚚',
+    go: 'Mulai ceritanya',
+    back: 'Kembali',
+    about: 'Dari developer',
+  },
   storyTitle: 'Ceritamu',
   storyNameLabel: 'Namamu',
   storyNamePlaceholder: 'Ketik nama atau nama panggilan',

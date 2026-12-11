@@ -38,6 +38,12 @@ import { LookPass } from './lookPass';
 import { outdoorGlow, skyAt } from './sky';
 import { groundHeight } from './terrain';
 
+/**
+ * People walking about in the background (owner, 11 Dec 2026: they still jumped when they neared objects and looked disordered, and
+ * with the release this close the walkers were taken out). The seated people and the queue stay. Set to true to bring them back.
+ */
+const AMBIENT_WALKERS = false;
+
 /** Where the Manager's walk starts (far along the yard), where he waits at the door, and how fast he walks (m/s). */
 const MANAGER_FROM_X = TRUCK.length / 2 + 12;
 const MANAGER_WAIT_X = TRUCK.length / 2 + 0.7;
@@ -1560,7 +1566,7 @@ export class TruckGame {
   /** Put the place's strollers in the scene (and take the old ones out). */
   private spawnStrollers(): void {
     for (const { model } of this.strollers) this.scene.remove(model.root);
-    this.strollers = strollersAt(this.place).map((s) => {
+    this.strollers = (AMBIENT_WALKERS ? strollersAt(this.place) : []).map((s) => {
       const person = personAt(s, this.strollTime);
       return { s, model: this.strollerModel(s, person), person, born: -10, sep: { x: 0, z: 0 } };
     });
@@ -1715,6 +1721,20 @@ export class TruckGame {
         }
       }
       entry.hidden = stuck;
+      // Never a jump (owner, 11 Dec 2026: people teleported when a push was halved or dropped): the offset moves towards where it
+      // should be at a walking pace at most, unless that slow way would put the person inside something.
+      const mx = sx - entry.sep.x;
+      const mz = sz - entry.sep.z;
+      const md = Math.hypot(mx, mz);
+      const maxStep = 1.1 * seconds;
+      if (md > maxStep) {
+        const ex = entry.sep.x + (mx / md) * maxStep;
+        const ez = entry.sep.z + (mz / md) * maxStep;
+        if (!this.blockedSpot(spots[i].base.x + ex, spots[i].base.z + ez)) {
+          sx = ex;
+          sz = ez;
+        }
+      }
       entry.sep.x = sx;
       entry.sep.z = sz;
     });
