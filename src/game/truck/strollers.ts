@@ -82,7 +82,7 @@ function thin(line: readonly [number, number][], step: number): Point[] {
  */
 export function strollersAt(place: PlaceId): Stroller[] {
   return baseStrollers(place).map((s) => {
-    const jogger = s.seed % 5 === 1;
+    const jogger = s.seed % 9 === 1;
     const brisk = !jogger && s.seed % 4 === 0;
     const speed = jogger ? 2.3 : brisk ? 1.5 : 0.85 + ((s.seed * 37) % 40) / 100;
     const pause = jogger ? 0.4 : 4 + ((s.seed * 53) % 11);

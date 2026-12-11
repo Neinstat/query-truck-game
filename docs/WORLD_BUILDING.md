@@ -72,3 +72,5 @@ adds a line to the log at the bottom** (what was built, what real thing it copie
 - 11 Dec: the switch glow is now only a small pale mark; the halo is gone.
 
 - 11 Dec 2026 — Garage side door: the flat bright sky, lawn, fence and boxes behind The Manager replaced by a real side lane (paved strip, neighbour's brick wall with windows, drainpipe, hedge, bin, crates), all lit, with a softer door light.
+
+- 11 Dec 2026 — People: the sidestep that keeps strollers apart can no longer jump (it moves at walking pace at most), so nobody pops sideways round trees, benches or the truck; joggers cut from one in five to one in nine.

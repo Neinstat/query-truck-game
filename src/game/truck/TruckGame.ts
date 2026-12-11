@@ -1715,6 +1715,20 @@ export class TruckGame {
         }
       }
       entry.hidden = stuck;
+      // Never a jump (owner, 11 Dec 2026: people teleported when a push was halved or dropped): the offset moves towards where it
+      // should be at a walking pace at most, unless that slow way would put the person inside something.
+      const mx = sx - entry.sep.x;
+      const mz = sz - entry.sep.z;
+      const md = Math.hypot(mx, mz);
+      const maxStep = 1.1 * seconds;
+      if (md > maxStep) {
+        const ex = entry.sep.x + (mx / md) * maxStep;
+        const ez = entry.sep.z + (mz / md) * maxStep;
+        if (!this.blockedSpot(spots[i].base.x + ex, spots[i].base.z + ez)) {
+          sx = ex;
+          sz = ez;
+        }
+      }
       entry.sep.x = sx;
       entry.sep.z = sz;
     });
