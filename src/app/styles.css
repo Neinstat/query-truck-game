@@ -5394,3 +5394,26 @@ body { line-height: 1.45; }
 .concept-change { justify-self: end; font-weight: 800; font-size: 0.95rem; }
 .change-up { color: #1f7a3a; } .change-down { color: #a83b2a; } .change-new { color: #8a5a00; } .change-same { opacity: 0.6; }
 .practised-next { margin: 0.7rem 0 0; padding: 0.7rem 1rem; border: 3px solid #4a2412; border-radius: 12px; background: #ffe7a0; color: #4a2412; font-weight: 700; font-size: 1.05rem; }
+
+/* Welcome page (R9.1): the developer's thank-you before the story, and "About" on the title screen. */
+.welcome-screen { position: fixed; inset: 0; z-index: 70; display: flex; padding: 16px; overflow-y: auto; background: radial-gradient(ellipse at 50% 30%, #3b2a4a 0%, #2b1d19 70%); }
+.welcome-stars { position: absolute; inset: 0; pointer-events: none; opacity: 0.55;
+  background-image: radial-gradient(#fff6e3 1px, transparent 1.5px), radial-gradient(#ffe7a0 1px, transparent 1.5px);
+  background-size: 90px 90px, 140px 140px; background-position: 0 0, 40px 55px; animation: welcome-twinkle 3.2s steps(2) infinite; }
+@keyframes welcome-twinkle { 50% { opacity: 0.3; } }
+.welcome-card { position: relative; width: min(40rem, 100%); margin: auto; padding: 0.8rem 1.8rem 1.1rem; text-align: center; animation: welcome-in 0.5s steps(6) both; }
+@keyframes welcome-in { from { opacity: 0; transform: translateY(12px); } }
+.welcome-logo { margin: 0 auto 0.2rem; width: min(9rem, 40%); }
+.welcome-logo img { width: 100%; height: auto; display: block; }
+.welcome-kicker { margin: 0; font-family: 'Pixelify Sans', 'Fredoka', sans-serif; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.8rem; color: var(--gold); }
+.welcome-title { margin: 0.1rem 0 0.9rem; font-family: 'Pixelify Sans', 'Fredoka', sans-serif; font-size: clamp(1.6rem, 4.5vw, 2.3rem); line-height: 1.1; }
+.welcome-notes { display: grid; gap: 0.6rem; text-align: left; }
+.welcome-note { display: grid; grid-template-columns: 2rem 1fr; gap: 0.7rem; padding: 0.5rem 0.8rem; background: rgba(43, 20, 8, 0.38); border: 3px solid #4a2412; border-radius: 10px; animation: welcome-in 0.45s steps(5) both; }
+.welcome-num { width: 2rem; height: 2rem; display: grid; place-items: center; background: var(--gold); color: #4a2412; border: 3px solid #4a2412; font-family: 'Pixelify Sans', monospace; font-weight: 700; }
+.welcome-note h3 { margin: 0 0 0.15rem; font-family: 'Pixelify Sans', 'Fredoka', sans-serif; font-size: 1.05rem; color: var(--gold-hi); }
+.welcome-note p { margin: 0; font-size: 0.95rem; line-height: 1.4; }
+.welcome-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.2rem; margin: 0.9rem 0 0; animation: welcome-in 0.45s steps(5) both; }
+.welcome-links a { color: var(--gold-hi); text-underline-offset: 3px; }
+.welcome-sign { margin: 0.5rem 0 0.9rem; font-family: 'Pixelify Sans', 'Fredoka', sans-serif; font-size: 1.1rem; animation: welcome-in 0.45s steps(5) both; }
+.welcome-go { min-width: 12rem; }
+@media (prefers-reduced-motion: reduce) { .welcome-card, .welcome-note, .welcome-links, .welcome-sign, .welcome-stars { animation: none; } }

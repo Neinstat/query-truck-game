@@ -15,6 +15,7 @@ import { coachStep, loadCoach, saveCoach, stepsDone, type CoachStepId } from './
 import { onboardingPending, setOnboardingPending, startAction } from './onboarding';
 import { endPractice, restartDay, skipToDay, SKIP_TITLE_KEY, startNextDay, startNextWeek, startPractice, useTruckShift, readLoading } from './useTruckShift';
 import { DaysScreen } from './DaysScreen';
+import { WelcomeScreen } from './WelcomeScreen';
 import { Guide, LoadingScreen, PauseMenu, TitleScreen, TruckTour } from './Menus';
 import { guideFor } from './guide';
 import { DaySummary } from './DaySummary';
@@ -95,6 +96,7 @@ export function TruckApp() {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [screen, setScreen] = useState<Screen>(() => (skipTitleOnce() ? 'playing' : 'title'));
   /** The drive to a place chosen on the map (9.22): a short pixel cinematic over the swap, with no reload. */
   const [travel, setTravel] = useState<string | null>(null);
@@ -156,7 +158,7 @@ export function TruckApp() {
   useEffect(() => bridge.emit('touch', touchMode), [bridge, touchMode, ready]);
   const eggs = useEggs();
   const [eggToast, closeEggToast] = useEggToast();
-  const menuOpen = introOpen || progressOpen || difficultyOpen || paceOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || troubleOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk || helpTopic !== null || lessonsFor !== null;
+  const menuOpen = introOpen || progressOpen || difficultyOpen || paceOpen || shopOpen || badgesOpen || dbMenuOpen || settingsOpen || aboutOpen || welcomeOpen || troubleOpen || phoneNotice || screen !== 'playing' || guideOpen || daysOpen || tourStep !== null || !ready || !dataReady || weekCardOpen || mapOpen || homeAsk || helpTopic !== null || lessonsFor !== null;
   const { setParking, front, order, answerWhere, answerObject, orderTables, db, dbError, day, orders, past, practice, today, dayDone, wentHome, goHome, knocking, mood, patienceLeft, consoleOpen, consoleKind, overlays, devServe } =
     useTruckShift(bridge, lang, t, menuOpen, difficulty ?? 'grow');
   /** The day number shown: today's, or the day a practice run comes from. */
@@ -723,11 +725,13 @@ export function TruckApp() {
             }}
             onSettings={() => setSettingsOpen(true)}
             onProgress={() => setProgressOpen(true)}
+            onAbout={() => setWelcomeOpen(true)}
             lang={lang}
             setLang={setLang}
             t={t}
           />
         )}
+        {welcomeOpen && <WelcomeScreen t={t} final={false} onContinue={() => setWelcomeOpen(false)} />}
         {screen === 'playing' && !loadingKind && (!ready || !dataReady) && <LoadingScreen t={t} />}
         {screen === 'paused' && tourStep === null && (
           <PauseMenu

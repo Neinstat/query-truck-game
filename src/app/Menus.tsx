@@ -44,11 +44,12 @@ export function TitleScreen(props: {
   onStart: () => void;
   onSettings: () => void;
   onProgress: () => void;
+  onAbout?: () => void;
   lang: Lang;
   setLang: (l: Lang) => void;
   t: UiText;
 }) {
-  const { dayNumber, practice, clock, worldReady, dataReady, dataError, onStart, onSettings, onProgress, lang, setLang, t } = props;
+  const { dayNumber, practice, clock, worldReady, dataReady, dataError, onStart, onSettings, onProgress, onAbout, lang, setLang, t } = props;
   const ready = worldReady && dataReady;
   // The old code (7.3 easter egg): typed on the title screen.
   useEffect(() => {
@@ -89,6 +90,11 @@ export function TitleScreen(props: {
           </button>
         </div>
         <LangSwitch lang={lang} setLang={setLang} t={t} />
+        {onAbout && (
+          <button className="menu-button menu-button-quiet" onClick={onAbout}>
+            {t.welcome.about}
+          </button>
+        )}
         {devAllowed() && (
           <a className="menu-button menu-button-quiet" href="?dev">
             🛠 Developer menu
