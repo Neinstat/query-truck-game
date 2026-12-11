@@ -38,6 +38,12 @@ import { LookPass } from './lookPass';
 import { outdoorGlow, skyAt } from './sky';
 import { groundHeight } from './terrain';
 
+/**
+ * People walking about in the background (owner, 11 Dec 2026: they still jumped when they neared objects and looked disordered, and
+ * with the release this close the walkers were taken out). The seated people and the queue stay. Set to true to bring them back.
+ */
+const AMBIENT_WALKERS = false;
+
 /** Where the Manager's walk starts (far along the yard), where he waits at the door, and how fast he walks (m/s). */
 const MANAGER_FROM_X = TRUCK.length / 2 + 12;
 const MANAGER_WAIT_X = TRUCK.length / 2 + 0.7;
@@ -1560,7 +1566,7 @@ export class TruckGame {
   /** Put the place's strollers in the scene (and take the old ones out). */
   private spawnStrollers(): void {
     for (const { model } of this.strollers) this.scene.remove(model.root);
-    this.strollers = strollersAt(this.place).map((s) => {
+    this.strollers = (AMBIENT_WALKERS ? strollersAt(this.place) : []).map((s) => {
       const person = personAt(s, this.strollTime);
       return { s, model: this.strollerModel(s, person), person, born: -10, sep: { x: 0, z: 0 } };
     });

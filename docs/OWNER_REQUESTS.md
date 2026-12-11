@@ -18,6 +18,7 @@ browser and listed in the pull request.** Open items come first and are worked b
 | R9.7 | Lessons: redesign the look (no wall of text): the concept (e.g. `SELECT *`) shown at the very top in a box so the learner sees at once what this lesson teaches and what it is for | `conceptCards.ts`, `LevelParts.tsx` | 11 Dec, built (not seen in a browser)
 | R9.8 | No sound on the iPad although sound is on in the game | `sound.ts`, `useSound.ts` | 11 Dec, built (needs a real iPad)
 | R9.9 | The Manager knocks on week 1 day 1 although the help says he comes in week 2; he should only come on Friday (the last day of a week), after the player has learned something | `weeks.ts` `managerDue`, `TruckApp.tsx` | 11 Dec, built (Fridays only; free mode daily; badge now 5 days) |
+| R9.10 | Background walkers still jump when they near objects and look disordered; if it cannot be made right, remove them (the deadline is tight) | `TruckGame.ts` | 11 Dec, done by removing the walkers (`AMBIENT_WALKERS`) |
 | R6.1 | Every map: no road ever covered or crossed by a tree, lamp or bush; trees never run into buildings; re-check the layout | `tidy.ts`, `tidy.test.ts` | PR #21, 9 Dec |
 | R6.2 | Harbour Pier: surroundings at real scale (containers like real ones, big ships); free to redesign, tidy and well ordered | `scenery.ts` harbour | PR #21, 9 Dec |
 | R6.3 | Before handing over and committing: check every map for objects colliding with each other | `tidy.test.ts`, renders | PR #21, 9 Dec |
