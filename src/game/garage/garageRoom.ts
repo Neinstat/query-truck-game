@@ -208,36 +208,42 @@ export function buildGarageRoom(): GarageRoom {
   block(g, 'woodDark', [maxX - 0.1, Y, doorB, maxX + 0.06, Y + DOOR.height + 0.1, doorB + 0.1]);
   block(g, 'woodDark', [maxX - 0.1, Y + DOOR.height, doorA - 0.1, maxX + 0.06, Y + DOOR.height + 0.12, doorB + 0.1]);
   block(g, 'concrete', [maxX - 0.1, Y, doorA, maxX + 0.1, Y + 0.04, doorB]); // the threshold
-  // Outside, a real little yard (owner, 9 Dec 2026: no white void behind the door): a clear sky, a gravel path out to a lawn,
-  // a fence, a tree and bushes, so The Manager walks in from somewhere.
+  // Outside (owner, 11 Dec 2026: the bright background behind The Manager was a mess): a real side lane of the building, seen
+  // the way it would be from the street. A paved strip along the wall, a tall brick wall of the neighbouring building 4.5 m
+  // away with a window, a drainpipe and a bin, a clipped hedge, a pale sky only above the roofline. Everything is lit
+  // (nothing glows), so it is a little dimmer than the sunny side the windows face, and The Manager walks in from the shade.
   const outside = new THREE.Group();
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), flat(0x9ec9ee));
-  sky.position.set(maxX + 14, Y + 8, DOOR.z);
+  const laneW = 4.5;
+  const lx = maxX + laneW; // the neighbour's wall
+  tint(dirtyBlock(outside, 'paving', [maxX, Y - 0.1, DOOR.z - 12, lx, Y, DOOR.z + 12], 3.0, 0x77736c), 0x8a847a); // the lane
+  for (let k = 0; k < 5; k++) block(outside, 'concrete', [maxX + 0.2 + k * 0.7, Y, doorA - 0.1, maxX + 0.7 + k * 0.7, Y + 0.012, doorB + 0.1]); // flagstones to the door
+  tint(dirtyBlock(outside, 'facade', [lx, Y, DOOR.z - 12, lx + 0.4, Y + 6.5, DOOR.z + 12], 4.0, 0xb98154), 0xa07048); // neighbour's brick wall
+  block(outside, 'concrete', [lx - 0.05, Y, DOOR.z - 12, lx + 0.45, Y + 0.25, DOOR.z + 12]); // its plinth
+  block(outside, 'concrete', [lx - 0.05, Y + 6.5, DOOR.z - 12, lx + 0.45, Y + 6.62, DOOR.z + 12]); // its coping
+  for (const dz of [-3.2, 3.6]) {
+    block(outside, 'woodDark', [lx - 0.08, Y + 2.2, DOOR.z + dz - 0.7, lx, Y + 4.0, DOOR.z + dz + 0.7]); // a window frame
+    block(outside, 'inkSoft', [lx - 0.09, Y + 2.3, DOOR.z + dz - 0.6, lx - 0.01, Y + 3.9, DOOR.z + dz + 0.6]); // dark glass
+    block(outside, 'concrete', [lx - 0.12, Y + 2.15, DOOR.z + dz - 0.8, lx, Y + 2.25, DOOR.z + dz + 0.8]); // sill
+  }
+  cyl('inkSoft', 0.07, 6.4, lx - 0.1, Y + 3.2, DOOR.z + 1.2, 8); // a drainpipe
+  for (const [dz, w] of [[-1.2, 5], [6.2, 3]] as const) {
+    const hedge = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, w), new THREE.MeshLambertMaterial({ color: 0x3f7440 }));
+    hedge.position.set(lx - 0.7, Y + 0.55, DOOR.z + dz);
+    outside.add(hedge);
+  }
+  // A wheelie bin and a stack of crates by the garage wall, so the lane is lived in.
+  block(outside, 'inkSoft', [maxX + 0.3, Y, DOOR.z + 2.0, maxX + 0.95, Y + 1.0, DOOR.z + 2.6]);
+  block(outside, 'woodDark', [maxX + 0.3, Y + 1.0, DOOR.z + 1.98, maxX + 0.97, Y + 1.08, DOOR.z + 2.62]);
+  block(outside, 'wood', [maxX + 0.3, Y, DOOR.z - 3.0, maxX + 0.9, Y + 0.4, DOOR.z - 2.4]);
+  block(outside, 'wood', [maxX + 0.35, Y + 0.4, DOOR.z - 2.95, maxX + 0.85, Y + 0.8, DOOR.z - 2.45]);
+  // A pale sky above the neighbour's roofline (only seen high up) and a warm daylight fill so the lane is readable.
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(60, 20), flat(0xaec6d8));
+  sky.position.set(lx + 8, Y + 14, DOOR.z);
   sky.rotation.y = -Math.PI / 2;
   outside.add(sky);
-  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), flat(0x6f9c52));
-  lawn.rotation.x = -Math.PI / 2;
-  lawn.position.set(maxX + 13, Y - 0.03, DOOR.z);
-  outside.add(lawn);
-  block(outside, 'concrete', [maxX, Y - 0.02, doorA - 0.2, maxX + 5, Y + 0.01, doorB + 0.2]); // a flagstone path to the door
-  for (let k = 0; k < 6; k++) block(outside, 'paperShade', [maxX + 0.3 + k * 0.8, Y + 0.01, doorA - 0.15, maxX + 0.35 + k * 0.8, Y + 0.012, doorB + 0.15]);
-  for (const [dz, r] of [[-2.3, 0.9], [2.1, 1.2], [3.6, 0.8]] as const) {
-    const bush = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), flat(0x4f8a49));
-    bush.position.set(maxX + 1.4, Y + r * 0.6, DOOR.z + dz);
-    outside.add(bush);
-  }
-  // A fence across the yard, with a tree and a house beyond it.
-  for (let dz = -9; dz <= 9; dz += 1.2) block(outside, 'wood', [maxX + 9, Y, DOOR.z + dz, maxX + 9.1, Y + 1.3, DOOR.z + dz + 0.14]);
-  block(outside, 'wood', [maxX + 9, Y + 0.3, DOOR.z - 9, maxX + 9.1, Y + 0.38, DOOR.z + 9]);
-  block(outside, 'wood', [maxX + 9, Y + 0.95, DOOR.z - 9, maxX + 9.1, Y + 1.03, DOOR.z + 9]);
-  block(outside, 'woodDark', [maxX + 6.2, Y, DOOR.z - 4.4, maxX + 6.6, Y + 3.2, DOOR.z - 4]);
-  for (const [dx, dy, dz, r] of [[6.4, 4.4, -4.2, 2.2], [5.4, 3.7, -3.4, 1.5], [7.4, 3.8, -5, 1.6]] as const) {
-    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), flat(0x3d7a4a));
-    crown.position.set(maxX + dx, Y + dy, DOOR.z + dz);
-    outside.add(crown);
-  }
-  block(outside, 'peach', [maxX + 14, Y, DOOR.z - 4, maxX + 22, Y + 5, DOOR.z + 6]);
-  block(outside, 'red', [maxX + 13.6, Y + 5, DOOR.z - 4.4, maxX + 22.4, Y + 5.6, DOOR.z + 6.4]);
+  const fill = new THREE.PointLight(0xfff0d4, 3.2, 8, 1.4);
+  fill.position.set(maxX + 2.2, Y + 3.2, DOOR.z);
+  outside.add(fill);
   g.add(outside);
   const door = new THREE.Group();
   door.position.set(maxX - 0.06, Y, doorA);
@@ -446,7 +452,7 @@ export function buildGarageRoom(): GarageRoom {
     const stutter = Math.sin(time * 31) * Math.sin(time * 7.3) > 0.82 && Math.sin(time * 0.9) > 0.3 ? 0.45 : 1;
     bulbs[0].light.intensity = bulbs[0].base * stutter;
     bulbs[0].mat.color.setHex(stutter < 1 ? 0xc9a870 : 0xfff2c4);
-    doorLight.intensity = doorOpen * 11;
+    doorLight.intensity = doorOpen * 4;
     const pos = moteGeom.attributes.position as THREE.BufferAttribute;
     motes.forEach((m, i) => {
       pos.setXYZ(i, m.x + Math.sin(time * m.sp + i) * 0.18, m.y + Math.sin(time * 0.3 * m.sp + i * 2) * 0.12 - ((time * 0.02 * m.sp) % 0.4), m.z + Math.cos(time * m.sp * 0.7 + i) * 0.15);
