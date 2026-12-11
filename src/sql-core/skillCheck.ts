@@ -1,5 +1,5 @@
 /**
- * Skill Check (GAME_DESIGN.md §2): for players who already know some SQL.
+ * Skill Check (docs/GAME_DESIGN.md §2): for players who already know some SQL.
  * Two questions per chapter, from Chapter 0 up. The first chapter with a missed question is
  * where the player starts. Questions differ from the levels', and are graded by the same checker.
  * Pure data + logic: no React, no game engine.

@@ -1,6 +1,6 @@
 import { cash } from '../sql-core/truck/money';
 /**
- * The developer panel (GAME_DESIGN.md §11): tools for building and testing the game, not for
+ * The developer panel (docs/GAME_DESIGN.md §11): tools for building and testing the game, not for
  * players. Open and close it with F2 (or the backquote key `). It is there while developing
  * (`npm run dev`); on a built or hosted copy it only appears after opening the page once with
  * `?dev` in the address (remembered in this browser; `?dev=off` hides it again).

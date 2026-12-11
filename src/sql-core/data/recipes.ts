@@ -1,5 +1,5 @@
 /**
- * Grandma's recipe book: what goes into each menu item (GAME_DESIGN.md §11), for the kitchen
+ * Grandma's recipe book: what goes into each menu item (docs/GAME_DESIGN.md §11), for the kitchen
  * station and Chapter 4 (JOIN with menu_items). One row per ingredient.
  *
  * On purpose:

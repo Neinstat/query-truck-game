@@ -1,5 +1,5 @@
 /**
- * Food truck orders (GAME_DESIGN.md §4–§5): each order is an order template with one variant of
+ * Food truck orders (docs/GAME_DESIGN.md §4–§5): each order is an order template with one variant of
  * its parameters, e.g. `price-under:3.5`. The id is all that is saved; the template rebuilds the
  * customer's line, the task and its SQL, and what the customer buys. Who orders it (their look)
  * and how they say it are picked from the day's seed, so a reload shows the same day.
@@ -103,7 +103,7 @@ export function orderLine(order: TruckOrder, lang: Lang): string {
 
 /**
  * How much of the query the player writes, by their mastery of the order's concept
- * (GAME_DESIGN.md §5 "Input grows with the player"):
+ * (docs/GAME_DESIGN.md §5 "Input grows with the player"):
  * - keyword (level 0–1): fill in one word or value, as the template gives it;
  * - condition (level 2–3): fill in the whole WHERE condition;
  * - free (level 4–5): type the whole query in the editor.
@@ -120,7 +120,7 @@ export function inputStage(level: number | undefined): InputStage {
  * has no "whole condition" step, so it stays at word blocks until it is typed freely.
  */
 export function stageFor(template: OrderTemplate, variant: TemplateVariant, level: number | undefined): InputStage {
-  // From week 3 a new concept starts with free typing (GAME_DESIGN.md §5).
+  // From week 3 a new concept starts with free typing (docs/GAME_DESIGN.md §5).
   if (CONCEPT_WEEK[template.concept] >= 3) return 'free';
   const stage = inputStage(level);
   return stage === 'condition' && !template.solution(variant.params).includes(' WHERE ') ? 'keyword' : stage;

@@ -1,5 +1,5 @@
 /**
- * XP (GAME_DESIGN.md §10, 7.1): one point for every star earned at the window and on the
+ * XP (docs/GAME_DESIGN.md §10, 7.1): one point for every star earned at the window and on the
  * Manager's cases. Worked out from the day logs, like mastery, so it never needs a save of its
  * own and a day never pays twice. Practice runs are not in `past`, so they pay nothing.
  */

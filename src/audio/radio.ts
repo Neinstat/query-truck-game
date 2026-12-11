@@ -1,5 +1,5 @@
 /**
- * The truck's radio (GAME_DESIGN.md §7): music made on the fly with the Web Audio API — no audio
+ * The truck's radio (docs/GAME_DESIGN.md §7): music made on the fly with the Web Audio API — no audio
  * files, no licences. Each station is a small generator: a chord progression, a bass line, a
  * light drum pattern and a melody picked from the chord's notes, slightly different every bar,
  * played through a little speaker (band-limited, like a real radio). Aim at the radio and press

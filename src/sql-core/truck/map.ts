@@ -1,5 +1,5 @@
 /**
- * The map (GAME_DESIGN.md §4, 9.6): every morning, from day 2, the player chooses where the truck
+ * The map (docs/GAME_DESIGN.md §4, 9.6): every morning, from day 2, the player chooses where the truck
  * parks. Places open over time, and a busier place pays more coins. The choice is kept on the
  * day's log (`DayLog.place`); a day with no choice falls back to the fixed rotation in `places.ts`.
  * Pure data and rules, tested without a browser.

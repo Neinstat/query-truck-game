@@ -1,5 +1,5 @@
 /**
- * How customers look (GAME_DESIGN.md §7). Every customer is put together at random from their
+ * How customers look (docs/GAME_DESIGN.md §7). Every customer is put together at random from their
  * order (the same order always gives the same person): build, skin, hair, eyes, clothes and
  * extras, leaning on their kind (a student, an office worker, a runner, a grandpa, a painter).
  * Now and then a customer is a flat 2D cartoon instead (character.ts).

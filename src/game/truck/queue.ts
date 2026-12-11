@@ -1,5 +1,5 @@
 /**
- * The line of customers outside the serving window (GAME_DESIGN.md §14.4). Pure logic in
+ * The line of customers outside the serving window (docs/GAME_DESIGN.md §14.4). Pure logic in
  * "progress" units along the park path (truckWorld.ts turns them into screen positions).
  *
  * Customers walk up the path, take the next free spot and shuffle forward when the person in

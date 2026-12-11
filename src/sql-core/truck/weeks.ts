@@ -1,5 +1,5 @@
 /**
- * The six-week curriculum (GAME_DESIGN.md §6). One week is five working days; every concept
+ * The six-week curriculum (docs/GAME_DESIGN.md §6). One week is five working days; every concept
  * belongs to a week (`CONCEPT_WEEK` in `concepts.ts`) and the day planner only uses concepts of
  * this week and earlier weeks. The calendar skips Saturdays and Sundays (`nextWorkday`).
  */

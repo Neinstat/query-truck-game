@@ -19,7 +19,7 @@ type Props = {
 };
 
 /**
- * A short talk at the bottom of the screen (GAME_DESIGN.md §4): the speaker's lines one by one,
+ * A short talk at the bottom of the screen (docs/GAME_DESIGN.md §4): the speaker's lines one by one,
  * then the player picks a reply, hears the answer, and moves on.
  * Keys: Space / Enter / E for the next line, 1–3 to pick a reply, Esc to walk away.
  */

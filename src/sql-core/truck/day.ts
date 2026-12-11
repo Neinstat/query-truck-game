@@ -1,5 +1,5 @@
 /**
- * A working day in the food truck (GAME_DESIGN.md §4, §8): the clock, when customers arrive, how
+ * A working day in the food truck (docs/GAME_DESIGN.md §4, §8): the clock, when customers arrive, how
  * patient they are, and the orders served (each becomes `sales` rows). The game, never the
  * player, writes these sales, with `channel = 'truck'`. Progress only stores the day log; on load
  * the database is rebuilt from its seed and the log is replayed, so the data is always the same.

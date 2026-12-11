@@ -74,7 +74,7 @@ function skipTitleOnce(): boolean {
 
 type Screen = 'title' | 'playing' | 'paused';
 
-/** Query Truck: the food truck, first person in 3D (GAME_DESIGN.md §7). */
+/** Query Truck: the food truck, first person in 3D (docs/GAME_DESIGN.md §7). */
 export function TruckApp() {
   const [lang, setLang] = useLang();
   const t = ui[lang];

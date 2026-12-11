@@ -1,5 +1,5 @@
 /**
- * Week 1 · Opening Week order templates (GAME_DESIGN.md §6): `SELECT *`, one column, several
+ * Week 1 · Opening Week order templates (docs/GAME_DESIGN.md §6): `SELECT *`, one column, several
  * columns, and `FROM` at each object of the truck (the menu board, the recipe binders, the
  * fridge). The query is built from word blocks, with a decoy or two. Text is English here;
  * Indonesian lives in locales/id/templates.week1.ts.

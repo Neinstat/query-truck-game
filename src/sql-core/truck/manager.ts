@@ -1,5 +1,5 @@
 /**
- * The Manager's knock (GAME_DESIGN.md §3–§5): once a day, a small case about the player's own
+ * The Manager's knock (docs/GAME_DESIGN.md §3–§5): once a day, a small case about the player's own
  * data — today's orders, today's revenue — plus one question about the truck's history. It uses
  * the v1 case engine (pinned evidence + conclusions). Because today's numbers depend on what the
  * player served, the right answers are worked out from the database when the Manager knocks.
@@ -13,7 +13,7 @@ import { buildDailyCase, DAILY_CASES, dailyCaseById, dailyIntro, pickDailyCase }
 export const MANAGER_CASE = 'manager-day-1';
 
 /**
- * The talk at the back door before the case (GAME_DESIGN.md §4): the Manager's lines one by one,
+ * The talk at the back door before the case (docs/GAME_DESIGN.md §4): the Manager's lines one by one,
  * then the player picks a reply and the Manager answers it — every reply leads to the case.
  */
 export type ManagerIntro = {

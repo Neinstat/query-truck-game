@@ -1,5 +1,5 @@
 /**
- * Customers and the Manager (GAME_DESIGN.md §7). Two kinds of figure, all our own designs:
+ * Customers and the Manager (docs/GAME_DESIGN.md §7). Two kinds of figure, all our own designs:
  *
  * - **Low-poly people** (most customers): a big, round, faceted head with no mouth or nose, eyes
  *   or glasses, many hair styles and hats, a jacket, hoodie, tee or sweater, trousers, shorts or a
@@ -698,7 +698,7 @@ export function buildGrandpa(): THREE.Group {
 }
 
 /**
- * The Manager (GAME_DESIGN.md §3): a low-poly person in a dark suit with a white shirt and a red
+ * The Manager (docs/GAME_DESIGN.md §3): a low-poly person in a dark suit with a white shirt and a red
  * tie, glasses and neat hair, holding a report tablet. Faces −z like the customers.
  */
 export function buildManager(): THREE.Group {

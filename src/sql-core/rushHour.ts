@@ -1,5 +1,5 @@
 /**
- * Rush Hour (GAME_DESIGN.md §5): a timed round of quick requests, open after Chapter 2.
+ * Rush Hour (docs/GAME_DESIGN.md §5): a timed round of quick requests, open after Chapter 2.
  * Each request is small and uses skills the player already has. Pure data + logic.
  */
 import type { StationId } from './stations';

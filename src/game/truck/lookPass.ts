@@ -1,5 +1,5 @@
 /**
- * The low-poly look (GAME_DESIGN.md §7, changed 21 Nov 2026): the scene is drawn at full
+ * The low-poly look (docs/GAME_DESIGN.md §7, changed 21 Nov 2026): the scene is drawn at full
  * resolution with flat colours, and a thin, soft ink outline where depth jumps, so the shapes
  * read clearly. No dither, no big pixels: the earlier risograph look made players dizzy.
  */

@@ -12,7 +12,7 @@ Query Truck is a free game and earns no money, so models, images, sounds and fon
 
 ## Art
 
-No third-party art yet. Everything in the game is original so far: the riso palette (`src/game/art/riso.ts`), the low-poly placeholder models (`src/game/truck/build.ts`) and the risograph shader (`src/game/truck/risoPass.ts`). Third-party models and images may now be added (see the policy above); each one is listed in the table above with its source and licence (see [docs/ASSETS.md](docs/ASSETS.md)).
+No third-party art yet. Everything in the game is original so far: the riso palette (`src/game/art/riso.ts`), the low-poly placeholder models (`src/game/truck/build.ts`) and the risograph shader (`src/game/truck/risoPass.ts`). Third-party models and images may now be added (see the policy above); each one is listed in the table above with its source and licence (see [docs/ASSETS.md](ASSETS.md)).
 
 ## Logo
 

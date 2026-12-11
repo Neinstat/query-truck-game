@@ -1,5 +1,5 @@
 /**
- * Where the truck parks today (GAME_DESIGN.md §3, §7): a different spot in the city each day, so
+ * Where the truck parks today (docs/GAME_DESIGN.md §3, §7): a different spot in the city each day, so
  * the view out of the window never gets boring. The places take turns in a fixed order, starting
  * in the park on day 1; the same day always has the same place (also after a reload). Pure data:
  * the 3D scenery for each place is built in src/game/truck/scenery.ts.

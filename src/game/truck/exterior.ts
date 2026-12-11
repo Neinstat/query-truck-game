@@ -1,5 +1,5 @@
 /**
- * The food trailer from the outside (GAME_DESIGN.md §7, owner's redesign 30 Nov 2026: a real-world food trailer
+ * The food trailer from the outside (docs/GAME_DESIGN.md §7, owner's redesign 30 Nov 2026: a real-world food trailer
  * pulled by a car, not a step van with a cab). A box body in the **main colour** (the shop's paint) on an aluminium
  * tread-plate skirt, trimmed in the **secondary colour** (the shop's awning/trim colour: the strip over the skirt,
  * the wheel caps and the awning), a stainless serving window with a striped awning and string lights, tandem

@@ -4,7 +4,7 @@ import type { Lang } from '../sql-core/feedback';
 import { LAST_WEEK, weekInfo } from '../sql-core/truck/weeks';
 import { CONCEPTS, CONCEPT_WEEK, conceptName } from '../sql-core/truck/concepts';
 
-/** The card on a new week's first morning (GAME_DESIGN.md §6): its name, what it teaches, the Manager's case. */
+/** The card on a new week's first morning (docs/GAME_DESIGN.md §6): its name, what it teaches, the Manager's case. */
 export function WeekCard({ week, lang, t, onClose }: { week: number; lang: Lang; t: UiText; onClose: () => void }) {
   const info = weekInfo(week, lang);
   // The new SQL of this week, one line each, so the player sees what is coming before the day starts.

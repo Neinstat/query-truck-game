@@ -1,5 +1,5 @@
 /**
- * The food truck world (GAME_DESIGN.md §14.8): sizes in metres, where the
+ * The food truck world (docs/GAME_DESIGN.md §14.8): sizes in metres, where the
  * player may walk, the things they can use, aiming at them, and the queue path in the park.
  * Pure logic (no Three.js), tested on its own.
  *
@@ -260,7 +260,7 @@ export function lookAtAngles(eye: Vec3, target: Vec3): { yaw: number; pitch: num
 const centre = (b: Box3): Vec3 => ({ x: (b.min.x + b.max.x) / 2, y: (b.min.y + b.max.y) / 2, z: (b.min.z + b.max.z) / 2 });
 
 /**
- * The truck tour (GAME_DESIGN.md §7): where the camera stands to show each object, looking
+ * The truck tour (docs/GAME_DESIGN.md §7): where the camera stands to show each object, looking
  * straight at it (a step back where that frames it better, so not always within reach). Also used for the pictures in the how-to-play guide. In tour order.
  */
 export const TOUR_STOPS: readonly { object: InteractableId; eye: Vec3; target: Vec3 }[] = [

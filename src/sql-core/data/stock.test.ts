@@ -1,4 +1,4 @@
-/** The stock ledger must tell the same story as the till (GAME_DESIGN.md §11, Chapter 5). */
+/** The stock ledger must tell the same story as the till (docs/GAME_DESIGN.md §11, Chapter 5). */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createCafeDatabase, type LocalCafeDatabase } from '../db';
 import { generateSalesData, MILK_DRINKS } from './sales';

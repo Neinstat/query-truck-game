@@ -1,5 +1,5 @@
 /**
- * Finding z-fighting (GAME_DESIGN.md §7): two box faces that lie in the same plane, face the
+ * Finding z-fighting (docs/GAME_DESIGN.md §7): two box faces that lie in the same plane, face the
  * same way and overlap flicker on screen, because the GPU can't tell which one is in front.
  * This walks a built scene, takes every axis-aligned box, and lists such pairs. Used by a test
  * (overlaps.test.ts) and handy in the browser while building models.

@@ -1,5 +1,5 @@
 /**
- * The storeroom's stock ledger (GAME_DESIGN.md §11): `suppliers` and `inventory`.
+ * The storeroom's stock ledger (docs/GAME_DESIGN.md §11): `suppliers` and `inventory`.
  * Made from the same seed as the sales, so the two always agree.
  *
  * The Chapter 5 story: on 1 October Grandma switched milk to Highland Dairy — cheaper, but it

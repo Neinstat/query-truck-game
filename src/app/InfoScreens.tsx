@@ -141,7 +141,7 @@ export function TroubleScreen({ t, onClose }: { t: UiText; onClose: () => void }
   );
 }
 
-/** What the credits list: the same as CREDITS.md. */
+/** What the credits list: the same as docs/CREDITS.md. */
 const CREDIT_LINES: readonly { head: { en: string; id: string }; lines: string[] }[] = [
   { head: { en: 'Built with', id: 'Dibuat dengan' }, lines: ['Claude Code, an AI agent, one pull request at a time'] },
   { head: { en: 'Art and sound', id: 'Seni dan suara' }, lines: ['The logo is the developer’s own artwork', 'Every model, colour and sound is original (sound is synthesized with the Web Audio API)'] },

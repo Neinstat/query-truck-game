@@ -1,5 +1,5 @@
 /**
- * Week 5 · Regulars & Recipes order templates (GAME_DESIGN.md §6): `JOIN … ON` with table aliases,
+ * Week 5 · Regulars & Recipes order templates (docs/GAME_DESIGN.md §6): `JOIN … ON` with table aliases,
  * `LEFT JOIN … IS NULL`, `JOIN` + `GROUP BY`, and the regulars (`sales` + `customers`). Answers that
  * read `sales` are graded on the data as it is right now (today's own sales are walk-ins with no
  * customer), so templates that read `sales` per group do not sort, except "the usual", whose top

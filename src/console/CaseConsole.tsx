@@ -27,7 +27,7 @@ type Props = {
 type Pin = { id: number; sql: string; result: ResultSet };
 
 /**
- * A Mini Case (GAME_DESIGN.md §5): run any queries, pin results to the notes,
+ * A Mini Case (docs/GAME_DESIGN.md §5): run any queries, pin results to the notes,
  * then answer each conclusion with a pinned result as proof.
  */
 export function CaseConsole({ db, schema, level, lang, t, onSolved, solvedPanel }: Props) {

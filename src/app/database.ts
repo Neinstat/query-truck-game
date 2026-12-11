@@ -8,7 +8,7 @@ let dayPromise: Promise<CafeDatabase> | null = null;
 /**
  * The database with every play day's sales already in it: the saved day logs (past days, then
  * today) are replayed once, before anyone can query, so `sales` always shows what the player
- * served (GAME_DESIGN.md §8).
+ * served (docs/GAME_DESIGN.md §8).
  */
 export function getDayDatabase(days: readonly DayLog[]): Promise<CafeDatabase> {
   dayPromise ??= getDatabase().then(async (db) => {

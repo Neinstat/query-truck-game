@@ -1,5 +1,5 @@
 /**
- * Mini Case / Analysis Case checks (GAME_DESIGN.md §5):
+ * Mini Case / Analysis Case checks (docs/GAME_DESIGN.md §5):
  * a conclusion is right when the answer is right AND a pinned result backs it up.
  * Pure SQL core: no React, no game engine.
  */

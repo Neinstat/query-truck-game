@@ -1,5 +1,5 @@
 /**
- * Concept mastery and simple spaced repetition (GAME_DESIGN.md §5). Each concept has a level
+ * Concept mastery and simple spaced repetition (docs/GAME_DESIGN.md §5). Each concept has a level
  * from 0 to 5 and a day it is due again:
  * - served with ⭐⭐⭐ (no hints, no wrong runs) → one level up, and it comes back later
  *   (1 → 2 → 4 → 7 → 14 days);
@@ -183,7 +183,7 @@ export function dayConcepts(orders: readonly string[]): ConceptId[] {
 }
 
 /**
- * Practice with the same material but different cases (GAME_DESIGN.md §5, owner's idea 23 Nov
+ * Practice with the same material but different cases (docs/GAME_DESIGN.md §5, owner's idea 23 Nov
  * 2026: a query is learnt by doing it again and again): for each of a day's orders, another order
  * of the same concept — another template or another variant — that the day didn't have. Where a
  * concept has nothing else left, the same order comes back. `seed` makes each practice different.

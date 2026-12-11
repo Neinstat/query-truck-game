@@ -1,5 +1,5 @@
 /**
- * Stars and coins (GAME_DESIGN.md §8). Pure functions, tested without a browser.
+ * Stars and coins (docs/GAME_DESIGN.md §8). Pure functions, tested without a browser.
  *
  *   ⭐       solved
  *   ⭐⭐     solved without hints

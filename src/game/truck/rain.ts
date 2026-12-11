@@ -1,5 +1,5 @@
 /**
- * Rain over the place around the truck (GAME_DESIGN.md §7): thin falling streaks and little splashes on the ground,
+ * Rain over the place around the truck (docs/GAME_DESIGN.md §7): thin falling streaks and little splashes on the ground,
  * drawn on the GPU (each streak's height is worked out from the time in the shader). How hard it
  * rains (0–1) decides how many streaks show. No rain falls inside the truck.
  */

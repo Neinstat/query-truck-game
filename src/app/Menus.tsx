@@ -11,7 +11,7 @@ import { Logo } from './Logo';
 import { IconExit, IconHelp, IconHome, IconJournal, IconProgress, IconSettings, IconTools } from './PauseIcons';
 
 /**
- * The game's menus (GAME_DESIGN.md §7): the title screen (which is also the loading screen), the
+ * The game's menus (docs/GAME_DESIGN.md §7): the title screen (which is also the loading screen), the
  * pause menu (Esc), and the how-to-play guide. Time stops in the truck while any of them is open.
  */
 

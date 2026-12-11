@@ -1,5 +1,5 @@
 /**
- * The food truck (GAME_DESIGN.md §14.8), first person in 3D:
+ * The food truck (docs/GAME_DESIGN.md §14.8), first person in 3D:
  * WASD to walk inside the truck, the mouse to look (pointer lock; dragging also works), and E or a
  * click to use what the crosshair is on. Talks to React only through the TruckBridge.
  */
