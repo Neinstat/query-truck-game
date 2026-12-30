@@ -9,7 +9,7 @@ browser and listed in the pull request.** Open items come first and are worked b
 
 | # | Request (owner) | Where | Notes |
 |---|---|---|---|
-| R9.1 | A welcome page before the story on a new player's first start: a thank-you from the indie developer, why the game exists (LeetCode too hard and not interactive, SQLBolt interactive but plain, needs repetition, stops at intermediate, no learning while doing), the answer (gamified SQL without pressure or a wall of syntax), not fully developed yet (more lessons and Manager cases to come), bugs by email, open source on GitHub, happy gaming; professionally designed | `WelcomeScreen.tsx`, `StartFlow.tsx` | 11 Dec |
+| R9.1 | (Removed, 30 Dec: "From the developer" button and welcome page removed at owner's request because it felt raw and unoptimized.) | | Removed 30 Dec |
 | R9.2 | Garage scene, the Manager walks in: the camera follows him correctly and then snaps back to look at the door again; it must keep following | `StoryScreen.tsx` (`GarageGame.ts` | 11 Dec, built (not seen in a browser)
 | R9.3 | Garage scene: the bright light behind the Manager as he enters (the background) is a mess: remove it and redo it; design the space as if seen from outside / a real place | garage door light, `garageRoom.ts` | 11 Dec, built (not seen in a browser)
 | R9.4 | People walking round props, trees, the truck and benches jump ("teleport") and glitch; they must walk smoothly and never glitch | `TruckGame.ts` `separateStrollers` | 11 Dec, built (not seen in a browser)
